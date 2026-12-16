@@ -2,30 +2,30 @@
 
 import {useTranslation} from '@/locales'
 import audioReferenceCoverUrl from '@/assets/studio/audio/reference-cover.webp'
-import {CanvasPopover as StudioCanvasPopover} from "@/components/canvas/chrome/canvas-popover"
+import {CanvasPopover as StudioCanvasPopover} from '@/components/canvas/chrome/canvas-popover'
 import {StudioComposerReferenceMentionButton} from './studio-composer-reference-mention-button'
 import {CloseOutlined, FileImageOutlined, FileTextOutlined, PlayCircleOutlined} from '@ant-design/icons'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {ComposerRef as StudioComposerRef, MediaKind as StudioMediaKind} from "@/types"
-import {isComposerRefStripVisible} from "@/utils/studio/composer-refs"
-import {resolveScriptNodeText as resolveStudioScriptNodeText} from "@/utils/studio/script-node"
-import {getComposerPopupContainer as getStudioComposerPopupContainer} from "@/utils/studio/composer-popup-container"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {ComposerRef as StudioComposerRef, MediaKind as StudioMediaKind} from '@/types'
+import {isComposerRefStripVisible} from '@/utils/studio/composer-refs'
+import {resolveScriptNodeText as resolveStudioScriptNodeText} from '@/utils/studio/script-node'
+import {getComposerPopupContainer as getStudioComposerPopupContainer} from '@/utils/studio/composer-popup-container'
 
 function iconFor(mediaKind: StudioMediaKind | undefined) {
-    if (mediaKind === 'video') return <PlayCircleOutlined/>
-    if (mediaKind === 'image') return <FileImageOutlined/>
-    return <FileTextOutlined/>
+    if (mediaKind === 'video') return <PlayCircleOutlined />
+    if (mediaKind === 'image') return <FileImageOutlined />
+    return <FileTextOutlined />
 }
 
 export function StudioComposerReferenceCard({
-                                                refItem,
-                                                title,
-                                                summary,
-                                                mediaKind,
-                                                index,
-                                                onInsert,
-                                                onRemove
-                                            }: {
+    refItem,
+    title,
+    summary,
+    mediaKind,
+    index,
+    onInsert,
+    onRemove
+}: {
     refItem: StudioComposerRef
     title: string
     summary: string
@@ -38,55 +38,69 @@ export function StudioComposerReferenceCard({
     const audio = mediaKind === 'audio'
     return (
         <span className="studio-composer-reference-card">
-      <StudioCanvasPopover
-          trigger="click"
-          nodePlacement
-          arrow={false}
-          getPopupContainer={getStudioComposerPopupContainer}
-          content={(
-              <article className="studio-composer-reference-detail canvas-popover-scroll">
-                  <strong>{title}</strong>
-                  {summary || !audio ?
-                      <p>{summary || translate('components.studio.composer.studio.composer.reference.cards.fff7fa8b')}</p> : null}
-              </article>
-          )}
-          classNames={{root: 'studio-composer-popover studio-composer-popover--canvas'}}
-      >
-        <button
-            type="button"
-            className="studio-composer-reference-card__hit"
-            aria-label={translate('components.studio.composer.studio.composer.reference.cards.80d9c208', {p0: (title) ?? ''})}
-        >
-          {index != null ? <b>{index}</b> : null}
-            {audio ? (
-                <img className="studio-composer-reference-card__cover" src={audioReferenceCoverUrl}
-                     alt="" width={44} height={44} draggable={false}/>
-            ) : <i aria-hidden>{iconFor(mediaKind)}</i>}
-        </button>
-      </StudioCanvasPopover>
+            <StudioCanvasPopover
+                trigger="click"
+                nodePlacement
+                arrow={false}
+                getPopupContainer={getStudioComposerPopupContainer}
+                content={
+                    <article className="studio-composer-reference-detail canvas-popover-scroll">
+                        <strong>{title}</strong>
+                        {summary || !audio ? (
+                            <p>
+                                {summary ||
+                                    translate('components.studio.composer.studio.composer.reference.cards.fff7fa8b')}
+                            </p>
+                        ) : null}
+                    </article>
+                }
+                classNames={{root: 'studio-composer-popover studio-composer-popover--canvas'}}
+            >
+                <button
+                    type="button"
+                    className="studio-composer-reference-card__hit"
+                    aria-label={translate('components.studio.composer.studio.composer.reference.cards.80d9c208', {
+                        p0: title ?? ''
+                    })}
+                >
+                    {index != null ? <b>{index}</b> : null}
+                    {audio ? (
+                        <img
+                            className="studio-composer-reference-card__cover"
+                            src={audioReferenceCoverUrl}
+                            alt=""
+                            width={44}
+                            height={44}
+                            draggable={false}
+                        />
+                    ) : (
+                        <i aria-hidden>{iconFor(mediaKind)}</i>
+                    )}
+                </button>
+            </StudioCanvasPopover>
             {onInsert ? (
-                <StudioComposerReferenceMentionButton title={title} onInsert={() => onInsert(refItem)}/>
+                <StudioComposerReferenceMentionButton title={title} onInsert={() => onInsert(refItem)} />
             ) : null}
             {onRemove ? (
                 <button
                     type="button"
                     className="studio-composer-reference-card__remove"
-                    aria-label={translate('components.studio.composer.studio.composer.reference.cards.fafa75c2', {p0: (title) ?? ''})}
+                    aria-label={translate('components.studio.composer.studio.composer.reference.cards.fafa75c2', {
+                        p0: title ?? ''
+                    })}
                     onClick={(event) => {
                         event.stopPropagation()
                         onRemove(refItem)
                     }}
                 >
-                    <CloseOutlined/>
+                    <CloseOutlined />
                 </button>
             ) : null}
-    </span>
+        </span>
     )
 }
 
-export function listStudioComposerReferenceCards(
-    refs: StudioComposerRef[] | undefined
-): Array<{
+export function listStudioComposerReferenceCards(refs: StudioComposerRef[] | undefined): Array<{
     ref: StudioComposerRef
     mediaKind: StudioMediaKind | undefined
     title: string
@@ -103,36 +117,45 @@ export function listStudioComposerReferenceCards(
             const previewUrl = source?.data.mediaUrl ?? ref.previewUrl
             if (previewUrl && (mediaKind === 'image' || mediaKind === 'video')) return []
             const summary = source ? resolveStudioScriptNodeText(source.data) : ref.textContent || ''
-            return [{
-                ref,
-                mediaKind,
-                title: source?.data.title ?? ref.title,
-                summary,
-                index: index + 1
-            }]
+            return [
+                {
+                    ref,
+                    mediaKind,
+                    title: source?.data.title ?? ref.title,
+                    summary,
+                    index: index + 1
+                }
+            ]
         })
 }
 
 export function StudioComposerReferenceCards({
-                                                 refs,
-                                                 onRemove
-                                             }: {
+    refs,
+    onRemove
+}: {
     refs: StudioComposerRef[] | undefined
     onRemove?: (ref: StudioComposerRef) => void
 }) {
     const translate = useTranslation()
-    const nodeIds = new Set((refs ?? []).flatMap((ref) => ref.nodeId ? [ref.nodeId] : []))
-    const sourceSignature = useStudioUiStore((state) => state.nodes
-        .filter((node) => nodeIds.has(node.id))
-        .map((node) => `${node.id}\0${node.data.title}\0${node.data.mediaKind ?? ''}\0${node.data.mediaUrl ?? ''}\0${resolveStudioScriptNodeText(node.data)}\0${node.data.prompt}`)
-        .join('\n'))
+    const nodeIds = new Set((refs ?? []).flatMap((ref) => (ref.nodeId ? [ref.nodeId] : [])))
+    const sourceSignature = useStudioUiStore((state) =>
+        state.nodes
+            .filter((node) => nodeIds.has(node.id))
+            .map(
+                (node) =>
+                    `${node.id}\0${node.data.title}\0${node.data.mediaKind ?? ''}\0${node.data.mediaUrl ?? ''}\0${resolveStudioScriptNodeText(node.data)}\0${node.data.prompt}`
+            )
+            .join('\n')
+    )
     void sourceSignature
     const cards = listStudioComposerReferenceCards(refs)
     if (!cards.length) return null
 
     return (
-        <div className="studio-composer-reference-cards canvas-popover-scroll"
-             aria-label={translate('components.studio.composer.studio.composer.reference.cards.608a0827')}>
+        <div
+            className="studio-composer-reference-cards canvas-popover-scroll"
+            aria-label={translate('components.studio.composer.studio.composer.reference.cards.608a0827')}
+        >
             {cards.map(({ref, mediaKind, title, summary, index}) => (
                 <StudioComposerReferenceCard
                     key={ref.id}

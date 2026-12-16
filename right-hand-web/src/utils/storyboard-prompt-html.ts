@@ -88,18 +88,16 @@ export function storyboardPromptHtmlToPlain(html: string): string {
 
 function htmlToPlainFallback(html: string): string {
     return html
-        .replace(/<span[^>]*class="[^"]*scp-prompt-asset-ref[^"]*"[^>]*data-image-index="(\d+)"[^>]*data-name="([^"]*)"[^>]*>[\s\S]*?<\/span>/gi, (_, n, name) =>
-            formatAssetApiPlaceholder(Number(n), name)
+        .replace(
+            /<span[^>]*class="[^"]*scp-prompt-asset-ref[^"]*"[^>]*data-image-index="(\d+)"[^>]*data-name="([^"]*)"[^>]*>[\s\S]*?<\/span>/gi,
+            (_, n, name) => formatAssetApiPlaceholder(Number(n), name)
         )
         .replace(/<[^>]+>/g, '')
         .replace(/&nbsp;/g, ' ')
         .trim()
 }
 
-function paramRefFromTag(
-    tag: string,
-    paramGroups: PromptParamGroup[]
-): PromptParamRefValue | undefined {
+function paramRefFromTag(tag: string, paramGroups: PromptParamGroup[]): PromptParamRefValue | undefined {
     const hit = findParamOptionByTag(paramGroups, tag)
     if (!hit) return undefined
     const label = hit.option.value.startsWith('@') ? hit.option.value : `@${hit.option.value}`
@@ -111,18 +109,15 @@ function paramRefFromTag(
 }
 
 type PromptPlainSegment =
-    | { kind: 'text'; start: number; end: number }
-    | { kind: 'param'; start: number; end: number; ref: PromptParamRefValue }
-    | { kind: 'asset'; start: number; end: number; item: PromptAssetItem }
+    | {kind: 'text'; start: number; end: number}
+    | {kind: 'param'; start: number; end: number; ref: PromptParamRefValue}
+    | {kind: 'asset'; start: number; end: number; item: PromptAssetItem}
 
 function rangesOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
     return aStart < bEnd && bStart < aEnd
 }
 
-export function stripPromptImageAssetPlaceholdersFromPlain(
-    plain: string,
-    imageNames: string[] = []
-): string {
+export function stripPromptImageAssetPlaceholdersFromPlain(plain: string, imageNames: string[] = []): string {
     let text = String(plain || '')
     text = text.replace(API_PLACEHOLDER_RE, '')
     const uniqueNames = [...new Set(imageNames.map((n) => stripAt(n)).filter(Boolean))]
@@ -192,9 +187,7 @@ function buildPromptPlainSegments(
             const name = m[4]
             const item =
                 assets.find(
-                    (a) =>
-                        a.assetType === 'audio' &&
-                        (a.imageIndex === audioIndex || promptAssetNamesMatch(a, {name}))
+                    (a) => a.assetType === 'audio' && (a.imageIndex === audioIndex || promptAssetNamesMatch(a, {name}))
                 ) ||
                 ({
                     assetId: `audio-placeholder-${audioIndex}-${name}`,
@@ -236,9 +229,7 @@ function buildPromptPlainSegments(
                 segments.push({kind: 'param', start, end, ref: paramRef})
                 continue
             }
-            const item =
-                findPromptAsset(assets, {label: tag, name: tag}) ||
-                findPromptAsset(assets, {assetId: tag})
+            const item = findPromptAsset(assets, {label: tag, name: tag}) || findPromptAsset(assets, {assetId: tag})
             if (item) {
                 segments.push({kind: 'asset', start, end, item})
             }
@@ -285,18 +276,14 @@ export function storyboardPromptPlainToHtml(
     const text = enableAssetRefs
         ? (plain || '').trim()
         : stripPromptImageAssetPlaceholdersFromPlain(
-            plain,
-            assets.map((a) => a.name || a.label)
-        )
+              plain,
+              assets.map((a) => a.name || a.label)
+          )
     if (!text) return ''
 
     const labeledRanges = [
-        ...(options?.enableImageLabeledParams
-            ? collectImageLabeledParamRefRanges(text, paramGroups)
-            : []),
-        ...(options?.enableVideoLabeledParams
-            ? collectVideoLabeledParamRefRanges(text, paramGroups)
-            : [])
+        ...(options?.enableImageLabeledParams ? collectImageLabeledParamRefRanges(text, paramGroups) : []),
+        ...(options?.enableVideoLabeledParams ? collectVideoLabeledParamRefRanges(text, paramGroups) : [])
     ]
 
     if (!text.includes('@') && labeledRanges.length === 0) {
@@ -331,11 +318,7 @@ export function promptAssetRefSpanHtml(v: PromptAssetRefValue): string {
 }
 
 function escapeHtml(s: string): string {
-    return s
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 function escapeAttr(s: string): string {
@@ -351,8 +334,7 @@ export function extractReferencedAssetIdsFromHtml(html: string): Set<string> {
             const id = (el as HTMLElement).dataset.assetId
             if (id) ids.add(id)
         })
-    } catch {
-    }
+    } catch {}
     return ids
 }
 
@@ -365,8 +347,7 @@ export function extractReferencedImageIndexesFromHtml(html: string): Set<number>
             const idx = Number((el as HTMLElement).dataset.imageIndex)
             if (Number.isFinite(idx) && idx > 0) indexes.add(idx)
         })
-    } catch {
-    }
+    } catch {}
     return indexes
 }
 
@@ -471,13 +452,11 @@ function renderMarkdownBlocksWithPromptRefs(
             !/^[-*+]\s/.test(lines[i]) &&
             !/^\d+\.\s/.test(lines[i]) &&
             !/^>\s?/.test(lines[i])
-            ) {
+        ) {
             paraLines.push(lines[i])
             i += 1
         }
-        blocks.push(
-            `<p>${inlinePromptChunkToHtml(paraLines.join('\n'), assets, paramGroups, options)}</p>`
-        )
+        blocks.push(`<p>${inlinePromptChunkToHtml(paraLines.join('\n'), assets, paramGroups, options)}</p>`)
     }
 
     return blocks.join('')
@@ -497,9 +476,9 @@ export function storyboardPromptMarkdownPlainToHtml(
     const text = enableAssetRefs
         ? (plain || '').trim()
         : stripPromptImageAssetPlaceholdersFromPlain(
-            plain,
-            assets.map((a) => a.name || a.label)
-        )
+              plain,
+              assets.map((a) => a.name || a.label)
+          )
     if (!text) return ''
 
     const needsInlineRefs =

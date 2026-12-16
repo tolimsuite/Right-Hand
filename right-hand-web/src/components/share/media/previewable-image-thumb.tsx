@@ -14,11 +14,11 @@ export interface PreviewableImageThumbProps {
 }
 
 export function PreviewableImageThumb({
-                                          src = '',
-                                          alt = '',
-                                          title = '',
-                                          objectFit = 'contain'
-                                      }: PreviewableImageThumbProps) {
+    src = '',
+    alt = '',
+    title = '',
+    objectFit = 'contain'
+}: PreviewableImageThumbProps) {
     const translate = useTranslation()
     const resolvedSrc = String(src || '').trim()
 
@@ -48,7 +48,7 @@ export function PreviewableImageThumb({
             ) : null}
             {resolvedSrc ? (
                 <div className="previewable-image-thumb__overlay" aria-hidden="true">
-                    <ZoomInOutlined className="previewable-image-thumb__zoom"/>
+                    <ZoomInOutlined className="previewable-image-thumb__zoom" />
                 </div>
             ) : null}
         </div>

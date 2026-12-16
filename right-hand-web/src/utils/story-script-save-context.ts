@@ -30,13 +30,12 @@ function parseRouteEpisodeId(route: RouteLikeLocation): number | null {
 export async function resolveStoryScriptSaveContext(
     store: CreationLike,
     route: RouteLikeLocation
-): Promise<{ projectId: number; episodeId: number } | null> {
+): Promise<{projectId: number; episodeId: number} | null> {
     const projectId = resolveProjectIdFromRouteAndStore(store, route)
     if (!projectId) return null
 
     const storePid = Number(store.currentProjectId)
-    const storeMatchesProject =
-        Number.isFinite(storePid) && storePid > 0 && storePid === projectId
+    const storeMatchesProject = Number.isFinite(storePid) && storePid > 0 && storePid === projectId
 
     let projectType: UserProjectType | null = storeMatchesProject ? store.currentProjectType : null
     if (!projectType) {

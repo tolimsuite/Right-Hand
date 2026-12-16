@@ -53,10 +53,7 @@ export function normalizeStoryScriptAgentReferences(
     return [...unique.values()].sort((left, right) => left.index - right.index)
 }
 
-export function storyScriptAgentReferencesOverlap(
-    left: EditorTextSelection,
-    right: EditorTextSelection
-): boolean {
+export function storyScriptAgentReferencesOverlap(left: EditorTextSelection, right: EditorTextSelection): boolean {
     return left.index < right.index + right.length && right.index < left.index + left.length
 }
 
@@ -80,7 +77,9 @@ export function buildStoryScriptAgentPrompt(
         ].join('\n')
     }
     return [
-        translateGlobal('components.supporting.utils.story.script.agent.reference.fa9aaa6f', {p0: (normalizedReferences.length) ?? ''}),
+        translateGlobal('components.supporting.utils.story.script.agent.reference.fa9aaa6f', {
+            p0: normalizedReferences.length ?? ''
+        }),
         REFERENCES_START,
         JSON.stringify(normalizedReferences),
         REFERENCES_END,
@@ -92,7 +91,9 @@ export function buildStoryScriptAgentPrompt(
         JSON.stringify(
             normalizedReferences.map((_, referenceIndex) => ({
                 referenceIndex,
-                replacement: translateGlobal('components.supporting.utils.story.script.agent.reference.dd8d7282', {p0: referenceIndex + 1})
+                replacement: translateGlobal('components.supporting.utils.story.script.agent.reference.dd8d7282', {
+                    p0: referenceIndex + 1
+                })
             }))
         ),
         REPLACEMENTS_END
@@ -137,15 +138,11 @@ export function parseStoryScriptAgentPrompt(prompt: string): StoryScriptAgentRef
         return {instruction: prompt, references: []}
     }
     try {
-        const rawReference = prompt
-            .slice(referenceStart + LEGACY_REFERENCE_START.length, referenceEnd)
-            .trim()
+        const rawReference = prompt.slice(referenceStart + LEGACY_REFERENCE_START.length, referenceEnd).trim()
         const parsed = JSON.parse(rawReference) as unknown
         if (!isEditorTextSelection(parsed)) return {instruction: prompt, references: []}
         return {
-            instruction: prompt
-                .slice(instructionStart + INSTRUCTION_START.length, instructionEnd)
-                .trim(),
+            instruction: prompt.slice(instructionStart + INSTRUCTION_START.length, instructionEnd).trim(),
             references: [parsed]
         }
     } catch {
@@ -162,20 +159,14 @@ export function parseStoryScriptAgentReplacements(
     const end = content.indexOf(REPLACEMENTS_END)
     if (start < 0 || end <= start) return null
     try {
-        const parsed = JSON.parse(
-            content.slice(start + REPLACEMENTS_START.length, end).trim()
-        ) as unknown
+        const parsed = JSON.parse(content.slice(start + REPLACEMENTS_START.length, end).trim()) as unknown
         if (!Array.isArray(parsed) || parsed.length !== referenceCount) return null
         const replacements = parsed.map((value) => {
             if (!value || typeof value !== 'object') return null
             const row = value as Partial<StoryScriptAgentReplacement>
             const referenceIndex = Number(row.referenceIndex)
             const replacement = String(row.replacement || '').trim()
-            if (
-                !Number.isInteger(referenceIndex) ||
-                referenceIndex < 0 ||
-                referenceIndex >= referenceCount
-            ) {
+            if (!Number.isInteger(referenceIndex) || referenceIndex < 0 || referenceIndex >= referenceCount) {
                 return null
             }
             if (!replacement) return null
@@ -211,10 +202,12 @@ export function storyScriptAgentResponseForDisplay(
     if (replacements) {
         return {
             text: replacements
-                .map((item) => translateGlobal('components.supporting.utils.story.script.agent.reference.b41d620b', {
-                    p0: item.referenceIndex + 1,
-                    p1: item.replacement
-                }))
+                .map((item) =>
+                    translateGlobal('components.supporting.utils.story.script.agent.reference.b41d620b', {
+                        p0: item.referenceIndex + 1,
+                        p1: item.replacement
+                    })
+                )
                 .join('\n\n'),
             placeholder: false,
             applicable: true

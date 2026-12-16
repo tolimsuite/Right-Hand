@@ -3,10 +3,7 @@ export type TaskSseFollowSlot = {
     superseded: boolean
 }
 
-export function suspendTaskSseFollowSlots(
-    slots: Map<number, TaskSseFollowSlot>,
-    taskId?: number
-): number {
+export function suspendTaskSseFollowSlots(slots: Map<number, TaskSseFollowSlot>, taskId?: number): number {
     const targetId = taskId == null ? null : Number(taskId)
     let suspended = 0
 
@@ -16,8 +13,7 @@ export function suspendTaskSseFollowSlots(
         suspended++
         try {
             slot.abort()
-        } catch {
-        }
+        } catch {}
     }
 
     return suspended

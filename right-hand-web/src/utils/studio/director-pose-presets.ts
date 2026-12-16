@@ -13,21 +13,27 @@ export function mapStoryaiControlsToDirectorPose(controls: Record<string, number
     if (value('head.pitch')) pose.headX = value('head.pitch')
     if (value('head.yaw')) pose.headY = value('head.yaw')
 
-    const leftShoulder = value('leftShoulder.pitch') + value('leftShoulder.spread') * 0.42 + value('leftShoulder.twist') * 0.18
-    const rightShoulder = value('rightShoulder.pitch') + value('rightShoulder.spread') * 0.42 + value('rightShoulder.twist') * 0.18
+    const leftShoulder =
+        value('leftShoulder.pitch') + value('leftShoulder.spread') * 0.42 + value('leftShoulder.twist') * 0.18
+    const rightShoulder =
+        value('rightShoulder.pitch') + value('rightShoulder.spread') * 0.42 + value('rightShoulder.twist') * 0.18
     if (leftShoulder) pose.leftShoulder = leftShoulder
     if (rightShoulder) pose.rightShoulder = rightShoulder
 
     if (value('leftElbow.bend')) pose.leftElbow = value('leftElbow.bend')
     if (value('rightElbow.bend')) pose.rightElbow = value('rightElbow.bend')
 
-    if (value('leftHand.roll') || value('leftHand.pitch')) pose.leftWrist = value('leftHand.roll') * 0.7 + value('leftHand.pitch') * 0.3
-    if (value('rightHand.roll') || value('rightHand.pitch')) pose.rightWrist = value('rightHand.roll') * 0.7 + value('rightHand.pitch') * 0.3
+    if (value('leftHand.roll') || value('leftHand.pitch'))
+        pose.leftWrist = value('leftHand.roll') * 0.7 + value('leftHand.pitch') * 0.3
+    if (value('rightHand.roll') || value('rightHand.pitch'))
+        pose.rightWrist = value('rightHand.roll') * 0.7 + value('rightHand.pitch') * 0.3
     if (value('leftHand.twist')) pose.leftThumb = value('leftHand.twist') * 0.45
     if (value('rightHand.twist')) pose.rightThumb = value('rightHand.twist') * 0.45
 
-    if (value('leftHip.pitch') || value('leftHip.spread')) pose.leftHip = value('leftHip.pitch') + value('leftHip.spread') * 0.35
-    if (value('rightHip.pitch') || value('rightHip.spread')) pose.rightHip = value('rightHip.pitch') + value('rightHip.spread') * 0.35
+    if (value('leftHip.pitch') || value('leftHip.spread'))
+        pose.leftHip = value('leftHip.pitch') + value('leftHip.spread') * 0.35
+    if (value('rightHip.pitch') || value('rightHip.spread'))
+        pose.rightHip = value('rightHip.pitch') + value('rightHip.spread') * 0.35
 
     if (value('leftKnee.bend')) pose.leftKnee = value('leftKnee.bend')
     if (value('rightKnee.bend')) pose.rightKnee = value('rightKnee.bend')
@@ -86,7 +92,7 @@ export const DIRECTOR_POSE_PRESET_DEFINITIONS: DirectorPosePresetDefinition[] = 
         id: 'sit',
         labelKey: 'components.studio.director.director.pose.presets.36058464',
         controls: {
-            'root.height': -.45,
+            'root.height': -0.45,
             'leftHip.pitch': 90,
             'rightHip.pitch': 90,
             'leftKnee.bend': 90,
@@ -97,7 +103,7 @@ export const DIRECTOR_POSE_PRESET_DEFINITIONS: DirectorPosePresetDefinition[] = 
         id: 'crouch',
         labelKey: 'components.studio.director.director.pose.presets.76877f78',
         controls: {
-            'root.height': -.68,
+            'root.height': -0.68,
             'body.pitch': 18,
             'torso.pitch': 18,
             'head.pitch': 28,
@@ -354,9 +360,6 @@ export const DIRECTOR_POSE_PRESET_DEFINITIONS: DirectorPosePresetDefinition[] = 
 
 export function buildDirectorPosePresets(): Record<string, Record<string, number>> {
     return Object.fromEntries(
-        DIRECTOR_POSE_PRESET_DEFINITIONS.map((preset) => [
-            preset.id,
-            mapStoryaiControlsToDirectorPose(preset.controls)
-        ])
+        DIRECTOR_POSE_PRESET_DEFINITIONS.map((preset) => [preset.id, mapStoryaiControlsToDirectorPose(preset.controls)])
     )
 }

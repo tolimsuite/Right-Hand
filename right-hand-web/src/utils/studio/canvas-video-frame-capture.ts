@@ -6,46 +6,76 @@ import {isRejectedMediaContentType, isUsableMediaBlob} from '@/utils/media-blob-
 
 export type FrameCapturePhase = 'reading' | 'seeking' | 'encoding'
 
-export async function captureCanvasVideoFrame(sourceUrl: string, targetSeconds: number, fileName: string,
-                                              onPhase?: (phase: FrameCapturePhase, progress?: number) => void): Promise<File> {
+export async function captureCanvasVideoFrame(
+    sourceUrl: string,
+    targetSeconds: number,
+    fileName: string,
+    onPhase?: (phase: FrameCapturePhase, progress?: number) => void
+): Promise<File> {
     const source = resolveVideoFilmstripSource(sourceUrl)
     if (!source.src) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.6610390c'))
     const deadline = Date.now() + 180_000
-    const prepared = await prepareFrameSource(source.src, source.crossOrigin, targetSeconds <= 0, deadline - Date.now(), onPhase)
+    const prepared = await prepareFrameSource(
+        source.src,
+        source.crossOrigin,
+        targetSeconds <= 0,
+        deadline - Date.now(),
+        onPhase
+    )
     try {
-        if (Date.now() >= deadline) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))
-        return await captureDecodedFrame(prepared.url, prepared.crossOrigin,
-            targetSeconds, fileName, deadline - Date.now(), onPhase)
+        if (Date.now() >= deadline)
+            throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))
+        return await captureDecodedFrame(
+            prepared.url,
+            prepared.crossOrigin,
+            targetSeconds,
+            fileName,
+            deadline - Date.now(),
+            onPhase
+        )
     } finally {
         prepared.release?.()
     }
 }
 
-async function prepareFrameSource(url: string, crossOrigin: 'anonymous' | undefined, firstFrame: boolean, timeoutMs: number,
-                                  onPhase?: (phase: FrameCapturePhase, progress?: number) => void): Promise<{
-    url: string;
-    crossOrigin?: 'anonymous';
+async function prepareFrameSource(
+    url: string,
+    crossOrigin: 'anonymous' | undefined,
+    firstFrame: boolean,
+    timeoutMs: number,
+    onPhase?: (phase: FrameCapturePhase, progress?: number) => void
+): Promise<{
+    url: string
+    crossOrigin?: 'anonymous'
     release?: () => void
 }> {
     if (url.startsWith('blob:') || url.startsWith('data:')) return {url, crossOrigin}
     const controller = new AbortController()
     const abort = (detail: string) => controller.abort(new Error(detail))
-    const timer = setTimeout(() => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd')), Math.max(1, timeoutMs))
+    const timer = setTimeout(
+        () => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd')),
+        Math.max(1, timeoutMs)
+    )
     let idleTimer: ReturnType<typeof setTimeout> | undefined
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
     const keepAlive = () => {
         clearTimeout(idleTimer)
-        idleTimer = setTimeout(() => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3')), 30_000)
+        idleTimer = setTimeout(
+            () => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3')),
+            30_000
+        )
     }
     try {
         keepAlive()
         onPhase?.('reading')
         const response = await diagnosticFetch(url, {
-            headers: {Range: 'bytes=0-65535'}, signal: controller.signal,
+            headers: {Range: 'bytes=0-65535'},
+            signal: controller.signal,
             credentials: crossOrigin ? 'omit' : 'same-origin'
         })
         keepAlive()
-        if (!response.ok) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.803ee57e'))
+        if (!response.ok)
+            throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.803ee57e'))
         if (response.status === 206) {
             await response.body?.cancel()
             return {url, crossOrigin}
@@ -76,14 +106,15 @@ async function prepareFrameSource(url: string, crossOrigin: 'anonymous' | undefi
             chunks.push(result.value as BlobPart)
             received += result.value.byteLength
             keepAlive()
-            const percent = total > 0 ? Math.min(100, Math.floor(received * 100 / total)) : -1
+            const percent = total > 0 ? Math.min(100, Math.floor((received * 100) / total)) : -1
             if (percent >= 0 && percent !== reportedPercent) {
                 reportedPercent = percent
                 onPhase?.('reading', percent / 100)
             }
         }
         const blob = new Blob(chunks, {type: response.headers.get('content-type') || 'video/mp4'})
-        if (!(await isUsableMediaBlob(blob))) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.04f89cab'))
+        if (!(await isUsableMediaBlob(blob)))
+            throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.04f89cab'))
         controller.signal.throwIfAborted()
         const localUrl = URL.createObjectURL(blob)
         return {url: localUrl, release: () => URL.revokeObjectURL(localUrl)}
@@ -111,9 +142,14 @@ function hasFrontMovieMetadata(prefix: Uint8Array): boolean {
     return false
 }
 
-function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
-                             targetSeconds: number, fileName: string, timeoutMs: number,
-                             onPhase?: (phase: FrameCapturePhase) => void): Promise<File> {
+function captureDecodedFrame(
+    url: string,
+    crossOrigin: 'anonymous' | undefined,
+    targetSeconds: number,
+    fileName: string,
+    timeoutMs: number,
+    onPhase?: (phase: FrameCapturePhase) => void
+): Promise<File> {
     return new Promise((resolve, reject) => {
         const video = document.createElement('video')
         video.preload = 'auto'
@@ -122,11 +158,17 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
         if (crossOrigin) video.crossOrigin = crossOrigin
         let settled = false
         let positioned = false
-        const timer = setTimeout(() => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))), Math.max(1, timeoutMs))
+        const timer = setTimeout(
+            () => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))),
+            Math.max(1, timeoutMs)
+        )
         let idleTimer: ReturnType<typeof setTimeout> | undefined
         const keepAlive = () => {
             clearTimeout(idleTimer)
-            idleTimer = setTimeout(() => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3'))), 30_000)
+            idleTimer = setTimeout(
+                () => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3'))),
+                30_000
+            )
         }
         const finish = (error?: Error, file?: File) => {
             if (settled) return
@@ -148,7 +190,7 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
         const capture = () => {
             if (settled || !positioned || video.readyState < 2) return
             if (!video.videoWidth || !video.videoHeight) {
-                finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.aff36265')));
+                finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.aff36265')))
                 return
             }
             const canvas = document.createElement('canvas')
@@ -156,42 +198,50 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
             canvas.height = video.videoHeight
             try {
                 const context = canvas.getContext('2d')
-                if (!context) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.1e6e8502'))
+                if (!context)
+                    throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.1e6e8502'))
                 context.drawImage(video, 0, 0)
                 positioned = false
                 onPhase?.('encoding')
-                canvas.toBlob(blob => {
+                canvas.toBlob((blob) => {
                     if (settled) return
                     if (!blob) {
-                        finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.9dbf2854')));
+                        finish(
+                            new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.9dbf2854'))
+                        )
                         return
                     }
                     const name = /\.png$/i.test(fileName) ? fileName : `${fileName}.png`
                     finish(undefined, new File([blob], name, {type: 'image/png'}))
                 }, 'image/png')
             } catch (error) {
-                finish(error instanceof Error ? error : new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.75a5f659')))
+                finish(
+                    error instanceof Error
+                        ? error
+                        : new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.75a5f659'))
+                )
             }
         }
         video.onloadedmetadata = () => {
             if (!Number.isFinite(video.duration) || video.duration <= 0) {
-                finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.8393a8f5')));
+                finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.8393a8f5')))
                 return
             }
             const target = clampVideoFrameTime(targetSeconds, video.duration)
             keepAlive()
             onPhase?.('seeking')
-            if (Math.abs(video.currentTime - target) < .000001) {
-                positioned = true;
+            if (Math.abs(video.currentTime - target) < 0.000001) {
+                positioned = true
                 capture()
             } else video.currentTime = target
         }
         video.onseeked = () => {
-            positioned = true;
+            positioned = true
             capture()
         }
         video.onloadeddata = capture
-        video.onerror = () => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.150f1926')))
+        video.onerror = () =>
+            finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.150f1926')))
         video.onprogress = keepAlive
         keepAlive()
         onPhase?.('reading')

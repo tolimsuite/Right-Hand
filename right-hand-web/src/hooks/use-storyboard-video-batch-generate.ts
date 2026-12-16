@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {useState} from 'react'
 import {parseServerStoryboardId} from '@/hooks/use-storyboard-workbench-mutations'
@@ -25,9 +24,7 @@ export {
     getActiveVideoBatchTargetIds
 } from '@/utils/storyboard-video-batch-shared'
 
-export {
-    applyStoryboardVideoPanelUiFromStore as applyStoryboardVideoPanelErrorsFromStore
-} from '@/utils/storyboard-video-batch-shared'
+export {applyStoryboardVideoPanelUiFromStore as applyStoryboardVideoPanelErrorsFromStore} from '@/utils/storyboard-video-batch-shared'
 
 export const activeStoryboardVideoModalRestoreFollowIds = new Set<number>()
 
@@ -67,12 +64,7 @@ function createStoryboardVideoBatchGenerate() {
     const promptFollow = createStoryboardVideoBatchPromptFollow(state, core)
     const videoFollow = createStoryboardVideoBatchVideoFollow(state, core)
     const restore = createStoryboardVideoBatchRestore(state, core, promptFollow, videoFollow)
-    const globalTasks = createStoryboardVideoBatchGlobalTasks(
-        state,
-        core,
-        promptFollow,
-        videoFollow
-    )
+    const globalTasks = createStoryboardVideoBatchGlobalTasks(state, core, promptFollow, videoFollow)
     const {getStore} = core
 
     async function runFullAutoGenerate(payload: {
@@ -82,7 +74,7 @@ function createStoryboardVideoBatchGenerate() {
         manualPromptAgentModelPick?: boolean
         manualVideoModelPick?: boolean
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void
-    }): Promise<{ ok: boolean; message?: string }> {
+    }): Promise<{ok: boolean; message?: string}> {
         core.setManualPromptAgentModelPick(payload.manualPromptAgentModelPick === true)
         core.setManualVideoModelPick(payload.manualVideoModelPick === true)
         state.stopRequested = false
@@ -139,18 +131,22 @@ function createStoryboardVideoBatchGenerate() {
                 })
                 return {
                     ok: false,
-                    message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
+                    message:
+                        promptOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
                 }
             }
             working = core.applyBatchFailureToLocalPanels(
                 working,
                 payload.scriptPanels,
                 storyboardIds,
-                promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
+                promptOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
             )
             core.persistBatchTargetPanelErrors(
                 pairs,
-                promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
+                promptOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
                 storyboardIds
             )
             payload.onPanelsUpdate(working)
@@ -158,7 +154,9 @@ function createStoryboardVideoBatchGenerate() {
             core.abortVideoBatchUi(storyboardIds)
             return {
                 ok: false,
-                message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
+                message:
+                    promptOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
             }
         }
 
@@ -207,11 +205,13 @@ function createStoryboardVideoBatchGenerate() {
                 working,
                 payload.scriptPanels,
                 storyboardIds,
-                videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
+                videoOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
             )
             core.persistBatchTargetPanelErrors(
                 pairs,
-                videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
+                videoOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
                 storyboardIds
             )
             payload.onPanelsUpdate(working)
@@ -219,7 +219,9 @@ function createStoryboardVideoBatchGenerate() {
             core.abortVideoBatchUi(storyboardIds)
             return {
                 ok: false,
-                message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
+                message:
+                    videoOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
             }
         }
 
@@ -228,15 +230,14 @@ function createStoryboardVideoBatchGenerate() {
                 message: promptOutcome.message,
                 scriptPanels: core.readLatestScriptPanels(payload.scriptPanels),
                 videoPanels: core.readLatestVideoPanels(working),
-                targetStoryboardIds: excludeCoveredStoryboardIds(
-                    storyboardIds,
-                    videoOutcome.coveredStoryboardIds
-                ),
+                targetStoryboardIds: excludeCoveredStoryboardIds(storyboardIds, videoOutcome.coveredStoryboardIds),
                 onPanelsUpdate: payload.onPanelsUpdate
             })
             return {
                 ok: false,
-                message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
+                message:
+                    promptOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
             }
         }
 
@@ -251,7 +252,9 @@ function createStoryboardVideoBatchGenerate() {
         if (videoOutcome.partial) {
             return {
                 ok: false,
-                message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424')
+                message:
+                    videoOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424')
             }
         }
         return {ok: true}
@@ -264,7 +267,7 @@ function createStoryboardVideoBatchGenerate() {
         videoPanels: StoryboardVideoPanel[]
         manualVideoModelPick?: boolean
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void
-    }): Promise<{ ok: boolean; message?: string }> {
+    }): Promise<{ok: boolean; message?: string}> {
         const storyboardId = parseServerStoryboardId(payload.scriptPanel.id)
         if (storyboardId == null) {
             return {
@@ -273,8 +276,7 @@ function createStoryboardVideoBatchGenerate() {
             }
         }
 
-        const scriptPanels =
-            (getStore().formData.storyboardScript.panels as StoryboardPanel[]) || []
+        const scriptPanels = (getStore().formData.storyboardScript.panels as StoryboardPanel[]) || []
 
         return runBatchVideosOnly({
             scriptPanels,
@@ -293,7 +295,7 @@ function createStoryboardVideoBatchGenerate() {
         selectedStoryboardIds?: number[]
         overwrite?: boolean
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void
-    }): Promise<{ ok: boolean; message?: string }> {
+    }): Promise<{ok: boolean; message?: string}> {
         core.setManualVideoModelPick(payload.manualVideoModelPick === true)
         state.stopRequested = false
         const routeCtx = core.captureScope()
@@ -311,7 +313,14 @@ function createStoryboardVideoBatchGenerate() {
             if (!pairs.length) {
                 return {
                     ok: false,
-                    message: payload.overwrite === true ? translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.90bfbc17') : translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.5e7d5182')
+                    message:
+                        payload.overwrite === true
+                            ? translateGlobal(
+                                  'components.supporting.hooks.use.storyboard.video.batch.generate.90bfbc17'
+                              )
+                            : translateGlobal(
+                                  'components.supporting.hooks.use.storyboard.video.batch.generate.5e7d5182'
+                              )
                 }
             }
 
@@ -322,11 +331,7 @@ function createStoryboardVideoBatchGenerate() {
             getStore().setStoryboardVideoBatchProgress(0, storyboardIds.length)
             core.markPanelsGenerating(storyboardIds)
 
-            let working = core.applyPanelsGeneratingToLocal(
-                payload.videoPanels,
-                payload.scriptPanels,
-                true
-            )
+            let working = core.applyPanelsGeneratingToLocal(payload.videoPanels, payload.scriptPanels, true)
             payload.onPanelsUpdate(working)
 
             if (core.isVideoBatchOperationInterrupted(routeCtx, generationAtEntry)) {
@@ -364,7 +369,9 @@ function createStoryboardVideoBatchGenerate() {
                 }
             }
             if (!submitOutcome.ok || !submitOutcome.taskId) {
-                const errMsg = submitOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
+                const errMsg =
+                    submitOutcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
                 core.persistBatchTargetPanelErrors(pairs, errMsg, storyboardIds)
                 getStore().syncStep4PlusLiveGenToCurrentScope()
                 core.clearVideoBatchTargetIds()
@@ -381,18 +388,15 @@ function createStoryboardVideoBatchGenerate() {
                 return {ok: false, message: errMsg}
             }
 
-            if (state.stopRequested) return {
-                ok: false,
-                message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94')
-            }
-
-            const promptOutcome = await promptFollow.followPromptTask(
-                submitOutcome.taskId,
-                storyboardIds,
-                {
-                    progressTotalHint: submitOutcome.totalShots || storyboardIds.length
+            if (state.stopRequested)
+                return {
+                    ok: false,
+                    message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94')
                 }
-            )
+
+            const promptOutcome = await promptFollow.followPromptTask(submitOutcome.taskId, storyboardIds, {
+                progressTotalHint: submitOutcome.totalShots || storyboardIds.length
+            })
             if (core.isVideoBatchOperationInterrupted(routeCtx, generationAtEntry)) {
                 core.keepVideoBatchLoadingForScope(routeCtx, {
                     promptTaskId: submitOutcome.taskId,
@@ -431,18 +435,22 @@ function createStoryboardVideoBatchGenerate() {
                     })
                     return {
                         ok: false,
-                        message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
+                        message:
+                            promptOutcome.message ||
+                            translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
                     }
                 }
                 working = core.applyBatchFailureToLocalPanels(
                     working,
                     payload.scriptPanels,
                     storyboardIds,
-                    promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
+                    promptOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
                 )
                 core.persistBatchTargetPanelErrors(
                     pairs,
-                    promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
+                    promptOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
                     storyboardIds
                 )
                 payload.onPanelsUpdate(working)
@@ -450,7 +458,9 @@ function createStoryboardVideoBatchGenerate() {
                 core.abortVideoBatchUi(storyboardIds)
                 return {
                     ok: false,
-                    message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
+                    message:
+                        promptOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
                 }
             }
 
@@ -484,11 +494,13 @@ function createStoryboardVideoBatchGenerate() {
                     working,
                     payload.scriptPanels,
                     storyboardIds,
-                    videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
+                    videoOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
                 )
                 core.persistBatchTargetPanelErrors(
                     pairs,
-                    videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
+                    videoOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
                     storyboardIds
                 )
                 payload.onPanelsUpdate(working)
@@ -496,7 +508,9 @@ function createStoryboardVideoBatchGenerate() {
                 core.abortVideoBatchUi(storyboardIds)
                 return {
                     ok: false,
-                    message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
+                    message:
+                        videoOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
                 }
             }
 
@@ -505,15 +519,14 @@ function createStoryboardVideoBatchGenerate() {
                     message: promptOutcome.message,
                     scriptPanels: core.readLatestScriptPanels(payload.scriptPanels),
                     videoPanels: core.readLatestVideoPanels(working),
-                    targetStoryboardIds: excludeCoveredStoryboardIds(
-                        storyboardIds,
-                        videoOutcome.coveredStoryboardIds
-                    ),
+                    targetStoryboardIds: excludeCoveredStoryboardIds(storyboardIds, videoOutcome.coveredStoryboardIds),
                     onPanelsUpdate: payload.onPanelsUpdate
                 })
                 return {
                     ok: false,
-                    message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
+                    message:
+                        promptOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5')
                 }
             }
 
@@ -528,7 +541,9 @@ function createStoryboardVideoBatchGenerate() {
             if (videoOutcome.partial) {
                 return {
                     ok: false,
-                    message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424')
+                    message:
+                        videoOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424')
                 }
             }
             return {ok: true}

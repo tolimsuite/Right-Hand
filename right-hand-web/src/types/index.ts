@@ -179,7 +179,7 @@ export interface LayerSeparationState {
     dirty: boolean
 }
 
-export type GridCellCoord = { row: number; col: number }
+export type GridCellCoord = {row: number; col: number}
 
 export type GridStoryboardCellStatus = 'empty' | 'uploading' | 'generating' | 'success' | 'failed'
 export type MediaKind = 'image' | 'video' | 'audio' | 'text'
@@ -235,7 +235,7 @@ export interface ImageEditSession extends NodeEditorSession {
     mode: 'crop' | 'expand' | 'erase' | 'repaint' | 'grid'
     nodeId: string
     aspectRatio: string
-    rect: { x: number; y: number; w: number; h: number }
+    rect: {x: number; y: number; w: number; h: number}
     showGrid?: boolean
     maskTool?: ImageMaskTool
     brushSize?: number
@@ -265,7 +265,7 @@ export interface TouchEditRegion {
     kind: TouchEditRegionKind
     rect: TouchEditRect
     fromRect?: TouchEditRect
-    brushPath?: { x: number; y: number }[]
+    brushPath?: {x: number; y: number}[]
     brushSize?: number
     detectLabel?: string
     instruction: string
@@ -292,13 +292,7 @@ export interface TouchEditSession extends NodeEditorSession {
 export type NodeStatus = 'empty' | 'queued' | 'generating' | 'success' | 'failed'
 export type EdgeKind = 'sequence' | 'reference' | 'flow'
 export type TextBackgroundId = 'neutral' | 'paper' | 'mist' | 'lavender' | 'sage'
-export type TaskStatus =
-    | 'queued'
-    | 'running'
-    | 'waiting'
-    | 'succeeded'
-    | 'failed'
-    | 'cancelled'
+export type TaskStatus = 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled'
 
 export type AutonomyMode = 'structure' | 'ask' | 'semi' | 'auto'
 export type Mode = 'free' | 'flow'
@@ -315,13 +309,7 @@ export type FlowStep =
     | 'preview'
 
 export type FlowEntityType =
-    | 'project'
-    | 'story_script'
-    | 'rps_asset'
-    | 'storyboard'
-    | 'storyboard_video'
-    | 'dubbing'
-    | 'preview'
+    'project' | 'story_script' | 'rps_asset' | 'storyboard' | 'storyboard_video' | 'dubbing' | 'preview'
 
 export interface FlowBinding {
     role: 'step' | 'item'
@@ -415,13 +403,13 @@ export interface NodeData extends Record<string, unknown> {
     canvasPrimaryResourceId?: string
     canvasTransient?: boolean
     imageSplitOrigin?: {
-        sourceNodeId: string;
-        sourceResourceId: string;
-        row?: number;
-        col?: number;
-        x: number;
-        y: number;
-        width: number;
+        sourceNodeId: string
+        sourceResourceId: string
+        row?: number
+        col?: number
+        x: number
+        y: number
+        width: number
         height: number
     }
     canvasCurrentTaskId?: string
@@ -453,7 +441,7 @@ export interface NodeData extends Record<string, unknown> {
     displayHeight?: number
     textBackground?: TextBackgroundId
     imagePurpose?: ImagePurpose
-    imageDescribe?: { sourceNodeId: string }
+    imageDescribe?: {sourceNodeId: string}
     composerAgentOpen?: boolean
     composerSkillId?: string
     composerRefs?: ComposerRef[]
@@ -472,7 +460,7 @@ export interface NodeData extends Record<string, unknown> {
     mediaKind?: MediaKind
     frameBreakdown?: FrameBreakdownConfig
     smartEdit?: SmartEditState
-    smartEditOrigin?: { nodeId: string; kind: 'video' | 'voice'; sourceNodeId?: string }
+    smartEditOrigin?: {nodeId: string; kind: 'video' | 'voice'; sourceNodeId?: string}
     generationOptions?: {
         aspectRatio?: string
         duration?: number
@@ -494,8 +482,8 @@ export interface NodeData extends Record<string, unknown> {
         stylePreviewUrl?: string
         stylePrompt?: string
         benchPreset?: 'three_view' | 'multi_camera' | 'quad_grid'
-        texture?: { preset?: string; sharpness?: number; contrast?: number; grain?: number }
-        narrative?: { shotSize?: string; cameraHeight?: string; moods?: string[] }
+        texture?: {preset?: string; sharpness?: number; contrast?: number; grain?: number}
+        narrative?: {shotSize?: string; cameraHeight?: string; moods?: string[]}
         autoLink?: boolean
         audioCapability?: string
         audioFunction?: import('@/utils/studio/canvas-official-audio').CanvasAudioFunction
@@ -645,7 +633,7 @@ export interface Task {
     errorMessage?: string
     remoteTaskId?: number
     canvasProgress?: number | null
-    canvasVideoFinishEta?: { p50: number; p90: number }
+    canvasVideoFinishEta?: {p50: number; p90: number}
     canvasAwaitingVerification?: boolean
     canvasTaskId?: string
     canvasOperationId?: string
@@ -661,14 +649,7 @@ export interface Task {
 }
 
 export type ConversationPhase =
-    | 'idle'
-    | 'clarifying'
-    | 'planning'
-    | 'awaiting_confirmation'
-    | 'executing'
-    | 'paused'
-    | 'completed'
-    | 'failed'
+    'idle' | 'clarifying' | 'planning' | 'awaiting_confirmation' | 'executing' | 'paused' | 'completed' | 'failed'
 
 export interface ConversationPlanStep {
     id: 'screenplay' | 'assets' | 'storyboard' | 'video'
@@ -680,7 +661,7 @@ export interface ConversationPlanStep {
 export interface ConversationState {
     phase: ConversationPhase
     goal: string
-    parameters: { durationSeconds?: number; style?: string }
+    parameters: {durationSeconds?: number; style?: string}
     pendingField?: 'durationSeconds' | 'style'
     planSteps: ConversationPlanStep[]
     updatedAt: string
@@ -697,10 +678,10 @@ export interface ChatMessage {
     thinkingCompletedAt?: string
     actionable?: boolean
     nodeIds?: string[]
-    nodeReferences?: Array<{ id: string; title: string; kind: NodeKind }>
-    quickReplies?: Array<{ label: string; value: string }>
+    nodeReferences?: Array<{id: string; title: string; kind: NodeKind}>
+    quickReplies?: Array<{label: string; value: string}>
     quickReplyField?: 'durationSeconds' | 'style'
-    actions?: Array<{ id: 'confirm_plan' | 'revise_plan'; label: string; primary?: boolean }>
+    actions?: Array<{id: 'confirm_plan' | 'revise_plan'; label: string; primary?: boolean}>
     createdAt: string
 }
 
@@ -948,27 +929,21 @@ export interface Template {
         mediaKind?: MediaKind
         imagePurpose?: ImagePurpose
     }>
-    edges: Array<{ sourceIndex: number; targetIndex: number; kind: EdgeKind }>
+    edges: Array<{sourceIndex: number; targetIndex: number; kind: EdgeKind}>
 }
 
 export interface Skill {
     id: string
     name: string
     description: string
-    action:
-        | 'structure_only'
-        | 'gen_script'
-        | 'gen_assets'
-        | 'gen_unit_chain'
-        | 'diagnose'
-        | 'quality_check'
+    action: 'structure_only' | 'gen_script' | 'gen_assets' | 'gen_unit_chain' | 'diagnose' | 'quality_check'
     source: 'preset' | 'personal'
 }
 
 export interface EmotionFaceRect {
-    x: number;
-    y: number;
-    w: number;
+    x: number
+    y: number
+    w: number
     h: number
 }
 

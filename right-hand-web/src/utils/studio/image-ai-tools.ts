@@ -3,34 +3,46 @@ import {translate as translateGlobal} from '@/locales'
 
 export const IMAGE_AI_TOOLS = [
     {
-        key: 'hd', get label() {
+        key: 'hd',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.f5e34021')
-        }, ready: true
+        },
+        ready: true
     },
     {
-        key: 'expand', get label() {
+        key: 'expand',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.ffe5ce19')
-        }, ready: true
+        },
+        ready: true
     },
     {
-        key: 'repaint', get label() {
+        key: 'repaint',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.e8580977')
-        }, ready: true
+        },
+        ready: true
     },
     {
-        key: 'erase', get label() {
+        key: 'erase',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.60688bfb')
-        }, ready: true
+        },
+        ready: true
     },
     {
-        key: 'matting', get label() {
+        key: 'matting',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.11dace8f')
-        }, ready: true
+        },
+        ready: true
     },
     {
-        key: 'crop', get label() {
+        key: 'crop',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.97e8368f')
-        }, ready: true
+        },
+        ready: true
     }
 ] as const
 
@@ -38,15 +50,14 @@ export const MASK_BRUSH_MIN = 0.02
 export const MASK_BRUSH_MAX = 0.28
 export const MASK_BRUSH_DEFAULT = 0.08
 
-export const HD_PROVIDERS = [
-    {value: 'Topazlabs', label: 'Topazlabs'}
-] as const
+export const HD_PROVIDERS = [{value: 'Topazlabs', label: 'Topazlabs'}] as const
 
 export const HD_SCALES: ImageHdScale[] = [2, 4, 6]
 
 export const CROP_ASPECT_RATIOS = [
     {
-        value: 'original', get label() {
+        value: 'original',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.9926bf3c')
         }
     },
@@ -57,7 +68,8 @@ export const CROP_ASPECT_RATIOS = [
     {value: '9:16', label: '9 : 16'},
     {value: '21:9', label: '21 : 9'},
     {
-        value: 'custom', get label() {
+        value: 'custom',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.8a6e9f8e')
         }
     }
@@ -70,19 +82,22 @@ export const EXPAND_QUALITIES = [
 
 export const EXPAND_COUNTS = [1, 2, 4] as const
 
-export const EXPAND_FINENESS: Array<{ value: ImageFineness; label: string }> = [
+export const EXPAND_FINENESS: Array<{value: ImageFineness; label: string}> = [
     {
-        value: 'high', get label() {
+        value: 'high',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.4f560c1b')
         }
     },
     {
-        value: 'medium', get label() {
+        value: 'medium',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.c8eeaaf9')
         }
     },
     {
-        value: 'low', get label() {
+        value: 'low',
+        get label() {
             return translateGlobal('components.utils.studio.image-ai-tools.489c9ffc')
         }
     }
@@ -98,7 +113,7 @@ export function parseAspectRatio(value: string): number | null {
     return w / h
 }
 
-export function fullCropRect(): { x: number; y: number; w: number; h: number } {
+export function fullCropRect(): {x: number; y: number; w: number; h: number} {
     return {x: 0, y: 0, w: 1, h: 1}
 }
 
@@ -107,10 +122,13 @@ export function normalizedImageRectAspect(aspect: number | null, sourceAspect = 
     return aspect / (Number.isFinite(sourceAspect) && sourceAspect > 0 ? sourceAspect : 1)
 }
 
-export function centeredCropRect(aspect: number | null, sourceAspect = 1): {
-    x: number;
-    y: number;
-    w: number;
+export function centeredCropRect(
+    aspect: number | null,
+    sourceAspect = 1
+): {
+    x: number
+    y: number
+    w: number
     h: number
 } {
     aspect = normalizedImageRectAspect(aspect, sourceAspect)
@@ -128,10 +146,10 @@ export function centeredCropRect(aspect: number | null, sourceAspect = 1): {
 }
 
 export function clampCropRect(
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     aspect: number | null,
     minSize = 0.12
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
     let {x, y, w, h} = rect
     w = Math.max(minSize, Math.min(1, w))
     h = Math.max(minSize, Math.min(1, h))
@@ -148,11 +166,11 @@ export function clampCropRect(
 
 export const EXPAND_MAX_PAD = 1.2
 
-export function initialExpandRect(): { x: number; y: number; w: number; h: number } {
+export function initialExpandRect(): {x: number; y: number; w: number; h: number} {
     return {x: -0.1, y: -0.1, w: 1.2, h: 1.2}
 }
 
-export function centeredExpandRect(aspect: number | null): { x: number; y: number; w: number; h: number } {
+export function centeredExpandRect(aspect: number | null): {x: number; y: number; w: number; h: number} {
     if (!aspect || !Number.isFinite(aspect) || aspect <= 0) {
         return initialExpandRect()
     }
@@ -172,10 +190,10 @@ export function centeredExpandRect(aspect: number | null): { x: number; y: numbe
 }
 
 export function clampExpandRect(
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     aspect: number | null = null,
     maxPad = EXPAND_MAX_PAD
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
     let {x, y, w, h} = rect
     let right = Math.max(1, x + w)
     let bottom = Math.max(1, y + h)
@@ -197,11 +215,11 @@ export function clampExpandRect(
         right = x + w
         bottom = y + h
         if (x > 0) {
-            w += x;
+            w += x
             x = 0
         }
         if (y > 0) {
-            h += y;
+            h += y
             y = 0
         }
         if (right < 1) {
@@ -221,18 +239,15 @@ export function clampExpandRect(
     return {x, y, w, h}
 }
 
-export type CropHandle =
-    | 'nw' | 'n' | 'ne'
-    | 'w' | 'e'
-    | 'sw' | 's' | 'se'
+export type CropHandle = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se'
 
 export function applyCropHandleDelta(
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     handle: CropHandle,
     dx: number,
     dy: number,
     aspect: number | null
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
     let {x, y, w, h} = rect
     const right = x + w
     const bottom = y + h
@@ -258,10 +273,10 @@ export function applyCropHandleDelta(
 }
 
 export function moveCropRect(
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     dx: number,
     dy: number
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
     return {
         ...rect,
         x: Math.max(0, Math.min(1 - rect.w, rect.x + dx)),
@@ -270,12 +285,12 @@ export function moveCropRect(
 }
 
 export function applyExpandHandleDelta(
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     handle: CropHandle,
     dx: number,
     dy: number,
     aspect: number | null
-): { x: number; y: number; w: number; h: number } {
+): {x: number; y: number; w: number; h: number} {
     let {x, y, w, h} = rect
     let right = x + w
     let bottom = y + h
@@ -302,7 +317,7 @@ export function applyExpandHandleDelta(
 
 export async function cropImageUrlToFile(
     mediaUrl: string,
-    rect: { x: number; y: number; w: number; h: number },
+    rect: {x: number; y: number; w: number; h: number},
     fileBaseName: string
 ): Promise<File> {
     const {loadCanvasImage} = await import('@/utils/studio/canvas-image-load')
@@ -319,7 +334,13 @@ export async function cropImageUrlToFile(
         if (!ctx) throw new Error(translateGlobal('components.utils.studio.image-ai-tools.80340357'))
         ctx.drawImage(source.drawable, sx, sy, sw, sh, 0, 0, sw, sh)
         const blob = await new Promise<Blob>((resolve, reject) => {
-            canvas.toBlob((value) => (value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-ai-tools.d184d8ab')))), 'image/png')
+            canvas.toBlob(
+                (value) =>
+                    value
+                        ? resolve(value)
+                        : reject(new Error(translateGlobal('components.utils.studio.image-ai-tools.d184d8ab'))),
+                'image/png'
+            )
         })
         return new File([blob], `${fileBaseName}.png`, {type: 'image/png'})
     } finally {

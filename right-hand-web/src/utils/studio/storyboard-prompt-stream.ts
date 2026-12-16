@@ -15,8 +15,21 @@ export interface StudioStoryboardPromptRunRequest {
     episodeId: number
     nodeId: string
     clientRequestId: string
-    rows: Array<Pick<StudioStoryboardTableRow, 'id' | 'shot' | 'duration' | 'description' | 'shotSize' | 'lighting' | 'dialogue' | 'soundEffect' | 'cameraMovement'>>
-    assets: Array<Pick<StudioStoryboardAssetRef, 'kind' | 'title'> & { description?: string }>
+    rows: Array<
+        Pick<
+            StudioStoryboardTableRow,
+            | 'id'
+            | 'shot'
+            | 'duration'
+            | 'description'
+            | 'shotSize'
+            | 'lighting'
+            | 'dialogue'
+            | 'soundEffect'
+            | 'cameraMovement'
+        >
+    >
+    assets: Array<Pick<StudioStoryboardAssetRef, 'kind' | 'title'> & {description?: string}>
 }
 
 export interface StudioStoryboardPromptTask {
@@ -30,9 +43,9 @@ export interface StudioStoryboardPromptTask {
 }
 
 export type StudioStoryboardPromptStreamResult =
-    | { type: 'done'; taskId: number; content: string }
-    | { type: 'detached'; taskId: number; status: string }
-    | { type: 'failed'; taskId: number | null; message: string }
+    | {type: 'done'; taskId: number; content: string}
+    | {type: 'detached'; taskId: number; status: string}
+    | {type: 'failed'; taskId: number | null; message: string}
 
 export interface StudioStoryboardPromptStreamCallbacks {
     onConnected?: () => void
@@ -41,7 +54,7 @@ export interface StudioStoryboardPromptStreamCallbacks {
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
 function parseRecord(raw: string): Record<string, unknown> {
@@ -83,17 +96,23 @@ export function parseStudioStoryboardPromptEvent(
         if (!taskId) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.cbc4afa1'))
         return {type: 'detached', taskId, status: String(data.status ?? 'QUEUED')}
     }
-    if (eventName === 'failed') return {
-        type: 'failed',
-        taskId: positiveTaskId(data.taskId),
-        message: String(data.message ?? translateGlobal('components.utils.studio.storyboard.prompt.stream.64b809b5'))
-    }
+    if (eventName === 'failed')
+        return {
+            type: 'failed',
+            taskId: positiveTaskId(data.taskId),
+            message: String(
+                data.message ?? translateGlobal('components.utils.studio.storyboard.prompt.stream.64b809b5')
+            )
+        }
     return null
 }
 
 function responseMessage(raw: string, status: number): string {
     const data = parseRecord(raw)
-    return String(data.msg ?? data.message ?? '').trim() || translateGlobal('components.utils.studio.storyboard.prompt.stream.0325f0c1', {p0: (status) ?? ''})
+    return (
+        String(data.msg ?? data.message ?? '').trim() ||
+        translateGlobal('components.utils.studio.storyboard.prompt.stream.0325f0c1', {p0: status ?? ''})
+    )
 }
 
 function normalizeLineEndings(value: string, flush = false): string {
@@ -118,16 +137,24 @@ export async function streamStudioStoryboardPrompts(
         headers: {
             Accept: 'text/event-stream',
             'Accept-Encoding': 'identity',
-            'Content-Type': 'application/json', ...auth
+            'Content-Type': 'application/json',
+            ...auth
         },
-        body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', signal
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        credentials: 'omit',
+        signal
     })
     if (response.status === 401) {
-        redirectToLogin();
+        redirectToLogin()
         throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.9c799631'))
     }
     if (!response.ok) throw new Error(responseMessage(await response.text(), response.status))
-    if (!String(response.headers.get('content-type') || '').toLowerCase().includes('text/event-stream')) {
+    if (
+        !String(response.headers.get('content-type') || '')
+            .toLowerCase()
+            .includes('text/event-stream')
+    ) {
         throw new Error(responseMessage(await response.text(), response.status))
     }
     const reader = response.body?.getReader()
@@ -142,12 +169,13 @@ export async function streamStudioStoryboardPrompts(
         while (!terminal) {
             const chunk = await reader.read()
             if (chunk.done) {
-                buffer += decoder.decode();
-                buffer = normalizeLineEndings(buffer, true);
+                buffer += decoder.decode()
+                buffer = normalizeLineEndings(buffer, true)
                 break
             }
             if (chunk.value) buffer += decoder.decode(chunk.value, {stream: true})
-            if (buffer.length > MAX_BUFFER_CHARS) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.8a617e5d'))
+            if (buffer.length > MAX_BUFFER_CHARS)
+                throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.8a617e5d'))
             buffer = normalizeLineEndings(buffer)
             let separator = buffer.indexOf('\n\n')
             while (separator >= 0) {
@@ -168,13 +196,13 @@ export async function streamStudioStoryboardPrompts(
     } finally {
         try {
             await reader.cancel()
-        } catch {
-        }
+        } catch {}
     }
 }
 
 function taskFromEnvelope(response: ApiEnvelope<StudioStoryboardPromptTask>): StudioStoryboardPromptTask {
-    if (response.code !== 200 || !response.data) throw new Error(response.msg || translateGlobal('components.utils.studio.storyboard.prompt.stream.552990d3'))
+    if (response.code !== 200 || !response.data)
+        throw new Error(response.msg || translateGlobal('components.utils.studio.storyboard.prompt.stream.552990d3'))
     return response.data
 }
 

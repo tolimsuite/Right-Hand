@@ -15,25 +15,25 @@ import {
     STORYBOARD_COMPOSITION_CATEGORY_LABEL as STUDIO_STORYBOARD_COMPOSITION_CATEGORY_LABEL,
     type StoryboardCompositionCategory as StudioStoryboardCompositionCategory,
     type StoryboardCompositionItem as StudioStoryboardCompositionItem
-} from "@/utils/studio/storyboard-composition"
+} from '@/utils/studio/storyboard-composition'
 import './studio-canvas-dropdown-styles'
 
 const CATEGORY_ICONS: Record<StudioStoryboardCompositionCategory, ReactNode> = {
-    narrative: <VideoCameraOutlined/>,
-    texture: <SkinOutlined/>,
-    space: <AppstoreOutlined/>,
-    setting: <UserOutlined/>
+    narrative: <VideoCameraOutlined />,
+    texture: <SkinOutlined />,
+    space: <AppstoreOutlined />,
+    setting: <UserOutlined />
 }
 
 function itemIcon(item: StudioStoryboardCompositionItem): ReactNode {
-    if (item.category === 'setting' && item.settingSubject === 'scene') return <PictureOutlined/>
+    if (item.category === 'setting' && item.settingSubject === 'scene') return <PictureOutlined />
     return CATEGORY_ICONS[item.category]
 }
 
 export function StudioStoryboardCompositionPanel({
-                                                     activeId,
-                                                     onSelect
-                                                 }: {
+    activeId,
+    onSelect
+}: {
     activeId?: string
     onSelect: (id: string) => void
 }) {
@@ -75,11 +75,11 @@ export function StudioStoryboardCompositionPanel({
 }
 
 function CategoryBlock({
-                           category,
-                           items,
-                           activeId,
-                           onSelect
-                       }: {
+    category,
+    items,
+    activeId,
+    onSelect
+}: {
     category: StudioStoryboardCompositionCategory
     items: StudioStoryboardCompositionItem[]
     activeId?: string
@@ -103,9 +103,9 @@ function CategoryBlock({
                         >
                             <i aria-hidden>{itemIcon(item)}</i>
                             <span>
-                <strong>{item.label}</strong>
+                                <strong>{item.label}</strong>
                                 {item.subtitle ? <small>{item.subtitle}</small> : null}
-              </span>
+                            </span>
                         </button>
                     )
                 })}
@@ -114,7 +114,7 @@ function CategoryBlock({
     )
 }
 
-export function StudioStoryboardCompositionClearIcon({onClick}: { onClick: () => void }) {
+export function StudioStoryboardCompositionClearIcon({onClick}: {onClick: () => void}) {
     const translate = useTranslation()
     return (
         <CloseOutlined

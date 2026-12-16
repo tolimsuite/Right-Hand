@@ -1,6 +1,6 @@
 import {mergeAttributes, Node} from '@tiptap/core'
 import {ReactNodeViewRenderer} from '@tiptap/react'
-import type {MediaKind as StudioMediaKind} from "@/types"
+import type {MediaKind as StudioMediaKind} from '@/types'
 import {StudioComposerMentionNodeView} from './studio-composer-mention-node-view'
 
 export type StudioComposerMentionAttrs = {
@@ -18,7 +18,7 @@ export type StudioComposerMentionOptions = {
 declare module '@tiptap/core' {
     interface Commands<ReturnType> {
         studioMention: {
-            insertStudioMention: (attrs: StudioComposerMentionAttrs, range: { from: number; to: number }) => ReturnType
+            insertStudioMention: (attrs: StudioComposerMentionAttrs, range: {from: number; to: number}) => ReturnType
         }
     }
 }
@@ -73,10 +73,13 @@ export const StudioComposerMentionExtension = Node.create<StudioComposerMentionO
 
     addCommands() {
         return {
-            insertStudioMention: (attrs, range) => ({commands}) => commands.insertContentAt(range, [
-                {type: this.name, attrs},
-                {type: 'text', text: ' '}
-            ])
+            insertStudioMention:
+                (attrs, range) =>
+                ({commands}) =>
+                    commands.insertContentAt(range, [
+                        {type: this.name, attrs},
+                        {type: 'text', text: ' '}
+                    ])
         }
     }
 })

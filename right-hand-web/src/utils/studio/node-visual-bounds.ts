@@ -1,7 +1,9 @@
 export function nodeVisualElement(node: HTMLElement): HTMLElement {
-    return node.querySelector<HTMLElement>('.node-card, .group-card')
-        ?? node.querySelector<HTMLElement>('.image-node-preview, .node-card__preview')
-        ?? node
+    return (
+        node.querySelector<HTMLElement>('.node-card, .group-card') ??
+        node.querySelector<HTMLElement>('.image-node-preview, .node-card__preview') ??
+        node
+    )
 }
 
 export function nodeVisualRect(node: HTMLElement): DOMRect {

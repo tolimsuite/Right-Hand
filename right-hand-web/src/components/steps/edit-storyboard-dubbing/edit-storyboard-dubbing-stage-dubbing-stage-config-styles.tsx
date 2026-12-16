@@ -192,4 +192,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-dubbing-stage-config-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-dubbing-stage-config-styles',
+    OwnStyles
+)

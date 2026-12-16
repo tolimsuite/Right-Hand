@@ -10,12 +10,12 @@ export type AppConfirmIconVariant = 'info' | 'warning' | 'danger'
 const informationIcon = assetUrl(informationIconRaw)
 const deleteIcon = assetUrl(deleteIconRaw)
 
-export function AppConfirmIcon({variant = 'info'}: { variant?: AppConfirmIconVariant }) {
+export function AppConfirmIcon({variant = 'info'}: {variant?: AppConfirmIconVariant}) {
     const iconSrc = variant === 'danger' ? deleteIcon : informationIcon
     return (
         <span className={`app-confirm-icon app-confirm-icon--${variant}`} aria-hidden="true">
-      <img className="app-confirm-icon__img" src={iconSrc} alt=""/>
-    </span>
+            <img className="app-confirm-icon__img" src={iconSrc} alt="" />
+        </span>
     )
 }
 

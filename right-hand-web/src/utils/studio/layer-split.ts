@@ -34,19 +34,14 @@ export function clampLayerSplitRect(rect: LayerSplitRect): LayerSplitRect {
     return {x, y, w, h}
 }
 
-export type LayerSplitHandle =
-    | 'nw' | 'n' | 'ne'
-    | 'w' | 'e'
-    | 'sw' | 's' | 'se'
+export type LayerSplitHandle = 'nw' | 'n' | 'ne' | 'w' | 'e' | 'sw' | 's' | 'se'
 
-export const LAYER_SPLIT_HANDLES: LayerSplitHandle[] = [
-    'nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'
-]
+export const LAYER_SPLIT_HANDLES: LayerSplitHandle[] = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se']
 
 export function resizeLayerSplitRectByHandle(
     origin: LayerSplitRect,
     handle: LayerSplitHandle,
-    pointer: { x: number; y: number }
+    pointer: {x: number; y: number}
 ): LayerSplitRect {
     const right = origin.x + origin.w
     const bottom = origin.y + origin.h
@@ -65,10 +60,7 @@ export function resizeLayerSplitRectByHandle(
     return clampLayerSplitRect(normalizeLayerSplitRect({x: x1, y: y1}, {x: x2, y: y2}))
 }
 
-export function normalizeLayerSplitRect(
-    a: { x: number; y: number },
-    b: { x: number; y: number }
-): LayerSplitRect {
+export function normalizeLayerSplitRect(a: {x: number; y: number}, b: {x: number; y: number}): LayerSplitRect {
     const x = Math.min(a.x, b.x)
     const y = Math.min(a.y, b.y)
     const w = Math.abs(a.x - b.x)
@@ -98,7 +90,7 @@ export function undoLayerSplitSession(session: LayerSplitSession): LayerSplitSes
         historyFuture: [cloneRegions(session.regions), ...session.historyFuture],
         activeRegionId: previous.some((item) => item.id === session.activeRegionId)
             ? session.activeRegionId
-            : previous.at(-1)?.id ?? null
+            : (previous.at(-1)?.id ?? null)
     }
 }
 
@@ -112,14 +104,11 @@ export function redoLayerSplitSession(session: LayerSplitSession): LayerSplitSes
         historyFuture: session.historyFuture.slice(1),
         activeRegionId: next.some((item) => item.id === session.activeRegionId)
             ? session.activeRegionId
-            : next.at(-1)?.id ?? null
+            : (next.at(-1)?.id ?? null)
     }
 }
 
-export function addLayerSplitRegion(
-    session: LayerSplitSession,
-    region: LayerSplitRegion
-): LayerSplitSession {
+export function addLayerSplitRegion(session: LayerSplitSession, region: LayerSplitRegion): LayerSplitSession {
     const regions = [...session.regions, {...region, rect: {...region.rect}}]
     return {
         ...session,
@@ -128,19 +117,14 @@ export function addLayerSplitRegion(
     }
 }
 
-export function patchActiveLayerSplitPrompt(
-    session: LayerSplitSession,
-    prompt: string
-): LayerSplitSession {
+export function patchActiveLayerSplitPrompt(session: LayerSplitSession, prompt: string): LayerSplitSession {
     if (!session.activeRegionId) {
         return {...session, draftPrompt: prompt}
     }
     return {
         ...session,
         draftPrompt: prompt,
-        regions: session.regions.map((region) => (
-            region.id === session.activeRegionId ? {...region, prompt} : region
-        ))
+        regions: session.regions.map((region) => (region.id === session.activeRegionId ? {...region, prompt} : region))
     }
 }
 
@@ -152,7 +136,7 @@ export function buildLayerSplitRequest(input: {
 }): {
     image: string
     projectId?: number
-    regions: Array<{ id: string; rect: LayerSplitRect; prompt?: string }>
+    regions: Array<{id: string; rect: LayerSplitRect; prompt?: string}>
     autoDetect?: boolean
 } {
     const draft = input.draftPrompt.trim()

@@ -48,8 +48,7 @@ export function saveHomeGalleryScrollSnapshot(snapshot: HomeGalleryScrollSnapsho
                 savedAt: Number(snapshot.savedAt) || Date.now()
             })
         )
-    } catch {
-    }
+    } catch {}
 }
 
 export function peekHomeGalleryScrollSnapshot(): HomeGalleryScrollSnapshot | null {
@@ -68,15 +67,12 @@ export function peekHomeGalleryScrollSnapshot(): HomeGalleryScrollSnapshot | nul
     }
 }
 
-export function consumeHomeGalleryScrollSnapshot(
-    maxAgeMs = DEFAULT_MAX_AGE_MS
-): HomeGalleryScrollSnapshot | null {
+export function consumeHomeGalleryScrollSnapshot(maxAgeMs = DEFAULT_MAX_AGE_MS): HomeGalleryScrollSnapshot | null {
     const snapshot = peekHomeGalleryScrollSnapshot()
     if (!canUseSessionStorage()) return null
     try {
         sessionStorage.removeItem(HOME_GALLERY_SCROLL_STORAGE_KEY)
-    } catch {
-    }
+    } catch {}
     if (!snapshot) return null
     if (!snapshot.savedAt || Date.now() - snapshot.savedAt > maxAgeMs) return null
     return snapshot
@@ -89,9 +85,7 @@ export function restoreHomeGalleryScroll(snapshot: HomeGalleryScrollSnapshot): v
     writeHomeMainScrollTop(snapshot.scrollTop)
 
     if (snapshot.workId == null) return
-    const card = document.querySelector(
-        `[data-gallery-work-id="${snapshot.workId}"]`
-    ) as HTMLElement | null
+    const card = document.querySelector(`[data-gallery-work-id="${snapshot.workId}"]`) as HTMLElement | null
     if (card) {
         card.scrollIntoView({block: 'center', inline: 'nearest'})
     }

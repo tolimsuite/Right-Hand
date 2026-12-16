@@ -25,7 +25,7 @@ export function resolveGridStoryboardCellMediaKind(
     return VIDEO_MEDIA_URL_PATTERN.test(cell.mediaUrl?.trim() ?? '') ? 'video' : 'image'
 }
 
-export function resolveGridStoryboardNodePosition(source: CanvasNode): { x: number; y: number } {
+export function resolveGridStoryboardNodePosition(source: CanvasNode): {x: number; y: number} {
     const size = nodeDimensions(source)
     const desired = {
         x: source.position.x + size.width + 48,
@@ -112,9 +112,7 @@ export function patchGridStoryboardCell(
 ): GridStoryboard {
     return {
         ...storyboard,
-        cells: storyboard.cells.map((cell) => (
-            cell.row === row && cell.col === col ? {...cell, ...patch} : cell
-        ))
+        cells: storyboard.cells.map((cell) => (cell.row === row && cell.col === col ? {...cell, ...patch} : cell))
     }
 }
 
@@ -138,18 +136,12 @@ export function filledGridStoryboardCells(storyboard: GridStoryboard) {
     return storyboard.cells.filter((cell) => Boolean(cell.mediaUrl))
 }
 
-export function resolveGridStoryboardReferenceSource(
-    gridNode: CanvasNode,
-    allNodes: CanvasNode[]
-): CanvasNode {
+export function resolveGridStoryboardReferenceSource(gridNode: CanvasNode, allNodes: CanvasNode[]): CanvasNode {
     const sourceNodeId = gridNode.data.gridStoryboard?.sourceNodeId
     return allNodes.find((node) => node.id === sourceNodeId) ?? gridNode
 }
 
-export async function stitchGridStoryboardToFile(
-    storyboard: GridStoryboard,
-    fileBaseName: string
-): Promise<File> {
+export async function stitchGridStoryboardToFile(storyboard: GridStoryboard, fileBaseName: string): Promise<File> {
     const filled = filledGridStoryboardCells(storyboard).filter(
         (cell) => resolveGridStoryboardCellMediaKind(cell) === 'image'
     )
@@ -168,7 +160,7 @@ export function spawnGridStoryboardChildNodes(
     allNodes: CanvasNode[]
 ): Array<{
     kind: Extract<NodeKind, 'image' | 'video'>
-    position: { x: number; y: number }
+    position: {x: number; y: number}
     data: Partial<CanvasNode['data']>
 }> {
     const storyboard = node.data.gridStoryboard
@@ -196,15 +188,19 @@ export function spawnGridStoryboardChildNodes(
             position,
             data: {
                 title,
-                subtitle: translateGlobal('components.utils.studio.image-grid-storyboard.6837b449', {p0: node.data.title}),
+                subtitle: translateGlobal('components.utils.studio.image-grid-storyboard.6837b449', {
+                    p0: node.data.title
+                }),
                 zoneId: node.data.zoneId,
                 status: 'success' as const,
                 mediaKind: kind,
                 mediaUrl: cell.mediaUrl,
-                ...(cell.resourceId ? {
-                    canvasResourceIds: [cell.resourceId],
-                    canvasPrimaryResourceId: cell.resourceId
-                } : {}),
+                ...(cell.resourceId
+                    ? {
+                          canvasResourceIds: [cell.resourceId],
+                          canvasPrimaryResourceId: cell.resourceId
+                      }
+                    : {}),
                 mediaAspectRatio,
                 ...(kind === 'image' ? {imagePurpose: 'storyboard' as const} : {}),
                 prompt: node.data.prompt,
@@ -225,33 +221,36 @@ export function resolveGridStoryboardCellAspectRatio(
     cell: GridStoryboardCell,
     allNodes: CanvasNode[] = []
 ): number {
-    if (typeof cell.mediaAspectRatio === 'number' && Number.isFinite(cell.mediaAspectRatio) && cell.mediaAspectRatio > 0) {
+    if (
+        typeof cell.mediaAspectRatio === 'number' &&
+        Number.isFinite(cell.mediaAspectRatio) &&
+        cell.mediaAspectRatio > 0
+    ) {
         return cell.mediaAspectRatio
     }
     const storyboard = gridNode.data.gridStoryboard
     const sourceNode = allNodes.find((node) => node.id === storyboard?.sourceNodeId)
-    const sourceRatio = sourceNode?.data.mediaAspectRatio
-        ?? gridNode.data.mediaAspectRatio
-        ?? parseGenerationAspectRatio(sourceNode?.data.generationOptions?.aspectRatio)
-        ?? parseGenerationAspectRatio(gridNode.data.generationOptions?.aspectRatio)
-        ?? 1
-    return storyboard
-        ? sourceRatio * Math.max(1, storyboard.rows) / Math.max(1, storyboard.columns)
-        : sourceRatio
+    const sourceRatio =
+        sourceNode?.data.mediaAspectRatio ??
+        gridNode.data.mediaAspectRatio ??
+        parseGenerationAspectRatio(sourceNode?.data.generationOptions?.aspectRatio) ??
+        parseGenerationAspectRatio(gridNode.data.generationOptions?.aspectRatio) ??
+        1
+    return storyboard ? (sourceRatio * Math.max(1, storyboard.rows)) / Math.max(1, storyboard.columns) : sourceRatio
 }
 
 export function resolveGridStoryboardCellCanvasSize(
     gridNode: CanvasNode,
     cell: GridStoryboardCell,
     allNodes: CanvasNode[] = []
-): { width: number; height: number } {
+): {width: number; height: number} {
     if (
-        typeof cell.canvasWidth === 'number'
-        && typeof cell.canvasHeight === 'number'
-        && Number.isFinite(cell.canvasWidth)
-        && Number.isFinite(cell.canvasHeight)
-        && cell.canvasWidth > 0
-        && cell.canvasHeight > 0
+        typeof cell.canvasWidth === 'number' &&
+        typeof cell.canvasHeight === 'number' &&
+        Number.isFinite(cell.canvasWidth) &&
+        Number.isFinite(cell.canvasHeight) &&
+        cell.canvasWidth > 0 &&
+        cell.canvasHeight > 0
     ) {
         return {width: Math.round(cell.canvasWidth), height: Math.round(cell.canvasHeight)}
     }
@@ -269,8 +268,14 @@ export function resolveGridStoryboardCellCanvasSize(
     const gap = 4
     const padding = 10
     return {
-        width: Math.max(96, Math.round((gridSize.width - padding * 2 - gap * (storyboard.columns - 1)) / storyboard.columns)),
-        height: Math.max(72, Math.round((gridSize.height - padding * 2 - gap * (storyboard.rows - 1)) / storyboard.rows))
+        width: Math.max(
+            96,
+            Math.round((gridSize.width - padding * 2 - gap * (storyboard.columns - 1)) / storyboard.columns)
+        ),
+        height: Math.max(
+            72,
+            Math.round((gridSize.height - padding * 2 - gap * (storyboard.rows - 1)) / storyboard.rows)
+        )
     }
 }
 
@@ -280,7 +285,7 @@ export function gridStoryboardFilledCount(storyboard: GridStoryboard | undefined
 }
 
 export function sortGridCells(cells: GridCellCoord[]): GridCellCoord[] {
-    return [...cells].sort((a, b) => (a.row - b.row) || (a.col - b.col))
+    return [...cells].sort((a, b) => a.row - b.row || a.col - b.col)
 }
 
 export function uniqueGridCells(cells: GridCellCoord[]): GridCellCoord[] {

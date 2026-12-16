@@ -26,10 +26,15 @@ export function resolveRpsSourceType(img: any): 'upload' | 'official' | 'ai' {
     return mapSourceLabelToRpsType(img?.source)
 }
 
-export function resolveRpsImageIdFromLocalImage(img: {
-    rpsImageId?: number;
-    id?: string
-} | null | undefined): number | null {
+export function resolveRpsImageIdFromLocalImage(
+    img:
+        | {
+              rpsImageId?: number
+              id?: string
+          }
+        | null
+        | undefined
+): number | null {
     const direct = Number(img?.rpsImageId)
     if (Number.isFinite(direct) && direct > 0) return direct
     const idStr = String(img?.id || '')
@@ -47,7 +52,9 @@ export function normalizeImageId(id: unknown): string | null {
 }
 
 export function isTerminalUserTaskStatus(status: unknown): boolean {
-    const st = String(status ?? '').trim().toUpperCase()
+    const st = String(status ?? '')
+        .trim()
+        .toUpperCase()
     return st === 'SUCCEEDED' || st === 'FAILED' || st === 'CANCELLED' || st === 'PARTIAL_FAILED'
 }
 
@@ -75,8 +82,7 @@ export function parseFormIdFromTaskSnapshot(raw: unknown): number | null {
             const b = body as Record<string, unknown>
             return pick(b.formId ?? b.form_id)
         }
-    } catch {
-    }
+    } catch {}
     const m = s.match(/"formId"\s*:\s*(\d+)/)
     if (m?.[1]) return Number(m[1])
     return null
@@ -124,8 +130,7 @@ export function parseImageIdFromTaskSnapshot(raw: unknown): number | null {
             const b = body as Record<string, unknown>
             return pick(b.imageId ?? b.image_id)
         }
-    } catch {
-    }
+    } catch {}
     const m = s.match(/"imageId"\s*:\s*(\d+)/)
     if (m?.[1]) return Number(m[1])
     return null
@@ -141,7 +146,7 @@ export function mapTaskTypeToModalKind(ty: string): SceneModalSseTaskKind {
 }
 
 export function taskSnapshotMatchesModalFormIds(
-    rec: { inputSnapshot?: string | null; taskType?: string | null },
+    rec: {inputSnapshot?: string | null; taskType?: string | null},
     formIds: Set<number>
 ): boolean {
     const multi = parseFormIdsFromTaskSnapshot(rec.inputSnapshot)
@@ -160,11 +165,16 @@ export function mapSessionTaskKind(raw: string | undefined): SceneModalSseTaskKi
 }
 
 export function defaultProgressTextForTaskKind(taskKind: SceneModalSseTaskKind): string {
-    if (taskKind === 'upscale') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.0970b0f4')
-    if (taskKind === 'multi-view') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.be0c3b60')
-    if (taskKind === 'form-image') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.eaadcdd6')
-    if (taskKind === 'setting-card') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.6411cf44')
-    if (taskKind === 'dialogue') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.acb5545f')
+    if (taskKind === 'upscale')
+        return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.0970b0f4')
+    if (taskKind === 'multi-view')
+        return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.be0c3b60')
+    if (taskKind === 'form-image')
+        return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.eaadcdd6')
+    if (taskKind === 'setting-card')
+        return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.6411cf44')
+    if (taskKind === 'dialogue')
+        return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.acb5545f')
     return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.39e1a910')
 }
 
@@ -176,8 +186,8 @@ export function isDeferredModalFollowResult(result: unknown): boolean {
     return (
         !!result &&
         typeof result === 'object' &&
-        (result as { ok?: unknown }).ok === false &&
-        (result as { deferred?: unknown }).deferred === true
+        (result as {ok?: unknown}).ok === false &&
+        (result as {deferred?: unknown}).deferred === true
     )
 }
 

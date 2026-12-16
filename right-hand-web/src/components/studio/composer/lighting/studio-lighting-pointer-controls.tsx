@@ -14,8 +14,8 @@ import {
     type StudioLightingDirection
 } from './lighting-scene-math'
 
-export type LightingPose = { azimuth: number; elevation: number }
-export type LightingDragPreview = { role: LightingBeamRole; pose: LightingPose }
+export type LightingPose = {azimuth: number; elevation: number}
+export type LightingDragPreview = {role: LightingBeamRole; pose: LightingPose}
 
 const CENTER = new THREE.Vector3()
 const HANDLE_RADIUS_PX = 15
@@ -49,17 +49,17 @@ function poseOnSurface(ray: THREE.Ray, farSide: boolean, role: LightingBeamRole,
 }
 
 export function StudioLightingPointerControls({
-                                                  rigRef,
-                                                  keyHead,
-                                                  rimHead,
-                                                  keyPose,
-                                                  rimPose,
-                                                  rimEnabled,
-                                                  preview,
-                                                  onDraggingChange,
-                                                  onLightMove,
-                                                  onRimMove
-                                              }: {
+    rigRef,
+    keyHead,
+    rimHead,
+    keyPose,
+    rimPose,
+    rimEnabled,
+    preview,
+    onDraggingChange,
+    onLightMove,
+    onRimMove
+}: {
     rigRef: RefObject<THREE.Group | null>
     keyHead: RefObject<THREE.Group | null>
     rimHead: RefObject<THREE.Group | null>
@@ -79,8 +79,8 @@ export function StudioLightingPointerControls({
             return
         }
         const seat = snapRimFlashlightToGuide(pose.azimuth, pose.elevation)
-        const nearSeat = azimuthDistance(seat.azimuth, pose.azimuth) <= 8
-            && Math.abs(seat.elevation - pose.elevation) <= 8
+        const nearSeat =
+            azimuthDistance(seat.azimuth, pose.azimuth) <= 8 && Math.abs(seat.elevation - pose.elevation) <= 8
         const result = nearSeat ? seat : pose
         onRimMove(result.azimuth, result.elevation)
     })
@@ -108,21 +108,21 @@ export function StudioLightingPointerControls({
             if (!rig || !rect.width || !rect.height) return null
             camera.updateMatrixWorld()
             rig.updateWorldMatrix(true, false)
-            ndc.set((x - rect.left) * 2 / rect.width - 1, 1 - (y - rect.top) * 2 / rect.height)
+            ndc.set(((x - rect.left) * 2) / rect.width - 1, 1 - ((y - rect.top) * 2) / rect.height)
             raycaster.setFromCamera(ndc, camera)
             return raycaster.ray.applyMatrix4(inverseRig.copy(rig.matrixWorld).invert())
         }
 
         function findHandle(x: number, y: number, rect: DOMRect) {
-            let closest: { role: LightingBeamRole; x: number; y: number } | null = null
+            let closest: {role: LightingBeamRole; x: number; y: number} | null = null
             let minDistanceSq = HANDLE_RADIUS_PX ** 2
             for (const role of ['key', 'rim'] as const) {
                 const head = (role === 'rim' ? rimHead : keyHead).current
                 if (!head?.visible || (role === 'rim' && !rimEnabled)) continue
                 head.getWorldPosition(point).project(camera)
                 if (point.z < -1 || point.z > 1) continue
-                const px = rect.left + (point.x + 1) * rect.width / 2
-                const py = rect.top + (1 - point.y) * rect.height / 2
+                const px = rect.left + ((point.x + 1) * rect.width) / 2
+                const py = rect.top + ((1 - point.y) * rect.height) / 2
                 const distanceSq = (x - px) ** 2 + (y - py) ** 2
                 if (distanceSq > minDistanceSq) continue
                 closest = {role, x: px, y: py}
@@ -133,8 +133,13 @@ export function StudioLightingPointerControls({
 
         function updateDrag(event: PointerEvent) {
             if (!drag || drag.pointerId !== event.pointerId) return
-            if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX) return
-            const ray = localRay(event.clientX - drag.offsetX, event.clientY - drag.offsetY, canvas.getBoundingClientRect())
+            if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX)
+                return
+            const ray = localRay(
+                event.clientX - drag.offsetX,
+                event.clientY - drag.offsetY,
+                canvas.getBoundingClientRect()
+            )
             if (!ray) return
             drag.moved = true
             preview.current = {role: drag.role, pose: poseOnSurface(ray, drag.farSide, drag.role, hit)}
@@ -153,8 +158,11 @@ export function StudioLightingPointerControls({
             const position = positionFromSpherical(pose.azimuth, pose.elevation)
             const farSide = Boolean(handle && ray.direction.dot(point.set(position.x, position.y, position.z)) > 0)
             drag = {
-                pointerId: event.pointerId, role, farSide,
-                startX: event.clientX, startY: event.clientY,
+                pointerId: event.pointerId,
+                role,
+                farSide,
+                startX: event.clientX,
+                startY: event.clientY,
                 offsetX: event.clientX - (handle?.x ?? event.clientX),
                 offsetY: event.clientY - (handle?.y ?? event.clientY),
                 moved: !handle

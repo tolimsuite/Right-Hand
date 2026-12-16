@@ -4,9 +4,9 @@ export const LIQUID_ORB_DRAG_THRESHOLD = 8
 export const LIQUID_ORB_EMPTY_GUIDE_GAP = 18
 export const LIQUID_ORB_DOCK_STORAGE_KEY = 'right_hand:liquid_orb_dock:v4'
 
-export type LiquidOrbDockPoint = { x: number; y: number }
-export type LiquidOrbDockViewport = { width: number; height: number }
-export type LiquidOrbDockAnchor = { left: number; top: number; width: number; height: number }
+export type LiquidOrbDockPoint = {x: number; y: number}
+export type LiquidOrbDockViewport = {width: number; height: number}
+export type LiquidOrbDockAnchor = {left: number; top: number; width: number; height: number}
 
 function clampAxis(value: number, size: number, span: number, gap: number) {
     const max = span - size - gap
@@ -32,15 +32,18 @@ export function defaultLiquidOrbDock(
     gap = LIQUID_ORB_DOCK_GAP,
     emptyGuideAnchor?: LiquidOrbDockAnchor | null
 ): LiquidOrbDockPoint {
-    const centerX = emptyGuideAnchor
-        ? emptyGuideAnchor.left + emptyGuideAnchor.width / 2
-        : viewport.width / 2
-    return clampLiquidOrbDock({
-        x: centerX - size / 2,
-        y: emptyGuideAnchor
-            ? emptyGuideAnchor.top - size - LIQUID_ORB_EMPTY_GUIDE_GAP
-            : (viewport.height - size) / 2
-    }, size, viewport, gap)
+    const centerX = emptyGuideAnchor ? emptyGuideAnchor.left + emptyGuideAnchor.width / 2 : viewport.width / 2
+    return clampLiquidOrbDock(
+        {
+            x: centerX - size / 2,
+            y: emptyGuideAnchor
+                ? emptyGuideAnchor.top - size - LIQUID_ORB_EMPTY_GUIDE_GAP
+                : (viewport.height - size) / 2
+        },
+        size,
+        viewport,
+        gap
+    )
 }
 
 export function rightLiquidOrbDock(
@@ -48,10 +51,15 @@ export function rightLiquidOrbDock(
     viewport: LiquidOrbDockViewport,
     gap = LIQUID_ORB_DOCK_GAP
 ): LiquidOrbDockPoint {
-    return clampLiquidOrbDock({
-        x: viewport.width - size - gap,
-        y: (viewport.height - size) / 2
-    }, size, viewport, gap)
+    return clampLiquidOrbDock(
+        {
+            x: viewport.width - size - gap,
+            y: (viewport.height - size) / 2
+        },
+        size,
+        viewport,
+        gap
+    )
 }
 
 export function snapLiquidOrbDock(
@@ -70,7 +78,7 @@ export function snapLiquidOrbDock(
         {distance: Math.abs(clamped.x - right), point: {x: right, y: clamped.y}},
         {distance: Math.abs(clamped.y - top), point: {x: clamped.x, y: top}},
         {distance: Math.abs(clamped.y - bottom), point: {x: clamped.x, y: bottom}}
-    ].reduce((best, candidate) => candidate.distance < best.distance ? candidate : best)
+    ].reduce((best, candidate) => (candidate.distance < best.distance ? candidate : best))
     return nearest.point
 }
 
@@ -113,6 +121,5 @@ export function writeLiquidOrbDock(
 ) {
     try {
         storage?.setItem(liquidOrbDockStorageKey(scopeKey), JSON.stringify(point))
-    } catch {
-    }
+    } catch {}
 }

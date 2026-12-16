@@ -71,8 +71,7 @@ export function extractPromptAssetRefIdentityKeysFromHtml(html: string): Set<str
                     keys.add(k)
                 }
             })
-        } catch {
-        }
+        } catch {}
     }
     for (const k of extractPromptAssetRefIdentityKeysFromPlain(html)) {
         keys.add(k)
@@ -87,9 +86,7 @@ function normalizeAudioName(value: string): string {
 
 export function referenceAudioIdentityKeys(audio: StripReferenceAudio): string[] {
     const keys: string[] = []
-    const ids = [audio?.id, audio?.referenceAudioId]
-        .map((value) => String(value ?? '').trim())
-        .filter(Boolean)
+    const ids = [audio?.id, audio?.referenceAudioId].map((value) => String(value ?? '').trim()).filter(Boolean)
     for (const id of new Set(ids)) keys.push(`audio-id:${id}`)
     const name = normalizeAudioName(String(audio?.title || audio?.name || ''))
     if (name) keys.push(`audio-name:${name}`)
@@ -114,8 +111,7 @@ export function extractPromptAudioRefIdentityKeysFromHtml(html: string): Set<str
                     keys.add(key)
                 }
             })
-        } catch {
-        }
+        } catch {}
     }
 
     const placeholderRe = promptPlaceholderRegex('audio')
@@ -130,7 +126,11 @@ export function extractPromptAudioRefIdentityKeysFromHtml(html: string): Set<str
 export function referenceVideoIdentityKeys(video: StripReferenceVideo): string[] {
     const keys: string[] = []
     const ids = [video?.id, video?.referenceVideoRecordId]
-        .map((value) => String(value ?? '').replace(/^reference-video-/, '').trim())
+        .map((value) =>
+            String(value ?? '')
+                .replace(/^reference-video-/, '')
+                .trim()
+        )
         .filter(Boolean)
     for (const id of new Set(ids)) keys.push(`video-id:${id}`)
     const name = normalizePromptAssetPlaceholderName(video?.title || video?.name)
@@ -155,8 +155,7 @@ export function extractPromptVideoRefIdentityKeysFromHtml(html: string): Set<str
                     keys.add(key)
                 }
             })
-        } catch {
-        }
+        } catch {}
     }
     const placeholderRe = promptPlaceholderRegex('video')
     let match: RegExpExecArray | null
@@ -170,7 +169,7 @@ export function extractPromptVideoRefIdentityKeysFromHtml(html: string): Set<str
 export function diffIdentityKeySets(
     prev: Iterable<string>,
     next: Iterable<string>
-): { added: string[]; removed: string[] } {
+): {added: string[]; removed: string[]} {
     const prevSet = prev instanceof Set ? prev : new Set(prev)
     const nextSet = next instanceof Set ? next : new Set(next)
     const added: string[] = []
@@ -187,8 +186,7 @@ export function diffIdentityKeySets(
 export function promptAssetItemKey(
     asset: Pick<PromptAssetItem, 'assetId' | 'name'> & Partial<Pick<PromptAssetItem, 'assetType'>>
 ): string {
-    const mediaKind =
-        asset.assetType === 'audio' ? 'audio' : asset.assetType === 'video' ? 'video' : 'image'
+    const mediaKind = asset.assetType === 'audio' ? 'audio' : asset.assetType === 'video' ? 'video' : 'image'
     const id = String(asset.assetId || '').trim()
     if (id) return `${mediaKind}:id:${id}`
     const name = normalizePromptAssetPlaceholderName(asset.name)
@@ -198,7 +196,7 @@ export function promptAssetItemKey(
 export function diffPromptAssetsByIdentity(
     prev: PromptAssetItem[],
     next: PromptAssetItem[]
-): { added: PromptAssetItem[]; removed: PromptAssetItem[] } {
+): {added: PromptAssetItem[]; removed: PromptAssetItem[]} {
     const prevMap = new Map<string, PromptAssetItem>()
     for (const a of prev) {
         const k = promptAssetItemKey(a)
@@ -245,18 +243,13 @@ export function findStripIndexesMatchingIdentityKeys(
     const indexes: number[] = []
     for (let i = 0; i < images.length; i++) {
         const imgKeys = referenceImageIdentityKeys(images[i]!)
-        const comparableKeys = hasStableIds
-            ? imgKeys.filter((key) => key.startsWith('id:'))
-            : imgKeys
+        const comparableKeys = hasStableIds ? imgKeys.filter((key) => key.startsWith('id:')) : imgKeys
         if (comparableKeys.some((k) => keySet.has(k))) indexes.push(i)
     }
     return indexes.sort((a, b) => b - a)
 }
 
-export function stripImageIsReferencedInPrompt(
-    img: StripReferenceImage,
-    promptRefKeys: Set<string>
-): boolean {
+export function stripImageIsReferencedInPrompt(img: StripReferenceImage, promptRefKeys: Set<string>): boolean {
     const keys = referenceImageIdentityKeys(img)
     const idKeys = keys.filter((key) => key.startsWith('id:'))
     const promptHasStableIds = [...promptRefKeys].some((key) => key.startsWith('id:'))
@@ -347,10 +340,9 @@ export function pruneResolvedPromptAssetsForRemovedImage(
     const hasExactId = id && assets.some((asset) => String(asset.assetId) === id)
     const provisionalNameMatches = name
         ? assets.filter(
-            (asset) =>
-                /^(?:resolved|placeholder)-/.test(String(asset.assetId || '')) &&
-                promptAssetNamesMatch(asset, {name})
-        )
+              (asset) =>
+                  /^(?:resolved|placeholder)-/.test(String(asset.assetId || '')) && promptAssetNamesMatch(asset, {name})
+          )
         : []
     return assets.filter((a) => {
         if (hasExactId) return String(a.assetId) !== id

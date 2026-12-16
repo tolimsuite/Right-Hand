@@ -1,7 +1,11 @@
 import {afterEach, describe, expect, it} from 'vitest'
 import {i18n} from '@/locales'
 import {parseApiAudioPlaceholders} from './storyboard-prompt-audio-ref'
-import {formatAssetApiPlaceholder, formatAudioApiPlaceholder, parseApiImagePlaceholders} from './storyboard-prompt-asset-core'
+import {
+    formatAssetApiPlaceholder,
+    formatAudioApiPlaceholder,
+    parseApiImagePlaceholders
+} from './storyboard-prompt-asset-core'
 import {plainHasImageLabeledParamFields} from './storyboard-prompt-param-ref'
 
 afterEach(async () => {

@@ -13,15 +13,26 @@ export function readDirectorCameraPairing(fragment: string) {
     }
 }
 
-export function directorCameraPairingUrl(room: DirectorCameraRoom, pageOrigin: string, theme?: StudioFreeTheme): string {
+export function directorCameraPairingUrl(
+    room: DirectorCameraRoom,
+    pageOrigin: string,
+    theme?: StudioFreeTheme
+): string {
     if (!room.pairingCode) return ''
     try {
-        const developmentTarget = process.env.NODE_ENV === 'development'
-            ? process.env.STUDIO_DEV_DIRECTOR_ORIGIN || process.env.STUDIO_DEV_PROXY_TARGET
-            : undefined
+        const developmentTarget =
+            process.env.NODE_ENV === 'development'
+                ? process.env.STUDIO_DEV_DIRECTOR_ORIGIN || process.env.STUDIO_DEV_PROXY_TARGET
+                : undefined
         const origin = developmentTarget ? new URL(developmentTarget).origin : pageOrigin
         const entry = room.pairingUrl ? new URL(room.pairingUrl) : new URL(withAppBasePath(VIRTUAL_CAMERA_PATH), origin)
-        if (entry.protocol !== 'https:' || entry.username || entry.password || /^(localhost|127\.|\[::1\])/.test(entry.hostname)) return ''
+        if (
+            entry.protocol !== 'https:' ||
+            entry.username ||
+            entry.password ||
+            /^(localhost|127\.|\[::1\])/.test(entry.hostname)
+        )
+            return ''
         const provided = readDirectorCameraPairing(entry.hash)
         if (provided.sid !== room.sessionId || provided.code !== room.pairingCode) {
             entry.hash = new URLSearchParams({sid: room.sessionId, pair: room.pairingCode}).toString()

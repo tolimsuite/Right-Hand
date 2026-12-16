@@ -15,22 +15,22 @@ import {Plugin} from '@tiptap/pm/state'
 import type {Node as ProseMirrorNode} from '@tiptap/pm/model'
 import type {EditorView} from '@tiptap/pm/view'
 import {EditorContent, useEditor} from '@tiptap/react'
-import type {ComposerRef as StudioComposerRef} from "@/types"
+import type {ComposerRef as StudioComposerRef} from '@/types'
 import {
     getPromptMentionOffsets as studioPromptMentionOffsets,
     parsePromptToSpans as parseStudioPromptToSpans,
     promptSpansToTiptapDoc as studioPromptSpansToTiptapDoc,
     serializePromptSpans as serializeStudioPromptSpans,
     tiptapDocToPromptSpans as tiptapDocToStudioPromptSpans
-} from "@/utils/studio/composer-prompt-doc"
+} from '@/utils/studio/composer-prompt-doc'
 import {findStudioImageOrdinals} from '@/utils/studio/composer-image-order'
 import {detectStudioMention} from '@/utils/studio/mention'
 import {type StudioComposerMentionAttrs, StudioComposerMentionExtension} from './studio-composer-mention-extension'
 import {canApplyStudioComposerPromptChange} from '@/utils/studio/prompt-character-limit'
-import {type CameraMark as StudioCameraMark, cameraMarkToken as studioCameraMarkToken} from "@/utils/studio/camera-mark"
+import {type CameraMark as StudioCameraMark, cameraMarkToken as studioCameraMarkToken} from '@/utils/studio/camera-mark'
 import {StudioCameraMarkExtension} from './studio-camera-mark-extension'
-import {appendComposerRefInstance} from "@/utils/studio/composer-refs"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {appendComposerRefInstance} from '@/utils/studio/composer-refs'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {
     confirmStudioPastedMentions,
     pasteStudioPromptText,
@@ -69,8 +69,8 @@ type PastedMentionHover = {
     first: boolean
 }
 
-const pastedMentionElement = (target: EventTarget | null) => target instanceof Element
-    ? target.closest<HTMLElement>('[data-studio-pasted-mention]') : null
+const pastedMentionElement = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLElement>('[data-studio-pasted-mention]') : null
 
 function studioClipboardLeafText(item: ProseMirrorNode): string {
     if (item.type.name === 'studioMention') return '@' + item.attrs.label
@@ -114,7 +114,8 @@ export const StudioComposerPromptEditor = forwardRef<
         onPastedMentionsInserted,
         onCameraMarkClick,
         onSubmit,
-        resolveMaxLength, onRejectedLength
+        resolveMaxLength,
+        onRejectedLength
     },
     ref
 ) {
@@ -142,7 +143,7 @@ export const StudioComposerPromptEditor = forwardRef<
     rejectedLengthRef.current = onRejectedLength
     const resolveMaxLengthRef = useRef(resolveMaxLength)
     const placeholderRef = useRef(placeholder ?? '')
-    const [contextSelection, setContextSelection] = useState<{ from: number; to: number }>({from: 0, to: 0})
+    const [contextSelection, setContextSelection] = useState<{from: number; to: number}>({from: 0, to: 0})
 
     useEffect(() => {
         mountedRef.current = true
@@ -164,7 +165,19 @@ export const StudioComposerPromptEditor = forwardRef<
         onCameraMarkClickRef.current = onCameraMarkClick
         onSubmitRef.current = onSubmit
         resolveMaxLengthRef.current = resolveMaxLength
-    }, [onBlurCommit, onCameraMarkClick, onMentionChipClick, onMentionDismiss, onMentionTrigger, onPastedMentionsInserted, onPromptChange, onSubmit, resolveMaxLength, resolveNumberedImages, resolvePastedMentions])
+    }, [
+        onBlurCommit,
+        onCameraMarkClick,
+        onMentionChipClick,
+        onMentionDismiss,
+        onMentionTrigger,
+        onPastedMentionsInserted,
+        onPromptChange,
+        onSubmit,
+        resolveMaxLength,
+        resolveNumberedImages,
+        resolvePastedMentions
+    ])
 
     useEffect(() => {
         refsByIdRef.current = new Map(initialRefs.map((item) => [item.id, item]))
@@ -175,29 +188,39 @@ export const StudioComposerPromptEditor = forwardRef<
         []
     )
 
-    const promptLengthGuard = useMemo(() => Extension.create({
-        name: 'studioPromptLengthGuard',
-        addProseMirrorPlugins() {
-            return [new Plugin({
-                filterTransaction: (transaction, state) => {
-                    if (!transaction.docChanged || !resolveMaxLengthRef.current) return true
-                    const previousPrompt = serializeStudioPromptSpans(
-                        tiptapDocToStudioPromptSpans(state.doc.toJSON(), refsByIdRef.current)
-                    )
-                    const nextPrompt = serializeStudioPromptSpans(
-                        tiptapDocToStudioPromptSpans(transaction.doc.toJSON(), refsByIdRef.current)
-                    )
-                    const accepted = canApplyStudioComposerPromptChange(
-                        previousPrompt,
-                        nextPrompt,
-                        resolveMaxLengthRef.current
-                    )
-                    if (!accepted) rejectedLengthRef.current?.(nextPrompt.length, resolveMaxLengthRef.current(nextPrompt))
-                    return accepted
+    const promptLengthGuard = useMemo(
+        () =>
+            Extension.create({
+                name: 'studioPromptLengthGuard',
+                addProseMirrorPlugins() {
+                    return [
+                        new Plugin({
+                            filterTransaction: (transaction, state) => {
+                                if (!transaction.docChanged || !resolveMaxLengthRef.current) return true
+                                const previousPrompt = serializeStudioPromptSpans(
+                                    tiptapDocToStudioPromptSpans(state.doc.toJSON(), refsByIdRef.current)
+                                )
+                                const nextPrompt = serializeStudioPromptSpans(
+                                    tiptapDocToStudioPromptSpans(transaction.doc.toJSON(), refsByIdRef.current)
+                                )
+                                const accepted = canApplyStudioComposerPromptChange(
+                                    previousPrompt,
+                                    nextPrompt,
+                                    resolveMaxLengthRef.current
+                                )
+                                if (!accepted)
+                                    rejectedLengthRef.current?.(
+                                        nextPrompt.length,
+                                        resolveMaxLengthRef.current(nextPrompt)
+                                    )
+                                return accepted
+                            }
+                        })
+                    ]
                 }
-            })]
-        }
-    }), [])
+            }),
+        []
+    )
 
     const editor = useEditor({
         immediatelyRender: false,
@@ -229,8 +252,9 @@ export const StudioComposerPromptEditor = forwardRef<
             },
             handlePaste: (view, event, slice) => {
                 if (!view.editable || !resolvePastedMentionsRef.current) return false
-                const text = event.clipboardData?.getData('text/plain')
-                    || slice.content.textBetween(0, slice.content.size, '\n', studioClipboardLeafText)
+                const text =
+                    event.clipboardData?.getData('text/plain') ||
+                    slice.content.textBetween(0, slice.content.size, '\n', studioClipboardLeafText)
                 if (!text) return false
                 pasteText(view, text)
                 return true
@@ -250,12 +274,20 @@ export const StudioComposerPromptEditor = forwardRef<
                 }
             },
             handleKeyDown: (view, event) => {
-                if (view.editable && event.key === 'Tab' && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                if (
+                    view.editable &&
+                    event.key === 'Tab' &&
+                    !event.isComposing &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.altKey
+                ) {
                     const pending = studioPastedMentionsAt(view)
                     const caret = view.state.selection.from
-                    const target = pending.find(item => item.id === hoveredPasteId.current)
-                        ?? pending.find(item => item.from <= caret && caret < item.to)
-                        ?? pending[0]
+                    const target =
+                        pending.find((item) => item.id === hoveredPasteId.current) ??
+                        pending.find((item) => item.from <= caret && caret < item.to) ??
+                        pending[0]
                     if (target && (!event.shiftKey || target === pending[0])) {
                         event.preventDefault()
                         confirmPaste(view, target.id, event.shiftKey)
@@ -276,22 +308,31 @@ export const StudioComposerPromptEditor = forwardRef<
             const spans = tiptapDocToStudioPromptSpans(current.getJSON(), refsByIdRef.current)
             const prompt = serializeStudioPromptSpans(spans)
             const mentionIds = spans
-                .filter((span): span is Extract<typeof span, { type: 'mention' }> => span.type === 'mention')
+                .filter((span): span is Extract<typeof span, {type: 'mention'}> => span.type === 'mention')
                 .map((span) => span.ref.id)
             onPromptChangeRef.current?.(prompt, mentionIds)
             if (!suppressMentionDetectionRef.current) detectMentionTrigger(current)
         },
         onBlur: ({editor: current, event}) => {
-            if (applyingRef.current || pendingMentionRangeRef.current
-                || (event.relatedTarget instanceof Element && event.relatedTarget.closest('.studio-mention-panel'))) return
+            if (
+                applyingRef.current ||
+                pendingMentionRangeRef.current ||
+                (event.relatedTarget instanceof Element && event.relatedTarget.closest('.studio-mention-panel'))
+            )
+                return
             const spans = tiptapDocToStudioPromptSpans(current.getJSON(), refsByIdRef.current)
             const prompt = serializeStudioPromptSpans(spans)
             const document = current.state.doc
             const sequence = ++blurSequenceRef.current
             const commit = onBlurCommitRef.current
             queueMicrotask(() => {
-                if (!mountedRef.current || current.isDestroyed || sequence !== blurSequenceRef.current
-                    || current.state.doc !== document) return
+                if (
+                    !mountedRef.current ||
+                    current.isDestroyed ||
+                    sequence !== blurSequenceRef.current ||
+                    current.state.doc !== document
+                )
+                    return
                 commit?.(prompt)
             })
         },
@@ -312,8 +353,12 @@ export const StudioComposerPromptEditor = forwardRef<
             lastIncomingPrompt.current = initialPrompt
             if (current !== initialPrompt && !incomingPromptChanged) return
             const nextSpans = parseStudioPromptToSpans(initialPrompt, initialRefs)
-            if (current === initialPrompt && JSON.stringify([...studioPromptMentionOffsets(currentSpans)])
-                === JSON.stringify([...studioPromptMentionOffsets(nextSpans)])) return
+            if (
+                current === initialPrompt &&
+                JSON.stringify([...studioPromptMentionOffsets(currentSpans)]) ===
+                    JSON.stringify([...studioPromptMentionOffsets(nextSpans)])
+            )
+                return
             applyingRef.current = true
             try {
                 hidePastedTooltip()
@@ -340,7 +385,12 @@ export const StudioComposerPromptEditor = forwardRef<
         onMentionDismissRef.current?.()
         suppressMentionDetectionRef.current = true
         try {
-            pasteStudioPromptText(view, text, resolvePastedMentionsRef.current?.() ?? [], resolveNumberedImagesRef.current?.())
+            pasteStudioPromptText(
+                view,
+                text,
+                resolvePastedMentionsRef.current?.() ?? [],
+                resolveNumberedImagesRef.current?.()
+            )
         } finally {
             suppressMentionDetectionRef.current = false
         }
@@ -348,7 +398,8 @@ export const StudioComposerPromptEditor = forwardRef<
 
     function confirmPaste(view: EditorView, id: string, all: boolean) {
         const liveCandidates = studioPastedMentionCandidates(
-            resolvePastedMentionsRef.current?.() ?? [], resolveNumberedImagesRef.current?.()
+            resolvePastedMentionsRef.current?.() ?? [],
+            resolveNumberedImagesRef.current?.()
         )
         suppressMentionDetectionRef.current = true
         try {
@@ -359,9 +410,13 @@ export const StudioComposerPromptEditor = forwardRef<
                 return ref
             })
             if (added.length) {
-                added.forEach(ref => refsByIdRef.current.set(ref.id, ref))
+                added.forEach((ref) => refsByIdRef.current.set(ref.id, ref))
                 const spans = tiptapDocToStudioPromptSpans(view.state.doc.toJSON(), refsByIdRef.current)
-                onPastedMentionsInsertedRef.current?.(serializeStudioPromptSpans(spans), added, studioPromptMentionOffsets(spans))
+                onPastedMentionsInsertedRef.current?.(
+                    serializeStudioPromptSpans(spans),
+                    added,
+                    studioPromptMentionOffsets(spans)
+                )
             }
             hidePastedTooltip()
             view.focus()
@@ -373,7 +428,12 @@ export const StudioComposerPromptEditor = forwardRef<
     function detectMentionTrigger(current: NonNullable<typeof editor>) {
         if (!onMentionTriggerRef.current) return
         const {selection} = current.state
-        if (!selection.empty || studioPastedMentionsAt(current.view).some(item => item.from <= selection.from && selection.from <= item.to)) {
+        if (
+            !selection.empty ||
+            studioPastedMentionsAt(current.view).some(
+                (item) => item.from <= selection.from && selection.from <= item.to
+            )
+        ) {
             pendingMentionRangeRef.current = null
             onMentionDismissRef.current?.()
             return
@@ -392,117 +452,127 @@ export const StudioComposerPromptEditor = forwardRef<
         onMentionTriggerRef.current(mention.query, new DOMRect(coords.left, coords.top, 0, coords.bottom - coords.top))
     }
 
-    useImperativeHandle(ref, () => ({
-        focus: () => editor?.commands.focus(),
-        getElement: () => editor?.view.dom,
-        hasPendingMention: () => Boolean(pendingMentionRangeRef.current && pendingMentionRangeRef.current.doc === editor?.state.doc),
-        getPrompt: () => {
-            if (!editor) return ''
-            const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
-            return serializeStudioPromptSpans(spans)
-        },
-        getMentionIds: () => {
-            if (!editor) return []
-            const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
-            return spans
-                .filter((span): span is Extract<typeof span, { type: 'mention' }> => span.type === 'mention')
-                .map((span) => span.ref.id)
-        },
-        getMentionOffsets: () => editor
-            ? studioPromptMentionOffsets(tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current))
-            : new Map(),
-        hasPastedMentions: () => Boolean(editor && studioPastedMentionsAt(editor.view).length),
-        setFromPrompt: (prompt, refs) => {
-            if (!editor) return
-            refsByIdRef.current = new Map(refs.map((item) => [item.id, item]))
-            pendingMentionRangeRef.current = null
-            applyingRef.current = true
-            try {
-                editor.commands.setContent(studioPromptSpansToTiptapDoc(parseStudioPromptToSpans(prompt, refs)))
-            } finally {
-                applyingRef.current = false
-            }
-        },
-        scrollToEnd: () => {
-            const scrolling = editor?.view.dom.parentElement
-            if (!scrolling) return
-            scrolling.scrollTop = scrolling.scrollHeight
-        },
-        insertMention: (mentionRef, replaceQuery) => {
-            if (!editor?.isEditable) return false
-            const {doc, selection} = editor.state
-            const pending = pendingMentionRangeRef.current
-            if (replaceQuery && pending?.doc !== doc) return false
-            const {from, to} = replaceQuery && pending ? pending : selection
-            applyingRef.current = true
-            try {
-                editor.commands.insertStudioMention({
-                    id: mentionRef.id,
-                    label: mentionRef.title,
-                    previewUrl: mentionRef.previewUrl ?? null,
-                    mediaKind: mentionRef.mediaKind,
-                    sourceKey: mentionRef.sourceKey ?? null
-                }, {from, to})
-                if (editor.state.doc === doc) return false
-                refsByIdRef.current.set(mentionRef.id, mentionRef)
+    useImperativeHandle(
+        ref,
+        () => ({
+            focus: () => editor?.commands.focus(),
+            getElement: () => editor?.view.dom,
+            hasPendingMention: () =>
+                Boolean(pendingMentionRangeRef.current && pendingMentionRangeRef.current.doc === editor?.state.doc),
+            getPrompt: () => {
+                if (!editor) return ''
+                const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
+                return serializeStudioPromptSpans(spans)
+            },
+            getMentionIds: () => {
+                if (!editor) return []
+                const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
+                return spans
+                    .filter((span): span is Extract<typeof span, {type: 'mention'}> => span.type === 'mention')
+                    .map((span) => span.ref.id)
+            },
+            getMentionOffsets: () =>
+                editor
+                    ? studioPromptMentionOffsets(tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current))
+                    : new Map(),
+            hasPastedMentions: () => Boolean(editor && studioPastedMentionsAt(editor.view).length),
+            setFromPrompt: (prompt, refs) => {
+                if (!editor) return
+                refsByIdRef.current = new Map(refs.map((item) => [item.id, item]))
                 pendingMentionRangeRef.current = null
-                return true
-            } finally {
-                applyingRef.current = false
-            }
-        },
-        discardPendingMention: () => {
-            if (!editor) return null
-            const pendingRange = pendingMentionRangeRef.current
-            pendingMentionRangeRef.current = null
-            if (pendingRange?.doc !== editor.state.doc) return null
-            const pendingText = editor.state.doc.textBetween(pendingRange.from, pendingRange.to)
-            if (resolveNumberedImagesRef.current && findStudioImageOrdinals(pendingText)[0]?.start === 0) return null
-            suppressMentionDetectionRef.current = true
-            try {
-                editor.commands.deleteRange(pendingRange)
-            } finally {
-                suppressMentionDetectionRef.current = false
-            }
-            const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
-            return serializeStudioPromptSpans(spans)
-        },
-        insertCameraMark: (mark) => {
-            if (!editor) return
-            applyingRef.current = true
-            try {
-                editor.chain().focus().insertStudioCameraMark(mark).run()
-            } finally {
-                applyingRef.current = false
-            }
-        },
-        replaceCameraMark: (id, mark) => {
-            if (!editor) return
-            applyingRef.current = true
-            try {
-                editor.commands.replaceStudioCameraMark(id, mark)
-            } finally {
-                applyingRef.current = false
-            }
-        },
-        removeMentionById: (id) => {
-            if (!editor) return
-            const {doc} = editor.state
-            let found: { from: number; to: number } | null = null
-            doc.descendants((node, pos) => {
-                if (found) return false
-                if (node.type.name === 'studioMention' && node.attrs.id === id) {
-                    found = {from: pos, to: pos + node.nodeSize}
-                    return false
+                applyingRef.current = true
+                try {
+                    editor.commands.setContent(studioPromptSpansToTiptapDoc(parseStudioPromptToSpans(prompt, refs)))
+                } finally {
+                    applyingRef.current = false
                 }
-                return true
-            })
-            if (found) {
-                editor.chain().focus().deleteRange(found).run()
-                refsByIdRef.current.delete(id)
+            },
+            scrollToEnd: () => {
+                const scrolling = editor?.view.dom.parentElement
+                if (!scrolling) return
+                scrolling.scrollTop = scrolling.scrollHeight
+            },
+            insertMention: (mentionRef, replaceQuery) => {
+                if (!editor?.isEditable) return false
+                const {doc, selection} = editor.state
+                const pending = pendingMentionRangeRef.current
+                if (replaceQuery && pending?.doc !== doc) return false
+                const {from, to} = replaceQuery && pending ? pending : selection
+                applyingRef.current = true
+                try {
+                    editor.commands.insertStudioMention(
+                        {
+                            id: mentionRef.id,
+                            label: mentionRef.title,
+                            previewUrl: mentionRef.previewUrl ?? null,
+                            mediaKind: mentionRef.mediaKind,
+                            sourceKey: mentionRef.sourceKey ?? null
+                        },
+                        {from, to}
+                    )
+                    if (editor.state.doc === doc) return false
+                    refsByIdRef.current.set(mentionRef.id, mentionRef)
+                    pendingMentionRangeRef.current = null
+                    return true
+                } finally {
+                    applyingRef.current = false
+                }
+            },
+            discardPendingMention: () => {
+                if (!editor) return null
+                const pendingRange = pendingMentionRangeRef.current
+                pendingMentionRangeRef.current = null
+                if (pendingRange?.doc !== editor.state.doc) return null
+                const pendingText = editor.state.doc.textBetween(pendingRange.from, pendingRange.to)
+                if (resolveNumberedImagesRef.current && findStudioImageOrdinals(pendingText)[0]?.start === 0)
+                    return null
+                suppressMentionDetectionRef.current = true
+                try {
+                    editor.commands.deleteRange(pendingRange)
+                } finally {
+                    suppressMentionDetectionRef.current = false
+                }
+                const spans = tiptapDocToStudioPromptSpans(editor.getJSON(), refsByIdRef.current)
+                return serializeStudioPromptSpans(spans)
+            },
+            insertCameraMark: (mark) => {
+                if (!editor) return
+                applyingRef.current = true
+                try {
+                    editor.chain().focus().insertStudioCameraMark(mark).run()
+                } finally {
+                    applyingRef.current = false
+                }
+            },
+            replaceCameraMark: (id, mark) => {
+                if (!editor) return
+                applyingRef.current = true
+                try {
+                    editor.commands.replaceStudioCameraMark(id, mark)
+                } finally {
+                    applyingRef.current = false
+                }
+            },
+            removeMentionById: (id) => {
+                if (!editor) return
+                const {doc} = editor.state
+                let found: {from: number; to: number} | null = null
+                doc.descendants((node, pos) => {
+                    if (found) return false
+                    if (node.type.name === 'studioMention' && node.attrs.id === id) {
+                        found = {from: pos, to: pos + node.nodeSize}
+                        return false
+                    }
+                    return true
+                })
+                if (found) {
+                    editor.chain().focus().deleteRange(found).run()
+                    refsByIdRef.current.delete(id)
+                }
             }
-        }
-    }), [editor])
+        }),
+        [editor]
+    )
 
     useEffect(() => {
         editor?.setEditable(!readOnly)
@@ -513,9 +583,9 @@ export const StudioComposerPromptEditor = forwardRef<
         if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false))
     }, [editor, placeholder])
 
-    if (!editor) return <div className="studio-composer-prompt-editor is-loading"/>
+    if (!editor) return <div className="studio-composer-prompt-editor is-loading" />
 
-    const copySelection = async (range: { from: number; to: number }) => {
+    const copySelection = async (range: {from: number; to: number}) => {
         if (range.from === range.to) return false
         const text = editor.state.doc.textBetween(range.from, range.to, '\n', studioClipboardLeafText)
         try {
@@ -600,7 +670,9 @@ export const StudioComposerPromptEditor = forwardRef<
             trigger={['contextMenu']}
             placement="bottomLeft"
             menu={contextMenu}
-            classNames={{root: 'studio-canvas-menu-overlay studio-canvas-menu-overlay--canvas studio-composer-context-menu'}}
+            classNames={{
+                root: 'studio-canvas-menu-overlay studio-canvas-menu-overlay--canvas studio-composer-context-menu'
+            }}
         >
             <div
                 className={`studio-composer-prompt-editor${readOnly ? ' is-readonly' : ''}`}
@@ -610,7 +682,7 @@ export const StudioComposerPromptEditor = forwardRef<
                 }}
                 onContextMenu={(event) => event.preventDefault()}
                 onScrollCapture={hidePastedTooltip}
-                onMouseOver={event => {
+                onMouseOver={(event) => {
                     const element = pastedMentionElement(event.target)
                     const id = element?.dataset.studioPastedMention
                     const container = element?.closest<HTMLElement>('[data-canvas-free-theme-scope]') ?? document.body
@@ -623,18 +695,40 @@ export const StudioComposerPromptEditor = forwardRef<
                         first: studioPastedMentionsAt(editor.view)[0]?.id === id
                     })
                 }}
-                onMouseOut={event => {
-                    if (pastedMentionElement(event.relatedTarget)?.dataset.studioPastedMention !== hoveredPasteId.current) hidePastedTooltip()
+                onMouseOut={(event) => {
+                    if (
+                        pastedMentionElement(event.relatedTarget)?.dataset.studioPastedMention !==
+                        hoveredPasteId.current
+                    )
+                        hidePastedTooltip()
                 }}
             >
-                <EditorContent className="studio-composer-prompt-editor__viewport" editor={editor}/>
-                {pastedHover ? createPortal(
-                    <StudioCanvasTooltip open placement="top"
-                                         title={pastedHover.first ? translate('components.studio.composer.studio.composer.prompt.editor.55f5c92d') : translate('components.studio.composer.studio.composer.prompt.editor.f22f3bd0')}>
-            <span aria-hidden="true" className="studio-composer-pasted-mention-anchor"
-                  style={{left: pastedHover.rect.left, top: pastedHover.rect.top, width: pastedHover.rect.width}}/>
-                    </StudioCanvasTooltip>, pastedHover.container, pastedHover.id
-                ) : null}
+                <EditorContent className="studio-composer-prompt-editor__viewport" editor={editor} />
+                {pastedHover
+                    ? createPortal(
+                          <StudioCanvasTooltip
+                              open
+                              placement="top"
+                              title={
+                                  pastedHover.first
+                                      ? translate('components.studio.composer.studio.composer.prompt.editor.55f5c92d')
+                                      : translate('components.studio.composer.studio.composer.prompt.editor.f22f3bd0')
+                              }
+                          >
+                              <span
+                                  aria-hidden="true"
+                                  className="studio-composer-pasted-mention-anchor"
+                                  style={{
+                                      left: pastedHover.rect.left,
+                                      top: pastedHover.rect.top,
+                                      width: pastedHover.rect.width
+                                  }}
+                              />
+                          </StudioCanvasTooltip>,
+                          pastedHover.container,
+                          pastedHover.id
+                      )
+                    : null}
             </div>
         </Dropdown>
     )

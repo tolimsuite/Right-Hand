@@ -2,29 +2,20 @@ import type {CanvasNode, FlowStep} from '@/types'
 import {useUiStore} from '@/stores/canvas/ui'
 import {isFlowCanvasVisibleNode} from './flow-canvas-projection'
 
-export function findFlowStepNode(
-    step: FlowStep,
-    nodes: CanvasNode[]
-): CanvasNode | undefined {
-    const visibleItem = nodes.find((node) =>
-        node.data.flowBinding?.role === 'item' &&
-        node.data.flowBinding.step === step &&
-        isFlowCanvasVisibleNode(node)
+export function findFlowStepNode(step: FlowStep, nodes: CanvasNode[]): CanvasNode | undefined {
+    const visibleItem = nodes.find(
+        (node) =>
+            node.data.flowBinding?.role === 'item' &&
+            node.data.flowBinding.step === step &&
+            isFlowCanvasVisibleNode(node)
     )
     if (visibleItem) return visibleItem
-    const item = nodes.find((node) =>
-        node.data.flowBinding?.role === 'item' && node.data.flowBinding.step === step
-    )
+    const item = nodes.find((node) => node.data.flowBinding?.role === 'item' && node.data.flowBinding.step === step)
     if (item) return item
-    return nodes.find((node) =>
-        node.data.flowBinding?.role === 'step' && node.data.flowBinding.step === step
-    )
+    return nodes.find((node) => node.data.flowBinding?.role === 'step' && node.data.flowBinding.step === step)
 }
 
-export function findFlowNodeByBindingKey(
-    bindingKey: string,
-    nodes: CanvasNode[]
-): CanvasNode | undefined {
+export function findFlowNodeByBindingKey(bindingKey: string, nodes: CanvasNode[]): CanvasNode | undefined {
     return nodes.find((node) => node.data.flowBinding?.bindingKey === bindingKey)
 }
 

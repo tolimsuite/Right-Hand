@@ -1,18 +1,27 @@
 export type AssistantQueuedControl = {
-    action: 'pause' | 'stop'; sessionId: string; runId: string; clientRequestId: string; dispatched: boolean
+    action: 'pause' | 'stop'
+    sessionId: string
+    runId: string
+    clientRequestId: string
+    dispatched: boolean
 }
 export type AssistantControlQueueContext = {
-    sessionId: string | null; runId: string | null; revision: number; writable: boolean
-    busy: boolean; pendingCommand: boolean; unavailable: boolean; allowedActions: readonly string[]
+    sessionId: string | null
+    runId: string | null
+    revision: number
+    writable: boolean
+    busy: boolean
+    pendingCommand: boolean
+    unavailable: boolean
+    allowedActions: readonly string[]
 }
-type Pending = AssistantQueuedControl & { promise: Promise<boolean>; resolve: (accepted: boolean) => void }
+type Pending = AssistantQueuedControl & {promise: Promise<boolean>; resolve: (accepted: boolean) => void}
 
 export class AssistantControlQueue {
     private pending: Pending | null = null
     private fences = new Set<string>()
 
-    constructor(private readonly changed: (value: AssistantQueuedControl | null) => void) {
-    }
+    constructor(private readonly changed: (value: AssistantQueuedControl | null) => void) {}
 
     fenced(sessionId: string, runId: string): boolean {
         return this.fences.has(this.key(sessionId, runId))
@@ -29,10 +38,14 @@ export class AssistantControlQueue {
     }
 
     request(action: 'pause' | 'stop', sessionId: string, runId: string, clientRequestId: string): Promise<boolean> {
-        if (this.pending) return this.pending.action === action && this.pending.sessionId === sessionId && this.pending.runId === runId
-            ? this.pending.promise : Promise.resolve(false)
+        if (this.pending)
+            return this.pending.action === action &&
+                this.pending.sessionId === sessionId &&
+                this.pending.runId === runId
+                ? this.pending.promise
+                : Promise.resolve(false)
         let resolve!: Pending['resolve']
-        const promise = new Promise<boolean>(accepted => {
+        const promise = new Promise<boolean>((accepted) => {
             resolve = accepted
         })
         this.fences.add(this.key(sessionId, runId))
@@ -42,24 +55,36 @@ export class AssistantControlQueue {
         return promise
     }
 
-    pump(context: AssistantControlQueueContext,
-         dispatch: (control: AssistantQueuedControl, revision: number) => Promise<boolean>) {
+    pump(
+        context: AssistantControlQueueContext,
+        dispatch: (control: AssistantQueuedControl, revision: number) => Promise<boolean>
+    ) {
         const pending = this.pending
         if (!pending || pending.dispatched) return
         if (context.unavailable || context.sessionId !== pending.sessionId || context.runId !== pending.runId) {
-            this.finish(pending, false);
+            this.finish(pending, false)
             return
         }
-        if (!context.writable || context.busy || context.pendingCommand || !context.allowedActions.includes(pending.action.toUpperCase())) return
+        if (
+            !context.writable ||
+            context.busy ||
+            context.pendingCommand ||
+            !context.allowedActions.includes(pending.action.toUpperCase())
+        )
+            return
         if (!Number.isSafeInteger(context.revision) || context.revision < 0) {
-            this.finish(pending, false);
+            this.finish(pending, false)
             return
         }
         pending.dispatched = true
         const control = this.current()!
         this.changed(this.current())
-        void Promise.resolve().then(() => dispatch(control, context.revision))
-            .then(accepted => this.finish(pending, accepted), () => this.finish(pending, false))
+        void Promise.resolve()
+            .then(() => dispatch(control, context.revision))
+            .then(
+                (accepted) => this.finish(pending, accepted),
+                () => this.finish(pending, false)
+            )
     }
 
     cancel() {

@@ -11,8 +11,7 @@ export function revokeObjectUrl(url: string | null | undefined): void {
     trackedObjectUrls.delete(url)
     try {
         URL.revokeObjectURL(url)
-    } catch {
-    }
+    } catch {}
 }
 
 export function revokeObjectUrls(urls: Iterable<string | null | undefined>): void {

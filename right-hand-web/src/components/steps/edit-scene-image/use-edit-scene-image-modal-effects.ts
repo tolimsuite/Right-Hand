@@ -19,10 +19,7 @@ import type {EditSceneImageModalCtx, ResolvedEditSceneImageModalProps} from './t
 
 const GLOBAL_TASKS_UPDATED_EVENT = 'create-flow-global-tasks-updated'
 
-export function useEditSceneImageModalEffects(
-    ctx: EditSceneImageModalCtx,
-    props: ResolvedEditSceneImageModalProps
-) {
+export function useEditSceneImageModalEffects(ctx: EditSceneImageModalCtx, props: ResolvedEditSceneImageModalProps) {
     const translate = useTranslation()
     const propsRef = useRef(props)
     propsRef.current = props
@@ -51,7 +48,6 @@ export function useEditSceneImageModalEffects(
         sceneTabBarRef,
         lastInitFormImageListKey
     } = ctx
-
 
     const scenesFingerprint = props.imageType === 'scene' ? JSON.stringify(props.scenes) : ''
     useEffect(() => {
@@ -135,9 +131,7 @@ export function useEditSceneImageModalEffects(
             tabSwitchSkeleton.clear()
             ctx.resetSceneModalDeferredRestoreState()
             const editorScopeKey = buildEditorScopeKeyForSceneIndex(currentSceneIndex.get())
-            const persisted = editorScopeKey
-                ? ctx.resolvePersistedSceneModalSseTask(editorScopeKey)
-                : null
+            const persisted = editorScopeKey ? ctx.resolvePersistedSceneModalSseTask(editorScopeKey) : null
             if (persisted?.taskId) {
                 suspendTaskSseFollow(persisted.taskId)
                 if (hasStep3SseSlot(persisted.taskId)) releaseStep3SseSlot(persisted.taskId)
@@ -157,9 +151,7 @@ export function useEditSceneImageModalEffects(
                 }
                 const acq = tryAcquireStep3SseSlot({taskId: item.taskId, owner: 'outer'})
                 if (acq.kind !== 'acquired' && acq.kind !== 'already-active') return acq
-                window.dispatchEvent(
-                    new CustomEvent('create-flow-track-task', {detail: {taskId: item.taskId}})
-                )
+                window.dispatchEvent(new CustomEvent('create-flow-track-task', {detail: {taskId: item.taskId}}))
                 return acq
             })
             addedImageIds.set(new Set())
@@ -171,7 +163,9 @@ export function useEditSceneImageModalEffects(
             ctx.clearUpscaleOverlay()
             isSceneSplitting.set(false)
             sceneSplitTargetKey.set('')
-            sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.effects.6f5d032a'))
+            sceneSplitProgressText.set(
+                translate('components.steps.edit.scene.image.use.edit.scene.image.modal.effects.6f5d032a')
+            )
         }
     }, [props.open])
 
@@ -197,7 +191,6 @@ export function useEditSceneImageModalEffects(
         prevScenesLengthRef.current = props.scenes.length
         if (!propsRef.current.open) return
         requestAnimationFrame(() => sceneTabBarRef.current?.refresh())
-
     }, [props.scenes.length])
 
     const prevSceneIndexRef = useRef(currentSceneIndex.value)
@@ -254,5 +247,4 @@ export function useEditSceneImageModalEffects(
         if (!propsRef.current.open) return
         void ctx.activateSceneModalTab(currentSceneIndex.get(), {forceImageRefresh: true})
     })
-
 }

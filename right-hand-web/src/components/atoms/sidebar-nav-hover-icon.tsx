@@ -23,11 +23,11 @@ const FILL_ICON_PATHS = {
 
 type SidebarNavIconType = 'assets' | 'previz' | keyof typeof FILL_ICON_PATHS
 
-function FillNavIcon({path}: { path: string }) {
+function FillNavIcon({path}: {path: string}) {
     return (
         <svg className="sidebar-nav-hover-icon__svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
             <g className="sidebar-nav-hover-icon__draw-flap">
-                <path className="sidebar-nav-hover-icon__fill" d={path} fill="currentColor"/>
+                <path className="sidebar-nav-hover-icon__fill" d={path} fill="currentColor" />
                 <path
                     className="sidebar-nav-hover-icon__stroke-trace"
                     pathLength={1}
@@ -48,51 +48,53 @@ interface SidebarNavHoverIconProps {
 }
 
 export default function SidebarNavHoverIcon({type, className}: SidebarNavHoverIconProps) {
-    const rootClass = [`sidebar-nav-hover-icon`, `sidebar-nav-hover-icon--${type}`, className]
-        .filter(Boolean)
-        .join(' ')
+    const rootClass = [`sidebar-nav-hover-icon`, `sidebar-nav-hover-icon--${type}`, className].filter(Boolean).join(' ')
 
     return (
         <span className={rootClass} aria-hidden="true">
-      {type === 'previz' ? (
-          <svg className="sidebar-nav-hover-icon__svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <g className="sidebar-nav-hover-icon__draw-flap">
-                  <path className="sidebar-nav-hover-icon__stroke"
-                        d="m12 3 9 5v8l-9 5-9-5V8l9-5Z M3 8l9 5 9-5 M12 13v8 M7.5 5.5l9 5" stroke="currentColor"
-                        strokeLinecap="round" strokeLinejoin="round"/>
-              </g>
-          </svg>
-      ) : type !== 'assets' ? (
-          <FillNavIcon path={FILL_ICON_PATHS[type]}/>
-      ) : (
-          <svg
-              className="sidebar-nav-hover-icon__svg"
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-          >
-              <g className="sidebar-nav-hover-icon__draw-flap">
-                  <path
-                      className="sidebar-nav-hover-icon__stroke"
-                      pathLength={1}
-                      d="M19.3116 11V8.44444C19.3116 7.97295 19.1094 7.52076 18.7495 7.18737C18.3897 6.85397 17.9015 6.66667 17.3926 6.66667H11.6356L9.71654 4H4.91901C4.41006 4 3.92195 4.1873 3.56207 4.5207C3.20218 4.8541 3 5.30628 3 5.77778V18.2222C3 18.6937 3.20218 19.1459 3.56207 19.4793C3.92195 19.8127 4.41006 20 4.91901 20H17.3926C17.9015 20 18.3056 20 18.7495 19.4793C19.1935 18.9586 19.1223 18.8824 19.3611 18.5"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                  />
-              </g>
-              <path
-                  className="sidebar-nav-hover-icon__stroke sidebar-nav-hover-icon__stroke--body"
-                  pathLength={1}
-                  d="M19.3613 18.5L21.5316 12.3319C21.7604 11.6814 21.2778 11 20.5883 11H7.28371C6.8689 11 6.49716 11.2561 6.34935 11.6437L3.54395 19"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-              />
-          </svg>
-      )}
-    </span>
+            {type === 'previz' ? (
+                <svg className="sidebar-nav-hover-icon__svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+                    <g className="sidebar-nav-hover-icon__draw-flap">
+                        <path
+                            className="sidebar-nav-hover-icon__stroke"
+                            d="m12 3 9 5v8l-9 5-9-5V8l9-5Z M3 8l9 5 9-5 M12 13v8 M7.5 5.5l9 5"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </g>
+                </svg>
+            ) : type !== 'assets' ? (
+                <FillNavIcon path={FILL_ICON_PATHS[type]} />
+            ) : (
+                <svg
+                    className="sidebar-nav-hover-icon__svg"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <g className="sidebar-nav-hover-icon__draw-flap">
+                        <path
+                            className="sidebar-nav-hover-icon__stroke"
+                            pathLength={1}
+                            d="M19.3116 11V8.44444C19.3116 7.97295 19.1094 7.52076 18.7495 7.18737C18.3897 6.85397 17.9015 6.66667 17.3926 6.66667H11.6356L9.71654 4H4.91901C4.41006 4 3.92195 4.1873 3.56207 4.5207C3.20218 4.8541 3 5.30628 3 5.77778V18.2222C3 18.6937 3.20218 19.1459 3.56207 19.4793C3.92195 19.8127 4.41006 20 4.91901 20H17.3926C17.9015 20 18.3056 20 18.7495 19.4793C19.1935 18.9586 19.1223 18.8824 19.3611 18.5"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </g>
+                    <path
+                        className="sidebar-nav-hover-icon__stroke sidebar-nav-hover-icon__stroke--body"
+                        pathLength={1}
+                        d="M19.3613 18.5L21.5316 12.3319C21.7604 11.6814 21.2778 11 20.5883 11H7.28371C6.8689 11 6.49716 11.2561 6.34935 11.6437L3.54395 19"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+            )}
+        </span>
     )
 }

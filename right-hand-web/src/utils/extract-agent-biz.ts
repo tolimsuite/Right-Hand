@@ -54,19 +54,13 @@ export const STORYBOARD_SCRIPT_AGENTS_MONOLOGUE = [
 
 export type StoryboardScriptApiScriptType = 'plot' | 'monologue'
 
-export function resolveStoryboardScriptApiScriptType(
-    scriptType?: string | null
-): StoryboardScriptApiScriptType {
+export function resolveStoryboardScriptApiScriptType(scriptType?: string | null): StoryboardScriptApiScriptType {
     if (scriptType === 'monologue' || scriptType === 'live-commentary') return 'monologue'
     return 'plot'
 }
 
-export function storyboardScriptAgentCodesForScriptType(
-    scriptType: StoryboardScriptApiScriptType
-): readonly string[] {
-    return scriptType === 'monologue'
-        ? STORYBOARD_SCRIPT_AGENTS_MONOLOGUE
-        : STORYBOARD_SCRIPT_AGENTS_PLOT
+export function storyboardScriptAgentCodesForScriptType(scriptType: StoryboardScriptApiScriptType): readonly string[] {
+    return scriptType === 'monologue' ? STORYBOARD_SCRIPT_AGENTS_MONOLOGUE : STORYBOARD_SCRIPT_AGENTS_PLOT
 }
 
 export function filterStoryboardScriptAgentsByScriptType(
@@ -101,10 +95,7 @@ export const STORYBOARD_VIDEO_PROMPT_AGENT_CODE = 'studio_visual_director'
 export const STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_CODE = 'studio_visual_director_image'
 export const STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE = 'studio_visual_director_grid'
 
-export type StoryboardVideoPromptSubmitEndpoint =
-    | 'video_prompt'
-    | 'video_prompt_image'
-    | 'video_prompt_grid'
+export type StoryboardVideoPromptSubmitEndpoint = 'video_prompt' | 'video_prompt_image' | 'video_prompt_grid'
 
 export function resolveStoryboardVideoPromptSubmitAgentCode(
     endpoint: StoryboardVideoPromptSubmitEndpoint,
@@ -121,10 +112,7 @@ export function resolveStoryboardVideoPromptSubmitAgentCode(
         return stored === STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE ? stored : ''
     }
 
-    if (
-        stored === STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_CODE ||
-        stored === STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE
-    ) {
+    if (stored === STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_CODE || stored === STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE) {
         return ''
     }
     return stored
@@ -167,10 +155,7 @@ export function agentsInGroup(groups: AgentListGroupVO[], bizCategoryCode: strin
     return hit?.agents ?? []
 }
 
-export function agentOptionsFromGroup(
-    groups: AgentListGroupVO[],
-    bizCategoryCode: string
-): AgentOption[] {
+export function agentOptionsFromGroup(groups: AgentListGroupVO[], bizCategoryCode: string): AgentOption[] {
     return agentsInGroup(groups, bizCategoryCode)
         .map((r) => agentInfoToOption(r))
         .filter((a) => a.id)
@@ -210,10 +195,7 @@ export function resolveAgentModelCodeInGroup(
     return String(agents[0]?.modelCode || '').trim()
 }
 
-export function resolveAgentDefaultModelCode(
-    groups: AgentListGroupVO[],
-    bizCategoryCode: string
-): string {
+export function resolveAgentDefaultModelCode(groups: AgentListGroupVO[], bizCategoryCode: string): string {
     const agents = agentsInGroup(groups, bizCategoryCode)
     return String(agents[0]?.modelCode || '').trim()
 }
@@ -258,7 +240,7 @@ export function cacheAgentDefaultModelCodes(
 export function getAgentDefaultModelCacheKey(
     bizCategoryCode: string,
     agentCode?: string | null,
-    scope?: { projectId?: number; episodeId?: number }
+    scope?: {projectId?: number; episodeId?: number}
 ): string {
     return scopedAgentDefaultModelCacheKey({
         bizCategoryCode,
@@ -268,7 +250,7 @@ export function getAgentDefaultModelCacheKey(
     })
 }
 
-export type AgentListScope = { projectId?: number; episodeId?: number }
+export type AgentListScope = {projectId?: number; episodeId?: number}
 
 export async function fetchAgentDefaultModelCode(payload: {
     bizCategoryCode: string
@@ -295,9 +277,9 @@ export async function fetchAgentDefaultModelCode(payload: {
                 bizCategoryCodes: [bizCategoryCode],
                 ...(payload.projectId != null && Number(payload.projectId) > 0
                     ? {
-                        projectId: Number(payload.projectId),
-                        ...(payload.episodeId != null ? {episodeId: Number(payload.episodeId)} : {})
-                    }
+                          projectId: Number(payload.projectId),
+                          ...(payload.episodeId != null ? {episodeId: Number(payload.episodeId)} : {})
+                      }
                     : {})
             })
             return resolveAgentModelCodeInGroup(groups, bizCategoryCode, agentCode)
@@ -335,18 +317,16 @@ export async function fetchAgentDefaultModelCodes(
 
     if (!uncached.length) return result
 
-    const bizCategoryCodes = [
-        ...new Set(uncached.map((p) => String(p.bizCategoryCode || '').trim()).filter(Boolean))
-    ]
+    const bizCategoryCodes = [...new Set(uncached.map((p) => String(p.bizCategoryCode || '').trim()).filter(Boolean))]
     const scope = uncached.find((p) => p.projectId != null && Number(p.projectId) > 0)
     try {
         const groups = await agentList({
             bizCategoryCodes,
             ...(scope
                 ? {
-                    projectId: Number(scope.projectId),
-                    ...(scope.episodeId != null ? {episodeId: Number(scope.episodeId)} : {})
-                }
+                      projectId: Number(scope.projectId),
+                      ...(scope.episodeId != null ? {episodeId: Number(scope.episodeId)} : {})
+                  }
                 : {})
         })
         Object.assign(result, cacheAgentDefaultModelCodes(groups, uncached))
@@ -378,7 +358,7 @@ export function clearStoryboardImageAgentDefaultModelCache() {
 export async function resolveFormImageModelCodeForTab(
     tab: AssetExtractType,
     rawCode: string | undefined,
-    listByFunc: (funcCode: string) => Promise<Array<{ id?: number | string; modelCode?: string | null }>>
+    listByFunc: (funcCode: string) => Promise<Array<{id?: number | string; modelCode?: string | null}>>
 ): Promise<string | undefined> {
     const code = String(rawCode || '').trim()
     if (!code) return undefined
@@ -390,12 +370,10 @@ export async function resolveFormImageModelCodeForTab(
         try {
             const list = await listByFunc(trimmed)
             const hit = list.find(
-                (row) =>
-                    String(row.modelCode || '').trim() === code || String(row.id ?? '').trim() === code
+                (row) => String(row.modelCode || '').trim() === code || String(row.id ?? '').trim() === code
             )
             if (hit?.modelCode) return String(hit.modelCode).trim()
-        } catch {
-        }
+        } catch {}
     }
     return undefined
 }

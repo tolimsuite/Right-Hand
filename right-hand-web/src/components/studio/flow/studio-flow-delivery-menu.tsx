@@ -5,13 +5,7 @@ import {Button, Dropdown, Tooltip} from 'antd'
 import {ExportOutlined} from '@ant-design/icons'
 import {useStudioFlowPublishExportContext} from './studio-flow-publish-export-provider'
 
-export function StudioFlowDeliveryMenu({
-                                           compact = false,
-                                           disabled = false
-                                       }: {
-    compact?: boolean
-    disabled?: boolean
-}) {
+export function StudioFlowDeliveryMenu({compact = false, disabled = false}: {compact?: boolean; disabled?: boolean}) {
     const translate = useTranslation()
     const publishExport = useStudioFlowPublishExportContext()
     if (!publishExport) return null
@@ -29,10 +23,14 @@ export function StudioFlowDeliveryMenu({
     } = publishExport
 
     const menu = (
-        <div className="studio-flow-delivery-menu" role="menu"
-             aria-label={translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}>
-            <div
-                className="studio-flow-delivery-menu__title">{translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}</div>
+        <div
+            className="studio-flow-delivery-menu"
+            role="menu"
+            aria-label={translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}
+        >
+            <div className="studio-flow-delivery-menu__title">
+                {translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}
+            </div>
             <button
                 type="button"
                 className="studio-flow-delivery-menu__btn"
@@ -40,7 +38,8 @@ export function StudioFlowDeliveryMenu({
                 disabled={previewExportBusy}
                 onClick={() => void onExportFullVideo()}
             >
-                {translate('components.studio.flow.studio.flow.delivery.menu.7b72bde2')}</button>
+                {translate('components.studio.flow.studio.flow.delivery.menu.7b72bde2')}
+            </button>
             <button
                 type="button"
                 className="studio-flow-delivery-menu__btn studio-flow-delivery-menu__btn--secondary"
@@ -48,7 +47,8 @@ export function StudioFlowDeliveryMenu({
                 disabled={previewExportBusy}
                 onClick={() => void onExportSegments()}
             >
-                {translate('components.studio.flow.studio.flow.delivery.menu.c4b94fe5')}</button>
+                {translate('components.studio.flow.studio.flow.delivery.menu.c4b94fe5')}
+            </button>
             {publishToCasePlazaDisabled ? (
                 <Tooltip
                     title={publishToCasePlazaTooltip}
@@ -56,11 +56,16 @@ export function StudioFlowDeliveryMenu({
                     styles={{root: {zIndex: 11000, maxWidth: '280px'}}}
                     getPopupContainer={getPublishTooltipPopupContainer}
                 >
-          <span className="studio-flow-delivery-menu__btn-wrap">
-            <button type="button" className="studio-flow-delivery-menu__btn studio-flow-delivery-menu__btn--secondary"
-                    role="menuitem" disabled>
-              {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}</button>
-          </span>
+                    <span className="studio-flow-delivery-menu__btn-wrap">
+                        <button
+                            type="button"
+                            className="studio-flow-delivery-menu__btn studio-flow-delivery-menu__btn--secondary"
+                            role="menuitem"
+                            disabled
+                        >
+                            {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}
+                        </button>
+                    </span>
                 </Tooltip>
             ) : (
                 <button
@@ -70,7 +75,8 @@ export function StudioFlowDeliveryMenu({
                     disabled={previewExportBusy}
                     onClick={onPublishToCasePlaza}
                 >
-                    {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}</button>
+                    {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}
+                </button>
             )}
         </div>
     )
@@ -89,11 +95,13 @@ export function StudioFlowDeliveryMenu({
                 type={compact ? 'default' : 'primary'}
                 size={compact ? 'middle' : 'small'}
                 className={compact ? 'studio-flow-delivery-trigger--compact' : 'studio-flow-delivery-trigger'}
-                icon={<ExportOutlined/>}
+                icon={<ExportOutlined />}
                 disabled={disabled || previewExportBusy}
                 loading={previewExportBusy}
             >
-                {compact ? translate('components.studio.flow.studio.flow.delivery.menu.25af97b6') : translate('components.studio.flow.studio.flow.delivery.menu.7618b0e0')}
+                {compact
+                    ? translate('components.studio.flow.studio.flow.delivery.menu.25af97b6')
+                    : translate('components.studio.flow.studio.flow.delivery.menu.7618b0e0')}
             </Button>
         </Dropdown>
     )

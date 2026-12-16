@@ -6,7 +6,6 @@ import {userStoryboardList} from '@/utils/business-api'
 import {mapStoryboardListRowToPanel} from '@/utils/storyboard-panel-map'
 import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 
-
 export async function refreshStoryboardPanelsFromApiForBatchModal(
     route: RouteLikeLocation
 ): Promise<StoryboardPanel[] | null> {

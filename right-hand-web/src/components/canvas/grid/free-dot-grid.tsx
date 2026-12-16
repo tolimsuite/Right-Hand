@@ -22,9 +22,9 @@ const MASK_SIZE = 280
 const NODE_BIRTH_DOT_GROWTH = 0.3
 const MASK_BLUR_PX = 7
 
-export type FreeDotBirth = { node: CanvasNode; started: number }
+export type FreeDotBirth = {node: CanvasNode; started: number}
 type Rgb = readonly [number, number, number]
-type MaskSample = { alpha: number; color: Rgb }
+type MaskSample = {alpha: number; color: Rgb}
 
 export type FreeDotFrame = {
     animate: boolean
@@ -78,8 +78,7 @@ function mountFreeDotLattice(
     assignRedraw: (redraw: () => void) => void
 ) {
     const context = canvas.getContext('2d')
-    if (!context) return () => {
-    }
+    if (!context) return () => {}
     ambient.style.backgroundImage = ambientBackground()
 
     let width = 0
@@ -169,16 +168,18 @@ function mountFreeDotLattice(
             const dimensions = nodeDimensions(node)
             const field = nodeBirthField(now - started, dimensions.width, dimensions.height, zoom)
             if (!field) return []
-            return [{
-                centerX: x + (node.position.x + dimensions.width / 2) * zoom,
-                centerY: y + (node.position.y + dimensions.height / 2) * zoom,
-                field
-            }]
+            return [
+                {
+                    centerX: x + (node.position.x + dimensions.width / 2) * zoom,
+                    centerY: y + (node.position.y + dimensions.height / 2) * zoom,
+                    field
+                }
+            ]
         })
 
         const unit = DOT_GRID_UNIT * Math.max(zoom, 0.01)
         const step = unit * Math.max(1, Math.ceil(DOT_GRID_MIN_PX / unit))
-        const phase = (translation: number) => ((translation + unit / 2) % step + step) % step - step / 2
+        const phase = (translation: number) => ((((translation + unit / 2) % step) + step) % step) - step / 2
         if (lastStep !== step) {
             lastStep = step
             ambient.style.maskSize = `${step}px ${step}px`
@@ -236,8 +237,7 @@ function mountFreeDotLattice(
     assignRedraw(requestDraw)
     resize()
     return () => {
-        assignRedraw(() => {
-        })
+        assignRedraw(() => {})
         cancelAnimationFrame(frame)
         resizeObserver.disconnect()
         document.removeEventListener('visibilitychange', requestDraw)
@@ -247,10 +247,10 @@ function mountFreeDotLattice(
 }
 
 export function FreeDotLattice({
-                                   read,
-                                   redrawRef,
-                                   minZoom = 0
-                               }: {
+    read,
+    redrawRef,
+    minZoom = 0
+}: {
     read: MutableRefObject<() => FreeDotFrame>
     redrawRef?: MutableRefObject<() => void>
     minZoom?: number
@@ -264,37 +264,53 @@ export function FreeDotLattice({
         const canvas = canvasRef.current
         const ambient = ambientRef.current
         if (!grid || !canvas || !ambient) return
-        return mountFreeDotLattice(grid, canvas, ambient, minZoom, () => read.current(), (redraw) => {
-            if (redrawRef) redrawRef.current = redraw
-        })
+        return mountFreeDotLattice(
+            grid,
+            canvas,
+            ambient,
+            minZoom,
+            () => read.current(),
+            (redraw) => {
+                if (redrawRef) redrawRef.current = redraw
+            }
+        )
     }, [minZoom, read, redrawRef])
 
-    return <div ref={gridRef} className="free-dot-grid" aria-hidden="true">
-        <div ref={ambientRef} className="free-dot-grid__ambient"/>
-        <canvas ref={canvasRef}/>
-    </div>
+    return (
+        <div ref={gridRef} className="free-dot-grid" aria-hidden="true">
+            <div ref={ambientRef} className="free-dot-grid__ambient" />
+            <canvas ref={canvasRef} />
+        </div>
+    )
 }
 
 export interface FreeDotGridHandle {
     previewViewport: (viewport: Viewport | null) => void
 }
 
-export const FreeDotGrid = forwardRef<FreeDotGridHandle, { animate: boolean }>(function FreeDotGrid({animate}, ref) {
+export const FreeDotGrid = forwardRef<FreeDotGridHandle, {animate: boolean}>(function FreeDotGrid({animate}, ref) {
     const {viewportStore: flow} = useReactFlowStoreApi()
     const source = useRef<FreeDotFrame>({animate, x: 0, y: 0, zoom: 1, births: []})
     const read = useRef<() => FreeDotFrame>(() => source.current)
-    const redrawRef = useRef<() => void>(() => {
-    })
-    useImperativeHandle(ref, () => ({
-        previewViewport(viewport) {
-            const previous = source.current.previewZoom
-            const next = viewport?.zoom
-            source.current.previewZoom = next
-            if (previous === undefined || next === undefined || (previous < MIN_VISIBLE_ZOOM) !== (next < MIN_VISIBLE_ZOOM)) {
-                redrawRef.current()
+    const redrawRef = useRef<() => void>(() => {})
+    useImperativeHandle(
+        ref,
+        () => ({
+            previewViewport(viewport) {
+                const previous = source.current.previewZoom
+                const next = viewport?.zoom
+                source.current.previewZoom = next
+                if (
+                    previous === undefined ||
+                    next === undefined ||
+                    previous < MIN_VISIBLE_ZOOM !== next < MIN_VISIBLE_ZOOM
+                ) {
+                    redrawRef.current()
+                }
             }
-        }
-    }), [])
+        }),
+        []
+    )
     source.current.animate = animate
     read.current = () => {
         const [x, y, zoom] = flow.getState().transform
@@ -312,14 +328,24 @@ export const FreeDotGrid = forwardRef<FreeDotGridHandle, { animate: boolean }>(f
         })
         const unsubscribe = useUiStore.subscribe((current, previous) => {
             if (current.scopeKey !== previous.scopeKey) source.current.births = []
-            if (!source.current.animate || source.current.previewZoom !== undefined || motion.matches || document.hidden || flow.getState().transform[2] < MIN_VISIBLE_ZOOM) return
+            if (
+                !source.current.animate ||
+                source.current.previewZoom !== undefined ||
+                motion.matches ||
+                document.hidden ||
+                flow.getState().transform[2] < MIN_VISIBLE_ZOOM
+            )
+                return
             const created = locallyCreatedNodes(previous, current)
             if (!created.length) return
             const started = performance.now()
-            source.current.births = [...source.current.births, ...created.slice(-3).map((node) => ({
-                node,
-                started
-            }))].slice(-3)
+            source.current.births = [
+                ...source.current.births,
+                ...created.slice(-3).map((node) => ({
+                    node,
+                    started
+                }))
+            ].slice(-3)
             redrawRef.current()
         })
         return () => {
@@ -329,5 +355,5 @@ export const FreeDotGrid = forwardRef<FreeDotGridHandle, { animate: boolean }>(f
         }
     }, [animate, flow])
 
-    return <FreeDotLattice read={read} redrawRef={redrawRef} minZoom={MIN_VISIBLE_ZOOM}/>
+    return <FreeDotLattice read={read} redrawRef={redrawRef} minZoom={MIN_VISIBLE_ZOOM} />
 })

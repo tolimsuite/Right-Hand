@@ -29,12 +29,7 @@ export function toggleCellSelection(
     return [cell]
 }
 
-export function cellsInRect(
-    start: GridCellCoord,
-    end: GridCellCoord,
-    rows: number,
-    columns: number
-): GridCellCoord[] {
+export function cellsInRect(start: GridCellCoord, end: GridCellCoord, rows: number, columns: number): GridCellCoord[] {
     const r0 = Math.max(0, Math.min(start.row, end.row, rows - 1))
     const r1 = Math.min(rows - 1, Math.max(start.row, end.row, 0))
     const c0 = Math.max(0, Math.min(start.col, end.col, columns - 1))
@@ -92,9 +87,7 @@ export function createEmptyGridStoryboard(options: {
 }): GridStoryboard {
     const rows = Math.max(1, options.rows)
     const columns = Math.max(1, options.columns)
-    const filledMap = new Map(
-        (options.filled ?? []).map((item) => [cellKey(item), item])
-    )
+    const filledMap = new Map((options.filled ?? []).map((item) => [cellKey(item), item]))
     const cells: GridStoryboardCell[] = []
     for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < columns; col += 1) {
@@ -128,11 +121,7 @@ export function countFilledGridCells(storyboard: GridStoryboard): number {
     return storyboard.cells.filter((cell) => Boolean(cell.mediaUrl)).length
 }
 
-export function resizeGridStoryboard(
-    current: GridStoryboard,
-    rows: number,
-    columns: number
-): GridStoryboard {
+export function resizeGridStoryboard(current: GridStoryboard, rows: number, columns: number): GridStoryboard {
     const prev = new Map(current.cells.map((cell) => [cellKey(cell), cell]))
     const cells: GridStoryboardCell[] = []
     for (let row = 0; row < rows; row += 1) {

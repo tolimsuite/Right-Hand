@@ -7,7 +7,7 @@ export interface PublicSeoMeta {
     robots?: string
 }
 
-type SeoOwner = { owner: string; value: PublicSeoMeta }
+type SeoOwner = {owner: string; value: PublicSeoMeta}
 
 let baseSeo: PublicSeoMeta = {}
 let pageSeo: SeoOwner | null = null
@@ -29,8 +29,8 @@ function setMeta(attr: 'name' | 'property', key: string, content?: string) {
 }
 
 function setCanonical(href: string) {
-    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-        || document.createElement('link')
+    const canonical =
+        document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]') || document.createElement('link')
     canonical.setAttribute('rel', 'canonical')
     canonical.setAttribute('href', href)
     if (!canonical.parentNode) document.head.appendChild(canonical)

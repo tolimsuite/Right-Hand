@@ -10,10 +10,10 @@ import {
 } from '@/utils/studio/disclaimer'
 
 export function StudioDisclaimerModal({
-                                          open,
-                                          onCancel,
-                                          onAgree
-                                      }: {
+    open,
+    onCancel,
+    onAgree
+}: {
     open: boolean
     onCancel: () => void
     onAgree: () => void
@@ -32,29 +32,42 @@ export function StudioDisclaimerModal({
             centered
             className="studio-disclaimer-modal--canvas"
             onCancel={() => {
-                setAccepted(false);
+                setAccepted(false)
                 onCancel()
             }}
             onOk={() => {
                 if (accepted) {
-                    setAccepted(false);
+                    setAccepted(false)
                     onAgree()
                 }
             }}
         >
             <div className="studio-disclaimer-modal__content">
                 <p>{translate(STUDIO_ASSET_LIBRARY_DISCLAIMER_BODY_KEY)}</p>
-                <section><h3>{translate('components.studio.composer.studio.disclaimer.modal.92c29b87')}</h3>
-                    <p>{translate('components.studio.composer.studio.disclaimer.modal.8a2b7295')}</p></section>
-                <section><h3>{translate('components.studio.composer.studio.disclaimer.modal.9aba527e')}</h3>
-                    <p>{translate('components.studio.composer.studio.disclaimer.modal.2cf01f1d')}</p></section>
-                <section><h3>{translate('components.studio.composer.studio.disclaimer.modal.bcac7cf1')}</h3>
-                    <p>{translate('components.studio.composer.studio.disclaimer.modal.611b25d8')}</p></section>
-                <section><h3>{translate('components.studio.composer.studio.disclaimer.modal.0cd671d2')}</h3>
-                    <p>{translate('components.studio.composer.studio.disclaimer.modal.51631c16')}</p></section>
+                <section>
+                    <h3>{translate('components.studio.composer.studio.disclaimer.modal.92c29b87')}</h3>
+                    <p>{translate('components.studio.composer.studio.disclaimer.modal.8a2b7295')}</p>
+                </section>
+                <section>
+                    <h3>{translate('components.studio.composer.studio.disclaimer.modal.9aba527e')}</h3>
+                    <p>{translate('components.studio.composer.studio.disclaimer.modal.2cf01f1d')}</p>
+                </section>
+                <section>
+                    <h3>{translate('components.studio.composer.studio.disclaimer.modal.bcac7cf1')}</h3>
+                    <p>{translate('components.studio.composer.studio.disclaimer.modal.611b25d8')}</p>
+                </section>
+                <section>
+                    <h3>{translate('components.studio.composer.studio.disclaimer.modal.0cd671d2')}</h3>
+                    <p>{translate('components.studio.composer.studio.disclaimer.modal.51631c16')}</p>
+                </section>
             </div>
-            <Checkbox className="studio-disclaimer-modal__consent" checked={accepted}
-                      onChange={(event) => setAccepted(event.target.checked)}>{translate('components.studio.composer.studio.disclaimer.modal.6ea9b206')}</Checkbox>
+            <Checkbox
+                className="studio-disclaimer-modal__consent"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+            >
+                {translate('components.studio.composer.studio.disclaimer.modal.6ea9b206')}
+            </Checkbox>
         </Modal>
     )
 }

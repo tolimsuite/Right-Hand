@@ -1,9 +1,9 @@
-import type {DubbingPanel} from '@/types/creation';
-import type {StoryboardRecordRow} from '@/types/business-api';
-import {isOriginalStoryboardVideoRecord} from '@/utils/storyboard-record-row';
+import type {DubbingPanel} from '@/types/creation'
+import type {StoryboardRecordRow} from '@/types/business-api'
+import {isOriginalStoryboardVideoRecord} from '@/utils/storyboard-record-row'
 
 export function resolveStoryboardVideoRecordId(
-    video: { id?: string; _serverRow?: { id?: number }; _fromServer?: boolean } | null | undefined
+    video: {id?: string; _serverRow?: {id?: number}; _fromServer?: boolean} | null | undefined
 ): number | null {
     const fromRow = video?._serverRow?.id
     if (fromRow != null && Number.isFinite(Number(fromRow)) && Number(fromRow) > 0) {
@@ -15,22 +15,18 @@ export function resolveStoryboardVideoRecordId(
 }
 
 export function resolveStoryboardVideoRecordIdFromRows(
-    video: { id?: string; url?: string; _serverRow?: { id?: number }; _fromServer?: boolean } | null | undefined,
+    video: {id?: string; url?: string; _serverRow?: {id?: number}; _fromServer?: boolean} | null | undefined,
     rows: StoryboardRecordRow[]
 ): number | null {
     const direct = resolveStoryboardVideoRecordId(video)
     if (direct) return direct
 
-    const selected = rows.find(
-        (r) => r.isSelected === 1 && isOriginalStoryboardVideoRecord(r)
-    )
+    const selected = rows.find((r) => r.isSelected === 1 && isOriginalStoryboardVideoRecord(r))
     if (selected?.id != null && Number(selected.id) > 0) return Number(selected.id)
 
     const url = String(video?.url || '').trim()
     if (!url) return null
-    const byUrl = rows.find(
-        (r) => isOriginalStoryboardVideoRecord(r) && String(r.fileUrl || '').trim() === url
-    )
+    const byUrl = rows.find((r) => isOriginalStoryboardVideoRecord(r) && String(r.fileUrl || '').trim() === url)
     if (byUrl?.id != null && Number(byUrl.id) > 0) return Number(byUrl.id)
     return null
 }

@@ -25,10 +25,7 @@ export function createSceneModalInteractionHandlers(ctx: EditSceneImageModalCtx)
 
     const handleOpenSceneSetting = () => {
         if (
-            resolveSettingEditBlockedTooltip(
-                propsRef.current.manualSettingEditBlockedTooltip,
-                currentSceneIndex.get()
-            )
+            resolveSettingEditBlockedTooltip(propsRef.current.manualSettingEditBlockedTooltip, currentSceneIndex.get())
         ) {
             return
         }
@@ -53,7 +50,9 @@ export function createSceneModalInteractionHandlers(ctx: EditSceneImageModalCtx)
         propsRef.current.onUpdate(currentSceneIndex.get(), {setting: content})
         message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.ca73ce0e'))
         setTimeout(() => {
-            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.04a05792'))
+            message.success(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.04a05792')
+            )
         }, 2000)
     }
 
@@ -74,7 +73,9 @@ export function createSceneModalInteractionHandlers(ctx: EditSceneImageModalCtx)
     const selectSceneImageFromTab = (sceneIndex: number) => {
         const firstImage = getFirstSceneImage(sceneIndex)
         if (!firstImage) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.831d1b72'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.831d1b72')
+            )
             return
         }
 
@@ -117,7 +118,9 @@ export function createSceneModalInteractionHandlers(ctx: EditSceneImageModalCtx)
                     }
 
                     propsRef.current.onUpdate(currentSceneIndex.get(), updatedScenes[currentSceneIndex.get()])
-                    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.b250ad72'))
+                    message.success(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.b250ad72')
+                    )
                 }
             }
 
@@ -142,7 +145,6 @@ export function createSceneModalInteractionHandlers(ctx: EditSceneImageModalCtx)
 
         propsRef.current.onOpenChange(false)
     }
-
 
     return {
         handleOpenSceneSetting,

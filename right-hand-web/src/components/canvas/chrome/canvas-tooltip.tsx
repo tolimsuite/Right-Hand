@@ -9,36 +9,28 @@ export interface CanvasTooltipProps extends TooltipProps {
 
 const focusTiming = {focusDelay: 0.001, blurDelay: 0.001}
 
-const popupContainer = (trigger: HTMLElement) =>
-    trigger.closest<HTMLElement>('.canvas') ?? document.body
+const popupContainer = (trigger: HTMLElement) => trigger.closest<HTMLElement>('.canvas') ?? document.body
 
 function wrapTrigger(children: ReactNode): ReactElement {
-    if (
-        isValidElement(children) &&
-        typeof children.type === 'string' &&
-        children.type === 'span'
-    ) {
+    if (isValidElement(children) && typeof children.type === 'string' && children.type === 'span') {
         return children as ReactElement
     }
     return <span className="canvas-tooltip-trigger">{children}</span>
 }
 
 export function CanvasTooltip({
-                                  children,
-                                  anchorToChild = false,
-                                  classNames,
-                                  rootClassName,
-                                  mouseEnterDelay = 0.12,
-                                  mouseLeaveDelay = 0.08,
-                                  arrow = false,
-                                  placement = 'bottom',
-                                  getPopupContainer = popupContainer,
-                                  ...props
-                              }: CanvasTooltipProps) {
-    const mergedRootClassName = [
-        'canvas-tooltip',
-        rootClassName
-    ].filter(Boolean).join(' ')
+    children,
+    anchorToChild = false,
+    classNames,
+    rootClassName,
+    mouseEnterDelay = 0.12,
+    mouseLeaveDelay = 0.08,
+    arrow = false,
+    placement = 'bottom',
+    getPopupContainer = popupContainer,
+    ...props
+}: CanvasTooltipProps) {
+    const mergedRootClassName = ['canvas-tooltip', rootClassName].filter(Boolean).join(' ')
 
     return (
         <Tooltip

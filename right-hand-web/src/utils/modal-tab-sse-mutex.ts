@@ -14,10 +14,13 @@ export type ModalTabSkeletonController = {
     clear: () => void
 }
 
-export type ModalTaskOwnerRecord = {
-    editorScopeKey?: unknown
-    taskId?: unknown
-} | null | undefined
+export type ModalTaskOwnerRecord =
+    | {
+          editorScopeKey?: unknown
+          taskId?: unknown
+      }
+    | null
+    | undefined
 
 export type ModalTaskOwnerCleanupDecision = {
     clearSession: boolean
@@ -53,19 +56,14 @@ export function listModalTabFollowsToSuspend(input: {
     return out
 }
 
-export function shouldAllowModalTabSseConnect(input: {
-    currentTabKey: string
-    targetTabKey: string
-}): boolean {
+export function shouldAllowModalTabSseConnect(input: {currentTabKey: string; targetTabKey: string}): boolean {
     const current = normTabKey(input.currentTabKey)
     const target = normTabKey(input.targetTabKey)
     if (!current || !target) return false
     return current === target
 }
 
-export function decideModalTabRestoreAction(input: {
-    terminalKind: ModalTabTerminalKind
-}): ModalTabRestoreAction {
+export function decideModalTabRestoreAction(input: {terminalKind: ModalTabTerminalKind}): ModalTabRestoreAction {
     if (input.terminalKind === 'terminal') return 'settle'
     if (input.terminalKind === 'ongoing') return 'reconnect'
     return 'retry-detail'

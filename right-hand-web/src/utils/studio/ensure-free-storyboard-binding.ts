@@ -9,7 +9,7 @@ export async function ensureFreeStoryboardBinding(input: {
     projectId: number | null | undefined
     episodeId: number | null | undefined
     title?: string
-}): Promise<{ storyboardId: number } | { error: string }> {
+}): Promise<{storyboardId: number} | {error: string}> {
     const store = useUiStore.getState()
     const node = store.nodes.find((item) => item.id === input.nodeId)
     if (!node) return {error: translateGlobal('components.utils.studio.ensure.free.storyboard.binding.4eadc7a5')}
@@ -29,7 +29,9 @@ export async function ensureFreeStoryboardBinding(input: {
         const created = await userStoryboardCreate(
             buildStoryboardCreateRequest(
                 {projectId, episodeId},
-                input.title?.trim() || node.data.title || translateGlobal('components.utils.studio.ensure.free.storyboard.binding.24e9790f')
+                input.title?.trim() ||
+                    node.data.title ||
+                    translateGlobal('components.utils.studio.ensure.free.storyboard.binding.24e9790f')
             )
         )
         const storyboardId = Number(created?.id)

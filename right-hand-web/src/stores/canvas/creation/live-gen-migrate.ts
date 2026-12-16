@@ -33,8 +33,7 @@ export function migrateLegacyLiveGenScopeKeys(store: {
                     ...(existing.storyboardPanelImageGenStatusByStoryboardId || {}),
                     ...(legacy.storyboardPanelImageGenStatusByStoryboardId || {})
                 },
-                storyboardImageBatchTargetStoryboardIds: legacy.storyboardImageBatchTargetStoryboardIds
-                    ?.length
+                storyboardImageBatchTargetStoryboardIds: legacy.storyboardImageBatchTargetStoryboardIds?.length
                     ? [...legacy.storyboardImageBatchTargetStoryboardIds]
                     : existing.storyboardImageBatchTargetStoryboardIds || [],
                 storyboardPanelVideoGenStatusByStoryboardId: {
@@ -45,19 +44,15 @@ export function migrateLegacyLiveGenScopeKeys(store: {
                     ...(existing.storyboardPanelVideoGenErrorByStoryboardId || {}),
                     ...(legacy.storyboardPanelVideoGenErrorByStoryboardId || {})
                 },
-                storyboardVideoBatchTargetStoryboardIds: legacy.storyboardVideoBatchTargetStoryboardIds
-                    ?.length
+                storyboardVideoBatchTargetStoryboardIds: legacy.storyboardVideoBatchTargetStoryboardIds?.length
                     ? [...legacy.storyboardVideoBatchTargetStoryboardIds]
                     : existing.storyboardVideoBatchTargetStoryboardIds || [],
                 isGeneratingStoryboardVideo:
-                    Boolean(existing.isGeneratingStoryboardVideo) ||
-                    Boolean(legacy.isGeneratingStoryboardVideo),
+                    Boolean(existing.isGeneratingStoryboardVideo) || Boolean(legacy.isGeneratingStoryboardVideo),
                 storyboardVideoBatchActivePromptTaskId:
-                    legacy.storyboardVideoBatchActivePromptTaskId ??
-                    existing.storyboardVideoBatchActivePromptTaskId,
+                    legacy.storyboardVideoBatchActivePromptTaskId ?? existing.storyboardVideoBatchActivePromptTaskId,
                 storyboardVideoBatchActiveVideoTaskId:
-                    legacy.storyboardVideoBatchActiveVideoTaskId ??
-                    existing.storyboardVideoBatchActiveVideoTaskId,
+                    legacy.storyboardVideoBatchActiveVideoTaskId ?? existing.storyboardVideoBatchActiveVideoTaskId,
                 storyboardVideoBatchProgress:
                     Number(legacy.storyboardVideoBatchProgress?.total) >
                     Number(existing.storyboardVideoBatchProgress?.total)
@@ -103,7 +98,7 @@ export function emptyStep4PlusLiveGenSnapshot(): Step4PlusLiveGenSnapshot {
 }
 
 export function mergeStoryboardVideoFailuresFromCurrentScope(
-    store: { step4PlusLiveGenByScope?: Record<string, Step4PlusLiveGenSnapshot> },
+    store: {step4PlusLiveGenByScope?: Record<string, Step4PlusLiveGenSnapshot>},
     scopeKey: string,
     status: Record<string, SceneGenerationStatus>,
     errors: Record<string, string>
@@ -111,14 +106,10 @@ export function mergeStoryboardVideoFailuresFromCurrentScope(
     for (const alias of scopeKeyLegacyAliases(scopeKey)) {
         const scopeBlob = store.step4PlusLiveGenByScope?.[alias]
         if (!scopeBlob) continue
-        for (const [k, v] of Object.entries(
-            scopeBlob.storyboardPanelVideoGenStatusByStoryboardId || {}
-        )) {
+        for (const [k, v] of Object.entries(scopeBlob.storyboardPanelVideoGenStatusByStoryboardId || {})) {
             if (v === 'failed') status[k] = v
         }
-        for (const [k, v] of Object.entries(
-            scopeBlob.storyboardPanelVideoGenErrorByStoryboardId || {}
-        )) {
+        for (const [k, v] of Object.entries(scopeBlob.storyboardPanelVideoGenErrorByStoryboardId || {})) {
             const text = String(v ?? '').trim()
             if (text) errors[k] = text
         }
@@ -150,9 +141,7 @@ export function scoreStep4PlusLiveGenBlobForMigrate(blob: Step4PlusLiveGenSnapsh
     return score
 }
 
-export function collectModalOwnedTaskIds(
-    tasks?: Record<string, { taskId?: number } | undefined>
-): Set<number> {
+export function collectModalOwnedTaskIds(tasks?: Record<string, {taskId?: number} | undefined>): Set<number> {
     return new Set(
         Object.values(tasks || {})
             .map((task) => Number(task?.taskId))
@@ -162,7 +151,7 @@ export function collectModalOwnedTaskIds(
 
 export function sanitizeLegacyModalPanelGenerating(
     statuses: Record<string, SceneGenerationStatus> | undefined,
-    modalTasks: Record<string, { taskId?: number } | undefined> | undefined
+    modalTasks: Record<string, {taskId?: number} | undefined> | undefined
 ): Record<string, SceneGenerationStatus> {
     const modalStoryboardIds = new Set(Object.keys(modalTasks || {}))
     return Object.fromEntries(
@@ -200,11 +189,9 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
     storyboardScriptPartialFailedData?: TaskPartialFailedData | null
 }) {
     if (!store.step4PlusLiveGenByScope || typeof store.step4PlusLiveGenByScope !== 'object') {
-
         store.step4PlusLiveGenByScope = {}
     }
     if (!Array.isArray(store.dubbingBatchGeneratingIndices)) {
-
         store.dubbingBatchGeneratingIndices = []
     }
     const key =
@@ -234,7 +221,6 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
         }
     }
     if (blob) {
-
         store.isGeneratingStoryboard = Boolean(blob.isGeneratingStoryboard)
 
         store.storyboardGenerationProgress = normalizeCountProgress(blob.storyboardGenerationProgress)
@@ -243,9 +229,7 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
         const modalImageTaskIds = collectModalOwnedTaskIds(blob.storyboardImageGenTasksByStoryboardId)
         const imageGenBatchTid = Number(blob.storyboardImageBatchActiveImageTaskId)
         const restoredImageGenBatchTid =
-            Number.isFinite(imageGenBatchTid) &&
-            imageGenBatchTid > 0 &&
-            !modalImageTaskIds.has(imageGenBatchTid)
+            Number.isFinite(imageGenBatchTid) && imageGenBatchTid > 0 && !modalImageTaskIds.has(imageGenBatchTid)
                 ? imageGenBatchTid
                 : null
         const restoredImagePanelStatus = sanitizeLegacyModalPanelGenerating(
@@ -277,16 +261,12 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
                 ? restoredImagePanelStatus
                 : {}
 
-        store.storyboardImageBatchTargetStoryboardIds = Array.isArray(
-            blob.storyboardImageBatchTargetStoryboardIds
-        )
+        store.storyboardImageBatchTargetStoryboardIds = Array.isArray(blob.storyboardImageBatchTargetStoryboardIds)
             ? blob.storyboardImageBatchTargetStoryboardIds
-                .map((id) => Number(id))
-                .filter((id) => Number.isFinite(id) && id > 0)
+                  .map((id) => Number(id))
+                  .filter((id) => Number.isFinite(id) && id > 0)
             : []
-        const modalVideoStoryboardIds = new Set(
-            Object.keys(blob.storyboardVideoGenTasksByStoryboardId || {})
-        )
+        const modalVideoStoryboardIds = new Set(Object.keys(blob.storyboardVideoGenTasksByStoryboardId || {}))
         const modalVideoTaskIds = collectModalOwnedTaskIds(blob.storyboardVideoGenTasksByStoryboardId)
         const videoBatchTid = Number(blob.storyboardVideoBatchActiveVideoTaskId)
         const restoredVideoBatchTid =
@@ -304,8 +284,7 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
                 Number(blob.storyboardVideoBatchActivePromptTaskId) > 0 ||
                 restoredVideoBatchTid != null ||
                 Object.entries(restoredVideoPanelStatus).some(
-                    ([storyboardId, status]) =>
-                        status === 'generating' && !modalVideoStoryboardIds.has(storyboardId)
+                    ([storyboardId, status]) => status === 'generating' && !modalVideoStoryboardIds.has(storyboardId)
                 ))
         )
 
@@ -337,12 +316,10 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
             store.storyboardPanelVideoGenErrorByStoryboardId
         )
 
-        store.storyboardVideoBatchTargetStoryboardIds = Array.isArray(
-            blob.storyboardVideoBatchTargetStoryboardIds
-        )
+        store.storyboardVideoBatchTargetStoryboardIds = Array.isArray(blob.storyboardVideoBatchTargetStoryboardIds)
             ? blob.storyboardVideoBatchTargetStoryboardIds
-                .map((id) => Number(id))
-                .filter((id) => Number.isFinite(id) && id > 0)
+                  .map((id) => Number(id))
+                  .filter((id) => Number.isFinite(id) && id > 0)
             : []
 
         store.dubbingBatchGeneratingIndices = Array.isArray(blob.dubbingBatchGeneratingIndices)
@@ -403,7 +380,6 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
             patch.storyboardPanelVideoGenErrorByStoryboardId = {}
         }
         if (Object.keys(patch).length) {
-
             store.step4PlusLiveGenByScope[key] = {...blob, ...patch}
         }
     } else {
@@ -429,9 +405,7 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
             ...empty.storyboardPanelImageGenStatusByStoryboardId
         }
 
-        store.storyboardImageBatchTargetStoryboardIds = [
-            ...empty.storyboardImageBatchTargetStoryboardIds
-        ]
+        store.storyboardImageBatchTargetStoryboardIds = [...empty.storyboardImageBatchTargetStoryboardIds]
 
         store.isGeneratingStoryboardVideo = empty.isGeneratingStoryboardVideo
 
@@ -452,14 +426,10 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
             if (text) preservedVideoErrors[k] = text
         }
         for (const scopeBlob of Object.values(store.step4PlusLiveGenByScope || {})) {
-            for (const [k, v] of Object.entries(
-                scopeBlob.storyboardPanelVideoGenStatusByStoryboardId || {}
-            )) {
+            for (const [k, v] of Object.entries(scopeBlob.storyboardPanelVideoGenStatusByStoryboardId || {})) {
                 if (v === 'failed') preservedVideoStatus[k] = v
             }
-            for (const [k, v] of Object.entries(
-                scopeBlob.storyboardPanelVideoGenErrorByStoryboardId || {}
-            )) {
+            for (const [k, v] of Object.entries(scopeBlob.storyboardPanelVideoGenErrorByStoryboardId || {})) {
                 const text = String(v ?? '').trim()
                 if (text) preservedVideoErrors[k] = text
             }
@@ -469,9 +439,7 @@ export function migrateStep4PlusLiveGenAfterRestore(store: {
 
         store.storyboardPanelVideoGenErrorByStoryboardId = preservedVideoErrors
 
-        store.storyboardVideoBatchTargetStoryboardIds = [
-            ...empty.storyboardVideoBatchTargetStoryboardIds
-        ]
+        store.storyboardVideoBatchTargetStoryboardIds = [...empty.storyboardVideoBatchTargetStoryboardIds]
 
         store.dubbingBatchGeneratingIndices = [...empty.dubbingBatchGeneratingIndices]
 
@@ -517,9 +485,7 @@ export function migrateStep3GenVisualMapsFromPersist(store: {
             : {}
 
     const hasLegacy =
-        Object.keys(legacyScene).length > 0 ||
-        Object.keys(legacyChar).length > 0 ||
-        Object.keys(legacyProp).length > 0
+        Object.keys(legacyScene).length > 0 || Object.keys(legacyChar).length > 0 || Object.keys(legacyProp).length > 0
 
     let scoped = store.step3GenVisualByScope[sk]
     const scopedEmpty =

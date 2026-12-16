@@ -12,10 +12,7 @@ export function captureVideoFirstFrame(videoUrl: string): Promise<string> {
         video.preload = 'auto'
 
         let settled = false
-        const timeout = window.setTimeout(
-            () => finish(() => reject(new Error('video load timeout'))),
-            15_000
-        )
+        const timeout = window.setTimeout(() => finish(() => reject(new Error('video load timeout'))), 15_000)
         const cleanup = () => {
             window.clearTimeout(timeout)
             video.removeEventListener('error', onError)
@@ -31,8 +28,7 @@ export function captureVideoFirstFrame(videoUrl: string): Promise<string> {
                 video.pause()
                 video.removeAttribute('src')
                 video.load()
-            } catch {
-            }
+            } catch {}
         }
 
         const onError = () => finish(() => reject(new Error('video load failed')))

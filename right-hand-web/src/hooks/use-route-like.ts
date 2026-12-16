@@ -7,7 +7,7 @@ import type {RouteLikeLocation, RouteLikeNavigator} from '@/types/route-like'
 const embeddedRoutePathContext = createContext<string | null>(null)
 let embeddedSnapshotPath: string | null = null
 
-export function EmbeddedRouteLikeProvider({path, children}: { path: string; children: ReactNode }) {
+export function EmbeddedRouteLikeProvider({path, children}: {path: string; children: ReactNode}) {
     useLayoutEffect(() => {
         embeddedSnapshotPath = path
         return () => {

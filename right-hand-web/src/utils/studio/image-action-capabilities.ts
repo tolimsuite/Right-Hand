@@ -9,14 +9,9 @@ export interface StoryboardImageBinding {
     genRecordId: number | null
 }
 
-export function resolveStoryboardImageBinding(
-    node: CanvasNode,
-    panels: StoryboardPanel[]
-): StoryboardImageBinding {
+export function resolveStoryboardImageBinding(node: CanvasNode, panels: StoryboardPanel[]): StoryboardImageBinding {
     const storyboardId = positiveNumber(node.data.storyboardId)
-    const explicitRecordId = positiveNumber(
-        node.data.genRecordId ?? node.data.recordId ?? node.data.imageId
-    )
+    const explicitRecordId = positiveNumber(node.data.genRecordId ?? node.data.recordId ?? node.data.imageId)
     if (!storyboardId || explicitRecordId) {
         return {storyboardId, genRecordId: explicitRecordId}
     }
@@ -42,7 +37,8 @@ export function imageActionDisabledReason(input: {
     modelAvailable?: boolean
     canvasMode?: Mode
 }): string | null {
-    if (!resolveImageActionSourceUrl(input.node)) return translateGlobal('components.utils.studio.image-action-capabilities.9657b90a')
+    if (!resolveImageActionSourceUrl(input.node))
+        return translateGlobal('components.utils.studio.image-action-capabilities.9657b90a')
     const requireStoryboard = input.canvasMode !== 'free'
     if (requireStoryboard && !input.binding.storyboardId) {
         return translateGlobal('components.utils.studio.image-action-capabilities.4ed67655')
@@ -50,7 +46,8 @@ export function imageActionDisabledReason(input: {
     if (input.requiresRecord && !input.binding.genRecordId) {
         return translateGlobal('components.utils.studio.image-action-capabilities.1060e238')
     }
-    if (input.modelAvailable === false) return translateGlobal('components.utils.studio.image-action-capabilities.e4fff145')
+    if (input.modelAvailable === false)
+        return translateGlobal('components.utils.studio.image-action-capabilities.e4fff145')
     return null
 }
 
@@ -59,7 +56,7 @@ function serverRecordId(image: unknown): number | null {
     const candidate = image as {
         id?: unknown
         _fromServer?: unknown
-        _serverRow?: { id?: unknown }
+        _serverRow?: {id?: unknown}
     }
     const fromRow = positiveNumber(candidate._serverRow?.id)
     if (fromRow) return fromRow

@@ -17,10 +17,15 @@ export const canvasPublicationSubmission = {
             const raw = sessionStorage.getItem(key)
             if (raw) {
                 const value = JSON.parse(raw) as CanvasPublicationPendingSubmission
-                if (value.request?.projectId === projectId && value.request.operationId && value.video?.resourceId && value.cover?.resourceId) return value
+                if (
+                    value.request?.projectId === projectId &&
+                    value.request.operationId &&
+                    value.video?.resourceId &&
+                    value.cover?.resourceId
+                )
+                    return value
             }
-        } catch {
-        }
+        } catch {}
         return memory.get(key) || null
     },
     write(ownerId: string, value: CanvasPublicationPendingSubmission) {
@@ -29,15 +34,13 @@ export const canvasPublicationSubmission = {
         memory.set(key, value)
         try {
             sessionStorage.setItem(key, JSON.stringify(value))
-        } catch {
-        }
+        } catch {}
     },
     clear(ownerId: string, projectId: string) {
         const key = keyFor(ownerId, projectId)
         memory.delete(key)
         try {
             sessionStorage.removeItem(key)
-        } catch {
-        }
+        } catch {}
     }
 }

@@ -3,17 +3,25 @@ import {useUiStore} from '@/stores/canvas/ui'
 import {createId} from './graph'
 
 const VOLATILE_NODE_DATA_KEYS = new Set([
-    'status', 'errorMessage', 'resultSummary', 'updatedAt', 'operationRunId', 'audioRunId',
-    'canvasCurrentTaskId', 'highlightRefNodeId'
+    'status',
+    'errorMessage',
+    'resultSummary',
+    'updatedAt',
+    'operationRunId',
+    'audioRunId',
+    'canvasCurrentTaskId',
+    'highlightRefNodeId'
 ])
 
 function stableValue(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(stableValue)
     if (!value || typeof value !== 'object') return value
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-        .filter(([key]) => !VOLATILE_NODE_DATA_KEYS.has(key))
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, item]) => [key, stableValue(item)]))
+    return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>)
+            .filter(([key]) => !VOLATILE_NODE_DATA_KEYS.has(key))
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([key, item]) => [key, stableValue(item)])
+    )
 }
 
 function fnv1a(value: string): string {
@@ -47,8 +55,11 @@ export function beginOperationRun(scopeKey: string, nodeIds: string[]): string |
 
 export function isOperationRunCurrent(scopeKey: string, runId: string, nodeIds: string[]): boolean {
     const store = useUiStore.getState()
-    return store.scopeKey === scopeKey && [...new Set(nodeIds)].every((id) =>
-        store.nodes.some((node) => node.id === id && node.data.operationRunId === runId)
+    return (
+        store.scopeKey === scopeKey &&
+        [...new Set(nodeIds)].every((id) =>
+            store.nodes.some((node) => node.id === id && node.data.operationRunId === runId)
+        )
     )
 }
 
@@ -68,21 +79,23 @@ export function settleOperationRun(scopeKey: string, runId: string, nodeIds: str
         const node = store.nodes.find((item) => item.id === nodeId)
         if (node?.data.operationRunId !== runId && node?.data.audioRunId !== runId) continue
         const pending = node.data.status === 'generating' || node.data.status === 'queued'
-        store.updateNodeData(nodeId, {
-            operationRunId: undefined,
-            audioRunId: node.data.audioRunId === runId ? undefined : node.data.audioRunId,
-            ...(pending ? {
-                status: node.data.mediaUrl ? 'success' : 'empty',
-                resultSummary: translateGlobal('components.utils.studio.operation-run.ab65c2ab')
-            } : {})
-        }, false)
+        store.updateNodeData(
+            nodeId,
+            {
+                operationRunId: undefined,
+                audioRunId: node.data.audioRunId === runId ? undefined : node.data.audioRunId,
+                ...(pending
+                    ? {
+                          status: node.data.mediaUrl ? 'success' : 'empty',
+                          resultSummary: translateGlobal('components.utils.studio.operation-run.ab65c2ab')
+                      }
+                    : {})
+            },
+            false
+        )
     }
 }
 
-export function isOperationInputCurrent(
-    scopeKey: string,
-    inputSnapshotHash: string,
-    nodeIds: string[]
-): boolean {
+export function isOperationInputCurrent(scopeKey: string, inputSnapshotHash: string, nodeIds: string[]): boolean {
     return createOperationInputHash(scopeKey, nodeIds) === inputSnapshotHash
 }

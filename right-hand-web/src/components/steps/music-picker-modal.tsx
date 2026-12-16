@@ -26,9 +26,9 @@ export type MusicLibraryItem = {
 }
 
 export type MusicPickerConfirmPayload =
-    | { type: 'none'; volume: number }
-    | { type: 'library'; id: string; name: string; url: string; volume: number }
-    | { type: 'local'; name: string; url: string; volume: number }
+    | {type: 'none'; volume: number}
+    | {type: 'library'; id: string; name: string; url: string; volume: number}
+    | {type: 'local'; name: string; url: string; volume: number}
 
 const NO_MUSIC_ID = '__none__'
 
@@ -66,12 +66,12 @@ function resolveBgmCoverUrl(row: UserAssetOfficialRow, audioUrl: string): string
 }
 
 export function MusicPickerModal({
-                                     open,
-                                     initialMusicName,
-                                     initialVolume,
-                                     onOpenChange,
-                                     onConfirm
-                                 }: MusicPickerModalProps) {
+    open,
+    initialMusicName,
+    initialVolume,
+    onOpenChange,
+    onConfirm
+}: MusicPickerModalProps) {
     const translate = useTranslation()
     const [musicLibrary, setMusicLibrary] = useState<MusicLibraryItem[]>([])
     const [, setLoading] = useState(false)
@@ -239,17 +239,17 @@ export function MusicPickerModal({
         >
             <div className="music-picker-shell">
                 <div className="music-picker-list">
-                    <div
-                        className={`music-card music-card-none${selectedId === NO_MUSIC_ID ? ' is-selected' : ''}`}
-                    >
+                    <div className={`music-card music-card-none${selectedId === NO_MUSIC_ID ? ' is-selected' : ''}`}>
                         <div className="music-card-icon-wrap music-card-icon-wrap-none">
-                            <AudioMutedOutlined className="music-card-none-icon"/>
+                            <AudioMutedOutlined className="music-card-none-icon" />
                         </div>
                         <div className="music-card-text">
-                            <div
-                                className="music-card-name">{translate('components.steps.music.picker.modal.932e720b')}</div>
-                            <div
-                                className="music-card-tags">{translate('components.steps.music.picker.modal.0266d1fa')}</div>
+                            <div className="music-card-name">
+                                {translate('components.steps.music.picker.modal.932e720b')}
+                            </div>
+                            <div className="music-card-tags">
+                                {translate('components.steps.music.picker.modal.0266d1fa')}
+                            </div>
                         </div>
                         <button
                             type="button"
@@ -259,14 +259,12 @@ export function MusicPickerModal({
                                 confirmNoMusic()
                             }}
                         >
-                            {translate('components.steps.music.picker.modal.fa28141c')}</button>
+                            {translate('components.steps.music.picker.modal.fa28141c')}
+                        </button>
                     </div>
 
                     {musicLibrary.map((item) => (
-                        <div
-                            key={item.id}
-                            className={`music-card${selectedId === item.id ? ' is-selected' : ''}`}
-                        >
+                        <div key={item.id} className={`music-card${selectedId === item.id ? ' is-selected' : ''}`}>
                             <div
                                 className={`music-card-icon-wrap${playingId === item.id ? ' is-audio-playing' : ''}`}
                                 onClick={(e) => {
@@ -275,28 +273,36 @@ export function MusicPickerModal({
                                 }}
                             >
                                 {item.coverUrl ? (
-                                    <img className="music-card-cover" src={item.coverUrl} alt={item.name}/>
+                                    <img className="music-card-cover" src={item.coverUrl} alt={item.name} />
                                 ) : (
-                                    <img className="music-card-cover music-card-cover-fallback" src={musicIconUrl}
-                                         alt=""/>
+                                    <img
+                                        className="music-card-cover music-card-cover-fallback"
+                                        src={musicIconUrl}
+                                        alt=""
+                                    />
                                 )}
-                                <div className="music-card-icon-mask"/>
+                                <div className="music-card-icon-mask" />
                                 {playingId === item.id ? (
                                     <div className="music-card-play-inner music-card-pause">
-                                        <span className="pause-bars"/>
+                                        <span className="pause-bars" />
                                     </div>
                                 ) : (
                                     <div className="music-card-play-inner">
-                                        <img className="music-card-play-icon" src={iconStartUrl}
-                                             alt={translate('components.steps.music.picker.modal.247eebf1')} width={24}
-                                             height={24}/>
+                                        <img
+                                            className="music-card-play-icon"
+                                            src={iconStartUrl}
+                                            alt={translate('components.steps.music.picker.modal.247eebf1')}
+                                            width={24}
+                                            height={24}
+                                        />
                                     </div>
                                 )}
                             </div>
                             <div className="music-card-text">
                                 <div className="music-card-name">{item.name}</div>
-                                <div
-                                    className="music-card-tags">{translate('components.steps.music.picker.modal.65df5d23')}</div>
+                                <div className="music-card-tags">
+                                    {translate('components.steps.music.picker.modal.65df5d23')}
+                                </div>
                             </div>
                             <button
                                 type="button"
@@ -306,15 +312,17 @@ export function MusicPickerModal({
                                     confirmMusic(item)
                                 }}
                             >
-                                {translate('components.steps.music.picker.modal.fa28141c')}</button>
+                                {translate('components.steps.music.picker.modal.fa28141c')}
+                            </button>
                         </div>
                     ))}
                 </div>
 
                 <div className="music-picker-footer">
                     <div className="music-picker-volume-row">
-                        <span
-                            className="music-picker-volume-label">{translate('components.steps.music.picker.modal.0318c7ef')}</span>
+                        <span className="music-picker-volume-label">
+                            {translate('components.steps.music.picker.modal.0318c7ef')}
+                        </span>
                         <Slider
                             value={volumePercent}
                             onChange={(v: number) => setVolumePercent(v)}
@@ -327,15 +335,13 @@ export function MusicPickerModal({
                         />
                         <span className="music-picker-volume-value">{volumePercent}%</span>
                     </div>
-                    <button
-                        type="button"
-                        className="music-picker-upload"
-                        disabled={uploading}
-                        onClick={triggerUpload}
-                    >
-                        <CloudUploadOutlined className="music-picker-upload-icon"/>
-                        <span
-                            className="music-picker-upload-text">{uploading ? translate('components.steps.music.picker.modal.76759768') : translate('components.steps.music.picker.modal.1bb2c711')}</span>
+                    <button type="button" className="music-picker-upload" disabled={uploading} onClick={triggerUpload}>
+                        <CloudUploadOutlined className="music-picker-upload-icon" />
+                        <span className="music-picker-upload-text">
+                            {uploading
+                                ? translate('components.steps.music.picker.modal.76759768')
+                                : translate('components.steps.music.picker.modal.1bb2c711')}
+                        </span>
                     </button>
                     <input
                         ref={fileInputRef}
@@ -348,7 +354,7 @@ export function MusicPickerModal({
                 </div>
             </div>
 
-            <audio ref={audioRef} className="music-picker-audio" onEnded={onAudioEnded}/>
+            <audio ref={audioRef} className="music-picker-audio" onEnded={onAudioEnded} />
         </AudioPickerModal>
     )
 }

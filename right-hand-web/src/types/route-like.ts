@@ -4,5 +4,5 @@ export interface RouteLikeLocation {
 }
 
 export interface RouteLikeNavigator {
-    replace: (to: { path: string; query: Record<string, string> }) => void | Promise<void>
+    replace: (to: {path: string; query: Record<string, string>}) => void | Promise<void>
 }

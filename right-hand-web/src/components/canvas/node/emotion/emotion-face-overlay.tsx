@@ -15,10 +15,10 @@ const rectStyle = (r: EmotionFaceRect) => ({
     height: `${r.h * 100}%`
 })
 
-export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
+export function EmotionFaceOverlay({session}: {session: EmotionSession}) {
     const translate = useTranslation()
     const root = useRef<HTMLDivElement>(null)
-    const drag = useRef<{ x: number; y: number; pointerId: number } | null>(null)
+    const drag = useRef<{x: number; y: number; pointerId: number} | null>(null)
     const [draft, setDraft] = useState<EmotionFaceRect | null>(null)
     const [bounds, setBounds] = useState({left: 0, top: 0, width: 0, height: 0})
     const patch = useUiStore((s) => s.patchEmotionSession)
@@ -32,7 +32,15 @@ export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
             if (!(host instanceof HTMLElement) || !img) return
             const hostBox = host.getBoundingClientRect()
             const imageBox = img.getBoundingClientRect()
-            if (!host.offsetWidth || !host.offsetHeight || !hostBox.width || !hostBox.height || !imageBox.width || !imageBox.height) return
+            if (
+                !host.offsetWidth ||
+                !host.offsetHeight ||
+                !hostBox.width ||
+                !hostBox.height ||
+                !imageBox.width ||
+                !imageBox.height
+            )
+                return
             const scaleX = hostBox.width / host.offsetWidth
             const scaleY = hostBox.height / host.offsetHeight
             const fit = getComputedStyle(img).objectFit
@@ -44,8 +52,14 @@ export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
                 height = width / ratio
             }
             const nextBounds = {
-                left: (imageBox.left - hostBox.left + (imageBox.width - width) / 2) / scaleX - host.clientLeft + host.scrollLeft,
-                top: (imageBox.top - hostBox.top + (imageBox.height - height) / 2) / scaleY - host.clientTop + host.scrollTop,
+                left:
+                    (imageBox.left - hostBox.left + (imageBox.width - width) / 2) / scaleX -
+                    host.clientLeft +
+                    host.scrollLeft,
+                top:
+                    (imageBox.top - hostBox.top + (imageBox.height - height) / 2) / scaleY -
+                    host.clientTop +
+                    host.scrollTop,
                 width: width / scaleX,
                 height: height / scaleY
             }
@@ -106,8 +120,9 @@ export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
             }
             patch(session.id, {faces: faces ?? [], detectionStatus, manualMode: complete && !faces?.length})
         }
-        void detectEmotionFaces(session.sourceUrl, controller.signal, (faces) => applyFaces(faces, false))
-            .then((faces) => applyFaces(faces, true))
+        void detectEmotionFaces(session.sourceUrl, controller.signal, (faces) => applyFaces(faces, false)).then(
+            (faces) => applyFaces(faces, true)
+        )
         return () => controller.abort()
     }, [patch, session.id, session.sourceUrl])
     useEffect(() => {
@@ -164,7 +179,9 @@ export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
                 if (!rect) return
                 const face = {
                     id: createId('face'),
-                    label: translate('components.canvas.node.emotion.emotion.face.overlay.457d1a09', {p0: session.faces.filter((f) => f.source !== 'default').length + 1}),
+                    label: translate('components.canvas.node.emotion.emotion.face.overlay.457d1a09', {
+                        p0: session.faces.filter((f) => f.source !== 'default').length + 1
+                    }),
                     rect,
                     source: 'manual' as const,
                     affinity: 0,
@@ -195,22 +212,32 @@ export function EmotionFaceOverlay({session}: { session: EmotionSession }) {
                             key={face.id}
                             className={`emotion-face${session.selectedFaceId === face.id ? ' is-selected' : ''}`}
                             style={rectStyle(face.rect)}
-                            aria-label={defaultFace
-                                ? translate('components.canvas.node.emotion.emotion.face.overlay.selectDefaultFace', {p0: face.label})
-                                : translate('components.canvas.node.emotion.emotion.face.overlay.selectFace', {p0: face.label})}
+                            aria-label={
+                                defaultFace
+                                    ? translate(
+                                          'components.canvas.node.emotion.emotion.face.overlay.selectDefaultFace',
+                                          {p0: face.label}
+                                      )
+                                    : translate('components.canvas.node.emotion.emotion.face.overlay.selectFace', {
+                                          p0: face.label
+                                      })
+                            }
                             aria-pressed={session.selectedFaceId === face.id}
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={() => patch(session.id, {selectedFaceId: face.id, phase: 'editing'})}
                         >
-            <span>
-              {defaultFace
-                  ? translate('components.canvas.node.emotion.emotion.face.overlay.defaultFaceLabel', {p0: face.label})
-                  : face.label}
-            </span>
+                            <span>
+                                {defaultFace
+                                    ? translate(
+                                          'components.canvas.node.emotion.emotion.face.overlay.defaultFaceLabel',
+                                          {p0: face.label}
+                                      )
+                                    : face.label}
+                            </span>
                         </button>
                     )
                 })}
-            {draft && <div className="emotion-face is-draft" style={rectStyle(draft)}/>}
+            {draft && <div className="emotion-face is-draft" style={rectStyle(draft)} />}
         </div>
     )
 }

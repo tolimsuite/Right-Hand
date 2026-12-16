@@ -13,9 +13,7 @@ function serverStoryboardId(panelId: string): number | null {
     return Number.isFinite(id) && id > 0 ? id : null
 }
 
-export function removeStoryboardStepPanelsByIds(
-    storyboardIds: number[]
-): StoryboardStepPanelsSnapshot {
+export function removeStoryboardStepPanelsByIds(storyboardIds: number[]): StoryboardStepPanelsSnapshot {
     const deleting = new Set(storyboardIds.filter((id) => Number.isFinite(id) && id > 0))
     const state = useCreationStore.getState()
     const script = state.formData.storyboardScript.panels as StoryboardPanel[]

@@ -18,7 +18,7 @@ const activeDialogueFollowStoryboardIds = activeStoryboardImageModalDialogueFoll
 
 export interface StoryboardModalDialogueApi {
     handleDialogueImage: (imageIndex: number) => void
-    handleDialogueImportMultiple: (payload: { sceneIndex: number; images: any[] }) => void
+    handleDialogueImportMultiple: (payload: {sceneIndex: number; images: any[]}) => void
     removeDialogueSourceImage: (index: number) => void
     handleStartDialogueDraw: () => Promise<void>
     runStoryboardDialogueDrawForScene: (
@@ -43,9 +43,7 @@ export interface StoryboardModalDialogueApi {
     restoreStoryboardDialogueGenerateIfNeeded: (sceneIdx: number) => Promise<void>
 }
 
-export function useStoryboardModalDialogue(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalDialogueApi {
+export function useStoryboardModalDialogue(ctx: EditStoryboardImageModalCtx): StoryboardModalDialogueApi {
     const translate = useTranslation()
     const locale = useLocale()
     const handleDialogueImage = (imageIndex: number) => {
@@ -58,7 +56,7 @@ export function useStoryboardModalDialogue(
         }
     }
 
-    function handleDialogueImportMultiple(payload: { sceneIndex: number; images: any[] }) {
+    function handleDialogueImportMultiple(payload: {sceneIndex: number; images: any[]}) {
         void payload.sceneIndex
         const list = (payload.images || [])
             .map((img) => {
@@ -72,7 +70,11 @@ export function useStoryboardModalDialogue(
             return
         }
         ctx.dialogueSourceImages.set([list[0]])
-        message.success(list.length > 1 ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.4bdd9f6e') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.a9053b4f'))
+        message.success(
+            list.length > 1
+                ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.4bdd9f6e')
+                : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.a9053b4f')
+        )
     }
 
     function removeDialogueSourceImage(index: number) {
@@ -105,7 +107,11 @@ export function useStoryboardModalDialogue(
             EDIT_ASSET_PROMPT_MAX_CHARS
         )
         if (prompt.length > promptMaxLength) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.37ea26ad', {p0: promptMaxLength.toLocaleString(locale)}))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.37ea26ad', {
+                    p0: promptMaxLength.toLocaleString(locale)
+                })
+            )
             return
         }
 
@@ -170,7 +176,8 @@ export function useStoryboardModalDialogue(
             sceneIdx,
             imageIndex,
             'dialogue',
-            opts.progressSubmitText || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.d54c2408')
+            opts.progressSubmitText ||
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.d54c2408')
         )
         persistModalImageGenSession(
             storyboardId,
@@ -185,20 +192,21 @@ export function useStoryboardModalDialogue(
 
         const beforeCount = opts.beforeCount
 
-        const onProgress = (p: {
-            successCount?: number
-            totalCount?: number
-            stepTitle?: string
-            message?: string
-        }) => {
+        const onProgress = (p: {successCount?: number; totalCount?: number; stepTitle?: string; message?: string}) => {
             if (!matchesCreationLiveGenScope(taskScope)) return
             if (p.successCount != null && p.totalCount != null) {
-                ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.307f3ac9', {
-                    p0: (p.successCount) ?? '',
-                    p1: (p.totalCount) ?? ''
-                }))
+                ctx.upscaleProgressText.set(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.307f3ac9', {
+                        p0: p.successCount ?? '',
+                        p1: p.totalCount ?? ''
+                    })
+                )
             } else {
-                ctx.upscaleProgressText.set(p.message || p.stepTitle || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.93784d5a'))
+                ctx.upscaleProgressText.set(
+                    p.message ||
+                        p.stepTitle ||
+                        translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.93784d5a')
+                )
             }
             const task = ctx.getModalImageGenTask(storyboardId)
             if (task?.taskId) {
@@ -265,7 +273,12 @@ export function useStoryboardModalDialogue(
             if (!result.ok) {
                 if (!opts.silentComplete) {
                     message.error(
-                        'errorMessage' in result ? result.errorMessage || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4')
+                        'errorMessage' in result
+                            ? result.errorMessage ||
+                                  translate(
+                                      'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4'
+                                  )
+                            : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4')
                     )
                 }
                 return
@@ -273,11 +286,17 @@ export function useStoryboardModalDialogue(
 
             await ctx.refreshSceneRecordsAfterTask(storyboardId, result, beforeCount)
             if (!opts.silentComplete && matchesCreationLiveGenScope(taskScope)) {
-                const failMsg = result.failCount ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.3d17bc7b', {p0: (result.failCount) ?? ''}) : ''
-                message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.63de9f0c', {
-                    p0: (result.items.length) ?? '',
-                    p1: (failMsg) ?? ''
-                }))
+                const failMsg = result.failCount
+                    ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.3d17bc7b', {
+                          p0: result.failCount ?? ''
+                      })
+                    : ''
+                message.success(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.63de9f0c', {
+                        p0: result.items.length ?? '',
+                        p1: failMsg ?? ''
+                    })
+                )
             }
         } finally {
             activeDialogueFollowStoryboardIds.delete(storyboardId)

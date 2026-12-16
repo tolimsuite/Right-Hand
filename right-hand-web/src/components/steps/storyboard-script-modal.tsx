@@ -29,8 +29,8 @@ interface Props {
     onOpenChange: (value: boolean) => void
     storyboardId?: number
     onSave?: (payload: {
-        title: string;
-        content: string;
+        title: string
+        content: string
         scriptImageReferences?: StoryboardImageReference[]
     }) => void | Promise<boolean>
     onTitleChange?: (title: string) => void
@@ -45,14 +45,14 @@ interface HistoryVersion {
 const maxHistorySize = 50
 
 export function StoryboardScriptModal({
-                                          open,
-                                          panelTitle = '',
-                                          initialContent = '',
-                                          storyboardId,
-                                          onOpenChange,
-                                          onSave,
-                                          onTitleChange
-                                      }: Props) {
+    open,
+    panelTitle = '',
+    initialContent = '',
+    storyboardId,
+    onOpenChange,
+    onSave,
+    onTitleChange
+}: Props) {
     const translate = useTranslation()
     const locale = useLocale()
     const [localTitle, setLocalTitle] = useState(panelTitle)
@@ -64,7 +64,7 @@ export function StoryboardScriptModal({
     const [showReferencePicker, setShowReferencePicker] = useState(false)
     const [saving, setSaving] = useState(false)
     const [importing, setImporting] = useState(false)
-    const referenceScope = useRef<{ projectId: number; episodeId: number } | null>(null)
+    const referenceScope = useRef<{projectId: number; episodeId: number} | null>(null)
 
     useEffect(() => {
         if (!open || !storyboardId) return
@@ -134,10 +134,7 @@ export function StoryboardScriptModal({
 
     const handleContentChange = (value: string) => {
         setLocalContent(value)
-        if (
-            historyStackRef.current.length === 0 ||
-            historyStackRef.current[historyIndexRef.current] !== value
-        ) {
+        if (historyStackRef.current.length === 0 || historyStackRef.current[historyIndexRef.current] !== value) {
             saveToHistory(value)
         }
     }
@@ -184,8 +181,7 @@ export function StoryboardScriptModal({
         })
     }
 
-    const selectHistoryVersion = (_version: HistoryVersion) => {
-    }
+    const selectHistoryVersion = (_version: HistoryVersion) => {}
 
     const restoreVersion = (version: HistoryVersion) => {
         setLocalContent(version.content)
@@ -259,8 +255,9 @@ export function StoryboardScriptModal({
             <div className="setting-modal-shell">
                 <header className="setting-modal-header">
                     <div className="modal-title-row">
-                        <span
-                            className="modal-title-prefix">{translate('components.steps.storyboard.script.modal.51ac5518')}</span>
+                        <span className="modal-title-prefix">
+                            {translate('components.steps.storyboard.script.modal.51ac5518')}
+                        </span>
                         <Input
                             value={localTitle}
                             onChange={(e) => setLocalTitle(e.target.value)}
@@ -268,10 +265,13 @@ export function StoryboardScriptModal({
                             placeholder={translate('components.steps.storyboard.script.modal.e62776b1')}
                         />
                     </div>
-                    <button type="button" className="setting-modal-close"
-                            aria-label={translate('components.steps.storyboard.script.modal.5d549bfd')}
-                            onClick={handleCancel}>
-                        <CloseOutlined/>
+                    <button
+                        type="button"
+                        className="setting-modal-close"
+                        aria-label={translate('components.steps.storyboard.script.modal.5d549bfd')}
+                        onClick={handleCancel}
+                    >
+                        <CloseOutlined />
                     </button>
                 </header>
 
@@ -286,7 +286,7 @@ export function StoryboardScriptModal({
                                     title={translate('components.steps.storyboard.script.modal.041da4d4')}
                                     onClick={handleUndo}
                                 >
-                                    <UndoOutlined/>
+                                    <UndoOutlined />
                                     <span>{translate('components.steps.storyboard.script.modal.041da4d4')}</span>
                                 </button>
                                 <button
@@ -296,27 +296,35 @@ export function StoryboardScriptModal({
                                     title={translate('components.steps.storyboard.script.modal.57d02f90')}
                                     onClick={handleRedo}
                                 >
-                                    <RedoOutlined/>
+                                    <RedoOutlined />
                                     <span>{translate('components.steps.storyboard.script.modal.57d02f90')}</span>
                                 </button>
-                                <button className="toolbar-btn" type="button"
-                                        title={translate('components.steps.storyboard.script.modal.16fafb4f')}
-                                        onClick={handleCopy}>
-                                    <CopyOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    type="button"
+                                    title={translate('components.steps.storyboard.script.modal.16fafb4f')}
+                                    onClick={handleCopy}
+                                >
+                                    <CopyOutlined />
                                     <span>{translate('components.steps.storyboard.script.modal.16fafb4f')}</span>
                                 </button>
-                                <button className="toolbar-btn" type="button"
-                                        title={translate('components.steps.storyboard.script.modal.289268fd')}
-                                        onClick={handleClear}>
-                                    <DeleteOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    type="button"
+                                    title={translate('components.steps.storyboard.script.modal.289268fd')}
+                                    onClick={handleClear}
+                                >
+                                    <DeleteOutlined />
                                     <span>{translate('components.steps.storyboard.script.modal.289268fd')}</span>
                                 </button>
                             </div>
                             <div className="toolbar-right">
-                                <Button icon={<FileAddOutlined/>} onClick={() => setShowImportModal(true)}>
-                                    {translate('components.steps.storyboard.script.modal.9763634a')}</Button>
-                                <Button icon={<HistoryOutlined/>} onClick={() => setShowHistoryPanel(true)}>
-                                    {translate('components.steps.storyboard.script.modal.ffc1ec94')}</Button>
+                                <Button icon={<FileAddOutlined />} onClick={() => setShowImportModal(true)}>
+                                    {translate('components.steps.storyboard.script.modal.9763634a')}
+                                </Button>
+                                <Button icon={<HistoryOutlined />} onClick={() => setShowHistoryPanel(true)}>
+                                    {translate('components.steps.storyboard.script.modal.ffc1ec94')}
+                                </Button>
                             </div>
                         </div>
 
@@ -332,12 +340,24 @@ export function StoryboardScriptModal({
                         </div>
                         {storyboardId && (
                             <div className="toolbar">
-                                <Button type="default" loading={importing} disabled={!scriptReferences}
-                                        onClick={() => setShowReferencePicker(true)}>
-                                    {translate('components.steps.storyboard.script.modal.a05fd000')}</Button>
+                                <Button
+                                    type="default"
+                                    loading={importing}
+                                    disabled={!scriptReferences}
+                                    onClick={() => setShowReferencePicker(true)}
+                                >
+                                    {translate('components.steps.storyboard.script.modal.a05fd000')}
+                                </Button>
                                 {scriptReferences?.map((reference, index) => (
-                                    <Tag key={reference.imageId ?? reference.sourceUrl} closable
-                                         onClose={() => setScriptReferences((items) => items?.filter((_, position) => position !== index))}>
+                                    <Tag
+                                        key={reference.imageId ?? reference.sourceUrl}
+                                        closable
+                                        onClose={() =>
+                                            setScriptReferences((items) =>
+                                                items?.filter((_, position) => position !== index)
+                                            )
+                                        }
+                                    >
                                         {reference.name}
                                     </Tag>
                                 ))}
@@ -347,11 +367,13 @@ export function StoryboardScriptModal({
 
                     <div className="modal-footer">
                         <Button onClick={handleCancel}>
-                            <div
-                                className="text-gradient">{translate('components.steps.storyboard.script.modal.000894d0')}</div>
+                            <div className="text-gradient">
+                                {translate('components.steps.storyboard.script.modal.000894d0')}
+                            </div>
                         </Button>
                         <Button type="primary" loading={saving} disabled={importing} onClick={handleSave}>
-                            {translate('components.steps.storyboard.script.modal.5b4f366c')}</Button>
+                            {translate('components.steps.storyboard.script.modal.5b4f366c')}
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -367,14 +389,14 @@ export function StoryboardScriptModal({
                 styles={{mask: {pointerEvents: showHistoryPanel ? 'auto' : 'none'}}}
                 title={
                     <div className="drawer-title">
-                        <HistoryOutlined/>
+                        <HistoryOutlined />
                         <span>{translate('components.steps.storyboard.script.modal.ffc1ec94')}</span>
                     </div>
                 }
             >
                 {historyVersions.length === 0 ? (
                     <div className="empty-history">
-                        <FileTextOutlined className="empty-icon"/>
+                        <FileTextOutlined className="empty-icon" />
                         <p>{translate('components.steps.storyboard.script.modal.ad79e7f9')}</p>
                     </div>
                 ) : (
@@ -382,14 +404,15 @@ export function StoryboardScriptModal({
                         {historyVersions.map((version, index) => (
                             <div
                                 key={version.id}
-                                className={
-                                    selectedHistoryId === version.id ? 'history-item active' : 'history-item'
-                                }
+                                className={selectedHistoryId === version.id ? 'history-item active' : 'history-item'}
                                 onClick={() => selectHistoryVersion(version)}
                             >
                                 <div className="history-header">
-                                    <span
-                                        className="history-title">{translate('components.steps.storyboard.script.modal.9c54b4a5', {p0: (historyVersions.length - index)})}</span>
+                                    <span className="history-title">
+                                        {translate('components.steps.storyboard.script.modal.9c54b4a5', {
+                                            p0: historyVersions.length - index
+                                        })}
+                                    </span>
                                     <span className="history-time">{formatTime(version.createdAt)}</span>
                                 </div>
                                 <div className="history-preview">{getPreview(version.content)}</div>
@@ -402,7 +425,8 @@ export function StoryboardScriptModal({
                                             restoreVersion(version)
                                         }}
                                     >
-                                        {translate('components.steps.storyboard.script.modal.a961402b')}</Button>
+                                        {translate('components.steps.storyboard.script.modal.a961402b')}
+                                    </Button>
                                     <Button
                                         size="small"
                                         type="link"
@@ -412,7 +436,8 @@ export function StoryboardScriptModal({
                                             deleteVersion(version.id)
                                         }}
                                     >
-                                        {translate('components.steps.storyboard.script.modal.274c0925')}</Button>
+                                        {translate('components.steps.storyboard.script.modal.274c0925')}
+                                    </Button>
                                 </div>
                             </div>
                         ))}
@@ -436,10 +461,16 @@ export function StoryboardScriptModal({
                         if (!scope?.projectId) return
                         setImporting(true)
                         try {
-                            const result = await importStoryboardReferenceImages(scope, items, () => referenceScope.current === scope)
+                            const result = await importStoryboardReferenceImages(
+                                scope,
+                                items,
+                                () => referenceScope.current === scope
+                            )
                             if (referenceScope.current !== scope) return
                             setScriptReferences((current) => {
-                                const selected = new Map((current ?? []).map(ref => [String(ref.imageId ?? ref.sourceUrl), ref]))
+                                const selected = new Map(
+                                    (current ?? []).map((ref) => [String(ref.imageId ?? ref.sourceUrl), ref])
+                                )
                                 for (const image of result.images) {
                                     selected.set(image.id, {
                                         index: 0,
@@ -457,7 +488,12 @@ export function StoryboardScriptModal({
                                 message.error(result.failures.join(translate('components.shared.9b091a81')))
                             }
                         } catch (cause) {
-                            if (referenceScope.current === scope) message.error(cause instanceof Error ? cause.message : translate('components.steps.storyboard.script.modal.79e3bb8e'))
+                            if (referenceScope.current === scope)
+                                message.error(
+                                    cause instanceof Error
+                                        ? cause.message
+                                        : translate('components.steps.storyboard.script.modal.79e3bb8e')
+                                )
                         } finally {
                             if (referenceScope.current === scope) setImporting(false)
                         }

@@ -48,7 +48,9 @@ export function assignMediaSequenceTitles<T extends CanvasNode>(nodes: T[]): T[]
         const bare = next
             .map((node, index) => ({node, index}))
             .filter(({node}) => node.data.kind === kind && node.data.title === label)
-            .sort((a, b) => (a.node.data.createdAt ?? '').localeCompare(b.node.data.createdAt ?? '') || a.index - b.index)
+            .sort(
+                (a, b) => (a.node.data.createdAt ?? '').localeCompare(b.node.data.createdAt ?? '') || a.index - b.index
+            )
         let number = 1
         for (const item of bare) {
             while (used.has(number)) number += 1
@@ -75,11 +77,7 @@ export function nextMediaTitle(kind: 'image' | 'video', nodes: CanvasNode[]): st
     return mediaSequenceTitle(label, max + 1)
 }
 
-export function createNode(
-    kind: NodeKind,
-    position: XYPosition,
-    options: Partial<NodeData> = {}
-): CanvasNode {
+export function createNode(kind: NodeKind, position: XYPosition, options: Partial<NodeData> = {}): CanvasNode {
     const meta = STUDIO_NODE_META[kind]
     const now = new Date().toISOString()
     const defaultGenerationOptions: NonNullable<NodeData['generationOptions']> = {
@@ -110,9 +108,9 @@ export function createNode(
         imagePurpose: options.imagePurpose ?? (kind === 'image' ? 'generic' : undefined),
         mediaKind: options.mediaKind ?? defaultMediaKindForKind(kind),
         smartEdit: options.smartEdit ?? (kind === 'smart_edit' ? defaultSmartEditState() : undefined),
-        frameBreakdown: options.frameBreakdown ?? (kind === 'frame_breakdown'
-            ? {dimensions: [...DEFAULT_FRAME_BREAKDOWN_DIMENSIONS]}
-            : undefined),
+        frameBreakdown:
+            options.frameBreakdown ??
+            (kind === 'frame_breakdown' ? {dimensions: [...DEFAULT_FRAME_BREAKDOWN_DIMENSIONS]} : undefined),
         composerHidden: options.composerHidden ?? (kind === 'frame_breakdown' ? true : undefined),
         generationOptions: options.generationOptions ?? defaultGenerationOptions,
         createdAt: options.createdAt ?? now,
@@ -159,16 +157,20 @@ export function applyTemplateToSnapshot(
 ): WorkspaceSnapshot {
     const storyboardId = createId('storyboard')
     const inserted = template.nodes.map((item) =>
-        createNode(item.kind, {
-            x: item.position.x + offset.x,
-            y: item.position.y + offset.y
-        }, {
-            title: item.title,
-            zoneId: item.zoneId,
-            mediaKind: item.mediaKind,
-            imagePurpose: item.imagePurpose,
-            storyboardId: item.imagePurpose === 'storyboard' || item.kind === 'video' ? storyboardId : undefined
-        })
+        createNode(
+            item.kind,
+            {
+                x: item.position.x + offset.x,
+                y: item.position.y + offset.y
+            },
+            {
+                title: item.title,
+                zoneId: item.zoneId,
+                mediaKind: item.mediaKind,
+                imagePurpose: item.imagePurpose,
+                storyboardId: item.imagePurpose === 'storyboard' || item.kind === 'video' ? storyboardId : undefined
+            }
+        )
     )
     const edges = template.edges.map((item) =>
         createEdge(inserted[item.sourceIndex].id, inserted[item.targetIndex].id, item.kind)
@@ -185,7 +187,7 @@ export function duplicateNodes(
     nodes: CanvasNode[],
     edges: FlowEdge[],
     selectedIds: string[]
-): { nodes: CanvasNode[]; edges: FlowEdge[]; newIds: string[] } {
+): {nodes: CanvasNode[]; edges: FlowEdge[]; newIds: string[]} {
     const selected = new Set(selectedIds)
     const idMap = new Map<string, string>()
     const copies = nodes
@@ -204,7 +206,8 @@ export function duplicateNodes(
                     assetId: undefined,
                     bindingKey: undefined,
                     flowBinding: undefined,
-                    storyboardId: node.data.imagePurpose === 'storyboard' ? createId('storyboard') : node.data.storyboardId,
+                    storyboardId:
+                        node.data.imagePurpose === 'storyboard' ? createId('storyboard') : node.data.storyboardId,
                     title: translateGlobal('components.utils.studio.graph.23266856', {p0: node.data.title}),
                     defaultTitleKey: undefined,
                     defaultTitleSource: undefined,
@@ -223,18 +226,21 @@ export function duplicateNodes(
                 smartEditOrigin: {
                     ...origin,
                     nodeId: idMap.get(origin.nodeId) || origin.nodeId,
-                    sourceNodeId: origin.sourceNodeId ? idMap.get(origin.sourceNodeId) || origin.sourceNodeId : undefined
+                    sourceNodeId: origin.sourceNodeId
+                        ? idMap.get(origin.sourceNodeId) || origin.sourceNodeId
+                        : undefined
                 }
             }
         }
         if (!node.data.smartEdit) continue
         const edit = normalizeSmartEditState(node.data.smartEdit)
-        for (const lane of ['videoClips', 'overlayClips', 'audioClips'] as const) Object.assign(edit.timeline, {
-            [lane]: edit.timeline[lane].map((clip) => ({
-                ...clip,
-                sourceNodeId: idMap.get(clip.sourceNodeId) || clip.sourceNodeId
-            }))
-        })
+        for (const lane of ['videoClips', 'overlayClips', 'audioClips'] as const)
+            Object.assign(edit.timeline, {
+                [lane]: edit.timeline[lane].map((clip) => ({
+                    ...clip,
+                    sourceNodeId: idMap.get(clip.sourceNodeId) || clip.sourceNodeId
+                }))
+            })
         if (edit.dismissedSourceIds) edit.dismissedSourceIds = edit.dismissedSourceIds.map((id) => idMap.get(id) || id)
         node.data = {
             ...node.data,
@@ -255,10 +261,7 @@ export function duplicateNodes(
     return {nodes: copies, edges: copiedEdges, newIds: copies.map((node) => node.id)}
 }
 
-export function diagnoseGraph(
-    nodes: CanvasNode[],
-    edges: FlowEdge[]
-): Diagnostic[] {
+export function diagnoseGraph(nodes: CanvasNode[], edges: FlowEdge[]): Diagnostic[] {
     const diagnostics: Diagnostic[] = []
     const linkedIds = new Set(edges.flatMap((edge) => [edge.source, edge.target]))
 
@@ -284,8 +287,11 @@ export function diagnoseGraph(
                 action: translateGlobal('components.utils.studio.graph.43164334')
             })
         }
-        if ((node.data.kind === 'image' || node.data.kind === 'video') &&
-            node.data.status === 'success' && !node.data.mediaUrl) {
+        if (
+            (node.data.kind === 'image' || node.data.kind === 'video') &&
+            node.data.status === 'success' &&
+            !node.data.mediaUrl
+        ) {
             diagnostics.push({
                 id: `result-${node.id}`,
                 severity: 'warning',
@@ -317,9 +323,7 @@ export function repairDiagnostics(
 ): WorkspaceSnapshot {
     const selected = new Set(selectedIds)
     const byNode = new Map(
-        diagnostics
-            .filter((item) => item.nodeId && selected.has(item.id))
-            .map((item) => [item.nodeId as string, item])
+        diagnostics.filter((item) => item.nodeId && selected.has(item.id)).map((item) => [item.nodeId as string, item])
     )
     const nodes = snapshot.nodes.map((node) => {
         const diagnostic = byNode.get(node.id)
@@ -359,9 +363,7 @@ export function repairDiagnostics(
         const nodeIndex = nodes.findIndex((node) => node.id === diagnostic.nodeId)
         const neighbor = nodeIndex > 0 ? nodes[nodeIndex - 1] : nodes[nodeIndex + 1]
         if (!neighbor) continue
-        const [source, target] = nodeIndex > 0
-            ? [neighbor.id, diagnostic.nodeId]
-            : [diagnostic.nodeId, neighbor.id]
+        const [source, target] = nodeIndex > 0 ? [neighbor.id, diagnostic.nodeId] : [diagnostic.nodeId, neighbor.id]
         if (!edges.some((edge) => edge.source === source && edge.target === target)) {
             edges.push(createEdge(source, target, 'reference'))
         }

@@ -24,10 +24,7 @@ export interface StoryboardAgent {
     thumbnail?: string
 }
 
-export function useStoryboardGenerateAgents(options: {
-    source: 'script' | 'video'
-    agent: StoryboardAgent
-}) {
+export function useStoryboardGenerateAgents(options: {source: 'script' | 'video'; agent: StoryboardAgent}) {
     const translate = useTranslation()
     const {source, agent} = options
 
@@ -58,20 +55,21 @@ export function useStoryboardGenerateAgents(options: {
     )
     const storyboardScriptModelCode = useCreationStore((s) => s.storyboardGenerateSettings.modelCode)
 
-    const activeAgentPickerList =
-        agentPickerContext === 'video' ? videoAgentOptions : scriptAgentOptions
+    const activeAgentPickerList = agentPickerContext === 'video' ? videoAgentOptions : scriptAgentOptions
 
-    const agentPickerDefaultQuery = agentPickerContext === 'video' ? translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9f5fba2d') : translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.47cee22c')
+    const agentPickerDefaultQuery =
+        agentPickerContext === 'video'
+            ? translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9f5fba2d')
+            : translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.47cee22c')
 
     const agentPickerFuncCode =
         agentPickerContext === 'script'
             ? STORYBOARD_SCRIPT_MODEL_FUNC_CODE
             : agentPickerContext === 'video'
-                ? AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_PROMPT
-                : ''
+              ? AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_PROMPT
+              : ''
 
-    const agentPickerModelType: AiModelType | undefined =
-        agentPickerContext === 'video' ? 'text' : 'text'
+    const agentPickerModelType: AiModelType | undefined = agentPickerContext === 'video' ? 'text' : 'text'
 
     const agentPickerInitialModelCode =
         agentPickerContext === 'video'
@@ -120,11 +118,17 @@ export function useStoryboardGenerateAgents(options: {
             setScriptAgentOptions(agentOptionsFromGroup(groups, STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY))
             applyScriptAgentSelection(autoPickDefault)
             if (autoPickDefault && !scriptAgentOptionsRef.current.length) {
-                message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05'))
+                message.warning(
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05')
+                )
             }
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.7cb705ba'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.7cb705ba')
+            )
             setScriptAgentOptions([])
         } finally {
             setScriptAgentsLoading(false)
@@ -166,16 +170,20 @@ export function useStoryboardGenerateAgents(options: {
                 bizCategoryCodes: [STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY],
                 ...agentListScopeParams()
             })
-            setVideoAgentOptions(
-                agentOptionsFromGroup(groups, STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY)
-            )
+            setVideoAgentOptions(agentOptionsFromGroup(groups, STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY))
             applyVideoAgentSelection(autoPickDefault)
             if (autoPickDefault && !videoAgentOptionsRef.current.length) {
-                message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180'))
+                message.warning(
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180')
+                )
             }
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.3aaf2aa8'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.3aaf2aa8')
+            )
             setVideoAgentOptions([])
         } finally {
             setVideoAgentsLoading(false)
@@ -192,13 +200,17 @@ export function useStoryboardGenerateAgents(options: {
                 await loadScriptAgents(false)
             }
             if (!scriptAgentOptionsRef.current.length) {
-                message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05'))
+                message.warning(
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05')
+                )
                 return
             }
         } else if (!videoAgentOptionsRef.current.length) {
             await loadVideoAgents(false)
             if (!videoAgentOptionsRef.current.length) {
-                message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180'))
+                message.warning(
+                    translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180')
+                )
                 return
             }
         }
@@ -206,7 +218,7 @@ export function useStoryboardGenerateAgents(options: {
         setAgentPickerOpen(true)
     }
 
-    function onUnifiedAgentPicked(payload: { agent?: AgentOption; modelCode?: string }) {
+    function onUnifiedAgentPicked(payload: {agent?: AgentOption; modelCode?: string}) {
         const picked = payload.agent
         const modelCode = String(payload.modelCode || '').trim()
         const store = useCreationStore.getState()

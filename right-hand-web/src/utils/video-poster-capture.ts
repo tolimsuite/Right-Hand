@@ -12,17 +12,10 @@ const DEFAULT_MAX_WIDTH = 160
 const DEFAULT_QUALITY = 0.82
 const DEFAULT_TIMEOUT_MS = 12_000
 
-function canvasToJpegBlob(
-    canvas: HTMLCanvasElement,
-    quality: number
-): Promise<Blob | null> {
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
     return new Promise((resolve) => {
         try {
-            canvas.toBlob(
-                (blob) => resolve(blob),
-                'image/jpeg',
-                quality
-            )
+            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality)
         } catch {
             try {
                 const dataUrl = canvas.toDataURL('image/jpeg', quality)
@@ -79,8 +72,7 @@ export async function captureVideoPosterBlob(
                         video.pause()
                         video.removeAttribute('src')
                         video.load()
-                    } catch {
-                    }
+                    } catch {}
                 }
 
                 const finish = (blob: Blob | null) => {
@@ -146,8 +138,7 @@ export async function captureVideoPosterBlob(
         } finally {
             try {
                 URL.revokeObjectURL(objectUrl)
-            } catch {
-            }
+            } catch {}
         }
     } finally {
         releaseSlot()

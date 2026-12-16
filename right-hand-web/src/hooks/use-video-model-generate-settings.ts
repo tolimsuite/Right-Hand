@@ -21,13 +21,10 @@ interface UseVideoModelGenerateSettingsOptions {
     rawModelList: UserModelListItem[]
     generationSettings: VideoGenerationSettingsState
     onGenerationSettingsChange: (value: VideoGenerationSettingsState) => void
-    aspectRatioEnumLabels?: { value: string; label: string }[]
+    aspectRatioEnumLabels?: {value: string; label: string}[]
 }
 
-function findRawModelByCode(
-    code: string,
-    rawModelList: UserModelListItem[]
-): UserModelListItem | null {
+function findRawModelByCode(code: string, rawModelList: UserModelListItem[]): UserModelListItem | null {
     const trimmed = String(code || '').trim()
     if (!trimmed) return null
     const exact = findModelByReference(rawModelList, trimmed)
@@ -56,13 +53,8 @@ function parameterValues(settings: VideoGenerationSettingsState): Record<string,
 }
 
 export function useVideoModelGenerateSettings(options: UseVideoModelGenerateSettingsOptions) {
-    const {
-        selectedModelCode,
-        rawModelList,
-        generationSettings,
-        onGenerationSettingsChange,
-        aspectRatioEnumLabels
-    } = options
+    const {selectedModelCode, rawModelList, generationSettings, onGenerationSettingsChange, aspectRatioEnumLabels} =
+        options
 
     const selectedRawModel = useMemo(
         () => findRawModelByCode(selectedModelCode, rawModelList),
@@ -84,18 +76,9 @@ export function useVideoModelGenerateSettings(options: UseVideoModelGenerateSett
         )
     }, [capabilitySnapshot, aspectRatioEnumLabels])
 
-    const countSelectOptions = useMemo(
-        () => buildVideoCountSelectOptions(capabilitySnapshot),
-        [capabilitySnapshot]
-    )
-    const qualitySelectOptions = useMemo(
-        () => buildVideoQualitySelectOptions(capabilitySnapshot),
-        [capabilitySnapshot]
-    )
-    const durationSelectOptions = useMemo(
-        () => buildDurationSelectOptions(capabilitySnapshot),
-        [capabilitySnapshot]
-    )
+    const countSelectOptions = useMemo(() => buildVideoCountSelectOptions(capabilitySnapshot), [capabilitySnapshot])
+    const qualitySelectOptions = useMemo(() => buildVideoQualitySelectOptions(capabilitySnapshot), [capabilitySnapshot])
+    const durationSelectOptions = useMemo(() => buildDurationSelectOptions(capabilitySnapshot), [capabilitySnapshot])
     const supportsDuration = capabilitySnapshot.supportsDuration
     const supportsAudio = capabilitySnapshot.supportsAudio
     const audioSelectOptions = useMemo(
@@ -121,8 +104,9 @@ export function useVideoModelGenerateSettings(options: UseVideoModelGenerateSett
         const snapshot =
             next?.selectedModelCode !== undefined
                 ? parseModelCapability(
-                    findRawModelByCode(next.selectedModelCode, next?.rawModelList ?? rawModelListRef.current), parameterValues(settings)
-                )
+                      findRawModelByCode(next.selectedModelCode, next?.rawModelList ?? rawModelListRef.current),
+                      parameterValues(settings)
+                  )
                 : capabilitySnapshotRef.current
         onGenerationSettingsChangeRef.current(coerceVideoGenerationSettings(settings, snapshot))
     }

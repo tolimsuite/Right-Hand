@@ -37,13 +37,13 @@ export interface StoryboardScriptRestoreRuntime {
     nextResumeFollowGeneration: () => number
     getResumeFollowGeneration: () => number
     hasCurrentFollow: () => boolean
-    activeTaskId: { value: number | null }
+    activeTaskId: {value: number | null}
     isTaskFollowPaused: (taskId: number) => boolean
     followExistingTask: (
         taskId: number,
         currentPanels: StoryboardPanel[],
-        options?: { progressTotalHint?: number; startDetail?: import('@/types/business-api').UserTaskDetailData | null }
-    ) => Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }>
+        options?: {progressTotalHint?: number; startDetail?: import('@/types/business-api').UserTaskDetailData | null}
+    ) => Promise<{ok: boolean; panels: StoryboardPanel[]; message?: string}>
     syncActiveTaskIdToStore: (taskId: number | null) => void
     getStopRequested: () => boolean
 }
@@ -94,8 +94,7 @@ export async function restoreOngoingGenerationIfNeeded(
                     let panels = currentPanels
                     try {
                         panels = await refreshPanelsFromApi(isCurrent)
-                    } catch {
-                    }
+                    } catch {}
                     if (gen !== runtime.getResumeFollowGeneration()) return
                     if (!matchesCreationLiveGenScope(routeCtx)) return
                     onPanelsUpdate(panels)
@@ -107,7 +106,10 @@ export async function restoreOngoingGenerationIfNeeded(
                         prefId,
                         formatPartialFailedMessage(
                             parsed,
-                            prefTask.errorMessage || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.622836f1')
+                            prefTask.errorMessage ||
+                                translateGlobal(
+                                    'components.supporting.hooks.storyboard.script.generation.restore.622836f1'
+                                )
                         ),
                         parsed,
                         panels
@@ -126,8 +128,7 @@ export async function restoreOngoingGenerationIfNeeded(
                 }
 
                 const result = await runtime.followExistingTask(ongoingId, currentPanels, {
-                    progressTotalHint:
-                        Number((ongoingTask as { totalBatches?: number })?.totalBatches) || undefined
+                    progressTotalHint: Number((ongoingTask as {totalBatches?: number})?.totalBatches) || undefined
                 })
                 if (gen !== runtime.getResumeFollowGeneration()) return
                 if (!matchesCreationLiveGenScope(routeCtx)) return
@@ -136,11 +137,28 @@ export async function restoreOngoingGenerationIfNeeded(
                 if (result.ok) {
                     applyStoryboardScriptSuccessOutcome()
                 } else if (!runtime.getStopRequested()) {
-                    if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.partial_success') || includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.continuation_running')) {
-                    } else if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.background_running')) {
+                    if (
+                        includesLocalizedText(
+                            result.message,
+                            'components.supporting.hooks.storyboard.script.generation.restore.partial_success'
+                        ) ||
+                        includesLocalizedText(
+                            result.message,
+                            'components.supporting.hooks.storyboard.script.generation.restore.continuation_running'
+                        )
+                    ) {
+                    } else if (
+                        includesLocalizedText(
+                            result.message,
+                            'components.supporting.hooks.storyboard.script.generation.restore.background_running'
+                        )
+                    ) {
                     } else {
                         applyStoryboardScriptFailedOutcome(
-                            result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),
+                            result.message ||
+                                translateGlobal(
+                                    'components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'
+                                ),
                             result.panels
                         )
                     }
@@ -155,7 +173,10 @@ export async function restoreOngoingGenerationIfNeeded(
                 if (!matchesCreationLiveGenScope(routeCtx)) return
                 const detailStatus = normalizeTaskStatus(detail?.status)
 
-                if (detail && (isOngoingStoryboardScriptTaskStatus(detailStatus) || isTerminalTaskStatus(detailStatus))) {
+                if (
+                    detail &&
+                    (isOngoingStoryboardScriptTaskStatus(detailStatus) || isTerminalTaskStatus(detailStatus))
+                ) {
                     if (!runtime.getStore().isGeneratingStoryboard) {
                         runtime.getStore().setStoryboardGenerating(true)
                         runtime.getStore().setStoryboardError(null)
@@ -170,18 +191,34 @@ export async function restoreOngoingGenerationIfNeeded(
                     if (result.ok) {
                         applyStoryboardScriptSuccessOutcome()
                     } else if (!runtime.getStopRequested()) {
-                        if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.partial_success') || includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.continuation_running')) {
-                        } else if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.background_running')) {
+                        if (
+                            includesLocalizedText(
+                                result.message,
+                                'components.supporting.hooks.storyboard.script.generation.restore.partial_success'
+                            ) ||
+                            includesLocalizedText(
+                                result.message,
+                                'components.supporting.hooks.storyboard.script.generation.restore.continuation_running'
+                            )
+                        ) {
+                        } else if (
+                            includesLocalizedText(
+                                result.message,
+                                'components.supporting.hooks.storyboard.script.generation.restore.background_running'
+                            )
+                        ) {
                         } else {
                             applyStoryboardScriptFailedOutcome(
-                                result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),
+                                result.message ||
+                                    translateGlobal(
+                                        'components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'
+                                    ),
                                 result.panels
                             )
                         }
                     }
                     return
                 }
-
             }
 
             if (!taskListOk) return

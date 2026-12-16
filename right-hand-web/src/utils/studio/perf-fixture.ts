@@ -23,11 +23,15 @@ export function createStudioPerfFixture(scopeKey: string, count = 3000): StudioW
             data: {
                 kind,
                 title: translateGlobal('components.utils.studio.perf.fixture.7c13442f', {p0: index + 1}),
-                subtitle: index % 11 === 0 ? translateGlobal('components.utils.studio.perf.fixture.94791ff4') : translateGlobal('components.utils.studio.perf.fixture.82b938e5'),
+                subtitle:
+                    index % 11 === 0
+                        ? translateGlobal('components.utils.studio.perf.fixture.94791ff4')
+                        : translateGlobal('components.utils.studio.perf.fixture.82b938e5'),
                 status: index % 97 === 0 ? 'failed' : index % 13 === 0 ? 'success' : 'empty',
                 prompt: translateGlobal('components.utils.studio.perf.fixture.ec5c3abc', {p0: index + 1}),
                 mediaKind: index % 11 === 0 ? 'image' : undefined,
-                errorMessage: index % 97 === 0 ? translateGlobal('components.utils.studio.perf.fixture.3949605b') : undefined,
+                errorMessage:
+                    index % 97 === 0 ? translateGlobal('components.utils.studio.perf.fixture.3949605b') : undefined,
                 createdAt: now,
                 updatedAt: now
             }

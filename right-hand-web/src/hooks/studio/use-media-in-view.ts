@@ -52,14 +52,17 @@ export function useMediaInView(host: RefObject<HTMLElement | null>, deferOffscre
         if (!state) {
             const targets = new Map<Element, () => void>()
             const visible = new Set<Element>()
-            const observer = new IntersectionObserver(entries => {
-                for (const entry of entries) {
-                    if (!targets.has(entry.target)) continue
-                    if (entry.isIntersecting) visible.add(entry.target)
-                    else visible.delete(entry.target)
-                }
-                scheduleMediaRequests(root, shared)
-            }, {root, rootMargin: '160px'})
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    for (const entry of entries) {
+                        if (!targets.has(entry.target)) continue
+                        if (entry.isIntersecting) visible.add(entry.target)
+                        else visible.delete(entry.target)
+                    }
+                    scheduleMediaRequests(root, shared)
+                },
+                {root, rootMargin: '160px'}
+            )
             const shared: MediaObserver = {observer, targets, visible, frame: null}
             state = shared
             observers.set(root, shared)
@@ -71,7 +74,7 @@ export function useMediaInView(host: RefObject<HTMLElement | null>, deferOffscre
             visible.delete(element)
         }
         targets.set(element, () => {
-            stop();
+            stop()
             setRequested(true)
         })
         observer.observe(element)

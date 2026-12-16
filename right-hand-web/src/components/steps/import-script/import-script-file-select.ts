@@ -47,7 +47,11 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                     if (!urls) return
                     urls.forEach((url, index) => {
                         const file = imageFiles[index]!
-                        const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.50be2922', {p0: (index + 1)})
+                        const name =
+                            file.name.replace(/\.[^/.]+$/, '') ||
+                            translateGlobal('components.steps.import.script.import.script.file.select.50be2922', {
+                                p0: index + 1
+                            })
                         items.push({
                             id: `local-img-${Date.now()}-${index}`,
                             type: 'image',
@@ -65,7 +69,11 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                         const file = videoFiles[index]!
                         const url = await uploadVideoToOssWithToast(file)
                         if (!url) continue
-                        const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.1ad08bf2', {p0: (index + 1)})
+                        const name =
+                            file.name.replace(/\.[^/.]+$/, '') ||
+                            translateGlobal('components.steps.import.script.import.script.file.select.1ad08bf2', {
+                                p0: index + 1
+                            })
                         items.push({
                             id: `local-video-${Date.now()}-${index}`,
                             type: 'video',
@@ -82,7 +90,11 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                 }
                 if (!(await opts.emitImportMultiple(items))) return
                 opts.closeModal()
-                message.success(translateGlobal('components.steps.import.script.import.script.file.select.893e1ff2', {p0: (items.length) ?? ''}))
+                message.success(
+                    translateGlobal('components.steps.import.script.import.script.file.select.893e1ff2', {
+                        p0: items.length ?? ''
+                    })
+                )
                 return
             }
             if (opts.acceptAssetType === 'video') {
@@ -94,7 +106,9 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                 const {uploadVideoToOssWithToast} = await import('@/utils/oss-upload')
                 const url = await uploadVideoToOssWithToast(file)
                 if (!url) return
-                const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.f0387568')
+                const name =
+                    file.name.replace(/\.[^/.]+$/, '') ||
+                    translateGlobal('components.steps.import.script.import.script.file.select.f0387568')
                 if (!(await opts.emitImport({type: 'video', url, name, title: name}))) return
                 opts.closeModal()
                 message.success(translateGlobal('components.steps.import.script.import.script.file.select.6a3af0cb'))
@@ -105,7 +119,11 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                 for (let i = 0; i < files.length; i++) {
                     const file = files[i]
                     if (!file.type.startsWith('image/')) {
-                        message.warning(translateGlobal('components.steps.import.script.import.script.file.select.32ba1dd3', {p0: (file.name) ?? ''}))
+                        message.warning(
+                            translateGlobal('components.steps.import.script.import.script.file.select.32ba1dd3', {
+                                p0: file.name ?? ''
+                            })
+                        )
                         continue
                     }
                     imageFiles.push(file)
@@ -117,7 +135,11 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                 const now = new Date().toISOString()
                 const items: any[] = urls.map((url, i) => {
                     const file = imageFiles[i]!
-                    const base = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.50be2922', {p0: (i + 1)})
+                    const base =
+                        file.name.replace(/\.[^/.]+$/, '') ||
+                        translateGlobal('components.steps.import.script.import.script.file.select.50be2922', {
+                            p0: i + 1
+                        })
                     return {
                         id: `local-img-${Date.now()}-${i}`,
                         type: 'image',
@@ -134,15 +156,17 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                     if (!(await opts.emitImport(items[0]))) return
                 }
                 opts.closeModal()
-                message.success(translateGlobal('components.steps.import.script.import.script.file.select.d360e082', {p0: (items.length) ?? ''}))
+                message.success(
+                    translateGlobal('components.steps.import.script.import.script.file.select.d360e082', {
+                        p0: items.length ?? ''
+                    })
+                )
                 return
             }
             const file = files[0]
             const nameLower = (file.name || '').toLowerCase()
             const isScriptFile =
-                opts.acceptAssetType === 'script' ||
-                opts.acceptAssetType === 'all' ||
-                nameLower.endsWith('.txt')
+                opts.acceptAssetType === 'script' || opts.acceptAssetType === 'all' || nameLower.endsWith('.txt')
             if (isScriptFile) {
                 const formatError = validateScriptUploadFile(file)
                 if (formatError) {
@@ -160,7 +184,12 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                         try {
                             await assertScriptPlainTextFile(file)
                             if (opts.currentScriptMaxChars !== undefined) {
-                                if (file.size > 10 * 1024 * 1024) throw new Error(translateGlobal('components.steps.import.script.import.script.file.select.ac3b3ac5'))
+                                if (file.size > 10 * 1024 * 1024)
+                                    throw new Error(
+                                        translateGlobal(
+                                            'components.steps.import.script.import.script.file.select.ac3b3ac5'
+                                        )
+                                    )
                                 const text = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer())
                                 const charCount = plainPureTextCharCount(text.replace(/<\/?br\s*\/?>/gi, ''))
                                 if (charCount > opts.currentScriptMaxChars) {
@@ -172,8 +201,17 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                                 }
                             }
                         } catch (err: unknown) {
-                            const errObj = err as { message?: string }
-                            message.error(err instanceof TypeError ? translateGlobal('components.steps.import.script.import.script.file.select.33ccb569') : errObj?.message || translateGlobal('components.steps.import.script.import.script.file.select.2dc1aa8f'))
+                            const errObj = err as {message?: string}
+                            message.error(
+                                err instanceof TypeError
+                                    ? translateGlobal(
+                                          'components.steps.import.script.import.script.file.select.33ccb569'
+                                      )
+                                    : errObj?.message ||
+                                          translateGlobal(
+                                              'components.steps.import.script.import.script.file.select.2dc1aa8f'
+                                          )
+                            )
                             return
                         }
                         const importEpisodeId = opts.getImportEpisodeId()
@@ -185,10 +223,16 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                         const html = scriptApiTextToEditorHtml(String(row.originalText ?? ''))
                         if (!(await opts.emitImport(html))) return
                         opts.closeModal()
-                        message.success(translateGlobal('components.steps.import.script.import.script.file.select.36355fba'))
+                        message.success(
+                            translateGlobal('components.steps.import.script.import.script.file.select.36355fba')
+                        )
                     } catch (err: unknown) {
-                        const errObj = err as { msg?: string; message?: string }
-                        message.error(errObj?.msg || errObj?.message || translateGlobal('components.steps.import.script.import.script.file.select.97555125'))
+                        const errObj = err as {msg?: string; message?: string}
+                        message.error(
+                            errObj?.msg ||
+                                errObj?.message ||
+                                translateGlobal('components.steps.import.script.import.script.file.select.97555125')
+                        )
                     }
                     return
                 }
@@ -198,7 +242,9 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                     void (async () => {
                         if (!(await opts.emitImport(content))) return
                         opts.closeModal()
-                        message.success(translateGlobal('components.steps.import.script.import.script.file.select.ff69099d'))
+                        message.success(
+                            translateGlobal('components.steps.import.script.import.script.file.select.ff69099d')
+                        )
                     })()
                 }
                 reader.readAsText(file, 'UTF-8')
@@ -210,7 +256,9 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
                 void (async () => {
                     if (!(await opts.emitImport(content))) return
                     opts.closeModal()
-                    message.success(translateGlobal('components.steps.import.script.import.script.file.select.ff69099d'))
+                    message.success(
+                        translateGlobal('components.steps.import.script.import.script.file.select.ff69099d')
+                    )
                 })()
             }
             reader.readAsText(file, 'UTF-8')

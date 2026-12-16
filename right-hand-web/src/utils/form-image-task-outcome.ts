@@ -5,12 +5,12 @@ export interface FormImageBatchCompleteData {
     successCount?: number
     failCount?: number
     successItems?: unknown[]
-    failedItems?: Array<{ formId?: number; assetId?: number; index?: number; message?: string }>
+    failedItems?: Array<{formId?: number; assetId?: number; index?: number; message?: string}>
 }
 
 export type FormImageBatchCompleteOutcome =
-    | { ok: true; successCount: number; failCount: number; partialFailMessages?: string[] }
-    | { ok: false; errorMessage: string; failCount?: number }
+    | {ok: true; successCount: number; failCount: number; partialFailMessages?: string[]}
+    | {ok: false; errorMessage: string; failCount?: number}
 
 function parseResultPayload(raw: unknown): FormImageBatchCompleteData | null {
     if (raw == null) return null
@@ -71,12 +71,12 @@ export function resolveFormImageBatchCompleteOutcome(data: unknown): FormImageBa
 
     const successCount = success ?? successItems.length
     const failCount = fail ?? failedItems.length
-    const failMessages = uniqueFailMessages(
-        failedItems.map((x) => String(x?.message ?? '').trim()).filter(Boolean)
-    )
+    const failMessages = uniqueFailMessages(failedItems.map((x) => String(x?.message ?? '').trim()).filter(Boolean))
 
     if (successCount <= 0 && failCount > 0) {
-        const errorMessage = uniqueJoinFailMessages(failMessages) || translateGlobal('components.supporting.utils.form.image.task.outcome.ec00724d')
+        const errorMessage =
+            uniqueJoinFailMessages(failMessages) ||
+            translateGlobal('components.supporting.utils.form.image.task.outcome.ec00724d')
         return {ok: false as const, errorMessage, failCount}
     }
 
@@ -93,14 +93,14 @@ export function resolveFormImageBatchCompleteOutcome(data: unknown): FormImageBa
 }
 
 export type Step3FormImageTrackDoneRes =
-    | { type: 'complete'; data: unknown }
-    | { type: 'partial_failed'; data: unknown; errorMessage?: string }
-    | { type: 'error'; errorMessage?: string }
+    | {type: 'complete'; data: unknown}
+    | {type: 'partial_failed'; data: unknown; errorMessage?: string}
+    | {type: 'error'; errorMessage?: string}
 
 export function resolveStep3FormImageTrackDoneOutcome(payload: {
     didFinalizeStep3Task: boolean
     res: Step3FormImageTrackDoneRes | null | undefined
-}): { ok: boolean; errorMessage?: string } {
+}): {ok: boolean; errorMessage?: string} {
     if (!payload.didFinalizeStep3Task || payload.res == null) {
         return {
             ok: false,
@@ -111,7 +111,9 @@ export function resolveStep3FormImageTrackDoneOutcome(payload: {
     if (res.type === 'error') {
         return {
             ok: false,
-            errorMessage: String(res.errorMessage || '').trim() || translateGlobal('components.supporting.utils.form.image.task.outcome.9fb87542')
+            errorMessage:
+                String(res.errorMessage || '').trim() ||
+                translateGlobal('components.supporting.utils.form.image.task.outcome.9fb87542')
         }
     }
     if (res.type === 'complete' || res.type === 'partial_failed') {

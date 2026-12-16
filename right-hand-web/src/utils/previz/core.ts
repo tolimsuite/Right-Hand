@@ -8,54 +8,50 @@ import type {
     PrevizScene,
     PrevizShot,
     PrevizTrack,
-    Vec3,
-} from "@/types/previz";
-import {cameraChoices, nativeCameraOwner} from "./native-cameras";
-import {PREVIZ_GLB_MAX_BYTES} from "./limits";
-import {glbObjectsForAsset, glbObjectsForNode} from "./glb-objects";
+    Vec3
+} from '@/types/previz'
+import {cameraChoices, nativeCameraOwner} from './native-cameras'
+import {PREVIZ_GLB_MAX_BYTES} from './limits'
+import {glbObjectsForAsset, glbObjectsForNode} from './glb-objects'
 
 const PREVIZ_KIND_LABEL_KEYS: Record<PrevizKind, string> = {
-    ACTOR: "components.supporting.utils.previz.kind.b46e8c25",
-    BOX: "components.supporting.utils.previz.kind.d9bf71d0",
-    SPHERE: "components.supporting.utils.previz.kind.64218ac9",
-    CONE: "components.supporting.utils.previz.kind.5dd3651c",
-    PLANE: "components.supporting.utils.previz.kind.afd8ea53",
-    TABLE: "components.supporting.utils.previz.kind.f54d5cd0",
-    CHAIR: "components.supporting.utils.previz.kind.aa149ce8",
-    TREE: "components.supporting.utils.previz.kind.75a36b1a",
-    ARCH: "components.supporting.utils.previz.kind.daedc8bf",
-    WALL: "components.supporting.utils.previz.kind.0ec30522",
-    GLB: "components.supporting.utils.previz.kind.42aaa384",
-    CAMERA: "components.supporting.utils.previz.kind.4ddd7e64",
-    LIGHT: "components.supporting.utils.previz.kind.5a5972d6",
-};
+    ACTOR: 'components.supporting.utils.previz.kind.b46e8c25',
+    BOX: 'components.supporting.utils.previz.kind.d9bf71d0',
+    SPHERE: 'components.supporting.utils.previz.kind.64218ac9',
+    CONE: 'components.supporting.utils.previz.kind.5dd3651c',
+    PLANE: 'components.supporting.utils.previz.kind.afd8ea53',
+    TABLE: 'components.supporting.utils.previz.kind.f54d5cd0',
+    CHAIR: 'components.supporting.utils.previz.kind.aa149ce8',
+    TREE: 'components.supporting.utils.previz.kind.75a36b1a',
+    ARCH: 'components.supporting.utils.previz.kind.daedc8bf',
+    WALL: 'components.supporting.utils.previz.kind.0ec30522',
+    GLB: 'components.supporting.utils.previz.kind.42aaa384',
+    CAMERA: 'components.supporting.utils.previz.kind.4ddd7e64',
+    LIGHT: 'components.supporting.utils.previz.kind.5a5972d6'
+}
 
 export function getPrevizKindLabel(kind: PrevizKind): string {
-    return translateGlobal(PREVIZ_KIND_LABEL_KEYS[kind]);
+    return translateGlobal(PREVIZ_KIND_LABEL_KEYS[kind])
 }
 
 export const PREVIZ_KINDS = new Proxy({} as Record<PrevizKind, string>, {
     get(_target, property) {
-        return typeof property === "string" && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
+        return typeof property === 'string' && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
             ? getPrevizKindLabel(property as PrevizKind)
-            : undefined;
+            : undefined
     },
     ownKeys: () => Object.keys(PREVIZ_KIND_LABEL_KEYS),
     getOwnPropertyDescriptor(_target, property) {
-        return typeof property === "string" && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
+        return typeof property === 'string' && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
             ? {configurable: true, enumerable: true, value: getPrevizKindLabel(property as PrevizKind)}
-            : undefined;
-    },
-});
-export const uid = () => createRandomUuid();
-export const copy = <T>(value: T): T => structuredClone(value);
-export const clamp = (n: number, min: number, max: number) =>
-    Math.min(max, Math.max(min, n));
+            : undefined
+    }
+})
+export const uid = () => createRandomUuid()
+export const copy = <T>(value: T): T => structuredClone(value)
+export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
-export function createNode(
-    kind: PrevizKind,
-    name = PREVIZ_KINDS[kind],
-): PrevizNode {
+export function createNode(kind: PrevizKind, name = PREVIZ_KINDS[kind]): PrevizNode {
     return {
         id: uid(),
         name,
@@ -63,49 +59,47 @@ export function createNode(
         parentId: null,
         visible: true,
         locked: false,
-        color: kind === "ACTOR" ? "#e4ddcf" : "#c5c8c5",
+        color: kind === 'ACTOR' ? '#e4ddcf' : '#c5c8c5',
         localTransform: {
             position: [0, 0, 0],
             rotation: [0, 0, 0],
-            scale: [1, 1, 1],
+            scale: [1, 1, 1]
         },
-        ...(kind === "CAMERA"
+        ...(kind === 'CAMERA'
             ? {
-                camera: {fov: 45, near: 0.1, far: 200, target: [0, 1, 0] as Vec3},
-                localTransform: {
-                    position: [6, 4, 8] as Vec3,
-                    rotation: [0, 0, 0] as Vec3,
-                    scale: [1, 1, 1] as Vec3,
-                },
-            }
+                  camera: {fov: 45, near: 0.1, far: 200, target: [0, 1, 0] as Vec3},
+                  localTransform: {
+                      position: [6, 4, 8] as Vec3,
+                      rotation: [0, 0, 0] as Vec3,
+                      scale: [1, 1, 1] as Vec3
+                  }
+              }
             : {}),
-        ...(kind === "ACTOR" ? {action: "idle" as const} : {}),
-        ...(kind === "LIGHT"
+        ...(kind === 'ACTOR' ? {action: 'idle' as const} : {}),
+        ...(kind === 'LIGHT'
             ? {
-                light: {kind: "directional" as const, intensity: 2},
-                localTransform: {
-                    position: [4, 7, 3] as Vec3,
-                    rotation: [0, 0, 0] as Vec3,
-                    scale: [1, 1, 1] as Vec3,
-                },
-            }
-            : {}),
-    };
+                  light: {kind: 'directional' as const, intensity: 2},
+                  localTransform: {
+                      position: [4, 7, 3] as Vec3,
+                      rotation: [0, 0, 0] as Vec3,
+                      scale: [1, 1, 1] as Vec3
+                  }
+              }
+            : {})
+    }
 }
 
-export function createScene(
-    template: "empty" | "meeting" | "street" | "chase" = "empty",
-): PrevizScene {
-    const ground = createNode("PLANE", translateGlobal('components.supporting.utils.previz.core.ab356c68'));
-    ground.localTransform.scale = [20, 1, 20];
-    const wide = createNode("CAMERA", translateGlobal('components.supporting.utils.previz.core.31ff6c5a'));
+export function createScene(template: 'empty' | 'meeting' | 'street' | 'chase' = 'empty'): PrevizScene {
+    const ground = createNode('PLANE', translateGlobal('components.supporting.utils.previz.core.ab356c68'))
+    ground.localTransform.scale = [20, 1, 20]
+    const wide = createNode('CAMERA', translateGlobal('components.supporting.utils.previz.core.31ff6c5a'))
     const scene: PrevizScene = {
         schemaVersion: 3,
-        sdkVersion: "previz-web@1.0.0",
-        units: "meter",
-        upAxis: "Y",
+        sdkVersion: 'previz-web@1.0.0',
+        units: 'meter',
+        upAxis: 'Y',
         assets: [],
-        nodes: template === "empty" ? [wide] : [ground, wide],
+        nodes: template === 'empty' ? [wide] : [ground, wide],
         timeline: {fps: 30, frameCount: 240, tracks: []},
         shots: [
             {
@@ -113,29 +107,29 @@ export function createScene(
                 name: translateGlobal('components.supporting.utils.previz.core.fc25130c'),
                 cameraId: wide.id,
                 startFrame: 0,
-                endFrameExclusive: 240,
-            },
+                endFrameExclusive: 240
+            }
         ],
-        aspectRatio: "16:9",
+        aspectRatio: '16:9',
         environment: {
-            presetCode: "studio",
-            background: "#090b0e",
-            exposure: 1.15,
-        },
-    };
-    if (template === "empty") return scene;
-    const actor = createNode("ACTOR", translateGlobal('components.supporting.utils.previz.core.3bf72e96'));
-    actor.localTransform.position = [-3, 0, 0];
-    actor.action = template === "chase" ? "run" : "walk";
-    const other = createNode("ACTOR", translateGlobal('components.supporting.utils.previz.core.4980c159'));
-    other.localTransform.position = [1.7, 0, -0.8];
-    other.localTransform.rotation[1] = -0.8;
-    other.color = "#9eaead";
-    scene.nodes.push(actor, other);
-    const close = createNode("CAMERA", translateGlobal('components.supporting.utils.previz.core.e2503d57'));
-    close.localTransform.position = [4, 2.3, 4];
-    close.camera!.target = [0.3, 1.1, 0];
-    scene.nodes.push(close);
+            presetCode: 'studio',
+            background: '#090b0e',
+            exposure: 1.15
+        }
+    }
+    if (template === 'empty') return scene
+    const actor = createNode('ACTOR', translateGlobal('components.supporting.utils.previz.core.3bf72e96'))
+    actor.localTransform.position = [-3, 0, 0]
+    actor.action = template === 'chase' ? 'run' : 'walk'
+    const other = createNode('ACTOR', translateGlobal('components.supporting.utils.previz.core.4980c159'))
+    other.localTransform.position = [1.7, 0, -0.8]
+    other.localTransform.rotation[1] = -0.8
+    other.color = '#9eaead'
+    scene.nodes.push(actor, other)
+    const close = createNode('CAMERA', translateGlobal('components.supporting.utils.previz.core.e2503d57'))
+    close.localTransform.position = [4, 2.3, 4]
+    close.camera!.target = [0.3, 1.1, 0]
+    scene.nodes.push(close)
     scene.shots = [
         {...scene.shots[0], endFrameExclusive: 150},
         {
@@ -143,75 +137,73 @@ export function createScene(
             name: translateGlobal('components.supporting.utils.previz.core.cb4d517e'),
             cameraId: close.id,
             startFrame: 150,
-            endFrameExclusive: 240,
-        },
-    ];
+            endFrameExclusive: 240
+        }
+    ]
     scene.timeline.tracks.push({
         id: uid(),
         nodeId: actor.id,
-        channel: "position",
-        interpolation: "linear",
+        channel: 'position',
+        interpolation: 'linear',
         keys: [
             {frame: 0, value: [-3, 0, 0]},
             {frame: 150, value: [-0.5, 0, 0.3]},
-            {frame: 239, value: [-0.5, 0, 0.3]},
-        ],
-    });
-    const table = createNode("TABLE", translateGlobal('components.supporting.utils.previz.core.2b722e6f'));
-    table.localTransform.position = [0.5, 0, -1.2];
-    scene.nodes.push(table);
+            {frame: 239, value: [-0.5, 0, 0.3]}
+        ]
+    })
+    const table = createNode('TABLE', translateGlobal('components.supporting.utils.previz.core.2b722e6f'))
+    table.localTransform.position = [0.5, 0, -1.2]
+    scene.nodes.push(table)
     for (const x of [-0.5, 1.5]) {
-        const chair = createNode("CHAIR");
-        chair.localTransform.position = [x, 0, -2.2];
-        scene.nodes.push(chair);
+        const chair = createNode('CHAIR')
+        chair.localTransform.position = [x, 0, -2.2]
+        scene.nodes.push(chair)
     }
-    if (template !== "meeting") {
-        scene.nodes = scene.nodes.filter(
-            (n) => !["TABLE", "CHAIR"].includes(n.kind),
-        );
+    if (template !== 'meeting') {
+        scene.nodes = scene.nodes.filter((n) => !['TABLE', 'CHAIR'].includes(n.kind))
         for (const x of [-4, 4]) {
-            const arch = createNode("ARCH", translateGlobal('components.supporting.utils.previz.core.46f9446f'));
-            arch.localTransform.position = [x, 0, -3];
-            scene.nodes.push(arch);
-            const tree = createNode("TREE");
-            tree.localTransform.position = [x, 0, 2];
-            scene.nodes.push(tree);
+            const arch = createNode('ARCH', translateGlobal('components.supporting.utils.previz.core.46f9446f'))
+            arch.localTransform.position = [x, 0, -3]
+            scene.nodes.push(arch)
+            const tree = createNode('TREE')
+            tree.localTransform.position = [x, 0, 2]
+            scene.nodes.push(tree)
         }
-        if (template === "chase") {
-            other.action = "run";
-            actor.localTransform.position = [0, 0, -2];
-            const path = scene.timeline.tracks[0];
+        if (template === 'chase') {
+            other.action = 'run'
+            actor.localTransform.position = [0, 0, -2]
+            const path = scene.timeline.tracks[0]
             path.keys = [
                 {frame: 0, value: [0, 0, -2]},
-                {frame: 239, value: [0, 0, 4]},
-            ];
-            other.localTransform.position = [0.8, 0, -4];
-            wide.localTransform.position = [3.5, 4.2, 5.5];
-            wide.camera!.followNodeId = actor.id;
-            wide.camera!.followPosition = true;
-            wide.camera!.followOffset = [3.5, 4.2, 7.5];
-            close.camera!.followNodeId = actor.id;
-            close.localTransform.position = [-4, 2.4, 7];
+                {frame: 239, value: [0, 0, 4]}
+            ]
+            other.localTransform.position = [0.8, 0, -4]
+            wide.localTransform.position = [3.5, 4.2, 5.5]
+            wide.camera!.followNodeId = actor.id
+            wide.camera!.followPosition = true
+            wide.camera!.followOffset = [3.5, 4.2, 7.5]
+            close.camera!.followNodeId = actor.id
+            close.localTransform.position = [-4, 2.4, 7]
             scene.timeline.tracks.push({
                 id: uid(),
                 nodeId: other.id,
-                channel: "position",
-                interpolation: "linear",
+                channel: 'position',
+                interpolation: 'linear',
                 keys: [
                     {frame: 0, value: [0.8, 0, -4]},
-                    {frame: 239, value: [0.8, 0, 2]},
-                ],
-            });
+                    {frame: 239, value: [0.8, 0, 2]}
+                ]
+            })
         }
     }
-    return scene;
+    return scene
 }
 
 export function createProject(
     title = translateGlobal('components.supporting.utils.previz.core.71d7bed0'),
-    template: Parameters<typeof createScene>[0] = "empty",
+    template: Parameters<typeof createScene>[0] = 'empty'
 ): PrevizProject {
-    const now = new Date().toISOString();
+    const now = new Date().toISOString()
     return {
         id: uid(),
         title,
@@ -222,34 +214,41 @@ export function createProject(
         scene: createScene(template),
         messages: [],
         versions: [],
-        draft: "",
-        annotations: [],
-    };
+        draft: '',
+        annotations: []
+    }
 }
 
 function fail(message: string): never {
-    throw new Error(message);
+    throw new Error(message)
 }
 
 const isVec = (v: unknown): v is Vec3 =>
     Array.isArray(v) &&
     v.length === 3 &&
-    v.every(
-        (n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 10000,
-    );
+    v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 10000)
 
 export function validateScene(value: unknown): asserts value is PrevizScene {
-    if (!value || typeof value !== "object") fail(translateGlobal('components.supporting.utils.previz.core.54ee4dfb'));
-    const s = value as PrevizScene;
+    if (!value || typeof value !== 'object') fail(translateGlobal('components.supporting.utils.previz.core.54ee4dfb'))
+    const s = value as PrevizScene
     if (
-        !((s.schemaVersion === 3 && s.sdkVersion === "previz-web@1.0.0") || (s.schemaVersion === 4 && s.sdkVersion === "previz-web@1.1.0")) ||
-        s.units !== "meter" ||
-        s.upAxis !== "Y"
+        !(
+            (s.schemaVersion === 3 && s.sdkVersion === 'previz-web@1.0.0') ||
+            (s.schemaVersion === 4 && s.sdkVersion === 'previz-web@1.1.0')
+        ) ||
+        s.units !== 'meter' ||
+        s.upAxis !== 'Y'
     )
-        fail(translateGlobal('components.supporting.utils.previz.core.4f97a20f'));
-    if (s.schemaVersion === 3 && (Array.isArray(s.nodes) && s.nodes.some(n => n.assetObjectIds !== undefined || n.assetPivotId !== undefined) || Array.isArray(s.timeline?.tracks) && s.timeline.tracks.some(t => t.objectId !== undefined))) fail(translateGlobal('components.supporting.utils.previz.core.969c9666'));
-    if (!["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(s.aspectRatio))
-        fail(translateGlobal('components.supporting.utils.previz.core.166589c5'));
+        fail(translateGlobal('components.supporting.utils.previz.core.4f97a20f'))
+    if (
+        s.schemaVersion === 3 &&
+        ((Array.isArray(s.nodes) &&
+            s.nodes.some((n) => n.assetObjectIds !== undefined || n.assetPivotId !== undefined)) ||
+            (Array.isArray(s.timeline?.tracks) && s.timeline.tracks.some((t) => t.objectId !== undefined)))
+    )
+        fail(translateGlobal('components.supporting.utils.previz.core.969c9666'))
+    if (!['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'].includes(s.aspectRatio))
+        fail(translateGlobal('components.supporting.utils.previz.core.166589c5'))
     if (
         !s.timeline ||
         s.timeline.fps !== 30 ||
@@ -257,7 +256,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
         s.timeline.frameCount < 30 ||
         s.timeline.frameCount > (s.directorLayer ? 2_592_000 : 1800)
     )
-        fail(translateGlobal('components.supporting.utils.previz.core.f1b60cb0'));
+        fail(translateGlobal('components.supporting.utils.previz.core.f1b60cb0'))
     if (
         !Array.isArray(s.nodes) ||
         s.nodes.length > (s.directorLayer ? 4000 : 1000) ||
@@ -266,214 +265,272 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
         !Array.isArray(s.timeline.tracks) ||
         s.timeline.tracks.length > 4000
     )
-        fail(translateGlobal('components.supporting.utils.previz.core.a27cb87a'));
+        fail(translateGlobal('components.supporting.utils.previz.core.a27cb87a'))
     if (
         !s.environment ||
-        !["studio", "day", "night"].includes(s.environment.presetCode) ||
+        !['studio', 'day', 'night'].includes(s.environment.presetCode) ||
         !/^#[\da-f]{6}$/i.test(s.environment.background) ||
         !Number.isFinite(s.environment.exposure) ||
         s.environment.exposure < 2 ** -16 ||
         s.environment.exposure > 2 ** 8
     )
-        fail(translateGlobal('components.supporting.utils.previz.core.5f635004'));
+        fail(translateGlobal('components.supporting.utils.previz.core.5f635004'))
     const ids = new Set<string>(),
-        assets = new Set<string>();
-    let assetBytes = 0;
+        assets = new Set<string>()
+    let assetBytes = 0
     for (const a of s.assets) {
         if (
             !a ||
-            typeof a.id !== "string" ||
+            typeof a.id !== 'string' ||
             assets.has(a.id) ||
-            typeof a.name !== "string" ||
+            typeof a.name !== 'string' ||
             a.name.length > 200 ||
-            !["GLB", "IMAGE"].includes(a.kind) ||
-            typeof a.dataUrl !== "string" ||
-            a.dataUrl.length > (a.kind === "GLB" ? "data:model/gltf-binary;base64,".length + Math.ceil(PREVIZ_GLB_MAX_BYTES / 3) * 4 : 40_000_000)
+            !['GLB', 'IMAGE'].includes(a.kind) ||
+            typeof a.dataUrl !== 'string' ||
+            a.dataUrl.length >
+                (a.kind === 'GLB'
+                    ? 'data:model/gltf-binary;base64,'.length + Math.ceil(PREVIZ_GLB_MAX_BYTES / 3) * 4
+                    : 40_000_000)
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.232bc5b6'));
+            fail(translateGlobal('components.supporting.utils.previz.core.232bc5b6'))
         const prefix =
-            a.kind === "GLB"
+            a.kind === 'GLB'
                 ? /^data:model\/gltf-binary;base64,[A-Za-z0-9+/=]+$/
-                : /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
-        if (!prefix.test(a.dataUrl))
-            fail(translateGlobal('components.supporting.utils.previz.core.cd3c2597'));
-        if (a.kind === "GLB") {
-            const encoded = a.dataUrl.slice(a.dataUrl.indexOf(",") + 1);
-            const bytes = encoded.length / 4 * 3 - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
-            if (encoded.length % 4 !== 0 || bytes > PREVIZ_GLB_MAX_BYTES) fail(translateGlobal('components.supporting.utils.previz.core.b14e287e'));
+                : /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+        if (!prefix.test(a.dataUrl)) fail(translateGlobal('components.supporting.utils.previz.core.cd3c2597'))
+        if (a.kind === 'GLB') {
+            const encoded = a.dataUrl.slice(a.dataUrl.indexOf(',') + 1)
+            const bytes = (encoded.length / 4) * 3 - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0)
+            if (encoded.length % 4 !== 0 || bytes > PREVIZ_GLB_MAX_BYTES)
+                fail(translateGlobal('components.supporting.utils.previz.core.b14e287e'))
         }
         if (a.buildOrigin !== undefined) {
-            const origin = a.buildOrigin;
-            if (a.kind !== "GLB" || !origin || typeof origin !== "object" || Array.isArray(origin)
-                || typeof origin.projectId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(origin.projectId)
-                || typeof origin.stepId !== "string" || !/^[1-9]\d{0,19}$/.test(origin.stepId)
-                || typeof origin.sourceVersionId !== "string" || !/^[a-f0-9]{64}$/.test(origin.sourceVersionId)
-                || typeof origin.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(origin.sha256)
-                || !["threejs", "blender"].includes(origin.engine)) fail(translateGlobal('components.supporting.utils.previz.core.f9dac514'));
-            if ((origin.runtimeRunId !== undefined || origin.sceneId !== undefined)
-                && (typeof origin.runtimeRunId !== "string" || !/^[1-9]\d{0,18}$/.test(origin.runtimeRunId)
-                    || typeof origin.sceneId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(origin.sceneId)
-                    || origin.editorVersion !== undefined && (typeof origin.editorVersion !== "string" || !/^[a-f0-9]{64}$/.test(origin.editorVersion))))
-                fail(translateGlobal('components.supporting.utils.previz.core.3df7dabc'));
-            if (origin.entry !== undefined && (typeof origin.entry !== "string" || !origin.entry || origin.entry.length > 240 || origin.entry.startsWith("/")
-                || /[\\:]/.test(origin.entry) || origin.entry.split("/").some(part => !part || part === "." || part === ".."))) fail(translateGlobal('components.supporting.utils.previz.core.65297178'));
+            const origin = a.buildOrigin
+            if (
+                a.kind !== 'GLB' ||
+                !origin ||
+                typeof origin !== 'object' ||
+                Array.isArray(origin) ||
+                typeof origin.projectId !== 'string' ||
+                !/^[A-Za-z0-9_-]{1,100}$/.test(origin.projectId) ||
+                typeof origin.stepId !== 'string' ||
+                !/^[1-9]\d{0,19}$/.test(origin.stepId) ||
+                typeof origin.sourceVersionId !== 'string' ||
+                !/^[a-f0-9]{64}$/.test(origin.sourceVersionId) ||
+                typeof origin.sha256 !== 'string' ||
+                !/^[a-f0-9]{64}$/.test(origin.sha256) ||
+                !['threejs', 'blender'].includes(origin.engine)
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.f9dac514'))
+            if (
+                (origin.runtimeRunId !== undefined || origin.sceneId !== undefined) &&
+                (typeof origin.runtimeRunId !== 'string' ||
+                    !/^[1-9]\d{0,18}$/.test(origin.runtimeRunId) ||
+                    typeof origin.sceneId !== 'string' ||
+                    !/^[A-Za-z0-9_-]{1,100}$/.test(origin.sceneId) ||
+                    (origin.editorVersion !== undefined &&
+                        (typeof origin.editorVersion !== 'string' || !/^[a-f0-9]{64}$/.test(origin.editorVersion))))
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.3df7dabc'))
+            if (
+                origin.entry !== undefined &&
+                (typeof origin.entry !== 'string' ||
+                    !origin.entry ||
+                    origin.entry.length > 240 ||
+                    origin.entry.startsWith('/') ||
+                    /[\\:]/.test(origin.entry) ||
+                    origin.entry.split('/').some((part) => !part || part === '.' || part === '..'))
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.65297178'))
         }
-        assetBytes += a.dataUrl.length;
-        if (assetBytes > 65_000_000) fail(translateGlobal('components.supporting.utils.previz.core.b2e12c07'));
-        assets.add(a.id);
+        assetBytes += a.dataUrl.length
+        if (assetBytes > 65_000_000) fail(translateGlobal('components.supporting.utils.previz.core.b2e12c07'))
+        assets.add(a.id)
     }
     for (const n of s.nodes) {
         if (
             !n ||
-            typeof n.id !== "string" ||
+            typeof n.id !== 'string' ||
             !n.id ||
             ids.has(n.id) ||
             !Object.hasOwn(PREVIZ_KINDS, n.kind) ||
-            typeof n.name !== "string" ||
+            typeof n.name !== 'string' ||
             n.name.length > 120
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.389b794c'));
+            fail(translateGlobal('components.supporting.utils.previz.core.389b794c'))
+        if (typeof n.visible !== 'boolean' || typeof n.locked !== 'boolean' || !/^#[\da-f]{6}$/i.test(n.color))
+            fail(translateGlobal('components.supporting.utils.previz.core.2fce8149'))
+        const t = n.localTransform
         if (
-            typeof n.visible !== "boolean" ||
-            typeof n.locked !== "boolean" ||
-            !/^#[\da-f]{6}$/i.test(n.color)
+            n.assetPivotId !== undefined &&
+            (n.kind !== 'GLB' || typeof n.assetPivotId !== 'string' || !n.assetObjectIds?.includes(n.assetPivotId))
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.2fce8149'));
-        const t = n.localTransform;
-        if (n.assetPivotId !== undefined && (n.kind !== "GLB" || typeof n.assetPivotId !== "string" || !n.assetObjectIds?.includes(n.assetPivotId))) fail(translateGlobal('components.supporting.utils.previz.core.82c90bc9'));
+            fail(translateGlobal('components.supporting.utils.previz.core.82c90bc9'))
         if (n.assetObjectIds !== undefined) {
-            if (n.kind !== "GLB" || !Array.isArray(n.assetObjectIds) || !n.assetObjectIds.length || n.assetObjectIds.length > 5000 || new Set(n.assetObjectIds).size !== n.assetObjectIds.length) fail(translateGlobal('components.supporting.utils.previz.core.8cd41802'));
-            const ids = new Set(glbObjectsForAsset(s.assets.find(a => a.id === n.assetId)).map(o => o.id));
-            if (n.assetObjectIds.some(id => typeof id !== "string" || !ids.has(id))) fail(translateGlobal('components.supporting.utils.previz.core.fc843963'));
+            if (
+                n.kind !== 'GLB' ||
+                !Array.isArray(n.assetObjectIds) ||
+                !n.assetObjectIds.length ||
+                n.assetObjectIds.length > 5000 ||
+                new Set(n.assetObjectIds).size !== n.assetObjectIds.length
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.8cd41802'))
+            const ids = new Set(glbObjectsForAsset(s.assets.find((a) => a.id === n.assetId)).map((o) => o.id))
+            if (n.assetObjectIds.some((id) => typeof id !== 'string' || !ids.has(id)))
+                fail(translateGlobal('components.supporting.utils.previz.core.fc843963'))
         }
         if (n.assetPlayback !== undefined) {
-            const playback = n.assetPlayback;
-            if (n.kind !== "GLB" || !playback || typeof playback !== "object" || Array.isArray(playback)
-                || !Number.isSafeInteger(playback.clipIndex) || playback.clipIndex < 0 || playback.clipIndex > 2147483647
-                || typeof playback.loop !== "boolean" || playback.clipName !== undefined && (typeof playback.clipName !== "string" || playback.clipName.length > 200)
-                || Object.keys(playback).some(key => !["clipIndex", "clipName", "loop"].includes(key))) fail(translateGlobal('components.supporting.utils.previz.core.45a326ea'));
+            const playback = n.assetPlayback
+            if (
+                n.kind !== 'GLB' ||
+                !playback ||
+                typeof playback !== 'object' ||
+                Array.isArray(playback) ||
+                !Number.isSafeInteger(playback.clipIndex) ||
+                playback.clipIndex < 0 ||
+                playback.clipIndex > 2147483647 ||
+                typeof playback.loop !== 'boolean' ||
+                (playback.clipName !== undefined &&
+                    (typeof playback.clipName !== 'string' || playback.clipName.length > 200)) ||
+                Object.keys(playback).some((key) => !['clipIndex', 'clipName', 'loop'].includes(key))
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.45a326ea'))
         }
         if (n.assetOverrides !== undefined) {
-            if (n.kind !== "GLB" || !n.assetOverrides || typeof n.assetOverrides !== "object" || Array.isArray(n.assetOverrides)
-                || Object.keys(n.assetOverrides).length > 5000) fail(translateGlobal('components.supporting.utils.previz.core.1ffabb08'));
+            if (
+                n.kind !== 'GLB' ||
+                !n.assetOverrides ||
+                typeof n.assetOverrides !== 'object' ||
+                Array.isArray(n.assetOverrides) ||
+                Object.keys(n.assetOverrides).length > 5000
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.1ffabb08'))
             for (const [id, patch] of Object.entries(n.assetOverrides)) {
-                if (!id.trim() || id.length > 200 || !patch || typeof patch !== "object" || Array.isArray(patch)
-                    || Object.keys(patch).some(key => !["positionOffset", "rotationOffset", "scaleMultiplier", "color", "visible"].includes(key))
-                    || patch.positionOffset !== undefined && !isVec(patch.positionOffset)
-                    || patch.rotationOffset !== undefined && !isVec(patch.rotationOffset)
-                    || patch.scaleMultiplier !== undefined && (!isVec(patch.scaleMultiplier) || patch.scaleMultiplier.some(value => value <= 0 || value > 100))
-                    || patch.color !== undefined && !/^#[\da-f]{6}$/i.test(patch.color)
-                    || patch.visible !== undefined && typeof patch.visible !== "boolean") fail(translateGlobal('components.supporting.utils.previz.core.6cdc9b94'));
+                if (
+                    !id.trim() ||
+                    id.length > 200 ||
+                    !patch ||
+                    typeof patch !== 'object' ||
+                    Array.isArray(patch) ||
+                    Object.keys(patch).some(
+                        (key) =>
+                            !['positionOffset', 'rotationOffset', 'scaleMultiplier', 'color', 'visible'].includes(key)
+                    ) ||
+                    (patch.positionOffset !== undefined && !isVec(patch.positionOffset)) ||
+                    (patch.rotationOffset !== undefined && !isVec(patch.rotationOffset)) ||
+                    (patch.scaleMultiplier !== undefined &&
+                        (!isVec(patch.scaleMultiplier) ||
+                            patch.scaleMultiplier.some((value) => value <= 0 || value > 100))) ||
+                    (patch.color !== undefined && !/^#[\da-f]{6}$/i.test(patch.color)) ||
+                    (patch.visible !== undefined && typeof patch.visible !== 'boolean')
+                )
+                    fail(translateGlobal('components.supporting.utils.previz.core.6cdc9b94'))
             }
         }
-        if (
-            !t ||
-            !isVec(t.position) ||
-            !isVec(t.rotation) ||
-            !isVec(t.scale) ||
-            t.scale.some((n) => n <= 0 || n > 100)
-        )
-            fail(translateGlobal('components.supporting.utils.previz.core.57f50010'));
-        if (
-            n.motionFacing !== undefined &&
-            (n.kind !== "ACTOR" || !["path", "manual"].includes(n.motionFacing))
-        )
-            fail(translateGlobal('components.supporting.utils.previz.core.e0a504dc'));
+        if (!t || !isVec(t.position) || !isVec(t.rotation) || !isVec(t.scale) || t.scale.some((n) => n <= 0 || n > 100))
+            fail(translateGlobal('components.supporting.utils.previz.core.57f50010'))
+        if (n.motionFacing !== undefined && (n.kind !== 'ACTOR' || !['path', 'manual'].includes(n.motionFacing)))
+            fail(translateGlobal('components.supporting.utils.previz.core.e0a504dc'))
         if (n.camera?.followOffset !== undefined && !isVec(n.camera.followOffset))
-            fail(translateGlobal('components.supporting.utils.previz.core.95d1d6e5'));
+            fail(translateGlobal('components.supporting.utils.previz.core.95d1d6e5'))
+        if (n.camera?.followPosition !== undefined && typeof n.camera.followPosition !== 'boolean')
+            fail(translateGlobal('components.supporting.utils.previz.core.269eed59'))
+        if (n.camera?.followPosition && (!n.camera.followNodeId || !n.camera.followOffset))
+            fail(translateGlobal('components.supporting.utils.previz.core.ce963eeb'))
+        if (n.action && !['idle', 'walk', 'run', 'wave', 'sit'].includes(n.action))
+            fail(translateGlobal('components.supporting.utils.previz.core.142cd052'))
         if (
-            n.camera?.followPosition !== undefined &&
-            typeof n.camera.followPosition !== "boolean"
-        )
-            fail(translateGlobal('components.supporting.utils.previz.core.269eed59'));
-        if (
-            n.camera?.followPosition &&
-            (!n.camera.followNodeId || !n.camera.followOffset)
-        )
-            fail(translateGlobal('components.supporting.utils.previz.core.ce963eeb'));
-        if (n.action && !["idle", "walk", "run", "wave", "sit"].includes(n.action))
-            fail(translateGlobal('components.supporting.utils.previz.core.142cd052'));
-        if (
-            n.kind === "CAMERA" &&
+            n.kind === 'CAMERA' &&
             (!n.camera ||
                 !isVec(n.camera.target) ||
                 !Number.isFinite(n.camera.fov) ||
                 n.camera.fov < 1 ||
                 n.camera.fov >= 180 ||
-                n.camera.projection !== undefined && !["perspective", "orthographic"].includes(n.camera.projection) ||
-                n.camera.projection === "orthographic" && (!Number.isFinite(n.camera.orthoHeight) || n.camera.orthoHeight! <= 0 || n.camera.orthoHeight! > 1000000) ||
-                n.camera.roll !== undefined && !Number.isFinite(n.camera.roll) ||
+                (n.camera.projection !== undefined && !['perspective', 'orthographic'].includes(n.camera.projection)) ||
+                (n.camera.projection === 'orthographic' &&
+                    (!Number.isFinite(n.camera.orthoHeight) ||
+                        n.camera.orthoHeight! <= 0 ||
+                        n.camera.orthoHeight! > 1000000)) ||
+                (n.camera.roll !== undefined && !Number.isFinite(n.camera.roll)) ||
                 !Number.isFinite(n.camera.near) ||
                 !Number.isFinite(n.camera.far) ||
-                n.camera.near < 0 || n.camera.projection !== "orthographic" && n.camera.near === 0 ||
+                n.camera.near < 0 ||
+                (n.camera.projection !== 'orthographic' && n.camera.near === 0) ||
                 n.camera.far <= n.camera.near ||
                 n.camera.far > 10000)
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.3eb86cd8'));
+            fail(translateGlobal('components.supporting.utils.previz.core.3eb86cd8'))
         if (
-            n.kind === "LIGHT" &&
+            n.kind === 'LIGHT' &&
             (!n.light ||
-                !["directional", "point", "spot"].includes(n.light.kind) ||
+                !['directional', 'point', 'spot'].includes(n.light.kind) ||
                 !Number.isFinite(n.light.intensity) ||
                 n.light.intensity < 0 ||
                 n.light.intensity > 20)
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.1b8521f2'));
-        if (
-            n.kind === "GLB" &&
-            !s.assets.some((a) => a.id === n.assetId && a.kind === "GLB")
-        )
-            fail(translateGlobal('components.supporting.utils.previz.core.51dc9bdb'));
-        ids.add(n.id);
+            fail(translateGlobal('components.supporting.utils.previz.core.1b8521f2'))
+        if (n.kind === 'GLB' && !s.assets.some((a) => a.id === n.assetId && a.kind === 'GLB'))
+            fail(translateGlobal('components.supporting.utils.previz.core.51dc9bdb'))
+        ids.add(n.id)
     }
-    const byId = new Map(s.nodes.map((n) => [n.id, n]));
+    const byId = new Map(s.nodes.map((n) => [n.id, n]))
     for (const n of s.nodes) {
         if (n.camera?.followNodeId) {
-            const target = byId.get(n.camera.followNodeId);
-            if (!target || ["CAMERA", "LIGHT", "PLANE"].includes(target.kind))
-                fail(translateGlobal('components.supporting.utils.previz.core.8abf9b97'));
-            let ancestor: PrevizNode | undefined = target;
-            const parents = new Set<string>();
+            const target = byId.get(n.camera.followNodeId)
+            if (!target || ['CAMERA', 'LIGHT', 'PLANE'].includes(target.kind))
+                fail(translateGlobal('components.supporting.utils.previz.core.8abf9b97'))
+            let ancestor: PrevizNode | undefined = target
+            const parents = new Set<string>()
             while (ancestor) {
                 if (ancestor.id === n.id || parents.has(ancestor.id))
-                    fail(translateGlobal('components.supporting.utils.previz.core.d0c07633'));
-                parents.add(ancestor.id);
-                ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined;
+                    fail(translateGlobal('components.supporting.utils.previz.core.d0c07633'))
+                parents.add(ancestor.id)
+                ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined
             }
         }
-        const seen = new Set([n.id]);
-        let parent = n.parentId;
+        const seen = new Set([n.id])
+        let parent = n.parentId
         while (parent !== null) {
             if (!byId.has(parent) || seen.has(parent))
-                fail(translateGlobal('components.supporting.utils.previz.core.d7678530'));
-            seen.add(parent);
-            parent = byId.get(parent)!.parentId;
+                fail(translateGlobal('components.supporting.utils.previz.core.d7678530'))
+            seen.add(parent)
+            parent = byId.get(parent)!.parentId
         }
     }
     const trackIds = new Set<string>(),
-        channels = new Set<string>();
+        channels = new Set<string>()
     for (const t of s.timeline.tracks) {
         if (
             !t ||
-            typeof t.id !== "string" ||
+            typeof t.id !== 'string' ||
             trackIds.has(t.id) ||
             channels.has(JSON.stringify([t.nodeId, t.objectId ?? null, t.channel])) ||
             !ids.has(t.nodeId) ||
-            !["position", "rotation", "scale", "target"].includes(t.channel) ||
-            !["linear", "step"].includes(t.interpolation) ||
+            !['position', 'rotation', 'scale', 'target'].includes(t.channel) ||
+            !['linear', 'step'].includes(t.interpolation) ||
             !Array.isArray(t.keys) ||
             t.keys.length < 1 ||
             t.keys.length > 1800
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.bad4ab47'));
+            fail(translateGlobal('components.supporting.utils.previz.core.bad4ab47'))
         if (t.objectId !== undefined) {
-            const owner = byId.get(t.nodeId);
-            if (typeof t.objectId !== "string" || !t.objectId.trim() || t.objectId.length > 200 || owner?.kind !== "GLB" || t.channel === "target"
-                || !glbObjectsForNode(owner!, s.assets.find(a => a.id === owner.assetId)).some(p => p.id === t.objectId)) fail(translateGlobal('components.supporting.utils.previz.core.1e30057a'));
+            const owner = byId.get(t.nodeId)
+            if (
+                typeof t.objectId !== 'string' ||
+                !t.objectId.trim() ||
+                t.objectId.length > 200 ||
+                owner?.kind !== 'GLB' ||
+                t.channel === 'target' ||
+                !glbObjectsForNode(
+                    owner!,
+                    s.assets.find((a) => a.id === owner.assetId)
+                ).some((p) => p.id === t.objectId)
+            )
+                fail(translateGlobal('components.supporting.utils.previz.core.1e30057a'))
         }
-        if (t.channel === "target" && byId.get(t.nodeId)?.kind !== "CAMERA")
-            fail(translateGlobal('components.supporting.utils.previz.core.eec18523'));
-        let prev = -1;
+        if (t.channel === 'target' && byId.get(t.nodeId)?.kind !== 'CAMERA')
+            fail(translateGlobal('components.supporting.utils.previz.core.eec18523'))
+        let prev = -1
         for (const k of t.keys) {
             if (
                 !k ||
@@ -481,25 +538,25 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
                 k.frame <= prev ||
                 k.frame >= s.timeline.frameCount ||
                 !isVec(k.value) ||
-                (t.channel === "scale" && k.value.some((v) => v <= 0 || v > 100))
+                (t.channel === 'scale' && k.value.some((v) => v <= 0 || v > 100))
             )
-                fail(translateGlobal('components.supporting.utils.previz.core.e9762105'));
-            prev = k.frame;
+                fail(translateGlobal('components.supporting.utils.previz.core.e9762105'))
+            prev = k.frame
         }
-        trackIds.add(t.id);
-        channels.add(JSON.stringify([t.nodeId, t.objectId ?? null, t.channel]));
+        trackIds.add(t.id)
+        channels.add(JSON.stringify([t.nodeId, t.objectId ?? null, t.channel]))
     }
     if (!Array.isArray(s.shots) || s.shots.length < 1 || s.shots.length > 60)
-        fail(translateGlobal('components.supporting.utils.previz.core.f54d7366'));
-    const shotIds = new Set<string>();
-    const availableCameras = new Set(cameraChoices(s).map(camera => camera.id));
-    let end = 0;
+        fail(translateGlobal('components.supporting.utils.previz.core.f54d7366'))
+    const shotIds = new Set<string>()
+    const availableCameras = new Set(cameraChoices(s).map((camera) => camera.id))
+    let end = 0
     for (const shot of s.shots) {
         if (
             !shot ||
-            typeof shot.id !== "string" ||
+            typeof shot.id !== 'string' ||
             shotIds.has(shot.id) ||
-            typeof shot.name !== "string" ||
+            typeof shot.name !== 'string' ||
             shot.name.length > 120 ||
             !availableCameras.has(shot.cameraId) ||
             shot.startFrame !== end ||
@@ -507,237 +564,200 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
             shot.endFrameExclusive <= end ||
             shot.endFrameExclusive > s.timeline.frameCount
         )
-            fail(translateGlobal('components.supporting.utils.previz.core.a4c6df65'));
-        shotIds.add(shot.id);
-        end = shot.endFrameExclusive;
+            fail(translateGlobal('components.supporting.utils.previz.core.a4c6df65'))
+        shotIds.add(shot.id)
+        end = shot.endFrameExclusive
     }
-    if (end !== s.timeline.frameCount) fail(translateGlobal('components.supporting.utils.previz.core.89f2fffb'));
+    if (end !== s.timeline.frameCount) fail(translateGlobal('components.supporting.utils.previz.core.89f2fffb'))
 }
 
-export function applyCommands(
-    scene: PrevizScene,
-    commands: PrevizCommand[],
-): PrevizScene {
-    let next = copy(scene);
+export function applyCommands(scene: PrevizScene, commands: PrevizCommand[]): PrevizScene {
+    let next = copy(scene)
     for (const c of commands) {
-        if (c.type === "scene.replace") next = copy(c.scene);
-        else if (c.type === "node.add") next.nodes.push(copy(c.node));
-        else if (c.type === "node.update") {
-            const node = next.nodes.find((n) => n.id === c.id);
-            if (!node) fail(translateGlobal('components.supporting.utils.previz.core.e04b2ee4'));
-            Object.assign(node, copy(c.patch));
+        if (c.type === 'scene.replace') next = copy(c.scene)
+        else if (c.type === 'node.add') next.nodes.push(copy(c.node))
+        else if (c.type === 'node.update') {
+            const node = next.nodes.find((n) => n.id === c.id)
+            if (!node) fail(translateGlobal('components.supporting.utils.previz.core.e04b2ee4'))
+            Object.assign(node, copy(c.patch))
             if (c.patch.kind) {
                 if (node.kind !== 'ACTOR') {
-                    delete node.action;
-                    delete node.motionFacing;
+                    delete node.action
+                    delete node.motionFacing
                 }
-                if (node.kind !== 'CAMERA') delete node.camera;
-                if (node.kind !== 'LIGHT') delete node.light;
+                if (node.kind !== 'CAMERA') delete node.camera
+                if (node.kind !== 'LIGHT') delete node.light
             }
-        } else if (c.type === "node.remove") {
-            const removed = new Set([c.id]);
-            let count = 0;
+        } else if (c.type === 'node.remove') {
+            const removed = new Set([c.id])
+            let count = 0
             while (count !== removed.size) {
-                count = removed.size;
+                count = removed.size
                 next.nodes.forEach((n) => {
-                    if (n.parentId && removed.has(n.parentId)) removed.add(n.id);
-                });
+                    if (n.parentId && removed.has(n.parentId)) removed.add(n.id)
+                })
             }
-            if (next.shots.some((s) => removed.has(s.cameraId) || removed.has(nativeCameraOwner(s.cameraId) || "")))
-                fail(translateGlobal('components.supporting.utils.previz.core.58fe478d'));
-            next.nodes = next.nodes.filter((n) => !removed.has(n.id));
+            if (next.shots.some((s) => removed.has(s.cameraId) || removed.has(nativeCameraOwner(s.cameraId) || '')))
+                fail(translateGlobal('components.supporting.utils.previz.core.58fe478d'))
+            next.nodes = next.nodes.filter((n) => !removed.has(n.id))
             next.nodes.forEach((n) => {
                 if (n.camera?.followNodeId && removed.has(n.camera.followNodeId)) {
-                    delete n.camera.followNodeId;
-                    delete n.camera.followPosition;
-                    delete n.camera.followOffset;
+                    delete n.camera.followNodeId
+                    delete n.camera.followPosition
+                    delete n.camera.followOffset
                 }
-            });
-            next.timeline.tracks = next.timeline.tracks.filter(
-                (t) => !removed.has(t.nodeId),
-            );
-        } else if (c.type === "timeline.replace") {
-            next.timeline = copy(c.timeline);
-            next.shots = copy(c.shots);
-        } else if (c.type === "scene.settings") Object.assign(next, copy(c.patch));
-        else if (c.type === "assets.replace") next.assets = copy(c.assets);
-        else fail(translateGlobal('components.supporting.utils.previz.core.70ebf7c5'));
+            })
+            next.timeline.tracks = next.timeline.tracks.filter((t) => !removed.has(t.nodeId))
+        } else if (c.type === 'timeline.replace') {
+            next.timeline = copy(c.timeline)
+            next.shots = copy(c.shots)
+        } else if (c.type === 'scene.settings') Object.assign(next, copy(c.patch))
+        else if (c.type === 'assets.replace') next.assets = copy(c.assets)
+        else fail(translateGlobal('components.supporting.utils.previz.core.70ebf7c5'))
     }
-    if (next.nodes.some(n => n.assetObjectIds !== undefined || n.assetPivotId !== undefined) || next.timeline.tracks.some(t => t.objectId !== undefined)) {
-        next.schemaVersion = 4;
-        next.sdkVersion = "previz-web@1.1.0";
+    if (
+        next.nodes.some((n) => n.assetObjectIds !== undefined || n.assetPivotId !== undefined) ||
+        next.timeline.tracks.some((t) => t.objectId !== undefined)
+    ) {
+        next.schemaVersion = 4
+        next.sdkVersion = 'previz-web@1.1.0'
     }
-    validateScene(next);
-    return next;
+    validateScene(next)
+    return next
 }
 
 export function valueAt(track: PrevizTrack, frame: number): Vec3 {
-    const keys = track.keys;
-    if (frame <= keys[0].frame) return [...keys[0].value];
+    const keys = track.keys
+    if (frame <= keys[0].frame) return [...keys[0].value]
     for (let i = 1; i < keys.length; i++)
         if (frame < keys[i].frame) {
             const a = keys[i - 1],
                 b = keys[i],
-                t =
-                    track.interpolation === "step"
-                        ? 0
-                        : (frame - a.frame) / (b.frame - a.frame);
-            return a.value.map((v, axis) => v + (b.value[axis] - v) * t) as Vec3;
+                t = track.interpolation === 'step' ? 0 : (frame - a.frame) / (b.frame - a.frame)
+            return a.value.map((v, axis) => v + (b.value[axis] - v) * t) as Vec3
         }
-    return [...keys[keys.length - 1].value];
+    return [...keys[keys.length - 1].value]
 }
 
 export function compileSceneEvaluator(scene: PrevizScene) {
-    const tracks = new Map<string, PrevizTrack[]>();
-    const objectTracks = new Map<string, PrevizTrack[]>();
+    const tracks = new Map<string, PrevizTrack[]>()
+    const objectTracks = new Map<string, PrevizTrack[]>()
     for (const track of scene.timeline.tracks) {
-        const target = track.objectId ? objectTracks : tracks;
-        const group = target.get(track.nodeId) ?? [];
-        group.push(track);
-        target.set(track.nodeId, group);
+        const target = track.objectId ? objectTracks : tracks
+        const group = target.get(track.nodeId) ?? []
+        group.push(track)
+        target.set(track.nodeId, group)
     }
     return {
         tracks,
         objectTracks,
-        node: (node: PrevizNode, frame: number) =>
-            evaluateNode(node, tracks.get(node.id) ?? [], frame),
-    };
+        node: (node: PrevizNode, frame: number) => evaluateNode(node, tracks.get(node.id) ?? [], frame)
+    }
 }
 
 export function actorMotion(track: PrevizTrack | undefined, frame: number) {
     let distance = 0,
         heading: number | undefined,
-        moving = false;
-    if (!track) return {distance, heading, moving};
+        moving = false
+    if (!track) return {distance, heading, moving}
     for (let i = 1; i < track.keys.length; i++) {
         const a = track.keys[i - 1],
-            b = track.keys[i];
+            b = track.keys[i]
         const dx = b.value[0] - a.value[0],
             dz = b.value[2] - a.value[2],
-            length = Math.hypot(dx, dz);
-        const fraction = clamp((frame - a.frame) / (b.frame - a.frame), 0, 1);
-        if (length > 1e-6 && frame >= a.frame) heading = Math.atan2(dx, dz);
-        if (track.interpolation !== "step") {
-            distance += length * fraction;
-            if (frame >= a.frame && frame < b.frame && length > 1e-6) moving = true;
+            length = Math.hypot(dx, dz)
+        const fraction = clamp((frame - a.frame) / (b.frame - a.frame), 0, 1)
+        if (length > 1e-6 && frame >= a.frame) heading = Math.atan2(dx, dz)
+        if (track.interpolation !== 'step') {
+            distance += length * fraction
+            if (frame >= a.frame && frame < b.frame && length > 1e-6) moving = true
         }
-        if (frame < b.frame) break;
+        if (frame < b.frame) break
     }
-    return {distance, heading, moving};
+    return {distance, heading, moving}
 }
 
-function evaluateNode(
-    node: PrevizNode,
-    tracks: PrevizTrack[],
-    frame: number,
-): PrevizNode {
-    if (!tracks.length) return node;
+function evaluateNode(node: PrevizNode, tracks: PrevizTrack[], frame: number): PrevizNode {
+    if (!tracks.length) return node
     const result = {
         ...node,
         localTransform: {...node.localTransform},
-        ...(node.camera ? {camera: {...node.camera}} : {}),
-    };
-    for (const track of tracks) {
-        if (track.channel === "target" && result.camera)
-            result.camera.target = valueAt(track, frame);
-        else if (track.channel !== "target")
-            result.localTransform[track.channel] = valueAt(track, frame);
+        ...(node.camera ? {camera: {...node.camera}} : {})
     }
-    if (
-        node.kind === "ACTOR" &&
-        node.motionFacing !== "manual" &&
-        !tracks.some((t) => t.channel === "rotation")
-    ) {
+    for (const track of tracks) {
+        if (track.channel === 'target' && result.camera) result.camera.target = valueAt(track, frame)
+        else if (track.channel !== 'target') result.localTransform[track.channel] = valueAt(track, frame)
+    }
+    if (node.kind === 'ACTOR' && node.motionFacing !== 'manual' && !tracks.some((t) => t.channel === 'rotation')) {
         const heading = actorMotion(
-            tracks.find((t) => t.channel === "position"),
-            frame,
-        ).heading;
+            tracks.find((t) => t.channel === 'position'),
+            frame
+        ).heading
         if (heading !== undefined)
             result.localTransform.rotation = [
                 result.localTransform.rotation[0],
                 heading,
-                result.localTransform.rotation[2],
-            ];
+                result.localTransform.rotation[2]
+            ]
     }
-    return result;
+    return result
 }
 
-export function nodeAt(
-    scene: PrevizScene,
-    node: PrevizNode,
-    frame: number,
-): PrevizNode {
+export function nodeAt(scene: PrevizScene, node: PrevizNode, frame: number): PrevizNode {
     return evaluateNode(
         node,
         scene.timeline.tracks.filter((t) => t.nodeId === node.id && !t.objectId),
-        frame,
-    );
+        frame
+    )
 }
 
 export function shotAt(scene: PrevizScene, frame: number): PrevizShot {
     return (
-        scene.shots.find(
-            (s) => frame >= s.startFrame && frame < s.endFrameExclusive,
-        ) ?? scene.shots[scene.shots.length - 1]
-    );
+        scene.shots.find((s) => frame >= s.startFrame && frame < s.endFrameExclusive) ??
+        scene.shots[scene.shots.length - 1]
+    )
 }
 
-export function resizeDuration(
-    scene: PrevizScene,
-    frameCount: number,
-): PrevizCommand {
+export function resizeDuration(scene: PrevizScene, frameCount: number): PrevizCommand {
     const next = copy(scene),
-        ratio = frameCount / scene.timeline.frameCount;
-    next.timeline.frameCount = frameCount;
+        ratio = frameCount / scene.timeline.frameCount
+    next.timeline.frameCount = frameCount
     for (const track of next.timeline.tracks) {
-        const keys = new Map<number, Vec3>();
-        track.keys.forEach((k) =>
-            keys.set(Math.min(frameCount - 1, Math.round(k.frame * ratio)), k.value),
-        );
-        track.keys = [...keys]
-            .map(([frame, value]) => ({frame, value}))
-            .sort((a, b) => a.frame - b.frame);
+        const keys = new Map<number, Vec3>()
+        track.keys.forEach((k) => keys.set(Math.min(frameCount - 1, Math.round(k.frame * ratio)), k.value))
+        track.keys = [...keys].map(([frame, value]) => ({frame, value})).sort((a, b) => a.frame - b.frame)
     }
-    let end = 0;
+    let end = 0
     next.shots.forEach((s, i) => {
-        s.startFrame = end;
+        s.startFrame = end
         end =
             i === next.shots.length - 1
                 ? frameCount
-                : clamp(
-                    Math.round(s.endFrameExclusive * ratio),
-                    end + 1,
-                    frameCount - (next.shots.length - i - 1),
-                );
-        s.endFrameExclusive = end;
-    });
-    return {type: "scene.replace", scene: next};
+                : clamp(Math.round(s.endFrameExclusive * ratio), end + 1, frameCount - (next.shots.length - i - 1))
+        s.endFrameExclusive = end
+    })
+    return {type: 'scene.replace', scene: next}
 }
 
 export function setKey(
     scene: PrevizScene,
     nodeId: string,
-    channel: PrevizTrack["channel"],
+    channel: PrevizTrack['channel'],
     frame: number,
     value: Vec3,
-    objectId?: string,
+    objectId?: string
 ): PrevizCommand {
-    const timeline = copy(scene.timeline);
-    let track = timeline.tracks.find(
-        (t) => t.nodeId === nodeId && t.objectId === objectId && t.channel === channel,
-    );
+    const timeline = copy(scene.timeline)
+    let track = timeline.tracks.find((t) => t.nodeId === nodeId && t.objectId === objectId && t.channel === channel)
     if (!track) {
-        track = {id: uid(), nodeId, ...(objectId ? {objectId} : {}), channel, interpolation: "linear", keys: []};
-        timeline.tracks.push(track);
+        track = {id: uid(), nodeId, ...(objectId ? {objectId} : {}), channel, interpolation: 'linear', keys: []}
+        timeline.tracks.push(track)
     }
-    track.keys = [
-        ...track.keys.filter((k) => k.frame !== frame),
-        {frame, value},
-    ].sort((a, b) => a.frame - b.frame);
-    return {type: "timeline.replace", timeline, shots: scene.shots};
+    track.keys = [...track.keys.filter((k) => k.frame !== frame), {frame, value}].sort((a, b) => a.frame - b.frame)
+    return {type: 'timeline.replace', timeline, shots: scene.shots}
 }
 
 export function aspectNumber(aspect: string) {
-    const [w, h] = aspect.split(":").map(Number);
-    return w / h;
+    const [w, h] = aspect.split(':').map(Number)
+    return w / h
 }

@@ -10,7 +10,10 @@ function isIndependentThemePath(path: string) {
     return path !== PUBLIC_CANVAS_WORK_PATH && (INDEPENDENT_THEME_PATH.test(path) || path === '/create/studio')
 }
 
-export function resolveV10Surface(pathname: string, preference: 'graphite' | 'paper' = 'graphite'): 'v10' | 'home' | 'original' {
+export function resolveV10Surface(
+    pathname: string,
+    preference: 'graphite' | 'paper' = 'graphite'
+): 'v10' | 'home' | 'original' {
     const path = normalizePath(pathname)
     if (path === '/') return 'home'
     if (ABOUT_PATH.test(path)) return preference === 'paper' ? 'v10' : 'original'

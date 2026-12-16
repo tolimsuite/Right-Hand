@@ -8,12 +8,12 @@ import {isBenignTaskSseDisconnectMessage} from '@/utils/task-sse-silent-disconne
 import {scheduleUserBalanceRefresh} from '@/utils/user-balance-refresh'
 
 export type TaskSseTerminalWaitResult =
-    | { kind: 'sse'; event: TaskStreamResult }
-    | { kind: 'timeout' }
-    | { kind: 'superseded' }
+    {kind: 'sse'; event: TaskStreamResult} | {kind: 'timeout'} | {kind: 'superseded'}
 
 export function normalizeTaskStatus(status: unknown): string {
-    return String(status ?? '').trim().toUpperCase()
+    return String(status ?? '')
+        .trim()
+        .toUpperCase()
 }
 
 export function isTerminalTaskStatus(status: unknown): boolean {
@@ -23,22 +23,15 @@ export function isTerminalTaskStatus(status: unknown): boolean {
 
 export function isOngoingUserTaskStatus(status: unknown): boolean {
     const s = normalizeTaskStatus(status)
-    return (
-        s === 'PENDING' ||
-        s === 'PROCESSING' ||
-        s === 'RUNNING' ||
-        s === 'QUEUED' ||
-        s === 'WAITING' ||
-        s === '0'
-    )
+    return s === 'PENDING' || s === 'PROCESSING' || s === 'RUNNING' || s === 'QUEUED' || s === 'WAITING' || s === '0'
 }
 
 export type UserTaskTerminalResolution =
-    | { kind: 'succeeded'; taskId: number; detail: UserTaskDetailData | null }
-    | { kind: 'partial_failed'; taskId: number; detail: UserTaskDetailData | null }
-    | { kind: 'failed'; taskId: number; errorMessage: string; detail?: UserTaskDetailData | null }
-    | { kind: 'cancelled'; taskId: number; message: string; detail?: UserTaskDetailData | null }
-    | { kind: 'ongoing'; taskId: number; detail?: UserTaskDetailData | null }
+    | {kind: 'succeeded'; taskId: number; detail: UserTaskDetailData | null}
+    | {kind: 'partial_failed'; taskId: number; detail: UserTaskDetailData | null}
+    | {kind: 'failed'; taskId: number; errorMessage: string; detail?: UserTaskDetailData | null}
+    | {kind: 'cancelled'; taskId: number; message: string; detail?: UserTaskDetailData | null}
+    | {kind: 'ongoing'; taskId: number; detail?: UserTaskDetailData | null}
 
 export async function isUserTaskTerminal(taskId: number): Promise<boolean> {
     const detail = await userTaskDetailCached(taskId)
@@ -48,7 +41,7 @@ export async function isUserTaskTerminal(taskId: number): Promise<boolean> {
 
 export async function resolveUserTaskTerminalOutcome(
     taskId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<UserTaskTerminalResolution> {
     const id = Number(taskId)
     if (!Number.isFinite(id) || id <= 0) {
@@ -58,9 +51,7 @@ export async function resolveUserTaskTerminalOutcome(
             errorMessage: translateGlobal('components.supporting.hooks.use.task.sse.follow.1865e4e0')
         }
     }
-    const detail = options?.force
-        ? await fetchUserTaskDetailOnce(id)
-        : await userTaskDetailCached(id)
+    const detail = options?.force ? await fetchUserTaskDetailOnce(id) : await userTaskDetailCached(id)
     const st = normalizeTaskStatus(detail?.status ?? '')
     if (st === 'SUCCEEDED') return {kind: 'succeeded', taskId: id, detail}
     if (st === 'PARTIAL_FAILED') return {kind: 'partial_failed', taskId: id, detail}
@@ -68,7 +59,9 @@ export async function resolveUserTaskTerminalOutcome(
         return {
             kind: 'cancelled',
             taskId: id,
-            message: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.44e60ec3')),
+            message: String(
+                detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.44e60ec3')
+            ),
             detail
         }
     }
@@ -76,7 +69,9 @@ export async function resolveUserTaskTerminalOutcome(
         return {
             kind: 'failed',
             taskId: id,
-            errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.df100508')),
+            errorMessage: String(
+                detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.df100508')
+            ),
             detail
         }
     }
@@ -103,10 +98,7 @@ export async function fetchUserTaskDetailOnce(taskId: number): Promise<UserTaskD
 }
 
 const TERMINAL_DETAIL_ONCE_TTL_MS = 10_000
-const terminalDetailOnceByTaskId = new Map<
-    number,
-    { promise: Promise<UserTaskDetailData | null>; expiresAt: number }
->()
+const terminalDetailOnceByTaskId = new Map<number, {promise: Promise<UserTaskDetailData | null>; expiresAt: number}>()
 
 export const TASK_SSE_TIMEOUT_MS = 30 * 60 * 1000
 
@@ -135,13 +127,11 @@ function claimTaskSseFollowSlot(taskId: number): TaskSseFollowSlot {
         prev.superseded = true
         try {
             prev.abort()
-        } catch {
-        }
+        } catch {}
     }
     const slot: TaskSseFollowSlot = {
         superseded: false,
-        abort: () => {
-        }
+        abort: () => {}
     }
     activeTaskSseFollowSlots.set(taskId, slot)
     return slot
@@ -157,7 +147,7 @@ export async function waitUserTaskSseTerminal(payload: {
     taskId: number
     timeoutMs?: number
     initialProgress?: TaskSseProgressInput | null
-    onProgress?: (p: TaskSseProgressInput & { percent?: number }) => void
+    onProgress?: (p: TaskSseProgressInput & {percent?: number}) => void
 }): Promise<TaskSseTerminalWaitResult> {
     const taskId = Number(payload.taskId)
     const timeoutMs = payload.timeoutMs ?? DEFAULT_TASK_SSE_TIMEOUT_MS
@@ -177,8 +167,7 @@ export async function waitUserTaskSseTerminal(payload: {
         slot.abort = () => {
             try {
                 stream.close()
-            } catch {
-            }
+            } catch {}
         }
 
         const stopProgress = stream.subscribeProgress((p) => {
@@ -201,8 +190,7 @@ export async function waitUserTaskSseTerminal(payload: {
             stopProgress()
             try {
                 stream.close()
-            } catch {
-            }
+            } catch {}
         }
 
         try {
@@ -210,7 +198,7 @@ export async function waitUserTaskSseTerminal(payload: {
                 kind: 'sse' as const,
                 event
             }))
-            const timeoutPromise = new Promise<{ kind: 'timeout' }>((resolve) => {
+            const timeoutPromise = new Promise<{kind: 'timeout'}>((resolve) => {
                 timeoutTimer = setTimeout(() => {
                     timeoutTimer = null
                     resolve({kind: 'timeout'})
@@ -260,14 +248,10 @@ async function maybeScheduleBalanceRefreshIfTaskTerminal(taskId: number) {
         if (isTerminalTaskStatus(detail?.status)) {
             scheduleUserBalanceRefresh()
         }
-    } catch {
-    }
+    } catch {}
 }
 
-export async function shouldDeferModalTaskFollowFailure(
-    taskId: number,
-    errorMessage: unknown
-): Promise<boolean> {
+export async function shouldDeferModalTaskFollowFailure(taskId: number, errorMessage: unknown): Promise<boolean> {
     if (!isBenignTaskSseDisconnectMessage(errorMessage)) return false
     const outcome = await resolveUserTaskTerminalOutcome(taskId)
     return outcome.kind === 'ongoing'

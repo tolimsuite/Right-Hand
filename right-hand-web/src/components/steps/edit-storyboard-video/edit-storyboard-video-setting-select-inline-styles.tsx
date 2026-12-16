@@ -87,4 +87,7 @@ html.app-shell-create .edit-storyboard-video-modal .setting-select-inline.ant-se
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-video/edit-storyboard-video-setting-select-inline-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-video/edit-storyboard-video-setting-select-inline-styles',
+    OwnStyles
+)

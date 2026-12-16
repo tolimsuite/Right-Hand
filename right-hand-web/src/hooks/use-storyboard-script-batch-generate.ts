@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {message} from 'antd'
 import {captureCreationLiveGenScope, matchesCreationLiveGenScope} from '@/hooks/use-creation-live-gen-scope-guard'
@@ -26,14 +25,10 @@ import {
 } from '@/utils/storyboard-script-batch-track'
 import {resumeUserTask} from '@/utils/task-partial-failed'
 import {fetchFlowUserTaskList, filterUserTaskRowsForEpisode} from '@/utils/user-task-list-flow-once'
-import {
-    restoreOngoingGenerationIfNeeded as restoreStoryboardScriptGeneration
-} from './storyboard-script-generation-restore'
+import {restoreOngoingGenerationIfNeeded as restoreStoryboardScriptGeneration} from './storyboard-script-generation-restore'
 import {createStoryboardScriptTaskControls} from './storyboard-script-task-controls'
 
-let sharedStoryboardScriptBatchGen: ReturnType<
-    typeof createStoryboardScriptBatchGenerate
-> | null = null
+let sharedStoryboardScriptBatchGen: ReturnType<typeof createStoryboardScriptBatchGenerate> | null = null
 
 function createStoryboardScriptBatchGenerate() {
     const getStore = () => useCreationStore.getState()
@@ -50,7 +45,7 @@ function createStoryboardScriptBatchGenerate() {
         panels: StoryboardPanel[]
         message?: string
     }> | null = null
-    let followOwner: { taskId: number; scopeKey: string; generation: number } | null = null
+    let followOwner: {taskId: number; scopeKey: string; generation: number} | null = null
 
     function closeStream() {
         const close = streamCloser
@@ -58,8 +53,7 @@ function createStoryboardScriptBatchGenerate() {
         if (close) {
             try {
                 close()
-            } catch {
-            }
+            } catch {}
         }
     }
 
@@ -79,15 +73,18 @@ function createStoryboardScriptBatchGenerate() {
     }
 
     function isFollowingTask(taskId: number) {
-        return !!followInFlight && followOwner?.taskId === taskId &&
+        return (
+            !!followInFlight &&
+            followOwner?.taskId === taskId &&
             followOwner.scopeKey === captureCreationLiveGenScope().scopeKey &&
             followOwner.generation === resumeFollowGeneration
+        )
     }
 
     async function followExistingTask(
         taskId: number,
         currentPanels: StoryboardPanel[],
-        options?: { progressTotalHint?: number; startDetail?: UserTaskDetailData | null }
+        options?: {progressTotalHint?: number; startDetail?: UserTaskDetailData | null}
     ): Promise<{
         ok: boolean
         panels: StoryboardPanel[]
@@ -99,7 +96,9 @@ function createStoryboardScriptBatchGenerate() {
         const routeCtx = captureCreationLiveGenScope()
         const owner = {taskId, scopeKey: routeCtx.scopeKey, generation: resumeFollowGeneration}
         followOwner = owner
-        const isCurrent = () => followOwner === owner && owner.generation === resumeFollowGeneration &&
+        const isCurrent = () =>
+            followOwner === owner &&
+            owner.generation === resumeFollowGeneration &&
             matchesCreationLiveGenScope(routeCtx)
 
         const run = async (): Promise<{
@@ -121,25 +120,33 @@ function createStoryboardScriptBatchGenerate() {
             if (!getStore().storyboardGenerationProgress.total) {
                 getStore().setStoryboardProgress(0, progressTotal)
             }
-            const startDetail = options?.startDetail ?? await userTaskDetailCached(taskId, {force: true}).catch(() => null)
+            const startDetail =
+                options?.startDetail ?? (await userTaskDetailCached(taskId, {force: true}).catch(() => null))
             if (isCurrent() && !stopRequested) seedProgressFromDetailRecord(startDetail)
             const workingPanels = stripStoryboardScriptSkeletonPanels(currentPanels)
 
-            const outcome = await trackStoryboardScriptTaskUntilDone(taskId, applySseProgress, {
-                isCurrent,
-                isStopRequested: () => stopRequested,
-                registerStop: (stop) => {
-                    streamCloser = stop
-                    return () => {
-                        if (streamCloser === stop) streamCloser = null
+            const outcome = await trackStoryboardScriptTaskUntilDone(
+                taskId,
+                applySseProgress,
+                {
+                    isCurrent,
+                    isStopRequested: () => stopRequested,
+                    registerStop: (stop) => {
+                        streamCloser = stop
+                        return () => {
+                            if (streamCloser === stop) streamCloser = null
+                        }
                     }
-                }
-            }, startDetail)
+                },
+                startDetail
+            )
             if (!isCurrent()) {
                 return {
                     ok: false,
                     panels: workingPanels,
-                    message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7')
+                    message: translateGlobal(
+                        'components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7'
+                    )
                 }
             }
             if (typeof window !== 'undefined') {
@@ -162,7 +169,10 @@ function createStoryboardScriptBatchGenerate() {
                 panels = await refreshPanelsFromApi(isCurrent)
             } catch (e: unknown) {
                 if (isCurrent() && outcome.ok) {
-                    const text = translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.6744f4c1', {p0: (bizErr(e)) ?? ''})
+                    const text = translateGlobal(
+                        'components.supporting.hooks.use.storyboard.script.batch.generate.6744f4c1',
+                        {p0: bizErr(e) ?? ''}
+                    )
                     syncActiveTaskIdToStore(null)
                     applyStoryboardScriptFailedOutcome(text, workingPanels)
                     return {ok: false, panels: workingPanels, message: text}
@@ -172,16 +182,15 @@ function createStoryboardScriptBatchGenerate() {
                 return {
                     ok: false,
                     panels: workingPanels,
-                    message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7')
+                    message: translateGlobal(
+                        'components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7'
+                    )
                 }
             }
             if (!outcome.partial) syncActiveTaskIdToStore(null)
 
             if (outcome.ok) {
-                const total = Math.max(
-                    getStore().storyboardGenerationProgress.total || progressTotal,
-                    progressTotal
-                )
+                const total = Math.max(getStore().storyboardGenerationProgress.total || progressTotal, progressTotal)
                 getStore().setStoryboardProgress(total, total)
                 applyStoryboardScriptSuccessOutcome()
                 return {ok: true, panels}
@@ -190,7 +199,8 @@ function createStoryboardScriptBatchGenerate() {
             if (outcome.partial && taskId) {
                 applyStoryboardScriptPartialFailedOutcome(
                     taskId,
-                    outcome.message || translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.622836f1'),
+                    outcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.622836f1'),
                     outcome.partialData ?? null,
                     panels
                 )
@@ -202,7 +212,8 @@ function createStoryboardScriptBatchGenerate() {
             }
 
             applyStoryboardScriptFailedOutcome(
-                outcome.message || translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.4ca22df3'),
+                outcome.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.4ca22df3'),
                 panels
             )
             return {
@@ -235,27 +246,32 @@ function createStoryboardScriptBatchGenerate() {
     ): Promise<void> {
         if (isFollowingTask(Number(getStore().storyboardScriptActiveTaskId))) return Promise.resolve()
         const {scopeKey} = captureCreationLiveGenScope()
-        return restoreStoryboardScriptGeneration({
-            getStore,
-            getRestoreSessionInFlight: () => restoreScopeKey === scopeKey ? restoreSessionInFlight : null,
-            setRestoreSessionInFlight: (pending) => {
-                restoreScopeKey = pending ? scopeKey : ''
-                restoreSessionInFlight = pending
+        return restoreStoryboardScriptGeneration(
+            {
+                getStore,
+                getRestoreSessionInFlight: () => (restoreScopeKey === scopeKey ? restoreSessionInFlight : null),
+                setRestoreSessionInFlight: (pending) => {
+                    restoreScopeKey = pending ? scopeKey : ''
+                    restoreSessionInFlight = pending
+                },
+                nextResumeFollowGeneration: () => ++resumeFollowGeneration,
+                getResumeFollowGeneration: () => resumeFollowGeneration,
+                hasCurrentFollow: () => isFollowingTask(Number(getStore().storyboardScriptActiveTaskId)),
+                activeTaskId,
+                isTaskFollowPaused,
+                followExistingTask,
+                syncActiveTaskIdToStore,
+                getStopRequested: () => stopRequested
             },
-            nextResumeFollowGeneration: () => ++resumeFollowGeneration,
-            getResumeFollowGeneration: () => resumeFollowGeneration,
-            hasCurrentFollow: () => isFollowingTask(Number(getStore().storyboardScriptActiveTaskId)),
-            activeTaskId,
-            isTaskFollowPaused,
-            followExistingTask,
-            syncActiveTaskIdToStore,
-            getStopRequested: () => stopRequested
-        }, currentPanels, onPanelsUpdate, onShowGeneratingSkeleton)
+            currentPanels,
+            onPanelsUpdate,
+            onShowGeneratingSkeleton
+        )
     }
 
     async function runBatchGenerate(
         currentPanels: StoryboardPanel[],
-        options?: { manualAgentModelPick?: boolean; sceneIds?: number[]; overwrite?: boolean }
+        options?: {manualAgentModelPick?: boolean; sceneIds?: number[]; overwrite?: boolean}
     ): Promise<{
         ok: boolean
         panels: StoryboardPanel[]
@@ -306,21 +322,18 @@ function createStoryboardScriptBatchGenerate() {
                     tasks = []
                 }
                 if (!matchesCreationLiveGenScope(scope)) return switched
-                const ongoingTask = pickOngoingStoryboardScriptTask(
-                    tasks,
-                    getStore().storyboardScriptActiveTaskId
-                )
+                const ongoingTask = pickOngoingStoryboardScriptTask(tasks, getStore().storyboardScriptActiveTaskId)
                 const ongoingId = parseTaskId(ongoingTask?.id)
                 if (ongoingId) {
                     syncActiveTaskIdToStore(ongoingId)
                     getStore().setStoryboardGenerating(true)
                     getStore().setStoryboardError(null)
                     const progressTotalHint =
-                        Number((ongoingTask as { totalBatches?: number })?.totalBatches) > 0
-                            ? Number((ongoingTask as { totalBatches?: number }).totalBatches)
+                        Number((ongoingTask as {totalBatches?: number})?.totalBatches) > 0
+                            ? Number((ongoingTask as {totalBatches?: number}).totalBatches)
                             : isSelective
-                                ? selectiveSceneIds.length
-                                : resolveScenePlotCountHint()
+                              ? selectiveSceneIds.length
+                              : resolveScenePlotCountHint()
                     return followExistingTask(ongoingId, currentPanels, {progressTotalHint})
                 }
             }
@@ -351,8 +364,8 @@ function createStoryboardScriptBatchGenerate() {
             Number(submitted.totalBatches) > 0
                 ? Number(submitted.totalBatches)
                 : isSelective
-                    ? selectiveSceneIds.length
-                    : resolveScenePlotCountHint()
+                  ? selectiveSceneIds.length
+                  : resolveScenePlotCountHint()
 
         getStore().setStoryboardProgress(0, Math.max(progressTotal, 1))
 
@@ -363,7 +376,7 @@ function createStoryboardScriptBatchGenerate() {
     async function resumePartialFailedGenerate(
         taskId: number,
         currentPanels: StoryboardPanel[]
-    ): Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }> {
+    ): Promise<{ok: boolean; panels: StoryboardPanel[]; message?: string}> {
         const id = parseTaskId(taskId)
         if (!id) {
             return {
@@ -407,7 +420,7 @@ function createStoryboardScriptBatchGenerate() {
     async function resumeTrackFromGlobal(
         taskId: number,
         currentPanels: StoryboardPanel[]
-    ): Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }> {
+    ): Promise<{ok: boolean; panels: StoryboardPanel[]; message?: string}> {
         const id = parseTaskId(taskId)
         if (!id) {
             return {
@@ -422,12 +435,7 @@ function createStoryboardScriptBatchGenerate() {
         return followExistingTask(id, currentPanels)
     }
 
-    const {
-        requestStop,
-        onGlobalStopTask,
-        onGlobalTrackTask,
-        cancelResumeFollow
-    } = createStoryboardScriptTaskControls({
+    const {requestStop, onGlobalStopTask, onGlobalTrackTask, cancelResumeFollow} = createStoryboardScriptTaskControls({
         activeTaskId,
         getStore,
         getFollowInFlight: () => followInFlight,

@@ -13,7 +13,9 @@ describe('browser diagnostic sanitization localization', () => {
         expect(sanitizeBrowserDiagnostic('Authorization: Bearer secret')).toBe('Authorization: [Filtered]')
         expect(sanitizeBrowserDiagnostic('password=secret')).toBe('password=[Filtered]')
         expect(sanitizeBrowserDiagnostic('data:image/png;base64,AAAA')).toBe('[Inline media not captured]')
-        expect(decodeURIComponent(String(sanitizeBrowserDiagnostic('https://example.com/?token=secret')))).toBe('https://example.com/?token=[Filtered]')
+        expect(decodeURIComponent(String(sanitizeBrowserDiagnostic('https://example.com/?token=secret')))).toBe(
+            'https://example.com/?token=[Filtered]'
+        )
     })
 
     it('keeps Chinese redaction markers in Chinese mode', () => {

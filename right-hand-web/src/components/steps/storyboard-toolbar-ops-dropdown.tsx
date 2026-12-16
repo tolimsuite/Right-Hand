@@ -31,20 +31,20 @@ export interface StoryboardToolbarOpsDropdownProps {
 }
 
 export function StoryboardToolbarOpsDropdown({
-                                                 open,
-                                                 onOpenChange,
-                                                 items,
-                                                 loading = false,
-                                                 disabled = false,
-                                                 ariaLabel: ariaLabelProp,
-                                                 onboardingItemKey,
-                                                 onboardingItemAnchor = '',
-                                                 buttonOnboardingAnchor = '',
-                                                 onSelect,
-                                                 className: _className,
-                                                 style: _style,
-                                                 ...buttonAttrs
-                                             }: StoryboardToolbarOpsDropdownProps) {
+    open,
+    onOpenChange,
+    items,
+    loading = false,
+    disabled = false,
+    ariaLabel: ariaLabelProp,
+    onboardingItemKey,
+    onboardingItemAnchor = '',
+    buttonOnboardingAnchor = '',
+    onSelect,
+    className: _className,
+    style: _style,
+    ...buttonAttrs
+}: StoryboardToolbarOpsDropdownProps) {
     const translate = useTranslation()
     const ariaLabel = ariaLabelProp ?? translate('components.steps.storyboard.toolbar.ops.dropdown.fd0335d9')
 
@@ -69,24 +69,19 @@ export function StoryboardToolbarOpsDropdown({
                     const ItemIcon = item.icon
                     if (item.disabled && item.disabledTooltip) {
                         return (
-                            <Tooltip
-                                key={item.key}
-                                title={item.disabledTooltip}
-                                placement="left"
-                                mouseEnterDelay={0.2}
-                            >
-                <span className="storyboard-ops-panel__item-wrap">
-                  <button
-                      type="button"
-                      className={`storyboard-ops-panel__item storyboard-ops-panel__item--disabled${item.danger ? ' storyboard-ops-panel__item--danger' : ''}`}
-                      data-onboarding={itemOnboardingAnchor(item)}
-                      disabled
-                      role="menuitem"
-                  >
-                    {ItemIcon ? <ItemIcon/> : null}
-                      <span>{item.label}</span>
-                  </button>
-                </span>
+                            <Tooltip key={item.key} title={item.disabledTooltip} placement="left" mouseEnterDelay={0.2}>
+                                <span className="storyboard-ops-panel__item-wrap">
+                                    <button
+                                        type="button"
+                                        className={`storyboard-ops-panel__item storyboard-ops-panel__item--disabled${item.danger ? ' storyboard-ops-panel__item--danger' : ''}`}
+                                        data-onboarding={itemOnboardingAnchor(item)}
+                                        disabled
+                                        role="menuitem"
+                                    >
+                                        {ItemIcon ? <ItemIcon /> : null}
+                                        <span>{item.label}</span>
+                                    </button>
+                                </span>
                             </Tooltip>
                         )
                     }
@@ -100,7 +95,7 @@ export function StoryboardToolbarOpsDropdown({
                             data-onboarding={itemOnboardingAnchor(item)}
                             onClick={() => onItemClick(item)}
                         >
-                            {ItemIcon ? <ItemIcon/> : null}
+                            {ItemIcon ? <ItemIcon /> : null}
                             <span>{item.label}</span>
                         </button>
                     )
@@ -126,9 +121,10 @@ export function StoryboardToolbarOpsDropdown({
                 disabled={disabled}
                 {...(buttonAttrs as Record<string, unknown>)}
             >
-                {translate('components.steps.storyboard.toolbar.ops.dropdown.fd0335d9')}<DownOutlined
-                className={`storyboard-toolbar-ops-btn__arrow${open ? ' storyboard-toolbar-ops-btn__arrow--open' : ''}`}
-            />
+                {translate('components.steps.storyboard.toolbar.ops.dropdown.fd0335d9')}
+                <DownOutlined
+                    className={`storyboard-toolbar-ops-btn__arrow${open ? ' storyboard-toolbar-ops-btn__arrow--open' : ''}`}
+                />
             </Button>
         </Dropdown>
     )

@@ -7,8 +7,15 @@ export function canvasPublicationMediaNodes(nodes: StudioCanvasNode[], type: Can
         if (data.kind === 'frame_breakdown') return false
         const kind = data.mediaKind || (data.kind === 'video' ? 'video' : data.kind === 'image' ? 'image' : '')
         const registered = /^[1-9]\d*$/.test(data.canvasPrimaryResourceId || '')
-        return kind === type.toLowerCase() && !!data.mediaUrl && !/^data:/i.test(data.mediaUrl) && (!/^blob:/i.test(data.mediaUrl) || registered)
-            && !data.canvasTransient && data.status !== 'generating' && data.status !== 'queued'
+        return (
+            kind === type.toLowerCase() &&
+            !!data.mediaUrl &&
+            !/^data:/i.test(data.mediaUrl) &&
+            (!/^blob:/i.test(data.mediaUrl) || registered) &&
+            !data.canvasTransient &&
+            data.status !== 'generating' &&
+            data.status !== 'queued'
+        )
     })
 }
 

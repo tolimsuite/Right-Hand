@@ -67,11 +67,7 @@ function createStoryboardDubbingBackgroundRestore() {
             if (isStoryboardDubbingGenFollowActive(storyboardId, scopeKey)) continue
 
             const session = readStoryboardDubbingModalGenSession(sessionScope)
-            const persisted = findStoryboardDubbingGenTaskInScopes(
-                getStore(),
-                storyboardId,
-                getRouteLikeSnapshot()
-            )
+            const persisted = findStoryboardDubbingGenTaskInScopes(getStore(), storyboardId, getRouteLikeSnapshot())
             const composeJob = resolveComposeJobFromDubbingSnapshots(persisted, session, storyboardId)
             if (!composeJob) {
                 if (persisted) getStore().clearStoryboardDubbingGenTask(storyboardId)
@@ -97,8 +93,16 @@ function createStoryboardDubbingBackgroundRestore() {
                 async () => {
                     const lipSync = composeJob.lipSync ?? false
                     const panel = dubbingPanels[i]
-                    const voiceName = panel?.dubbingVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.65abf5eb')
-                    const emotion = panel?.dubbingEmotion || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.a18f2e95')
+                    const voiceName =
+                        panel?.dubbingVoiceName ||
+                        translateGlobal(
+                            'components.supporting.hooks.use.storyboard.dubbing.background.restore.65abf5eb'
+                        )
+                    const emotion =
+                        panel?.dubbingEmotion ||
+                        translateGlobal(
+                            'components.supporting.hooks.use.storyboard.dubbing.background.restore.a18f2e95'
+                        )
                     const dialogue = scriptPanels[i]?.scriptContent?.trim() || panel?.dialogue?.trim() || ''
 
                     const onProgress = (p: StoryboardDubbingGenerateProgress) => {
@@ -131,26 +135,26 @@ function createStoryboardDubbingBackgroundRestore() {
                         const result =
                             lipSync && !ongoing.composeBatchId
                                 ? await followStoryboardLipSyncOnlyJob({
-                                    params: {
-                                        storyboardId,
-                                        dialogue,
-                                        voiceName,
-                                        emotion,
-                                        lipSync: true,
-                                        sourceVideoUrl
-                                    },
-                                    taskId: Number(ongoing.taskId),
-                                    audioRecordId: ongoing.audioRecordId,
-                                    onProgress
-                                })
+                                      params: {
+                                          storyboardId,
+                                          dialogue,
+                                          voiceName,
+                                          emotion,
+                                          lipSync: true,
+                                          sourceVideoUrl
+                                      },
+                                      taskId: Number(ongoing.taskId),
+                                      audioRecordId: ongoing.audioRecordId,
+                                      onProgress
+                                  })
                                 : await followStoryboardDubbingComposeJob({
-                                    composeBatchId: ongoing.composeBatchId,
-                                    audioRecordId: ongoing.audioRecordId,
-                                    lipSync: false,
-                                    sourceVideoUrl,
-                                    storyboardId,
-                                    onProgress
-                                })
+                                      composeBatchId: ongoing.composeBatchId,
+                                      audioRecordId: ongoing.audioRecordId,
+                                      lipSync: false,
+                                      sourceVideoUrl,
+                                      storyboardId,
+                                      onProgress
+                                  })
 
                         if (result.ok === false) {
                             if (!result.deferred) {
@@ -169,11 +173,14 @@ function createStoryboardDubbingBackgroundRestore() {
                         const newItem = {
                             id: itemId,
                             url: result.videoUrl,
-                            title: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.541724d0', {
-                                p0: (voiceName) ?? '',
-                                p1: (emotion) ?? '',
-                                p2: (formatDubTime()) ?? ''
-                            }),
+                            title: translateGlobal(
+                                'components.supporting.hooks.use.storyboard.dubbing.background.restore.541724d0',
+                                {
+                                    p0: voiceName ?? '',
+                                    p1: emotion ?? '',
+                                    p2: formatDubTime() ?? ''
+                                }
+                            ),
                             dialogue,
                             voiceName,
                             emotion
@@ -184,16 +191,16 @@ function createStoryboardDubbingBackgroundRestore() {
                             idx !== i
                                 ? p
                                 : {
-                                    ...p,
-                                    dialogue: dialogue || p.dialogue,
-                                    dubbingVoiceName: voiceName,
-                                    dubbingEmotion: emotion,
-                                    dubbingLipSyncVideoUrl: result.videoUrl,
-                                    dubbingLipSyncKey: itemId,
-                                    dubbingGenHistory: [...prevHistory, newItem],
-                                    status: 'done' as const,
-                                    storyboardDubbingConfirmed: true as const
-                                }
+                                      ...p,
+                                      dialogue: dialogue || p.dialogue,
+                                      dubbingVoiceName: voiceName,
+                                      dubbingEmotion: emotion,
+                                      dubbingLipSyncVideoUrl: result.videoUrl,
+                                      dubbingLipSyncKey: itemId,
+                                      dubbingGenHistory: [...prevHistory, newItem],
+                                      status: 'done' as const,
+                                      storyboardDubbingConfirmed: true as const
+                                  }
                         )
                         onPanelsUpdate(next)
                         getStore().clearStoryboardDubbingGenTask(storyboardId, scopeKey)

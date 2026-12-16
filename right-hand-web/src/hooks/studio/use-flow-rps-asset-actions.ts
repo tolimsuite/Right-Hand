@@ -28,9 +28,12 @@ export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
         let active = true
         const pid = Number(projectId)
         const eid = Number(episodeId)
-        void userModelListByFuncCodes(uniqueTrimmedCodes([AI_MODEL_FUNC_CODE.IMAGE_EDIT]), Number.isFinite(pid) && pid > 0
-            ? {projectId: pid, ...(Number.isFinite(eid) && eid >= 0 ? {episodeId: eid} : {})}
-            : undefined)
+        void userModelListByFuncCodes(
+            uniqueTrimmedCodes([AI_MODEL_FUNC_CODE.IMAGE_EDIT]),
+            Number.isFinite(pid) && pid > 0
+                ? {projectId: pid, ...(Number.isFinite(eid) && eid >= 0 ? {episodeId: eid} : {})}
+                : undefined
+        )
             .then((groups) => {
                 if (!active) return
                 setModels(modelsFromListByFuncGroups(groups, AI_MODEL_FUNC_CODE.IMAGE_EDIT))
@@ -53,48 +56,58 @@ export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
         return null
     }, [formId, models.length, modelsLoading, translate])
 
-    const resolveSubmission = useCallback((prompt: string) => {
-        if (submitDisabledReason || !formId) return null
-        const latestNode = useStudioUiStore.getState().nodes.find((item) => item.id === node.id) ?? node
-        const model = resolveStudioComposerModelFromNode(models, latestNode) ?? models[0]
-        if (!model) return null
-        return buildStudioRpsImageSubmission({node: latestNode, model, formId, prompt})
-    }, [formId, models, node, submitDisabledReason])
+    const resolveSubmission = useCallback(
+        (prompt: string) => {
+            if (submitDisabledReason || !formId) return null
+            const latestNode = useStudioUiStore.getState().nodes.find((item) => item.id === node.id) ?? node
+            const model = resolveStudioComposerModelFromNode(models, latestNode) ?? models[0]
+            if (!model) return null
+            return buildStudioRpsImageSubmission({node: latestNode, model, formId, prompt})
+        },
+        [formId, models, node, submitDisabledReason]
+    )
 
     const resolveBillingRequest = useCallback(
         (prompt: string) => resolveSubmission(prompt)?.billingRequest ?? null,
         [resolveSubmission]
     )
 
-    const generate = useCallback(async (prompt: string) => {
-        if (submitDisabledReason || !formId) {
-            message.warning(submitDisabledReason || translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.d60b9dc2'))
-            return false
-        }
-        const submission = resolveSubmission(prompt)
-        if (!submission) return false
-        return runOnNode({
-            label: translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.f83113c5'),
-            mediaKind: 'image',
-            execute: (callbacks) => runEditImageTask({
-                ...submission.body,
-                ...callbacks
-            }).then((result) => {
-                if (!result.ok) return result
-                const item = result.items.at(-1)
-                return {
-                    ok: true,
-                    imageUrl: item?.imageUrl ?? null,
-                    recordId: item?.imageId ?? null,
-                    items: result.items.map((entry) => ({
-                        imageUrl: entry.imageUrl,
-                        recordId: entry.imageId,
-                        imageId: entry.imageId
-                    }))
-                }
+    const generate = useCallback(
+        async (prompt: string) => {
+            if (submitDisabledReason || !formId) {
+                message.warning(
+                    submitDisabledReason ||
+                        translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.d60b9dc2')
+                )
+                return false
+            }
+            const submission = resolveSubmission(prompt)
+            if (!submission) return false
+            return runOnNode({
+                label: translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.f83113c5'),
+                mediaKind: 'image',
+                execute: (callbacks) =>
+                    runEditImageTask({
+                        ...submission.body,
+                        ...callbacks
+                    }).then((result) => {
+                        if (!result.ok) return result
+                        const item = result.items.at(-1)
+                        return {
+                            ok: true,
+                            imageUrl: item?.imageUrl ?? null,
+                            recordId: item?.imageId ?? null,
+                            items: result.items.map((entry) => ({
+                                imageUrl: entry.imageUrl,
+                                recordId: entry.imageId,
+                                imageId: entry.imageId
+                            }))
+                        }
+                    })
             })
-        })
-    }, [formId, resolveSubmission, runOnNode, submitDisabledReason, translate])
+        },
+        [formId, resolveSubmission, runOnNode, submitDisabledReason, translate]
+    )
 
     return {models, modelsLoading, submitDisabledReason, resolveBillingRequest, generate}
 }

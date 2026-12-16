@@ -35,21 +35,21 @@ const REVEAL_ANIM_MAP: Record<RevealDirection, string> = {
 }
 
 export function ShimmerImage({
-                                 src = '',
-                                 alt = '',
-                                 imgClass = '',
-                                 wrapperClass = '',
-                                 objectFit = 'cover',
-                                 minShimmerMs = 0,
-                                 revealDirection = 'vertical',
-                                 revealMs = 780,
-                                 fastRevealThresholdMs = 120,
-                                 loadTimeoutMs,
-                                 onClick,
-                                 onLoad,
-                                 onError,
-                                 errorSlot
-                             }: ShimmerImageProps) {
+    src = '',
+    alt = '',
+    imgClass = '',
+    wrapperClass = '',
+    objectFit = 'cover',
+    minShimmerMs = 0,
+    revealDirection = 'vertical',
+    revealMs = 780,
+    fastRevealThresholdMs = 120,
+    loadTimeoutMs,
+    onClick,
+    onLoad,
+    onError,
+    errorSlot
+}: ShimmerImageProps) {
     const [revealPhase, setRevealPhaseState] = useState<RevealPhase>('waiting')
     const [hasError, setHasErrorState] = useState(false)
 
@@ -203,9 +203,11 @@ export function ShimmerImage({
         if (!resolvedSrc) return
         let active = true
         void syncLoadedFromCache(() => active)
-        const timeout = loadTimeoutMs ? window.setTimeout(() => {
-            if (!imgReadyRef.current) handleError()
-        }, loadTimeoutMs) : undefined
+        const timeout = loadTimeoutMs
+            ? window.setTimeout(() => {
+                  if (!imgReadyRef.current) handleError()
+              }, loadTimeoutMs)
+            : undefined
         return () => {
             active = false
             window.clearTimeout(timeout)
@@ -223,22 +225,14 @@ export function ShimmerImage({
         .filter(Boolean)
         .join(' ')
 
-    const imgClassName = [
-        'shimmer-image__img',
-        imgClass,
-        revealPhase !== 'waiting' && !hasError ? 'is-loaded' : ''
-    ]
+    const imgClassName = ['shimmer-image__img', imgClass, revealPhase !== 'waiting' && !hasError ? 'is-loaded' : '']
         .filter(Boolean)
         .join(' ')
 
     const revealStyle = {'--shimmer-reveal-ms': `${revealMs}ms`} as CSSProperties
 
     return (
-        <div
-            className={wrapperClassName}
-            style={revealStyle}
-            onAnimationEnd={handleRevealAnimationEnd}
-        >
+        <div className={wrapperClassName} style={revealStyle} onAnimationEnd={handleRevealAnimationEnd}>
             <div className="shimmer-image__reveal">
                 {resolvedSrc && !hasError ? (
                     <img
@@ -260,11 +254,11 @@ export function ShimmerImage({
                 aria-hidden="true"
                 style={revealPhase === 'waiting' && !hasError ? undefined : {display: 'none'}}
             >
-                <div className="shimmer-image__shimmer shimmer-image__shimmer--loop"/>
+                <div className="shimmer-image__shimmer shimmer-image__shimmer--loop" />
             </div>
 
             {revealPhase === 'revealing' && revealDirection !== 'fade' ? (
-                <div className="shimmer-image__scan-line" aria-hidden="true"/>
+                <div className="shimmer-image__scan-line" aria-hidden="true" />
             ) : null}
 
             {hasError ? errorSlot : null}

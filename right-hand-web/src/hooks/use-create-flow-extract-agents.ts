@@ -25,9 +25,7 @@ import {
 } from './create-flow-extract-agents/extract-run'
 
 export type ExtractModalAutoOpenContext =
-    | 'current-route'
-    | 'step-click-scene-character'
-    | 'after-advance-to-scene-character'
+    'current-route' | 'step-click-scene-character' | 'after-advance-to-scene-character'
 
 function store() {
     return useCreationStore.getState()
@@ -75,17 +73,14 @@ export function useCreateFlowExtractAgents() {
                 await fetchFlowUserTaskList(ctx.projectId, {intent: 'mutate'}),
                 ctx.episodeId
             )
-            const st = (s: unknown) => String(s ?? '').trim().toUpperCase()
+            const st = (s: unknown) =>
+                String(s ?? '')
+                    .trim()
+                    .toUpperCase()
             return list.some((t) => {
                 if (t?.taskType !== 'asset_extract') return false
                 const u = st(t.status)
-                return (
-                    u === 'PENDING' ||
-                    u === 'PROCESSING' ||
-                    u === 'RUNNING' ||
-                    u === 'QUEUED' ||
-                    u === 'WAITING'
-                )
+                return u === 'PENDING' || u === 'PROCESSING' || u === 'RUNNING' || u === 'QUEUED' || u === 'WAITING'
             })
         } catch {
             return false
@@ -240,7 +235,6 @@ export function useCreateFlowExtractAgents() {
             useCreationStore.setState({showExtractAgentModal: false})
             autoExtractModalSuppressedKeyRef.current = null
         }
-
     }, [route.path, panel, embeddedCtx])
 
     const prevPanelRef = useRef<string | null>(null)

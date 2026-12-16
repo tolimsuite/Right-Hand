@@ -4,11 +4,15 @@ import {userAssetCenterDetail, userComposeStatus} from '@/utils/business-api'
 import type {StoryboardDubbingModalGenSession} from '@/utils/storyboard-dubbing-modal-gen-session'
 
 function normalizeComposeStatus(status: string | null | undefined): string {
-    return String(status || '').trim().toUpperCase()
+    return String(status || '')
+        .trim()
+        .toUpperCase()
 }
 
 function resolveDubbingDetailStatus(content: Record<string, unknown> | null | undefined): string {
-    return String(content?.status || '').trim().toUpperCase()
+    return String(content?.status || '')
+        .trim()
+        .toUpperCase()
 }
 
 export type OngoingComposeDubbingJob = {
@@ -23,8 +27,7 @@ export async function resolveOngoingComposeDubbingJob(
 ): Promise<OngoingComposeDubbingJob | null> {
     const composeBatchId = String(job.composeBatchId || '').trim()
     const audioRecordIdRaw = Number(job.audioRecordId)
-    const audioRecordId =
-        Number.isFinite(audioRecordIdRaw) && audioRecordIdRaw > 0 ? audioRecordIdRaw : 0
+    const audioRecordId = Number.isFinite(audioRecordIdRaw) && audioRecordIdRaw > 0 ? audioRecordIdRaw : 0
     const taskIdRaw = Number(job.taskId)
     const taskId = Number.isFinite(taskIdRaw) && taskIdRaw > 0 ? taskIdRaw : 0
 
@@ -50,8 +53,7 @@ export async function resolveOngoingComposeDubbingJob(
             return {composeBatchId, audioRecordId}
         }
         if (st === 'SUCCEEDED' || st === 'FAILED') return null
-    } catch {
-    }
+    } catch {}
 
     try {
         const detail = await userAssetCenterDetail({
@@ -83,11 +85,8 @@ export function resolveComposeJobFromDubbingSnapshots(
     if (fromPersistedBatch || persistedHasLipSyncTask) {
         return {
             composeBatchId: fromPersistedBatch,
-            audioRecordId:
-                Number.isFinite(fromPersistedAudio) && fromPersistedAudio > 0 ? fromPersistedAudio : 0,
-            ...(Number.isFinite(fromPersistedTask) && fromPersistedTask > 0
-                ? {taskId: fromPersistedTask}
-                : {}),
+            audioRecordId: Number.isFinite(fromPersistedAudio) && fromPersistedAudio > 0 ? fromPersistedAudio : 0,
+            ...(Number.isFinite(fromPersistedTask) && fromPersistedTask > 0 ? {taskId: fromPersistedTask} : {}),
             ...(persisted?.lipSync != null ? {lipSync: Boolean(persisted.lipSync)} : {})
         }
     }
@@ -103,11 +102,8 @@ export function resolveComposeJobFromDubbingSnapshots(
     if (fromSessionBatch || sessionHasLipSyncTask) {
         return {
             composeBatchId: fromSessionBatch,
-            audioRecordId:
-                Number.isFinite(fromSessionAudio) && fromSessionAudio > 0 ? fromSessionAudio : 0,
-            ...(Number.isFinite(fromSessionTask) && fromSessionTask > 0
-                ? {taskId: fromSessionTask}
-                : {}),
+            audioRecordId: Number.isFinite(fromSessionAudio) && fromSessionAudio > 0 ? fromSessionAudio : 0,
+            ...(Number.isFinite(fromSessionTask) && fromSessionTask > 0 ? {taskId: fromSessionTask} : {}),
             ...(session.lipSync != null ? {lipSync: Boolean(session.lipSync)} : {})
         }
     }

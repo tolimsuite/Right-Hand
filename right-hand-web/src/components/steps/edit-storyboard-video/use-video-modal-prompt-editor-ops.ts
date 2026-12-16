@@ -37,7 +37,6 @@ function nextTickAsync(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
-
 export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
     const translate = useTranslation()
     type PromptChannel = 'imageToVideo' | 'multiParam'
@@ -45,14 +44,11 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
         imageToVideo: createAsyncPromptApplyGuard(),
         multiParam: createAsyncPromptApplyGuard()
     })
-    const promptScopeKey = (
-        channel: PromptChannel,
-        storyboardId = ctx.currentStoryboardId()
-    ) => `storyboard-video:${channel}:${String(storyboardId ?? '')}`
+    const promptScopeKey = (channel: PromptChannel, storyboardId = ctx.currentStoryboardId()) =>
+        `storyboard-video:${channel}:${String(storyboardId ?? '')}`
     const beginVideoPromptApply = (channel: PromptChannel, storyboardId: number) =>
         promptApplyGuardsRef.current[channel].begin(promptScopeKey(channel, storyboardId))
-    const invalidateVideoPromptApply = (channel: PromptChannel) =>
-        promptApplyGuardsRef.current[channel].invalidate()
+    const invalidateVideoPromptApply = (channel: PromptChannel) => promptApplyGuardsRef.current[channel].invalidate()
     const canApplyVideoPrompt = (channel: PromptChannel, ticket: AsyncPromptApplyTicket) =>
         promptApplyGuardsRef.current[channel].isCurrent(ticket, promptScopeKey(channel))
     const handleImageToVideoPromptEditorChange = (value: string) => {
@@ -113,8 +109,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
     }
 
     function showGeneratingVideoPromptForScene(): boolean {
-        const promptTaskKind =
-            ctx.leftActiveTab.get() === 'gridVideo' ? 'grid-video-prompt-gen' : 'video-prompt-gen'
+        const promptTaskKind = ctx.leftActiveTab.get() === 'gridVideo' ? 'grid-video-prompt-gen' : 'video-prompt-gen'
         return matchesModalTaskOverlayKey(
             ctx.videoPromptGenerateTargetKey.get(),
             ctx.overlayKeyParts(ctx.currentSceneIndex.get(), promptTaskKind)
@@ -152,9 +147,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
     function applyVideoParamSelectionsFromPlain(plain: string) {
         const selections = extractVideoPromptParamSelectionsFromPlain(plain, videoPromptParamGroups())
         ctx.selectedCameraMovement.set(selections[PROMPT_TYPE.camera_movement] ?? null)
-        ctx.selectedImageToVideoShootingTechnique.set(
-            selections[PROMPT_TYPE.shooting_technique] ?? null
-        )
+        ctx.selectedImageToVideoShootingTechnique.set(selections[PROMPT_TYPE.shooting_technique] ?? null)
     }
 
     function renderStoryboardVideoPromptApiTextToEditor(
@@ -173,15 +166,10 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
                 options.enableAssetRefs &&
                 (text.includes('@') || looksLikeMarkdown(text) || plainHasVideoLabeledParamFields(text))
             ) {
-                return storyboardPromptMarkdownPlainToHtml(
-                    text,
-                    options.assets ?? [],
-                    options.paramGroups ?? [],
-                    {
-                        enableVideoLabeledParams: true,
-                        enableAssetRefs: true
-                    }
-                )
+                return storyboardPromptMarkdownPlainToHtml(text, options.assets ?? [], options.paramGroups ?? [], {
+                    enableVideoLabeledParams: true,
+                    enableAssetRefs: true
+                })
             }
             if (options.enableMarkdown && looksLikeMarkdown(text)) {
                 return scriptApiTextToEditorHtml(text)
@@ -214,10 +202,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
 
         const audioIds = collectReferenceAudioIds(ctx.referenceAudios.get())
         const originalHasPlaceholders = promptPlainHasAssetPlaceholders(raw)
-        const inject = prependDefaultReferenceImageToPlainPrompt(
-            raw,
-            ctx.referenceImages.get()[0] ?? null
-        )
+        const inject = prependDefaultReferenceImageToPlainPrompt(raw, ctx.referenceImages.get()[0] ?? null)
         const text = inject.plain
         const injectedAsset = inject.injected ? (inject.asset as PromptAssetItem) : null
 
@@ -241,10 +226,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
             if (!canApplyVideoPrompt('imageToVideo', ticket)) return false
             unresolvedAudio = Boolean(imageResolve.unresolvedReferenceAudioIds?.length)
             unresolvedNames = imageResolve.unresolvedNames
-            resolvedAssets = patchEmptyResolvedPromptAssets(
-                imageResolve.resolvedAssets,
-                localWithInjected
-            )
+            resolvedAssets = patchEmptyResolvedPromptAssets(imageResolve.resolvedAssets, localWithInjected)
         } else if (injectedAsset) {
             resolvedAssets = [injectedAsset]
         }
@@ -252,12 +234,16 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
         try {
             applyVideoParamSelectionsFromPlain(text)
             if (unresolvedAudio) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f')
+                )
             }
             if (unresolvedNames.length) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
-                    p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
-                }))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
+                        p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
+                    })
+                )
             }
 
             ctx.resolvedVideoPromptAssets.set(resolvedAssets)
@@ -282,10 +268,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
         ticket = beginVideoPromptApply('multiParam', Number(ctx.currentStoryboardId()))
     ): Promise<boolean> {
         if (!canApplyVideoPrompt('multiParam', ticket)) return false
-        const raw = syncVideoPlaceholdersIntoPrompt(
-            String(plain || '').trim(),
-            ctx.referenceVideos.get()
-        )
+        const raw = syncVideoPlaceholdersIntoPrompt(String(plain || '').trim(), ctx.referenceVideos.get())
         if (!raw) {
             if (!canApplyVideoPrompt('multiParam', ticket)) return false
             ctx.resolvedMultiParamPromptAssets.set([])
@@ -322,10 +305,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
             if (!canApplyVideoPrompt('multiParam', ticket)) return false
             unresolvedAudio = Boolean(imageResolve.unresolvedReferenceAudioIds?.length)
             unresolvedNames = imageResolve.unresolvedNames
-            resolvedAssets = patchEmptyResolvedPromptAssets(
-                imageResolve.resolvedAssets,
-                localWithInjected
-            )
+            resolvedAssets = patchEmptyResolvedPromptAssets(imageResolve.resolvedAssets, localWithInjected)
         } else if (injectedAsset) {
             resolvedAssets = [injectedAsset]
         }
@@ -337,20 +317,21 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
         ctx.videoPromptProgrammaticSyncDepth.set(ctx.videoPromptProgrammaticSyncDepth.get() + 1)
         try {
             if (unresolvedAudio) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f')
+                )
             }
             if (unresolvedNames.length) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
-                    p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
-                }))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
+                        p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
+                    })
+                )
             }
 
             ctx.resolvedMultiParamPromptAssets.set(resolvedAssets)
 
-            const selections = extractVideoPromptParamSelectionsFromPlain(
-                text,
-                multiParamPromptParamGroups()
-            )
+            const selections = extractVideoPromptParamSelectionsFromPlain(text, multiParamPromptParamGroups())
             ctx.selectedCameraMovement.set(selections[PROMPT_TYPE.camera_movement] ?? null)
             ctx.multiParamShootingTechnique.set(selections[PROMPT_TYPE.shooting_technique] ?? null)
 
@@ -391,6 +372,6 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
         shootingTechniqueOptions,
         showGeneratingMultiParamPromptForScene,
         showGeneratingVideoPromptForScene,
-        videoPromptParamGroups,
+        videoPromptParamGroups
     }
 }

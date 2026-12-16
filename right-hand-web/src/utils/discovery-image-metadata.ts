@@ -11,10 +11,7 @@ function validDimensions(width: number, height: number): DiscoveryImageDimension
     return mediaWidth > 0 && mediaHeight > 0 ? {mediaWidth, mediaHeight} : null
 }
 
-function readImageElementDimensions(
-    source: string,
-    timeoutMs: number
-): Promise<DiscoveryImageDimensions> {
+function readImageElementDimensions(source: string, timeoutMs: number): Promise<DiscoveryImageDimensions> {
     return new Promise((resolve, reject) => {
         if (typeof document === 'undefined' || typeof window === 'undefined') {
             reject(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.601aae27')))
@@ -37,17 +34,18 @@ function readImageElementDimensions(
         )
         image.onload = () => {
             const dimensions = validDimensions(image.naturalWidth, image.naturalHeight)
-            finish(dimensions ?? new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.d556494e')))
+            finish(
+                dimensions ??
+                    new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.d556494e'))
+            )
         }
-        image.onerror = () => finish(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.173bb539')))
+        image.onerror = () =>
+            finish(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.173bb539')))
         image.src = source
     })
 }
 
-export async function readDiscoveryImageDimensions(
-    file: File,
-    timeoutMs = 15_000
-): Promise<DiscoveryImageDimensions> {
+export async function readDiscoveryImageDimensions(file: File, timeoutMs = 15_000): Promise<DiscoveryImageDimensions> {
     if (typeof window !== 'undefined' && typeof window.createImageBitmap === 'function') {
         try {
             const bitmap = await window.createImageBitmap(file)
@@ -57,8 +55,7 @@ export async function readDiscoveryImageDimensions(
             } finally {
                 bitmap.close()
             }
-        } catch {
-        }
+        } catch {}
     }
     if (typeof document === 'undefined' || typeof URL === 'undefined') {
         throw new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.601aae27'))
@@ -71,11 +68,11 @@ export async function readDiscoveryImageDimensions(
     }
 }
 
-export function readDiscoveryImageUrlDimensions(
-    url: string,
-    timeoutMs = 15_000
-): Promise<DiscoveryImageDimensions> {
+export function readDiscoveryImageUrlDimensions(url: string, timeoutMs = 15_000): Promise<DiscoveryImageDimensions> {
     const source = String(url || '').trim()
-    if (!source) return Promise.reject(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.aa44bdeb')))
+    if (!source)
+        return Promise.reject(
+            new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.aa44bdeb'))
+        )
     return readImageElementDimensions(source, timeoutMs)
 }

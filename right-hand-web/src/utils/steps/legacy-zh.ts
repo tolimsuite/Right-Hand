@@ -16,19 +16,29 @@ const NO_VOICE_VALUES = localeMessageValues('components.steps.dubbing.edit.left.
 const NO_MUSIC_VALUES = localeMessageValues('components.steps.music.picker.modal.932e720b')
 export const LEGACY_NO_VOICE_NAME = NO_VOICE_VALUES[0]!
 export const LEGACY_NO_MUSIC_NAME = NO_MUSIC_VALUES[0]!
-export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES = localeMessageValues('components.utils.steps.legacy.storyboard_reference_image_name')
+export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES = localeMessageValues(
+    'components.utils.steps.legacy.storyboard_reference_image_name'
+)
 export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME = LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES[0]!
 
 const STORYBOARD_GENERATING_VALUES = localeMessageValues('components.utils.steps.legacy.storyboard_generating')
 const STORYBOARD_UNSET_VALUES = localeMessageValues('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
 const STORYBOARD_VIDEO_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.201273e6')
 const STORYBOARD_SCRIPT_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.e84170b9')
-const SCENE_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_scene')
-const CHARACTER_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_character')
-const PROP_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_prop')
+const SCENE_VALUES = localeMessageValues(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_scene'
+)
+const CHARACTER_VALUES = localeMessageValues(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_character'
+)
+const PROP_VALUES = localeMessageValues(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_prop'
+)
 const DUBBING_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.f8a87792')
 const STORYBOARD_IMAGE_VALUES = localeMessageValues('components.supporting.import_asset.label.storyboard_image')
-const GRID_IMAGE_VALUES = localeMessageValues('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1')
+const GRID_IMAGE_VALUES = localeMessageValues(
+    'components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1'
+)
 const IMAGE_MENTION_SOURCE = alternation(promptPlaceholderPrefixes('image'))
 
 const COLON = '[:\\uff1a]'
@@ -62,9 +72,7 @@ const ASSET_TITLE_START_RE = {
     prop: new RegExp(`^(?:${alternation(PROP_VALUES)})\\d*`)
 }
 const PROMPT_IMAGE_TOKEN_SOURCE = `(?:${IMAGE_MENTION_SOURCE})(\\d+)\\[[^\\]]+\\]`
-const PROMPT_IMAGE_PLACEHOLDER_RE = new RegExp(
-    `(?:${IMAGE_MENTION_SOURCE})\\d*(?:\\[[^\\]]+\\])?`
-)
+const PROMPT_IMAGE_PLACEHOLDER_RE = new RegExp(`(?:${IMAGE_MENTION_SOURCE})\\d*(?:\\[[^\\]]+\\])?`)
 const CANCELLED_RE = new RegExp(alternation(localeMessageValues('components.utils.steps.legacy.cancel')), 'i')
 const AI_SOURCE_LABEL_RE = new RegExp(
     `${alternation([
@@ -74,7 +82,9 @@ const AI_SOURCE_LABEL_RE = new RegExp(
     ])}|\\bAI\\b`,
     'i'
 )
-const UPLOAD_SOURCE_LABEL_RE = new RegExp(alternation(localeMessageValues('components.utils.steps.legacy.upload_source_local')))
+const UPLOAD_SOURCE_LABEL_RE = new RegExp(
+    alternation(localeMessageValues('components.utils.steps.legacy.upload_source_local'))
+)
 
 const PROJECT_GEN_CONFIG_TAB_LABEL_ALIAS_KEYS = [
     ['components.utils.steps.legacy.tab_asset_extract', 'components.steps.project.gen.config.modal.c22c13ba'],
@@ -99,11 +109,7 @@ export function isLegacyNoMusicName(value: string | null | undefined): boolean {
     return NO_MUSIC_VALUES.includes(String(value ?? '').trim())
 }
 
-export function formatLegacyDubbingCardTitle(
-    title: string,
-    translate: Translate,
-    matchedKey: string
-): string {
+export function formatLegacyDubbingCardTitle(title: string, translate: Translate, matchedKey: string): string {
     const match = title.match(DUBBING_TITLE_RE)
     if (match) return translate(matchedKey, {p0: match[1]})
     return title.replace(FULLWIDTH_COLON_RE, ':')
@@ -113,18 +119,12 @@ export function hasLegacyStoryboardGenerating(title: string): boolean {
     return STORYBOARD_GENERATING_VALUES.some((value) => title.includes(value))
 }
 
-export function replaceLegacyStoryboardGenerating(
-    title: string,
-    replacement: string
-): string {
+export function replaceLegacyStoryboardGenerating(title: string, replacement: string): string {
     return title.replace(GENERATING_GLOBAL_RE, replacement)
 }
 
 export function stripLegacyStoryboardGenerating(title: string): string {
-    return title
-        .replace(GENERATING_SUFFIX_RE, '')
-        .replace(GENERATING_TRAILING_RE, '')
-        .trim()
+    return title.replace(GENERATING_SUFFIX_RE, '').replace(GENERATING_TRAILING_RE, '').trim()
 }
 
 export function stripLegacyStoryboardVideoPrefix(title: string): string {
@@ -165,9 +165,7 @@ export function isLegacyAutoGeneratedStoryboardImageTitle(
         if (candidate) autoTitles.add(candidate)
     }
     if (!trimmed || autoTitles.has(trimmed)) return true
-    return [...autoTitles].some((candidate) =>
-        new RegExp(`^${escapeRegExp(candidate)}\\s*${PIPE}`).test(trimmed)
-    )
+    return [...autoTitles].some((candidate) => new RegExp(`^${escapeRegExp(candidate)}\\s*${PIPE}`).test(trimmed))
 }
 
 export function replaceLegacyPromptImageTokens(
@@ -181,25 +179,17 @@ export function hasLegacyPromptImageAssetPlaceholder(plain: string): boolean {
     return PROMPT_IMAGE_PLACEHOLDER_RE.test(plain)
 }
 
-export function getLegacyAssetTitlePrefix(
-    fullName: string,
-    variant: 'scene' | 'character' | 'prop'
-): string {
+export function getLegacyAssetTitlePrefix(fullName: string, variant: 'scene' | 'character' | 'prop'): string {
     const match = fullName.match(ASSET_TITLE_PREFIX_RE[variant])
     return match ? `${match[1]}:` : ''
 }
 
-export function getLegacyAssetTitleSuffix(
-    fullName: string,
-    variant: 'scene' | 'character' | 'prop'
-): string {
+export function getLegacyAssetTitleSuffix(fullName: string, variant: 'scene' | 'character' | 'prop'): string {
     const match = fullName.match(ASSET_TITLE_SUFFIX_RE[variant])
     return match ? match[1]! : fullName
 }
 
-export function inferLegacyAssetTypeFromTitle(
-    title: string
-): 'scene' | 'character' | 'prop' | 'other' {
+export function inferLegacyAssetTypeFromTitle(title: string): 'scene' | 'character' | 'prop' | 'other' {
     if (ASSET_TITLE_START_RE.scene.test(title)) return 'scene'
     if (ASSET_TITLE_START_RE.character.test(title)) return 'character'
     if (ASSET_TITLE_START_RE.prop.test(title)) return 'prop'

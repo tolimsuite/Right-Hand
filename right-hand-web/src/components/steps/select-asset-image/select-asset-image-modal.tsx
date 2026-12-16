@@ -61,10 +61,10 @@ export interface SelectAssetImageModalProps {
     type: AssetImageType
     stepTabName?: string
     stepPanelImages?: any[]
-    storyboardScriptGroups?: { label: string; images: any[] }[]
+    storyboardScriptGroups?: {label: string; images: any[]}[]
     enableVoiceTab?: boolean
     enableReferenceVideo?: boolean
-    videoModel?: { capability?: unknown } | null
+    videoModel?: {capability?: unknown} | null
     projectId?: number
     episodeId?: number
     storyboardId?: number
@@ -78,24 +78,25 @@ function isStep3AssetType(type: AssetImageType): type is Step3SelectAssetType {
 }
 
 export function SelectAssetImageModal({
-                                          open,
-                                          type,
-                                          stepTabName: stepTabNameProp,
-                                          stepPanelImages = [],
-                                          storyboardScriptGroups = [],
-                                          enableVoiceTab = false,
-                                          enableReferenceVideo = false,
-                                          videoModel = null,
-                                          projectId = 0,
-                                          episodeId = 0,
-                                          storyboardId = 0,
-                                          existingReferenceVideoCount = 0,
-                                          onOpenChange,
-                                          onConfirm
-                                      }: SelectAssetImageModalProps) {
+    open,
+    type,
+    stepTabName: stepTabNameProp,
+    stepPanelImages = [],
+    storyboardScriptGroups = [],
+    enableVoiceTab = false,
+    enableReferenceVideo = false,
+    videoModel = null,
+    projectId = 0,
+    episodeId = 0,
+    storyboardId = 0,
+    existingReferenceVideoCount = 0,
+    onOpenChange,
+    onConfirm
+}: SelectAssetImageModalProps) {
     const translate = useTranslation()
     const locale = useLocale()
-    const stepTabName = stepTabNameProp ?? translate('components.steps.select.asset.image.select.asset.image.modal.bedbbbfb')
+    const stepTabName =
+        stepTabNameProp ?? translate('components.steps.select.asset.image.select.asset.image.modal.bedbbbfb')
     const {
         playingId: pendingAudioPlayingId,
         play: playPendingAudio,
@@ -151,8 +152,8 @@ export function SelectAssetImageModal({
     const modalTitle = enableReferenceVideo
         ? translate('components.steps.select.asset.image.select.asset.image.modal.085afdc5')
         : titleKey
-            ? translate(titleKey)
-            : translate('components.steps.select.asset.image.select.asset.image.modal.fa28141c')
+          ? translate(titleKey)
+          : translate('components.steps.select.asset.image.select.asset.image.modal.fa28141c')
 
     const tabOptions = useMemo(() => {
         const optionKeys = TAB_OPTION_KEYS[type] || {
@@ -163,8 +164,10 @@ export function SelectAssetImageModal({
             current: translate(optionKeys.current),
             step: stepTabName || translate(optionKeys.step)
         }
-        if (showVoiceTab) tabs.voice = translate('components.steps.select.asset.image.select.asset.image.modal.5d1e31e7')
-        if (showVideoFrameTab) tabs.videoFrame = translate('components.steps.select.asset.image.select.asset.image.modal.caf5348c')
+        if (showVoiceTab)
+            tabs.voice = translate('components.steps.select.asset.image.select.asset.image.modal.5d1e31e7')
+        if (showVideoFrameTab)
+            tabs.videoFrame = translate('components.steps.select.asset.image.select.asset.image.modal.caf5348c')
         return tabs
     }, [type, stepTabName, showVoiceTab, showVideoFrameTab, translate])
 
@@ -220,10 +223,7 @@ export function SelectAssetImageModal({
     const selectedListRef = useRef<any[]>([])
 
     function setSelectedList(next: any[] | ((prev: any[]) => any[])) {
-        const value =
-            typeof next === 'function'
-                ? (next as (prev: any[]) => any[])(selectedListRef.current)
-                : next
+        const value = typeof next === 'function' ? (next as (prev: any[]) => any[])(selectedListRef.current) : next
         selectedListRef.current = value
         setSelectedListState(value)
     }
@@ -273,8 +273,8 @@ export function SelectAssetImageModal({
             type === 'reference' || type === 'multiParamReference'
                 ? ['scene', 'character', 'prop']
                 : isStep3AssetType(type)
-                    ? [type]
-                    : []
+                  ? [type]
+                  : []
 
         if (!typesToLoad.length) return
         const store = useCreationStore.getState()
@@ -393,8 +393,12 @@ export function SelectAssetImageModal({
             try {
                 await userReferenceAudioDelete({id: Number(item.referenceAudioId)})
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translate('components.steps.select.asset.image.select.asset.image.modal.87534da6'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translate('components.steps.select.asset.image.select.asset.image.modal.87534da6')
+                )
                 return
             }
         }
@@ -409,17 +413,24 @@ export function SelectAssetImageModal({
         }
         if (item?.kind === 'video') {
             const url = String(item.url || item.thumbnail || '').trim()
-            if (url) openVideoPreviewModal({
-                url,
-                title: item?.title || item?.name || translate('components.steps.select.asset.image.select.asset.image.modal.5035bce6')
-            })
+            if (url)
+                openVideoPreviewModal({
+                    url,
+                    title:
+                        item?.title ||
+                        item?.name ||
+                        translate('components.steps.select.asset.image.select.asset.image.modal.5035bce6')
+                })
             return
         }
         const url = item?.url || item?.thumbnail
         if (!url) return
         openImagePreviewModal({
             url,
-            title: item?.title || item?.name || translate('components.steps.select.asset.image.select.asset.image.modal.16a0a9b0')
+            title:
+                item?.title ||
+                item?.name ||
+                translate('components.steps.select.asset.image.select.asset.image.modal.16a0a9b0')
         })
     }
 
@@ -436,7 +447,11 @@ export function SelectAssetImageModal({
             next: {durationMs: media.durationMs, audioFormat: 'mp3'}
         })
         if (!check.ok) {
-            message.warning('message' in check ? check.message : translate('components.steps.select.asset.image.select.asset.image.modal.328e287c'))
+            message.warning(
+                'message' in check
+                    ? check.message
+                    : translate('components.steps.select.asset.image.select.asset.image.modal.328e287c')
+            )
             return
         }
         const k = rowKey(media)
@@ -445,7 +460,9 @@ export function SelectAssetImageModal({
             return
         }
         setSelectedList((prev) => [...prev, media])
-        message.success(translate('components.steps.select.asset.image.select.asset.image.modal.db0293a4', {p0: (voice.name) ?? ''}))
+        message.success(
+            translate('components.steps.select.asset.image.select.asset.image.modal.db0293a4', {p0: voice.name ?? ''})
+        )
     }
 
     function handleSelectLocalFile() {
@@ -453,12 +470,12 @@ export function SelectAssetImageModal({
         const pickAudio = activeTab === 'voice' && showVoiceTab
         input.type = 'file'
         input.accept = pickAudio
-            ? (audioCapability.referenceAudioFormats.length
+            ? audioCapability.referenceAudioFormats.length
                 ? audioCapability.referenceAudioFormats.map((f) => `.${f}`).join(',')
-                : '.wav,.mp3')
+                : '.wav,.mp3'
             : enableReferenceVideo
-                ? 'image/*,video/*'
-                : 'image/*'
+              ? 'image/*,video/*'
+              : 'image/*'
         input.multiple = !pickAudio
         input.onchange = (e: Event) => {
             const files = (e.target as HTMLInputElement).files
@@ -476,9 +493,7 @@ export function SelectAssetImageModal({
                     return
                 }
                 const list = Array.from(files)
-                const videoFiles = enableReferenceVideo
-                    ? list.filter((file) => file.type.startsWith('video/'))
-                    : []
+                const videoFiles = enableReferenceVideo ? list.filter((file) => file.type.startsWith('video/')) : []
                 const imageFiles = list.filter((file) => file.type.startsWith('image/'))
                 if (videoFiles.length) {
                     if (!validateVideoImportCount(videoFiles.length)) return
@@ -490,13 +505,22 @@ export function SelectAssetImageModal({
                         })
                         if (videos.length) setSelectedList((prev) => [...prev, ...videos])
                     } catch (error: unknown) {
-                        const cause = error as { msg?: string; message?: string }
-                        message.error(cause?.msg || cause?.message || translate('components.steps.select.asset.image.select.asset.image.modal.83794bce'))
+                        const cause = error as {msg?: string; message?: string}
+                        message.error(
+                            cause?.msg ||
+                                cause?.message ||
+                                translate('components.steps.select.asset.image.select.asset.image.modal.83794bce')
+                        )
                         return
                     }
                 }
                 if (!imageFiles.length) {
-                    if (videoFiles.length) message.success(translate('components.steps.select.asset.image.select.asset.image.modal.a224e00a', {p0: (videoFiles.length) ?? ''}))
+                    if (videoFiles.length)
+                        message.success(
+                            translate('components.steps.select.asset.image.select.asset.image.modal.a224e00a', {
+                                p0: videoFiles.length ?? ''
+                            })
+                        )
                     return
                 }
                 const {uploadImagesToOssWithToast} = await import('@/utils/oss-upload')
@@ -507,7 +531,10 @@ export function SelectAssetImageModal({
                     const url = urls[i]!
                     const file = imageFiles[i]!
                     const name =
-                        file.name.replace(/\.[^/.]+$/, '') || translate('components.steps.select.asset.image.select.asset.image.modal.50be2922', {p0: (selectedListRef.current.length + 1)})
+                        file.name.replace(/\.[^/.]+$/, '') ||
+                        translate('components.steps.select.asset.image.select.asset.image.modal.50be2922', {
+                            p0: selectedListRef.current.length + 1
+                        })
                     setSelectedList((prev) => [
                         ...prev,
                         {
@@ -525,10 +552,12 @@ export function SelectAssetImageModal({
                 message.success(
                     videoFiles.length
                         ? translate('components.steps.select.asset.image.select.asset.image.modal.ddcb9f92', {
-                            p0: (urls.length) ?? '',
-                            p1: (videoFiles.length) ?? ''
-                        })
-                        : translate('components.steps.select.asset.image.select.asset.image.modal.2085e8ee', {p0: (urls.length) ?? ''})
+                              p0: urls.length ?? '',
+                              p1: videoFiles.length ?? ''
+                          })
+                        : translate('components.steps.select.asset.image.select.asset.image.modal.2085e8ee', {
+                              p0: urls.length ?? ''
+                          })
                 )
             })()
         }
@@ -541,9 +570,7 @@ export function SelectAssetImageModal({
 
     async function handleAssetLibraryImportMultiple(items: any[]) {
         if (Array.isArray(items) && items.length) {
-            const videoItems = enableReferenceVideo
-                ? items.filter((asset) => asset?.type === 'video')
-                : []
+            const videoItems = enableReferenceVideo ? items.filter((asset) => asset?.type === 'video') : []
             const imageItems = items.filter((asset) => asset?.type !== 'video')
             if (videoItems.length) {
                 if (!validateVideoImportCount(videoItems.length)) return false
@@ -555,8 +582,12 @@ export function SelectAssetImageModal({
                     })
                     if (videos.length) setSelectedList((prev) => [...prev, ...videos])
                 } catch (error: unknown) {
-                    const cause = error as { msg?: string; message?: string }
-                    message.error(cause?.msg || cause?.message || translate('components.steps.select.asset.image.select.asset.image.modal.83794bce'))
+                    const cause = error as {msg?: string; message?: string}
+                    message.error(
+                        cause?.msg ||
+                            cause?.message ||
+                            translate('components.steps.select.asset.image.select.asset.image.modal.83794bce')
+                    )
                     return false
                 }
             }
@@ -578,7 +609,11 @@ export function SelectAssetImageModal({
                     }
                 ])
             })
-            message.success(translate('components.steps.select.asset.image.select.asset.image.modal.caa7b355', {p0: (items.length) ?? ''}))
+            message.success(
+                translate('components.steps.select.asset.image.select.asset.image.modal.caa7b355', {
+                    p0: items.length ?? ''
+                })
+            )
         }
         setAssetLibraryOpen(false)
     }
@@ -614,16 +649,24 @@ export function SelectAssetImageModal({
                 <header className="saim-header">
                     <h2 className="saim-title">{modalTitle}</h2>
                     <div className="saim-header-actions">
-                        <button type="button" className="saim-icon-btn"
-                                aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.5d549bfd')}
-                                onClick={handleCancel}>
-                            <CloseOutlined/>
+                        <button
+                            type="button"
+                            className="saim-icon-btn"
+                            aria-label={translate(
+                                'components.steps.select.asset.image.select.asset.image.modal.5d549bfd'
+                            )}
+                            onClick={handleCancel}
+                        >
+                            <CloseOutlined />
                         </button>
                     </div>
                 </header>
                 <div className="content_box">
-                    <div className="saim-header-tabs" role="tablist"
-                         aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.db14a559')}>
+                    <div
+                        className="saim-header-tabs"
+                        role="tablist"
+                        aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.db14a559')}
+                    >
                         <div className="config-tabs config-tabs--three saim-config-tabs">
                             {Object.entries(tabOptions).map(([key, tab]) => (
                                 <button
@@ -662,8 +705,12 @@ export function SelectAssetImageModal({
                     ) : (
                         <div className="saim-body-shell">
                             <div className="saim-content-row">
-                                <aside className="saim-sidebar"
-                                       aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.059f5c40')}>
+                                <aside
+                                    className="saim-sidebar"
+                                    aria-label={translate(
+                                        'components.steps.select.asset.image.select.asset.image.modal.059f5c40'
+                                    )}
+                                >
                                     <div className="saim-sidebar-scroll">
                                         {categoryOptions.map((cat, idx) => (
                                             <button
@@ -683,8 +730,12 @@ export function SelectAssetImageModal({
                                     <div className="saim-main-scroll">
                                         {assetLoading ? (
                                             <div className="saim-empty">
-                                                <Spin size="large"/>
-                                                <p className="saim-empty__text">{translate('components.steps.select.asset.image.select.asset.image.modal.5e5c4ae7')}</p>
+                                                <Spin size="large" />
+                                                <p className="saim-empty__text">
+                                                    {translate(
+                                                        'components.steps.select.asset.image.select.asset.image.modal.5e5c4ae7'
+                                                    )}
+                                                </p>
                                             </div>
                                         ) : displayList.length === 0 ? (
                                             <div className="saim-empty">
@@ -732,7 +783,11 @@ export function SelectAssetImageModal({
                                                             )}
                                                             <img
                                                                 className="saim-card-select"
-                                                                src={isSelected(item) ? dialogSelectSelIcon : dialogSelectNorIcon}
+                                                                src={
+                                                                    isSelected(item)
+                                                                        ? dialogSelectSelIcon
+                                                                        : dialogSelectNorIcon
+                                                                }
                                                                 alt=""
                                                             />
                                                         </div>
@@ -759,15 +814,22 @@ export function SelectAssetImageModal({
                     />
                     <div className="saim-footer__row">
                         <div className="saim-footer__left">
-                            <Button className="saim-btn-tool" icon={<UploadOutlined/>} onClick={handleSelectLocalFile}>
-                                {translate('components.steps.select.asset.image.select.asset.image.modal.14afd08c')}</Button>
-                            <Button className="saim-btn-tool" icon={<FolderOutlined/>} onClick={handleOpenAssetLibrary}>
-                                {translate('components.steps.select.asset.image.select.asset.image.modal.6fe326de')}</Button>
+                            <Button className="saim-btn-tool" icon={<UploadOutlined />} onClick={handleSelectLocalFile}>
+                                {translate('components.steps.select.asset.image.select.asset.image.modal.14afd08c')}
+                            </Button>
+                            <Button
+                                className="saim-btn-tool"
+                                icon={<FolderOutlined />}
+                                onClick={handleOpenAssetLibrary}
+                            >
+                                {translate('components.steps.select.asset.image.select.asset.image.modal.6fe326de')}
+                            </Button>
                         </div>
                         <div className="saim-footer__right">
                             <Button className="saim-btn-cancel" onClick={handleCancel}>
-                                <div
-                                    className="text-gradient">{translate('components.steps.select.asset.image.select.asset.image.modal.000894d0')}</div>
+                                <div className="text-gradient">
+                                    {translate('components.steps.select.asset.image.select.asset.image.modal.000894d0')}
+                                </div>
                             </Button>
                             <Button
                                 type="primary"
@@ -775,7 +837,8 @@ export function SelectAssetImageModal({
                                 disabled={selectedList.length === 0}
                                 onClick={handleConfirm}
                             >
-                                {translate('components.steps.select.asset.image.select.asset.image.modal.276b46df')}</Button>
+                                {translate('components.steps.select.asset.image.select.asset.image.modal.276b46df')}
+                            </Button>
                         </div>
                     </div>
                 </footer>
@@ -788,8 +851,7 @@ export function SelectAssetImageModal({
                 multiple={true}
                 acceptAssetType={enableReferenceVideo ? 'media' : 'image'}
                 zIndex={assetLibraryZIndex}
-                onImport={() => {
-                }}
+                onImport={() => {}}
                 onImportMultiple={handleAssetLibraryImportMultiple}
             />
         </Modal>

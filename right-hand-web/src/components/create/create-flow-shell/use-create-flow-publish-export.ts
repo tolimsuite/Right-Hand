@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useTranslation} from '@/locales'
 import {message, Modal} from 'antd'
 import {useCallback, useEffect, useRef, useState} from 'react'
@@ -20,11 +19,7 @@ import {type PreviewExportBusyState, retainPreviewExportBusyState} from '@/utils
 export interface CreateFlowPublishExportOptions {
     previewIsPublished: boolean
     getActiveProjectId: () => number | null
-    handleSubmit: (opts?: {
-        alsoPublish?: boolean
-        coverUrl?: string
-        projectDesc?: string
-    }) => Promise<boolean>
+    handleSubmit: (opts?: {alsoPublish?: boolean; coverUrl?: string; projectDesc?: string}) => Promise<boolean>
 }
 
 export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptions) {
@@ -38,9 +33,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const currentEpisodeStatus = useCreationStore((s) => s.currentEpisodeStatus)
     const currentProjectStatus = useCreationStore((s) => s.currentProjectStatus)
     const currentProjectIsPublic = useCreationStore((s) => s.currentProjectIsPublic)
-    const globalSettingDescription = useCreationStore(
-        (s) => s.formData.globalSetting?.description || ''
-    )
+    const globalSettingDescription = useCreationStore((s) => s.formData.globalSetting?.description || '')
 
     const [exportMenuOpen, setExportMenuOpen] = useState(false)
     const replacePublishedVideoAckedUrlRef = useRef('')
@@ -55,8 +48,10 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const [publishCasePlazaModalOpen, setPublishCasePlazaModalOpen] = useState(false)
     const publishCasePlazaModalOpenRef = useRef(false)
 
-    const [previewExportBusyState, setPreviewExportBusyState] =
-        useState<PreviewExportBusyState>({exporting: false, segmentsDownloading: false})
+    const [previewExportBusyState, setPreviewExportBusyState] = useState<PreviewExportBusyState>({
+        exporting: false,
+        segmentsDownloading: false
+    })
     const previewExportBridgeRef = useRef<PreviewExportBridge | null>(null)
 
     const optionsRef = useRef(options)
@@ -89,25 +84,16 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
         if (optionsRef.current.previewIsPublished || isProjectPublished(s.currentProjectIsPublic)) {
             return true
         }
-        const status =
-            s.currentProjectType === 'series' ? s.currentEpisodeStatus : s.currentProjectStatus
+        const status = s.currentProjectType === 'series' ? s.currentEpisodeStatus : s.currentProjectStatus
         return status === 4
     }
 
     useEffect(() => {
         replaceStaleExportAckedRef.current = false
-    }, [
-        currentExportStatus,
-        currentFinalVideoUrl,
-        currentPendingVideoUrl,
-        currentProjectId,
-        currentEpisodeId
-    ])
+    }, [currentExportStatus, currentFinalVideoUrl, currentPendingVideoUrl, currentProjectId, currentEpisodeId])
 
     const confirmReplacePublishedVideoIfNeeded = useCallback(async (): Promise<boolean> => {
-        const pendingVideoUrl = String(
-            useCreationStore.getState().currentPendingVideoUrl || ''
-        ).trim()
+        const pendingVideoUrl = String(useCreationStore.getState().currentPendingVideoUrl || '').trim()
         const exportState = getFullVideoExportState()
         if (
             !shouldConfirmReplacePublishedVideo({
@@ -141,7 +127,6 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
                 onCancel: () => resolve(false)
             })
         })
-
     }, [translate])
 
     const previewExportBusy =
@@ -165,8 +150,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
             }
             try {
                 await syncFullVideoExportMediaToStore(useCreationStore.getState())
-            } catch {
-            }
+            } catch {}
             const ok = await confirmReplacePublishedVideoIfNeeded()
             setExportMenuOpen(ok)
         },
@@ -221,9 +205,12 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
                 })
             }
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
+            const err = e as {msg?: string; message?: string}
             message.error({
-                content: err?.msg || err?.message || translate('components.create.create.flow.shell.use.create.flow.publish.export.2da7c8a3'),
+                content:
+                    err?.msg ||
+                    err?.message ||
+                    translate('components.create.create.flow.shell.use.create.flow.publish.export.2da7c8a3'),
                 key: messageKey,
                 duration: 4
             })
@@ -245,9 +232,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
         setPublishBlockedUntilFreshExport(false)
         const editorId = Number(result.episodeEditorId)
         exportedEpisodeEditorIdRef.current =
-            Number.isFinite(editorId) && editorId > 0
-                ? editorId
-                : useCreationStore.getState().currentEpisodeEditorId
+            Number.isFinite(editorId) && editorId > 0 ? editorId : useCreationStore.getState().currentEpisodeEditorId
         await saveExportedVideoToLocal()
     }, [saveExportedVideoToLocal, translate])
 
@@ -297,7 +282,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const publishInitialProjectDesc = String(globalSettingDescription).trim()
 
     const onPublishCasePlazaMetaSuccess = useCallback(
-        async (payload: { projectId: number; coverUrl: string; projectDesc: string }) => {
+        async (payload: {projectId: number; coverUrl: string; projectDesc: string}) => {
             if (publishFlowRunningRef.current) return
             const nextDesc = String(payload.projectDesc || '').trim()
             const nextCover = String(payload.coverUrl || '').trim()

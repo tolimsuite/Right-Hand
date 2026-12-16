@@ -50,8 +50,8 @@ type GroupExecution = {
     running: boolean
 }
 
-export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boolean }>(
-    function GroupToolbar({visible}, ref) {
+export const GroupToolbar = memo(
+    forwardRef<GroupToolbarHandle, {visible: boolean}>(function GroupToolbar({visible}, ref) {
         const translate = useTranslation()
         const elementRef = useRef<HTMLDivElement>(null)
         const canvasRuntime = useCanvasProjectRuntime()
@@ -73,7 +73,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
         const activeExecution = useRef<GroupExecution | null>(null)
 
         const group = useMemo(
-            () => visible ? groups.find((item) => sameIdSet(item.childIds, selectedNodeIds)) : undefined,
+            () => (visible ? groups.find((item) => sameIdSet(item.childIds, selectedNodeIds)) : undefined),
             [groups, selectedNodeIds, visible]
         )
         const childNodes = useMemo(() => {
@@ -87,28 +87,33 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
         const executeDisabledReason = !executableNodes.length
             ? translate('components.canvas.group.group.toolbar.35d0b1dc')
             : canvasMode === 'free' && !canvasRuntime
-                ? translate('components.canvas.group.group.toolbar.44363a84')
-                : canvasRuntime && (!canvasRuntime.canEdit || !canvasRuntime.canUseFeature('canvas.generate'))
-                    ? translate('components.canvas.group.group.toolbar.ee5e93f1')
-                    : canvasRuntime && !canvasRuntime.canMutate
-                        ? translate('components.canvas.group.group.toolbar.396a4714')
-                        : busy || report?.running ? translate('components.canvas.group.group.toolbar.e1975946') : ''
+              ? translate('components.canvas.group.group.toolbar.44363a84')
+              : canvasRuntime && (!canvasRuntime.canEdit || !canvasRuntime.canUseFeature('canvas.generate'))
+                ? translate('components.canvas.group.group.toolbar.ee5e93f1')
+                : canvasRuntime && !canvasRuntime.canMutate
+                  ? translate('components.canvas.group.group.toolbar.396a4714')
+                  : busy || report?.running
+                    ? translate('components.canvas.group.group.toolbar.e1975946')
+                    : ''
 
-        useImperativeHandle(ref, () => ({
-            reposition(selectionRect, viewportRect) {
-                const element = elementRef.current
-                if (!element) return
-                const measured = element.getBoundingClientRect()
-                const position = placeSelectionToolbar(
-                    selectionRect,
-                    viewportRect,
-                    {width: Math.max(measured.width, 280), height: Math.max(measured.height, 40)}
-                )
-                element.style.left = `${position.left}px`
-                element.style.top = `${position.top}px`
-                element.dataset.placement = position.placement
-            }
-        }), [])
+        useImperativeHandle(
+            ref,
+            () => ({
+                reposition(selectionRect, viewportRect) {
+                    const element = elementRef.current
+                    if (!element) return
+                    const measured = element.getBoundingClientRect()
+                    const position = placeSelectionToolbar(selectionRect, viewportRect, {
+                        width: Math.max(measured.width, 280),
+                        height: Math.max(measured.height, 40)
+                    })
+                    element.style.left = `${position.left}px`
+                    element.style.top = `${position.top}px`
+                    element.dataset.placement = position.placement
+                }
+            }),
+            []
+        )
 
         const arrangementItems = useMemo(
             () => [
@@ -130,14 +135,20 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
                 }
                 return
             }
-            const byId = new Map(executableNodes.map(node => [node.id, node]))
-            const rows: GroupImageExecution[] = [...new Set(group.childIds)].flatMap(id => {
+            const byId = new Map(executableNodes.map((node) => [node.id, node]))
+            const rows: GroupImageExecution[] = [...new Set(group.childIds)].flatMap((id) => {
                 const node = byId.get(id)
-                return node ? [{
-                    id,
-                    title: node.data.title?.trim() || translate('components.canvas.group.group.toolbar.8fbee908'),
-                    status: 'pending' as const
-                }] : []
+                return node
+                    ? [
+                          {
+                              id,
+                              title:
+                                  node.data.title?.trim() ||
+                                  translate('components.canvas.group.group.toolbar.8fbee908'),
+                              status: 'pending' as const
+                          }
+                      ]
+                    : []
             })
             const run = {scopeKey, groupId: group.id, groupTitle: group.title, rows, running: true}
             activeExecution.current = run
@@ -145,19 +156,25 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
             setReportOpen(true)
             try {
                 await executeGroupImages({
-                    scopeKey, groupId: group.id, nodes: rows, runtime: canvasRuntime,
+                    scopeKey,
+                    groupId: group.id,
+                    nodes: rows,
+                    runtime: canvasRuntime,
                     onUpdate: (row) => {
                         if (activeExecution.current !== run) return
-                        setExecution(current => current && {
-                            ...current,
-                            rows: current.rows.map(item => item.id === row.id ? row : item)
-                        })
+                        setExecution(
+                            (current) =>
+                                current && {
+                                    ...current,
+                                    rows: current.rows.map((item) => (item.id === row.id ? row : item))
+                                }
+                        )
                     }
                 })
             } finally {
                 if (activeExecution.current === run) {
                     activeExecution.current = null
-                    setExecution(current => current && {...current, running: false})
+                    setExecution((current) => current && {...current, running: false})
                 }
             }
         }, [canvasRuntime, executableNodes, executeDisabledReason, group, scopeKey, translate])
@@ -170,18 +187,14 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
                 return
             }
             for (const item of items) {
-                await downloadMediaFileWithToast(
-                    item.url,
-                    item.title,
-                    nodeMediaDownloadType(item.kind, undefined)
-                )
+                await downloadMediaFileWithToast(item.url, item.title, nodeMediaDownloadType(item.kind, undefined))
             }
         }, [group, nodes, translate])
 
         const saveToToolbox = useCallback(() => {
             if (!group) return
             const count = saveNodesToAssets(group.childIds)
-            if (count) message.success(translate('components.canvas.group.group.toolbar.9d0806b3', {p0: (count) ?? ''}))
+            if (count) message.success(translate('components.canvas.group.group.toolbar.9d0806b3', {p0: count ?? ''}))
             else message.info(translate('components.canvas.group.group.toolbar.daa12979'))
         }, [group, saveNodesToAssets, translate])
 
@@ -193,7 +206,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
                 running={report.running}
                 onClose={() => setReportOpen(false)}
                 onLocate={(nodeId) => {
-                    if (!useUiStore.getState().nodes.some(node => node.id === nodeId)) {
+                    if (!useUiStore.getState().nodes.some((node) => node.id === nodeId)) {
                         message.info(translate('components.canvas.group.group.toolbar.97ce2822'))
                         return
                     }
@@ -208,138 +221,145 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
 
         return (
             <>
-                {group ? <div
-                    ref={elementRef}
-                    className="group-toolbar canvas-glass-toolbar nodrag nowheel"
-                    role="toolbar"
-                    aria-label={group.title || translate('components.canvas.group.group.toolbar.b3380db8', {p0: (group.childIds.length) ?? ''})}
-                    style={{left: -9999, top: 0}}
-                    onPointerDown={(event) => event.stopPropagation()}
-                >
-                    <CanvasPopover
-                        open={colorOpen}
-                        onOpenChange={setColorOpen}
-                        trigger="click"
-                        placement="bottom"
-                        arrow={false}
-                        classNames={{root: 'composer-popover composer-popover--canvas canvas-dropdown-popover'}}
-                        getPopupContainer={(trigger) => trigger.closest('.canvas') ?? document.body}
-                        content={(
-                            <GroupColorPicker
-                                value={color}
-                                onChange={(next) => {
-                                    setGroupColor(group.id, next)
-                                    setColorOpen(false)
-                                }}
-                            />
-                        )}
-                    >
-          <span className="node-media-toolbar__popover-anchor">
-            <CanvasTooltip title={translate('components.canvas.group.group.toolbar.9f2e6df7')}>
-              <button
-                  type="button"
-                  className="canvas-glass-toolbar__btn group-toolbar__color-btn"
-                  aria-label={translate('components.canvas.group.group.toolbar.9f2e6df7')}
-                  onClick={() => setColorOpen(true)}
-              >
-                <i
-                    className={`group-toolbar__color-dot${color ? '' : ' is-none'}`}
-                    style={color ? {background: color} : undefined}
-                />
-              </button>
-            </CanvasTooltip>
-          </span>
-                    </CanvasPopover>
-
-                    <CanvasDropdownPopover
-                        placement="bottom"
-                        open={arrangeOpen}
-                        onOpenChange={setArrangeOpen}
-                        ariaLabel={translate('components.canvas.group.group.toolbar.419e4c71')}
-                        items={arrangementItems}
-                        onSelect={(key) => arrangeNodes(group.childIds, key as Arrangement)}
-                        trigger={
-                            <CanvasToolbarButton
-                                caret
-                                expanded={arrangeOpen}
-                                label={translate('components.canvas.group.group.toolbar.273e1e59')}
-                                icon={<AppstoreOutlined aria-hidden/>}
-                            />
+                {group ? (
+                    <div
+                        ref={elementRef}
+                        className="group-toolbar canvas-glass-toolbar nodrag nowheel"
+                        role="toolbar"
+                        aria-label={
+                            group.title ||
+                            translate('components.canvas.group.group.toolbar.b3380db8', {
+                                p0: group.childIds.length ?? ''
+                            })
                         }
-                    />
+                        style={{left: -9999, top: 0}}
+                        onPointerDown={(event) => event.stopPropagation()}
+                    >
+                        <CanvasPopover
+                            open={colorOpen}
+                            onOpenChange={setColorOpen}
+                            trigger="click"
+                            placement="bottom"
+                            arrow={false}
+                            classNames={{root: 'composer-popover composer-popover--canvas canvas-dropdown-popover'}}
+                            getPopupContainer={(trigger) => trigger.closest('.canvas') ?? document.body}
+                            content={
+                                <GroupColorPicker
+                                    value={color}
+                                    onChange={(next) => {
+                                        setGroupColor(group.id, next)
+                                        setColorOpen(false)
+                                    }}
+                                />
+                            }
+                        >
+                            <span className="node-media-toolbar__popover-anchor">
+                                <CanvasTooltip title={translate('components.canvas.group.group.toolbar.9f2e6df7')}>
+                                    <button
+                                        type="button"
+                                        className="canvas-glass-toolbar__btn group-toolbar__color-btn"
+                                        aria-label={translate('components.canvas.group.group.toolbar.9f2e6df7')}
+                                        onClick={() => setColorOpen(true)}
+                                    >
+                                        <i
+                                            className={`group-toolbar__color-dot${color ? '' : ' is-none'}`}
+                                            style={color ? {background: color} : undefined}
+                                        />
+                                    </button>
+                                </CanvasTooltip>
+                            </span>
+                        </CanvasPopover>
 
-                    <span className="canvas-glass-toolbar__divider" aria-hidden/>
-
-                    <CanvasTooltip title={executeDisabledReason || undefined}>
-          <span>
-            <CanvasToolbarButton
-                showLabel
-                label={translate('components.canvas.group.group.toolbar.fbd624f8')}
-                icon={<PlayCircleOutlined aria-hidden/>}
-                disabled={Boolean(executeDisabledReason)}
-                onClick={() => {
-                    void executeGroup()
-                }}
-            />
-          </span>
-                    </CanvasTooltip>
-
-                    {report?.groupId === group.id ? (
-                        <CanvasToolbarButton
-                            label={translate('components.canvas.group.group.toolbar.f156f99a')}
-                            icon={<OrderedListOutlined aria-hidden/>}
-                            onClick={() => setReportOpen(true)}
+                        <CanvasDropdownPopover
+                            placement="bottom"
+                            open={arrangeOpen}
+                            onOpenChange={setArrangeOpen}
+                            ariaLabel={translate('components.canvas.group.group.toolbar.419e4c71')}
+                            items={arrangementItems}
+                            onSelect={(key) => arrangeNodes(group.childIds, key as Arrangement)}
+                            trigger={
+                                <CanvasToolbarButton
+                                    caret
+                                    expanded={arrangeOpen}
+                                    label={translate('components.canvas.group.group.toolbar.273e1e59')}
+                                    icon={<AppstoreOutlined aria-hidden />}
+                                />
+                            }
                         />
-                    ) : null}
 
-                    <CanvasToolbarButton
-                        showLabel
-                        label={translate('components.canvas.group.group.toolbar.0afa343f')}
-                        icon={<FolderOutlined aria-hidden/>}
-                        onClick={saveToToolbox}
-                    />
+                        <span className="canvas-glass-toolbar__divider" aria-hidden />
 
-                    {mergeCheck.ok ? (
+                        <CanvasTooltip title={executeDisabledReason || undefined}>
+                            <span>
+                                <CanvasToolbarButton
+                                    showLabel
+                                    label={translate('components.canvas.group.group.toolbar.fbd624f8')}
+                                    icon={<PlayCircleOutlined aria-hidden />}
+                                    disabled={Boolean(executeDisabledReason)}
+                                    onClick={() => {
+                                        void executeGroup()
+                                    }}
+                                />
+                            </span>
+                        </CanvasTooltip>
+
+                        {report?.groupId === group.id ? (
+                            <CanvasToolbarButton
+                                label={translate('components.canvas.group.group.toolbar.f156f99a')}
+                                icon={<OrderedListOutlined aria-hidden />}
+                                onClick={() => setReportOpen(true)}
+                            />
+                        ) : null}
+
                         <CanvasToolbarButton
                             showLabel
-                            label={translate('components.canvas.group.group.toolbar.7126135e')}
-                            icon={<BorderOutlined aria-hidden/>}
+                            label={translate('components.canvas.group.group.toolbar.0afa343f')}
+                            icon={<FolderOutlined aria-hidden />}
+                            onClick={saveToToolbox}
+                        />
+
+                        {mergeCheck.ok ? (
+                            <CanvasToolbarButton
+                                showLabel
+                                label={translate('components.canvas.group.group.toolbar.7126135e')}
+                                icon={<BorderOutlined aria-hidden />}
+                                onClick={() => {
+                                    const id = convertGroupToGridStoryboard(group.id)
+                                    if (!id) message.warning(gridStoryboardMergeTooltip())
+                                }}
+                            />
+                        ) : (
+                            <CanvasTooltip title={gridStoryboardMergeTooltip()}>
+                                <span>
+                                    <CanvasToolbarButton
+                                        showLabel
+                                        label={translate('components.canvas.group.group.toolbar.7126135e')}
+                                        icon={<BorderOutlined aria-hidden />}
+                                        disabled
+                                    />
+                                </span>
+                            </CanvasTooltip>
+                        )}
+
+                        <CanvasToolbarButton
+                            showLabel
+                            label={translate('components.canvas.group.group.toolbar.da2f0090')}
+                            icon={<UngroupOutlined aria-hidden />}
+                            onClick={() => ungroupNodes(group.childIds)}
+                        />
+
+                        <CanvasToolbarButton
+                            showLabel
+                            label={translate('components.canvas.group.group.toolbar.1d7f9933')}
+                            icon={<DownloadOutlined aria-hidden />}
                             onClick={() => {
-                                const id = convertGroupToGridStoryboard(group.id)
-                                if (!id) message.warning(gridStoryboardMergeTooltip())
+                                void downloadGroup()
                             }}
                         />
-                    ) : (
-                        <CanvasTooltip title={gridStoryboardMergeTooltip()}>
-            <span>
-              <CanvasToolbarButton
-                  showLabel
-                  label={translate('components.canvas.group.group.toolbar.7126135e')}
-                  icon={<BorderOutlined aria-hidden/>}
-                  disabled
-              />
-            </span>
-                        </CanvasTooltip>
-                    )}
-
-                    <CanvasToolbarButton
-                        showLabel
-                        label={translate('components.canvas.group.group.toolbar.da2f0090')}
-                        icon={<UngroupOutlined aria-hidden/>}
-                        onClick={() => ungroupNodes(group.childIds)}
-                    />
-
-                    <CanvasToolbarButton
-                        showLabel
-                        label={translate('components.canvas.group.group.toolbar.1d7f9933')}
-                        icon={<DownloadOutlined aria-hidden/>}
-                        onClick={() => {
-                            void downloadGroup()
-                        }}
-                    />
-                </div> : null}
+                    </div>
+                ) : null}
                 {resultDialog}
             </>
         )
-    }
-))
+    })
+)

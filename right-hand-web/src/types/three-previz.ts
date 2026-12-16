@@ -16,5 +16,5 @@ export interface ThreePrevizProjectPackage {
 
 export interface ThreePrevizDirectorLayer {
     scene: DirectorSceneData
-    bindings: Record<string, { kind: 'object' | 'camera' | 'light'; id: string }>
+    bindings: Record<string, {kind: 'object' | 'camera' | 'light'; id: string}>
 }

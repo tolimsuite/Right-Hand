@@ -9,7 +9,7 @@ import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import {emptyImageIconUrl as emptyImageIconRaw} from '@/utils/empty-image-icon'
 import {assetUrl} from '@/utils/asset-url'
 import {ShimmerVideo} from '@/components/share/media/shimmer-video'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import type {DubbingPanel, StoryboardPanel, StoryboardVideoPanel} from '@/types/creation'
 import type {UserStoryboardListRow} from '@/types/business-api'
@@ -51,17 +51,17 @@ export interface BatchRegenerateDubbingModalProps {
 }
 
 export function BatchRegenerateDubbingModal({
-                                                open,
-                                                panels,
-                                                scriptPanels = [],
-                                                videoPanels = [],
-                                                sceneCharacters: _sceneCharacters = [],
-                                                title: titleProp,
-                                                preselectAll = false,
-                                                overwrite = false,
-                                                onOpenChange,
-                                                onBatchGenerate
-                                            }: BatchRegenerateDubbingModalProps) {
+    open,
+    panels,
+    scriptPanels = [],
+    videoPanels = [],
+    sceneCharacters: _sceneCharacters = [],
+    title: titleProp,
+    preselectAll = false,
+    overwrite = false,
+    onOpenChange,
+    onBatchGenerate
+}: BatchRegenerateDubbingModalProps) {
     const translate = useTranslation()
     const title = titleProp ?? translate('components.steps.batch.regenerate.dubbing.modal.86821076')
     const modalTitle = title
@@ -69,16 +69,10 @@ export function BatchRegenerateDubbingModal({
     const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
     const [listLoading, setListLoading] = useState(false)
     const modalOpenInitGenRef = useRef(0)
-    const [storyboardRowsById, setStoryboardRowsById] = useState<Map<number, UserStoryboardListRow>>(
-        () => new Map()
-    )
+    const [storyboardRowsById, setStoryboardRowsById] = useState<Map<number, UserStoryboardListRow>>(() => new Map())
     const [refreshedDubbingPanels, setRefreshedDubbingPanels] = useState<DubbingPanel[] | null>(null)
-    const [refreshedScriptPanels, setRefreshedScriptPanels] = useState<StoryboardPanel[] | null>(
-        null
-    )
-    const [refreshedVideoPanels, setRefreshedVideoPanels] = useState<StoryboardVideoPanel[] | null>(
-        null
-    )
+    const [refreshedScriptPanels, setRefreshedScriptPanels] = useState<StoryboardPanel[] | null>(null)
+    const [refreshedVideoPanels, setRefreshedVideoPanels] = useState<StoryboardVideoPanel[] | null>(null)
     const [billingContext, setBillingContext] = useState<{
         projectId: number
         episodeId: number
@@ -212,9 +206,7 @@ export function BatchRegenerateDubbingModal({
             isDubbingDone: isStoryboardDubbingDone(storyboardId, panel),
             storyboardId,
             canSelect,
-            disabledTooltip: canSelect
-                ? ''
-                : resolveDisabledTooltip({hasSourceVideo, needsNoDubbing, hasDialogue})
+            disabledTooltip: canSelect ? '' : resolveDisabledTooltip({hasSourceVideo, needsNoDubbing, hasDialogue})
         }
     })
 
@@ -255,7 +247,7 @@ export function BatchRegenerateDubbingModal({
         setSelectedIds(next)
     }
 
-    function onCardClick(item: { panel: DubbingPanel; canSelect: boolean }) {
+    function onCardClick(item: {panel: DubbingPanel; canSelect: boolean}) {
         if (item.canSelect) toggleSelect(item.panel.id)
     }
 
@@ -275,10 +267,7 @@ export function BatchRegenerateDubbingModal({
     async function loadModalListData(expectedGen: number) {
         setListLoading(true)
         try {
-            const ctx = await resolveStoryScriptSaveContext(
-                useCreationStore.getState(),
-                getRouteLikeSnapshot()
-            )
+            const ctx = await resolveStoryScriptSaveContext(useCreationStore.getState(), getRouteLikeSnapshot())
             if (expectedGen !== modalOpenInitGenRef.current) return null
             if (!ctx) {
                 message.warning(translate('components.steps.batch.regenerate.dubbing.modal.7465eb32'))
@@ -317,8 +306,10 @@ export function BatchRegenerateDubbingModal({
             }
         } catch (e: unknown) {
             if (expectedGen !== modalOpenInitGenRef.current) return null
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.batch.regenerate.dubbing.modal.64989ddd'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg || err?.message || translate('components.steps.batch.regenerate.dubbing.modal.64989ddd')
+            )
             return null
         } finally {
             if (expectedGen === modalOpenInitGenRef.current) setListLoading(false)
@@ -405,10 +396,13 @@ export function BatchRegenerateDubbingModal({
             <div className="brdm">
                 <header className="brdm-header">
                     <h2 className="brdm-title">{modalTitle}</h2>
-                    <button type="button" className="brdm-close"
-                            aria-label={translate('components.steps.batch.regenerate.dubbing.modal.5d549bfd')}
-                            onClick={handleCancel}>
-                        <CloseOutlined/>
+                    <button
+                        type="button"
+                        className="brdm-close"
+                        aria-label={translate('components.steps.batch.regenerate.dubbing.modal.5d549bfd')}
+                        onClick={handleCancel}
+                    >
+                        <CloseOutlined />
                     </button>
                 </header>
 
@@ -420,19 +414,24 @@ export function BatchRegenerateDubbingModal({
                             alt=""
                         />
                         <span className="brdm-select-all-text">
-              {translate('components.steps.batch.regenerate.dubbing.modal.1862e662', {
-                  p0: (selectedIds.size) ?? '',
-                  p1: (selectableCount) ?? ''
-              })}</span>
+                            {translate('components.steps.batch.regenerate.dubbing.modal.1862e662', {
+                                p0: selectedIds.size ?? '',
+                                p1: selectableCount ?? ''
+                            })}
+                        </span>
                     </button>
-                    <span
-                        className="brdm-pending">{translate('components.steps.batch.regenerate.dubbing.modal.8a2e599e', {p0: (pendingCount) ?? ''})}</span>
+                    <span className="brdm-pending">
+                        {translate('components.steps.batch.regenerate.dubbing.modal.8a2e599e', {
+                            p0: pendingCount ?? ''
+                        })}
+                    </span>
                 </div>
 
                 <div className="brdm-body">
                     {listLoading ? (
-                        <div
-                            className="brdm-loading">{translate('components.steps.batch.regenerate.dubbing.modal.074dea18')}</div>
+                        <div className="brdm-loading">
+                            {translate('components.steps.batch.regenerate.dubbing.modal.074dea18')}
+                        </div>
                     ) : (
                         <div className="brdm-grid">
                             {cardList.map((item) => {
@@ -473,32 +472,45 @@ export function BatchRegenerateDubbingModal({
                                         <div className="brdm-card-name">{formatCardTitle(item.panel.title)}</div>
 
                                         {item.needsNoDubbing ? (
-                                            <div
-                                                className="brdm-card-field brdm-card-field--static brdm-card-field--no-dubbing">
-                                                {translate('components.steps.batch.regenerate.dubbing.modal.e613c77c')}</div>
+                                            <div className="brdm-card-field brdm-card-field--static brdm-card-field--no-dubbing">
+                                                {translate('components.steps.batch.regenerate.dubbing.modal.e613c77c')}
+                                            </div>
                                         ) : item.hasDialogue ? (
                                             <>
                                                 <div className="brdm-card-field brdm-card-field--static">
-                                                    <span
-                                                        className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.a18faa38')}</span>
+                                                    <span className="brdm-field-label">
+                                                        {translate(
+                                                            'components.steps.batch.regenerate.dubbing.modal.a18faa38'
+                                                        )}
+                                                    </span>
                                                     <span className="brdm-field-value">{item.speakerRole}</span>
                                                 </div>
                                                 <div className="brdm-card-field brdm-card-field--static">
-                                                    <span
-                                                        className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.043dc2e1')}</span>
+                                                    <span className="brdm-field-label">
+                                                        {translate(
+                                                            'components.steps.batch.regenerate.dubbing.modal.043dc2e1'
+                                                        )}
+                                                    </span>
                                                     <span className="brdm-field-value">
-                            <span className="brdm-voice-placeholder"/>
+                                                        <span className="brdm-voice-placeholder" />
                                                         {item.voiceName}
-                          </span>
+                                                    </span>
                                                 </div>
                                             </>
                                         ) : (
                                             <>
                                                 <div className="brdm-card-field brdm-card-field--static">
-                                                    <span
-                                                        className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.ebed2613')}</span>
+                                                    <span className="brdm-field-label">
+                                                        {translate(
+                                                            'components.steps.batch.regenerate.dubbing.modal.ebed2613'
+                                                        )}
+                                                    </span>
                                                 </div>
-                                                <p className="brdm-no-dialogue-tip">{translate('components.steps.batch.regenerate.dubbing.modal.cebea2b8')}</p>
+                                                <p className="brdm-no-dialogue-tip">
+                                                    {translate(
+                                                        'components.steps.batch.regenerate.dubbing.modal.cebea2b8'
+                                                    )}
+                                                </p>
                                             </>
                                         )}
                                     </div>
@@ -546,7 +558,8 @@ export function BatchRegenerateDubbingModal({
                         disabled={selectedIds.size === 0 || listLoading}
                         onClick={handleBatchGenerate}
                     >
-                        {translate('components.steps.batch.regenerate.dubbing.modal.30a90c76')}</Button>
+                        {translate('components.steps.batch.regenerate.dubbing.modal.30a90c76')}
+                    </Button>
                 </footer>
             </div>
         </Modal>

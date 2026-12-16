@@ -11,7 +11,7 @@ export const TAB_SWITCH_SKELETON_MS = 260
 
 export type DubbingGenItem = DubbingGenHistoryItem
 
-export type DubbingNavEntry = { key: string; type: 'source' | 'gen' | 'loading'; url?: string }
+export type DubbingNavEntry = {key: string; type: 'source' | 'gen' | 'loading'; url?: string}
 
 export type DubbingDraft = {
     dialogue: string
@@ -24,7 +24,7 @@ export type DubbingDraft = {
     timbreCode?: string
 }
 
-export type DubbingPendingPayload = { mode: 'tts' | 'upload'; localFile: File | null }
+export type DubbingPendingPayload = {mode: 'tts' | 'upload'; localFile: File | null}
 
 export type ServerVideoThumb = {
     id: string
@@ -45,9 +45,7 @@ export interface DubbingModalState {
     genHistoryByIndex: Mirrored<Record<number, DubbingGenItem[]>>
     genLoadingByPanelKey: Mirrored<Record<string, boolean>>
     selectedNavKeyByIndex: Mirrored<Record<number, string>>
-    generatingMetaByIndex: Mirrored<
-        Record<number, { voice: string; emotion: string; timeLabel: string }>
-    >
+    generatingMetaByIndex: Mirrored<Record<number, {voice: string; emotion: string; timeLabel: string}>>
     lipSyncProgressHintByIndex: Mirrored<Record<number, string>>
     isSettingFinalDubbing: Mirrored<boolean>
     isDeletingDubbingRecord: Mirrored<boolean>
@@ -85,7 +83,7 @@ export interface DubbingModalCtx {
     refreshHeaderTabs: (force?: boolean) => Promise<void>
     route: () => RouteLikeLocation
     resetHeroVideoPreviewState: () => void
-    resumeDubbingFollowGen: { current: number }
+    resumeDubbingFollowGen: {current: number}
     serverVideoRecordsInflightByIndex: Map<number, Promise<void>>
-    prefetchComposeGenHistoryInflight: { current: Promise<void> | null }
+    prefetchComposeGenHistoryInflight: {current: Promise<void> | null}
 }

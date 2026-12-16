@@ -10,24 +10,21 @@ export interface StudioComposerChipProps extends ButtonHTMLAttributes<HTMLButton
     active?: boolean
 }
 
-export const StudioComposerChip = forwardRef<HTMLButtonElement, StudioComposerChipProps>(
-    function StudioComposerChip({icon, label, arrow = true, active = false, className, ...props}, ref) {
-        return (
-            <button
-                ref={ref}
-                type="button"
-                aria-label={typeof label === 'string' ? label : undefined}
-                className={[
-                    'composer-chip',
-                    active ? 'is-active' : '',
-                    className
-                ].filter(Boolean).join(' ')}
-                {...props}
-            >
-                {icon ? <i>{icon}</i> : null}
-                <span className="studio-composer-chip__label">{label}</span>
-                {arrow ? <DownOutlined className="studio-composer-chip__arrow" aria-hidden/> : null}
-            </button>
-        )
-    }
-)
+export const StudioComposerChip = forwardRef<HTMLButtonElement, StudioComposerChipProps>(function StudioComposerChip(
+    {icon, label, arrow = true, active = false, className, ...props},
+    ref
+) {
+    return (
+        <button
+            ref={ref}
+            type="button"
+            aria-label={typeof label === 'string' ? label : undefined}
+            className={['composer-chip', active ? 'is-active' : '', className].filter(Boolean).join(' ')}
+            {...props}
+        >
+            {icon ? <i>{icon}</i> : null}
+            <span className="studio-composer-chip__label">{label}</span>
+            {arrow ? <DownOutlined className="studio-composer-chip__arrow" aria-hidden /> : null}
+        </button>
+    )
+})

@@ -1,10 +1,10 @@
 import {translate as translateGlobal} from '@/locales'
-import type {User} from '@/types/creation';
-import type {LoginData, UserInfoFromApi} from '@/types/business-api';
+import type {User} from '@/types/creation'
+import type {LoginData, UserInfoFromApi} from '@/types/business-api'
 
 export function mapUserInfoFromApiToUser(
     u: UserInfoFromApi,
-    options?: { fallbackEmail?: string; role?: User['role'] }
+    options?: {fallbackEmail?: string; role?: User['role']}
 ): User {
     return {
         id: String(u.userId),

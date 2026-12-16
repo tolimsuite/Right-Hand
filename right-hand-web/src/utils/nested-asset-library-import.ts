@@ -5,9 +5,7 @@ export interface NestedAssetLibraryImportOptions<T> {
     payload: T
 }
 
-export async function runNestedAssetLibraryImport<T>(
-    options: NestedAssetLibraryImportOptions<T>
-): Promise<boolean> {
+export async function runNestedAssetLibraryImport<T>(options: NestedAssetLibraryImportOptions<T>): Promise<boolean> {
     options.closeAssetLibrary()
     const accepted = await options.importAsset(options.payload)
     if (!accepted) return false

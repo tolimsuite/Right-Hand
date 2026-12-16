@@ -4,22 +4,19 @@ import {usePathname, useRouter} from 'next/navigation'
 import {useEffect, useRef, useState} from 'react'
 import HomeNewSidebar, {type HomeNewSidebarHandle} from '@/components/layout/home-new-sidebar'
 import UserMenuDropdown, {type UserMenuDropdownHandle} from '@/components/layout/legacy/user-menu-dropdown'
-import {useStudioNotifications} from "@/hooks/studio/use-notifications"
-import {useUserStore} from "@/stores/canvas/user"
-import {retainFloatingPosition} from "@/utils/react-update-guards"
-import {toLayoutPx} from "@/utils/viewport-zoom"
+import {useStudioNotifications} from '@/hooks/studio/use-notifications'
+import {useUserStore} from '@/stores/canvas/user'
+import {retainFloatingPosition} from '@/utils/react-update-guards'
+import {toLayoutPx} from '@/utils/viewport-zoom'
 
-export function AppSidebar({flow: _flow = false, navigate}: {
-    flow?: boolean
-    navigate?: (href: string) => void
-}) {
+export function AppSidebar({flow: _flow = false, navigate}: {flow?: boolean; navigate?: (href: string) => void}) {
     const pathname = usePathname() ?? '/'
     const router = useRouter()
     const user = useUserStore((state) => state.user)
     const notifications = useStudioNotifications()
     const sidebar = useRef<HomeNewSidebarHandle>(null)
     const dropdown = useRef<UserMenuDropdownHandle>(null)
-    const [menu, setMenu] = useState<{ path: string; token: string; position: Record<string, string> } | null>(null)
+    const [menu, setMenu] = useState<{path: string; token: string; position: Record<string, string>} | null>(null)
     const menuOpen = Boolean(menu && user && menu.token === String(user.id) && menu.path === pathname)
     const gallery = pathname === '/'
 
@@ -33,7 +30,11 @@ export function AppSidebar({flow: _flow = false, navigate}: {
 
         function closeOnOutside(event: PointerEvent) {
             if (!(event.target instanceof Node)) return
-            if (sidebar.current?.userMenuTriggerRef?.contains(event.target) || dropdown.current?.floatingRoot?.contains(event.target)) return
+            if (
+                sidebar.current?.userMenuTriggerRef?.contains(event.target) ||
+                dropdown.current?.floatingRoot?.contains(event.target)
+            )
+                return
             setMenu(null)
         }
 
@@ -45,11 +46,12 @@ export function AppSidebar({flow: _flow = false, navigate}: {
 
         function reposition() {
             const position = getMenuPosition()
-            if (position) setMenu((current) => {
-                if (!current) return current
-                const next = retainFloatingPosition(current.position, position)
-                return next === current.position ? current : {...current, position: next}
-            })
+            if (position)
+                setMenu((current) => {
+                    if (!current) return current
+                    const next = retainFloatingPosition(current.position, position)
+                    return next === current.position ? current : {...current, position: next}
+                })
         }
 
         document.addEventListener('pointerdown', closeOnOutside)
@@ -100,7 +102,7 @@ export function AppSidebar({flow: _flow = false, navigate}: {
                 onFaq={() => go('/faq')}
                 onBilling={() => go('/billing')}
                 onNotifications={() => {
-                    setMenu(null);
+                    setMenu(null)
                     notifications.client.open()
                 }}
                 onInvite={() => {

@@ -5,47 +5,63 @@ import {resolveScriptNodeText} from '@/utils/studio/script-node'
 
 export const LABELS = [
     {
-        id: 'red', get name() {
+        id: 'red',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.9aadd881')
-        }, color: '#f56573'
+        },
+        color: '#f56573'
     },
     {
-        id: 'orange', get name() {
+        id: 'orange',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.1483376f')
-        }, color: '#ffa64d'
+        },
+        color: '#ffa64d'
     },
     {
-        id: 'yellow', get name() {
+        id: 'yellow',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.8564a9b5')
-        }, color: '#f2cf42'
+        },
+        color: '#f2cf42'
     },
     {
-        id: 'green', get name() {
+        id: 'green',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.30928670')
-        }, color: '#4dcc82'
+        },
+        color: '#4dcc82'
     },
     {
-        id: 'cyan', get name() {
+        id: 'cyan',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.e859058c')
-        }, color: '#42ced4'
+        },
+        color: '#42ced4'
     },
     {
-        id: 'blue', get name() {
+        id: 'blue',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.bbdd9eb1')
-        }, color: '#49a6ff'
+        },
+        color: '#49a6ff'
     },
     {
-        id: 'purple', get name() {
+        id: 'purple',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.b945427d')
-        }, color: '#ab67ed'
+        },
+        color: '#ab67ed'
     },
     {
-        id: 'pink', get name() {
+        id: 'pink',
+        get name() {
             return translateGlobal('components.utils.studio.node-labels.2415ecaf')
-        }, color: '#ef8ac7'
+        },
+        color: '#ef8ac7'
     }
 ] as const
-export type LabelId = typeof LABELS[number]['id']
+export type LabelId = (typeof LABELS)[number]['id']
 export const findLabel = (id: unknown) => LABELS.find((label) => label.id === id)
 
 export function nodeHasLabelContent(data: NodeData): boolean {

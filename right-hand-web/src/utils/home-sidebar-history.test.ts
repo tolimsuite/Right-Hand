@@ -36,13 +36,13 @@ describe('readHomeSidebarConversations', () => {
                         updatedAt: '2026-12-02T10:00:00.000Z',
                         moduleCode: 'SCREENWRITER'
                     },
-                    {sessionId: '', title: '忽略', updatedAt: '2026-12-03T10:00:00.000Z'},
+                    {sessionId: '', title: '忽略', updatedAt: '2026-12-03T10:00:00.000Z'}
                 ]
-            }),
+            })
         })
         expect(readHomeSidebarConversations(storage)).toEqual([
             {id: 'newer', title: '新对话', updatedAt: '2026-12-02T10:00:00.000Z', moduleCode: 'SCREENWRITER'},
-            {id: 'older', title: '旧对话', updatedAt: '2026-12-01T10:00:00.000Z', moduleCode: 'UNIVERSAL'},
+            {id: 'older', title: '旧对话', updatedAt: '2026-12-01T10:00:00.000Z', moduleCode: 'UNIVERSAL'}
         ])
     })
 
@@ -58,11 +58,11 @@ describe('readHomeSidebarCanvases', () => {
             'right_hand:studio_mock:v1:local_free': JSON.stringify({
                 title: '雨夜短片',
                 savedAt: '2026-12-02T10:00:00.000Z',
-                nodes: [{}, {}, {}],
-            }),
+                nodes: [{}, {}, {}]
+            })
         })
         expect(readHomeSidebarCanvases(storage)).toEqual([
-            {id: 'local_free', title: '雨夜短片', updatedAt: '2026-12-02T10:00:00.000Z', nodeCount: 3},
+            {id: 'local_free', title: '雨夜短片', updatedAt: '2026-12-02T10:00:00.000Z', nodeCount: 3}
         ])
     })
 

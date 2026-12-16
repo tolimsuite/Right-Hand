@@ -3,7 +3,7 @@ import {isComposeStoryboardVideoRecord, isStoryboardRecordSelected} from '@/util
 type VideoRecordLike = {
     isStoryboardVideo?: boolean
     isSelected?: boolean | number | null
-    _serverRow?: { isSelected?: number | null; genType?: string | null; id?: number | null }
+    _serverRow?: {isSelected?: number | null; genType?: string | null; id?: number | null}
 }
 
 function rowIsSelected(v: VideoRecordLike | null | undefined): boolean {
@@ -26,22 +26,34 @@ type StoryboardVideoItem = VideoRecordLike & {
     title?: string
 }
 
-export function getPanelStoryboardVideo(panel: {
-    videos?: StoryboardVideoItem[] | null
-} | null | undefined): StoryboardVideoItem | null {
+export function getPanelStoryboardVideo(
+    panel:
+        | {
+              videos?: StoryboardVideoItem[] | null
+          }
+        | null
+        | undefined
+): StoryboardVideoItem | null {
     if (!panel?.videos?.length) return null
     return panel.videos.find((v) => isStoryboardVideoSelected(v)) ?? null
 }
 
-export function getPanelStoryboardVideoUrl(panel: {
-    videos?: StoryboardVideoItem[] | null
-} | null | undefined): string {
+export function getPanelStoryboardVideoUrl(
+    panel:
+        | {
+              videos?: StoryboardVideoItem[] | null
+          }
+        | null
+        | undefined
+): string {
     return String(getPanelStoryboardVideo(panel)?.url ?? '').trim()
 }
 
-export function pickSelectedStoryboardVideoRecord<T extends VideoRecordLike & {
-    url?: string
-}>(records: T[] | null | undefined): T | null {
+export function pickSelectedStoryboardVideoRecord<
+    T extends VideoRecordLike & {
+        url?: string
+    }
+>(records: T[] | null | undefined): T | null {
     if (!records?.length) return null
     return (
         records.find((r) => {
@@ -52,9 +64,11 @@ export function pickSelectedStoryboardVideoRecord<T extends VideoRecordLike & {
     )
 }
 
-export function pickSelectedComposeVideoRecord<T extends VideoRecordLike & {
-    url?: string
-}>(records: T[] | null | undefined): T | null {
+export function pickSelectedComposeVideoRecord<
+    T extends VideoRecordLike & {
+        url?: string
+    }
+>(records: T[] | null | undefined): T | null {
     if (!records?.length) return null
     return (
         records.find((r) => {
@@ -65,9 +79,11 @@ export function pickSelectedComposeVideoRecord<T extends VideoRecordLike & {
     )
 }
 
-export function pickPreviewStoryboardVideoRecord<T extends VideoRecordLike & {
-    url?: string
-}>(records: T[] | null | undefined): T | null {
+export function pickPreviewStoryboardVideoRecord<
+    T extends VideoRecordLike & {
+        url?: string
+    }
+>(records: T[] | null | undefined): T | null {
     return pickSelectedComposeVideoRecord(records) ?? pickSelectedStoryboardVideoRecord(records)
 }
 
@@ -77,7 +93,7 @@ type PreviewVideoPanelLike = {
         url?: string
         isStoryboardVideo?: boolean
         isSelected?: boolean | number | null
-        _serverRow?: { isSelected?: number | null; genType?: string | null; id?: number | null }
+        _serverRow?: {isSelected?: number | null; genType?: string | null; id?: number | null}
     }> | null
 }
 
@@ -102,8 +118,13 @@ export function resolvePreviewTimelineVideoUrl(
     return getPanelStoryboardVideoUrl(videoPanel)
 }
 
-export function resolvePreviewSubtitleText(dub: {
-    subtitleText?: string | null
-} | null | undefined): string {
+export function resolvePreviewSubtitleText(
+    dub:
+        | {
+              subtitleText?: string | null
+          }
+        | null
+        | undefined
+): string {
     return String(dub?.subtitleText || '').trim()
 }

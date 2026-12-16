@@ -1,15 +1,15 @@
 'use client'
 
-import {directorActorHeight} from "@/utils/studio/director-scene-units"
+import {directorActorHeight} from '@/utils/studio/director-scene-units'
 import {type RefObject, useEffect, useRef} from 'react'
 import {Vector3} from 'three'
-import type {DirectorSceneData} from "@/types"
+import type {DirectorSceneData} from '@/types'
 import type {DirectorViewportHandle} from './director-viewport'
 
 export function DirectorNameplates({
-                                       viewport,
-                                       scene,
-                                   }: {
+    viewport,
+    scene
+}: {
     viewport: RefObject<DirectorViewportHandle | null>
     scene: DirectorSceneData
 }) {
@@ -49,8 +49,8 @@ export function DirectorNameplates({
                         className="absolute rounded bg-black/70 px-2 py-1 text-xs text-white"
                         style={{borderLeft: `3px solid ${o.actorMeta?.identifyColor ?? o.color}`}}
                     >
-            {o.name}
-          </span>
+                        {o.name}
+                    </span>
                 ))}
         </div>
     )

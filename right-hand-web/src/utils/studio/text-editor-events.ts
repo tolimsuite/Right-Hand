@@ -1,12 +1,12 @@
 export type TextEditorCommand =
-    | { type: 'format-block'; value: 'p' | 'h1' | 'h2' | 'h3' }
-    | { type: 'bold' }
-    | { type: 'italic' }
-    | { type: 'ordered-list' }
-    | { type: 'unordered-list' }
-    | { type: 'divider' }
-    | { type: 'copy' }
-    | { type: 'expand' }
+    | {type: 'format-block'; value: 'p' | 'h1' | 'h2' | 'h3'}
+    | {type: 'bold'}
+    | {type: 'italic'}
+    | {type: 'ordered-list'}
+    | {type: 'unordered-list'}
+    | {type: 'divider'}
+    | {type: 'copy'}
+    | {type: 'expand'}
 
 export const TEXT_EDITOR_COMMAND_EVENT = 'canvas:text-editor-command'
 export const TEXT_EDITOR_FOCUS_EVENT = 'canvas:focus-text-editor'
@@ -25,7 +25,9 @@ export function consumePendingTextEditorFocus(nodeId: string): boolean {
 }
 
 export function dispatchTextEditorCommand(nodeId: string, command: TextEditorCommand): void {
-    window.dispatchEvent(new CustomEvent(TEXT_EDITOR_COMMAND_EVENT, {
-        detail: {nodeId, command}
-    }))
+    window.dispatchEvent(
+        new CustomEvent(TEXT_EDITOR_COMMAND_EVENT, {
+            detail: {nodeId, command}
+        })
+    )
 }

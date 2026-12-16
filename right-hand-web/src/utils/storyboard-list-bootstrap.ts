@@ -7,9 +7,7 @@ function hasPositiveTaskId(raw: unknown): boolean {
     return Number.isFinite(n) && n > 0
 }
 
-function collectModalTaskIds(
-    tasks?: Record<string, { taskId?: number } | undefined>
-): Set<number> {
+function collectModalTaskIds(tasks?: Record<string, {taskId?: number} | undefined>): Set<number> {
     return new Set(
         Object.values(tasks || {})
             .map((task) => Number(task?.taskId))
@@ -23,7 +21,7 @@ export function hasPanelGeneratingStatus(m?: Record<string, string | undefined>)
 
 function hasBatchPanelGeneratingStatus(
     statuses: Record<string, string | undefined> | undefined,
-    modalTasks: Record<string, { taskId?: number } | undefined> | undefined
+    modalTasks: Record<string, {taskId?: number} | undefined> | undefined
 ): boolean {
     const modalStoryboardIds = new Set(Object.keys(modalTasks || {}))
     return Object.entries(statuses || {}).some(

@@ -3,7 +3,6 @@
 import {useTranslation} from '@/locales'
 import {CreateEditorViewport} from '@/components/share/viewport/create-editor-viewport'
 
-
 import {useMemo, useRef} from 'react'
 import {Button, message, Modal} from 'antd'
 import {ArrowLeftOutlined} from '@ant-design/icons'
@@ -62,10 +61,7 @@ import './edit-storyboard-video/edit-storyboard-video-canvas-styles'
 
 const TAB_SWITCH_SKELETON_MS = 380
 
-export type {
-    EditStoryboardVideoModalProps,
-    EditStoryboardVideoModalScene
-} from './edit-storyboard-video/types'
+export type {EditStoryboardVideoModalProps, EditStoryboardVideoModalScene} from './edit-storyboard-video/types'
 
 export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps) {
     const translate = useTranslation()
@@ -78,12 +74,8 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
 
     const routeLike = useRouteLike()
 
-    const scriptPanelsValue = useCreationStore(
-        (s) => (s.formData.storyboardScript.panels || []) as StoryboardPanel[]
-    )
-    const creationModeValue = useCreationStore(
-        (s) => s.formData.globalSetting?.creationMode || 'i2v'
-    )
+    const scriptPanelsValue = useCreationStore((s) => (s.formData.storyboardScript.panels || []) as StoryboardPanel[])
+    const creationModeValue = useCreationStore((s) => s.formData.globalSetting?.creationMode || 'i2v')
     const currentProjectIdValue = useCreationStore((s) => s.currentProjectId)
     const currentEpisodeIdValue = useCreationStore((s) => s.currentEpisodeId)
     const scriptPanelsRef = useRef(scriptPanelsValue)
@@ -121,18 +113,18 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
     const nineGridEnabled = useMirrored(false)
     const isImageToVideoSettingExpanded = useMirrored(true)
     const activeImageToVideoSettingKey = useMirrored<'cameraMovement' | 'shootingTechnique' | null>(null)
-    const selectedCameraMovement = useMirrored<{ key: string; value: string } | null>(null)
+    const selectedCameraMovement = useMirrored<{key: string; value: string} | null>(null)
     const cameraMovementDesc = useMirrored('')
-    const selectedImageToVideoShootingTechnique = useMirrored<{ key: string; value: string } | null>(null)
+    const selectedImageToVideoShootingTechnique = useMirrored<{key: string; value: string} | null>(null)
 
     const isMultiParamSettingExpanded = useMirrored(true)
     const activeMultiParamSettingKey = useMirrored<string | null>(null)
-    const multiParamShootingTechnique = useMirrored<{ key: string; value: string } | null>(null)
+    const multiParamShootingTechnique = useMirrored<{key: string; value: string} | null>(null)
 
     const isEdgeVideoSettingExpanded = useMirrored(true)
     const firstFrameImage = useMirrored<any>(null)
     const lastFrameImage = useMirrored<any>(null)
-    const edgeFrameImagesByStoryboardId = useMirrored<Record<string, { first: any; last: any }>>({})
+    const edgeFrameImagesByStoryboardId = useMirrored<Record<string, {first: any; last: any}>>({})
     const selectEdgeFrameModalOpen = useMirrored(false)
     const edgeFramePickTarget = useMirrored<'first' | 'last'>('first')
 
@@ -233,8 +225,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
 
     function scriptRowLabel(): string {
         const s = propsRef.current.scenes[currentSceneIndex.get()] as
-            | { scriptPanelTitle?: string; name?: string }
-            | undefined
+            {scriptPanelTitle?: string; name?: string} | undefined
         return s?.scriptPanelTitle || s?.name || translate('components.steps.edit.storyboard.video.modal.e84170b9')
     }
 
@@ -267,7 +258,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         propsRef.current.onJumpToStoryboardScript?.(currentSceneIndex.get())
     }
 
-    function handleSaveScriptFromVideoModal(payload: { title: string; content: string }) {
+    function handleSaveScriptFromVideoModal(payload: {title: string; content: string}) {
         const content = payload?.content ?? ''
         const title = payload?.title ?? ''
         propsRef.current.onUpdate(currentSceneIndex.get(), {
@@ -309,8 +300,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         store: () => useCreationStore.getState(),
         emitOpenChange: (v: boolean) => propsRef.current.onOpenChange(v),
         emitUpdate: (sceneIdx: number, data: any) => propsRef.current.onUpdate(sceneIdx, data),
-        emitJumpToStoryboardScript: (sceneIdx: number) =>
-            propsRef.current.onJumpToStoryboardScript?.(sceneIdx),
+        emitJumpToStoryboardScript: (sceneIdx: number) => propsRef.current.onJumpToStoryboardScript?.(sceneIdx),
         currentSceneIndex,
         viewMode,
         leftActiveTab,
@@ -418,23 +408,18 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
     useVideoModalGenerate(ctx)
     useVideoModalGenerateActions(ctx)
 
-
     function getFirstVideo(index: number) {
         const list = propsRef.current.scenes[index]?.videos || []
         return list.find((v: any) => v.isStoryboardVideo) || null
     }
 
-    function formatStoryboardVideoTabLabel(
-        title: string,
-        hasStoryboardVideo: boolean,
-        index: number
-    ): string {
+    function formatStoryboardVideoTabLabel(title: string, hasStoryboardVideo: boolean, index: number): string {
         const raw = (title || '').trim()
         if (hasStoryboardVideo) {
             return (
                 stripLegacyStoryboardGenerating(raw) ||
                 raw ||
-                translate('components.steps.edit.storyboard.video.modal.0338f0fa', {p0: (index + 1)})
+                translate('components.steps.edit.storyboard.video.modal.0338f0fa', {p0: index + 1})
             )
         }
         const unsetLabel = translate('components.steps.edit.storyboard.video.modal.unset-storyboard')
@@ -442,7 +427,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
             return replaceLegacyStoryboardGenerating(raw, unsetLabel)
         }
         const base = stripLegacyTrailingColon(raw).trim() || raw
-        if (!base) return translate('components.steps.edit.storyboard.video.modal.47873373', {p0: (index + 1)})
+        if (!base) return translate('components.steps.edit.storyboard.video.modal.47873373', {p0: index + 1})
         return base.includes(unsetLabel) || hasLegacyUnsetStoryboardLabel(base)
             ? base
             : translate('components.steps.edit.storyboard.video.modal.90fd9224', {p0: base})
@@ -455,23 +440,19 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         }
         const main = String(getFirstVideo(sceneIdx)?.url ?? '').trim()
         if (main) return main
-        const any = propsRef.current.scenes[sceneIdx]?.videos?.find((v: { url?: string }) =>
-            String(v?.url || '').trim()
-        )
+        const any = propsRef.current.scenes[sceneIdx]?.videos?.find((v: {url?: string}) => String(v?.url || '').trim())
         return String(any?.url ?? '').trim()
     }
 
     const headerTabsForDisplay = headerTabs.length
         ? headerTabs
         : props.scenes.map((scene, sceneIndex) => ({
-            sceneIndex,
-            storyboardId: Number.isFinite(Number(scene.storyboardId))
-                ? Number(scene.storyboardId)
-                : undefined,
-            name: scene.name,
-            thumbnailUrl: ctx.resolveSceneCoverImageUrl(sceneIndex),
-            hasFinalAsset: !!getFirstVideo(sceneIndex)?.url
-        }))
+              sceneIndex,
+              storyboardId: Number.isFinite(Number(scene.storyboardId)) ? Number(scene.storyboardId) : undefined,
+              name: scene.name,
+              thumbnailUrl: ctx.resolveSceneCoverImageUrl(sceneIndex),
+              hasFinalAsset: !!getFirstVideo(sceneIndex)?.url
+          }))
 
     const sceneTabsForHeader = headerTabsForDisplay.map((tab: any, i: number) => {
         const sceneIdx = Number.isFinite(Number(tab.sceneIndex)) ? Number(tab.sceneIndex) : i
@@ -530,7 +511,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         ctx.clearVideoPreviewRefs()
         const posterUrls = [
             ...sceneTabsForHeaderRef.current.map((t) => String(t.videoUrl || '').trim()),
-            ...currentSceneVideos().map((v: { url?: string }) => String(v?.url || '').trim())
+            ...currentSceneVideos().map((v: {url?: string}) => String(v?.url || '').trim())
         ].filter(Boolean)
         if (posterUrls.length) cancelPendingVideoPosters(posterUrls)
         const sid = Number(propsRef.current.scenes[currentSceneIndex.get()]?.storyboardId)
@@ -545,7 +526,6 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         }
         propsRef.current.onOpenChange(false)
     }
-
 
     const activeVideoModelValue = (() => {
         const tab = leftActiveTab.value
@@ -585,7 +565,6 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         syncLeftActiveTabForCreationMode
     })
 
-
     const panelLoading = leftPanelLoading.value || rightPanelLoading.value
 
     return (
@@ -602,7 +581,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
         >
             <CreateEditorViewport className="edit-scene-image-container">
                 <div className="modal-header">
-                    <Button type="text" className="back-btn" onClick={handleCancel} icon={<ArrowLeftOutlined/>}>
+                    <Button type="text" className="back-btn" onClick={handleCancel} icon={<ArrowLeftOutlined />}>
                         <span>{translate('components.steps.edit.storyboard.video.modal.a10537c5')}</span>
                     </Button>
                     <HorizontalScrollTabBar
@@ -632,12 +611,12 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
 
                 <div className="main-content-wrapper">
                     {panelLoading ? (
-                        <VideoStageSkeleton/>
+                        <VideoStageSkeleton />
                     ) : (
                         <div className="figma-stage-layout video-stage-layout">
-                            <VideoHistoryPanel ctx={ctx}/>
-                            <VideoCanvasSection ctx={ctx}/>
-                            <VideoConfigPanel ctx={ctx}/>
+                            <VideoHistoryPanel ctx={ctx} />
+                            <VideoCanvasSection ctx={ctx} />
+                            <VideoConfigPanel ctx={ctx} />
                         </div>
                     )}
                 </div>

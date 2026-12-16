@@ -18,10 +18,7 @@ export * from './import-asset-modal-config'
 export * from './import-asset-modal-tree'
 
 export function categoryCodeToApiType(categoryCode: string): string | undefined {
-    return (
-        CENTER_CATEGORY_TO_ASSET_TYPE[categoryCode] ??
-        DOCUMENT_KEY_TO_API_TYPE[categoryCode]
-    )
+    return CENTER_CATEGORY_TO_ASSET_TYPE[categoryCode] ?? DOCUMENT_KEY_TO_API_TYPE[categoryCode]
 }
 
 const IMAGE_CATEGORY_CODE_SET = new Set([
@@ -51,7 +48,7 @@ export function isVideoCategoryCode(code: string | null | undefined): boolean {
 
 export function resolveImportModalCategoryCode(
     category: string | null | undefined,
-    selectedCategory?: { key?: string } | null
+    selectedCategory?: {key?: string} | null
 ): string | null {
     if (selectedCategory?.key) return String(selectedCategory.key)
     const cat = String(category || '').trim()
@@ -70,7 +67,7 @@ export function resolveImportModalCategoryCode(
 export type ImportAssetDisplayMode = 'folder' | 'image' | 'video' | 'file'
 
 export function resolveImportAssetDisplayMode(
-    items: Array<{ type?: string; thumbnail?: string }>,
+    items: Array<{type?: string; thumbnail?: string}>,
     categoryCode: string | null
 ): ImportAssetDisplayMode {
     if (!items.length) return 'folder'
@@ -90,16 +87,12 @@ export function materialKeyToApiType(key: string): string {
 
 export function materialLabelToKey(label: string): string | null {
     const value = String(label || '').trim()
-    return MATERIAL_CATEGORY_ROWS.find((r) =>
-        r.key === value || r.labelKey === value || r.label === value
-    )?.key ?? null
+    return MATERIAL_CATEGORY_ROWS.find((r) => r.key === value || r.labelKey === value || r.label === value)?.key ?? null
 }
 
 export function documentLabelToKey(label: string): string | null {
     const value = String(label || '').trim()
-    return DOCUMENT_STRUCTURE.find((d) =>
-        d.key === value || d.labelKey === value || d.label === value
-    )?.key ?? null
+    return DOCUMENT_STRUCTURE.find((d) => d.key === value || d.labelKey === value || d.label === value)?.key ?? null
 }
 
 function formatApiDate(s?: string | null): string {
@@ -113,14 +106,13 @@ export function mapUserAssetRowToImportItem(row: UserAssetRow) {
     const url = (row.refImageUrl || '').trim()
     const extras = row.extraImages
         ? String(row.extraImages)
-            .split(/[;,\s]+/)
-            .map((x) => x.trim())
-            .filter(Boolean)
+              .split(/[;,\s]+/)
+              .map((x) => x.trim())
+              .filter(Boolean)
         : []
     const name = row.assetName || translateGlobal('components.supporting.utils.import.asset.modal.query.e62776b1')
     const categoryCode = String(row.assetType || '').trim()
-    const video =
-        isVideoCategoryCode(categoryCode) || /\.(mp4|webm|mov|avi|mkv|m4v)(\?|$)/i.test(url)
+    const video = isVideoCategoryCode(categoryCode) || /\.(mp4|webm|mov|avi|mkv|m4v)(\?|$)/i.test(url)
     const thumb = url || extras[0] || ''
     let type: 'image' | 'video' | 'script' = 'script'
     if (video) type = 'video'
@@ -167,9 +159,7 @@ export function clearOfficialMaterialAllCache() {
     officialMaterialAllCache.rows = null
 }
 
-export async function fetchOfficialMaterialAllRows(
-    options?: { force?: boolean }
-): Promise<UserAssetRow[]> {
+export async function fetchOfficialMaterialAllRows(options?: {force?: boolean}): Promise<UserAssetRow[]> {
     if (officialMaterialAllInflight) return officialMaterialAllInflight
     if (!options?.force && officialMaterialAllCache.rows) {
         return officialMaterialAllCache.rows
@@ -190,7 +180,7 @@ export async function fetchOfficialMaterialAllRows(
             })
             total = Number.isFinite(t) ? t : list.length
             scanned += list.length
-            all.push(...list.filter(item => isMergedAssetOfficial(item.sourceFlag)).map(mergedAssetToUserAssetRow))
+            all.push(...list.filter((item) => isMergedAssetOfficial(item.sourceFlag)).map(mergedAssetToUserAssetRow))
             if (!list.length || list.length < pageSize) break
             pageNum += 1
             if (pageNum > 50) break
@@ -223,10 +213,7 @@ export function countRowsByAssetType(rows: UserAssetRow[]): Map<string, number> 
     return map
 }
 
-export function filterRowsByAssetType(
-    rows: UserAssetRow[],
-    assetType: string
-): UserAssetRow[] {
+export function filterRowsByAssetType(rows: UserAssetRow[], assetType: string): UserAssetRow[] {
     const type = String(assetType || '').trim()
     if (!type) return rows
     return rows.filter((r) => String(r.assetType || '').trim() === type)
@@ -291,7 +278,7 @@ export function clearPersonalCenterAllCache(projectId?: number, episodeId?: numb
 export async function fetchPersonalCenterAllRows(
     projectId: number,
     episodeId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<UserAssetRow[]> {
     const key = personalCenterCacheKey(projectId, episodeId)
     const inflight = personalCenterAllInflight.get(key)
@@ -349,10 +336,7 @@ export function countRowsByCategoryCode(rows: UserAssetRow[]): Map<string, numbe
     return map
 }
 
-export function filterRowsByCategoryCode(
-    rows: UserAssetRow[],
-    categoryCode: string
-): UserAssetRow[] {
+export function filterRowsByCategoryCode(rows: UserAssetRow[], categoryCode: string): UserAssetRow[] {
     const code = String(categoryCode || '').trim()
     if (!code) return rows
     return rows.filter((r) => String(r.assetType || '').trim() === code)

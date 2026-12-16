@@ -26,7 +26,7 @@ import {shouldPreferSseBusinessTerminalOverOngoingDetail} from '@/utils/task-sse
 import {scheduleUserBalanceRefresh} from '@/utils/user-balance-refresh'
 
 export function storyboardScriptBizErr(e: unknown): string {
-    const x = e as { msg?: string; message?: string }
+    const x = e as {msg?: string; message?: string}
     return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.script.batch.track.239244d4')
 }
 
@@ -36,7 +36,10 @@ export function parseStoryboardScriptTaskId(raw: unknown): number | null {
 }
 
 function normStoryboardScriptTaskType(ty: unknown): string {
-    return String(ty ?? '').trim().toLowerCase().replace(/-/g, '_')
+    return String(ty ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/-/g, '_')
 }
 
 export function isStoryboardScriptBatchTask(ty: unknown): boolean {
@@ -73,7 +76,6 @@ export function safeParseResultData(raw: unknown): unknown {
     }
 }
 
-
 const getStore = () => useCreationStore.getState()
 
 export function resolveScenePlotCountHint(): number {
@@ -86,10 +88,13 @@ export async function refreshStoryboardScriptPanelsFromApi(shouldApply?: () => b
     const scope = captureCreationLiveGenScope()
     const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
     if (!ctx || !matchesCreationLiveGenScope(scope) || shouldApply?.() === false) return []
-    const list = await userStoryboardList({
-        projectId: ctx.projectId,
-        episodeId: ctx.episodeId
-    }, {refresh: true})
+    const list = await userStoryboardList(
+        {
+            projectId: ctx.projectId,
+            episodeId: ctx.episodeId
+        },
+        {refresh: true}
+    )
     const sorted = [...list].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
     const panels = sorted.map((row, index) => mapStoryboardListRowToPanel(row, index))
     if (matchesCreationLiveGenScope(scope) && shouldApply?.() !== false) {
@@ -98,11 +103,9 @@ export async function refreshStoryboardScriptPanelsFromApi(shouldApply?: () => b
     return panels
 }
 
-export function seedStoryboardScriptProgressFromDetailRecord(
-    detail: UserTaskDetailData | null | undefined
-) {
+export function seedStoryboardScriptProgressFromDetailRecord(detail: UserTaskDetailData | null | undefined) {
     if (!detail) return
-    const totalBatches = Number((detail as { totalBatches?: number }).totalBatches)
+    const totalBatches = Number((detail as {totalBatches?: number}).totalBatches)
     const total = Number.isFinite(totalBatches) && totalBatches > 0 ? totalBatches : 0
     if (total > 0) {
         const cur = getStore().storyboardGenerationProgress
@@ -152,10 +155,7 @@ export function pickOngoingStoryboardScriptTask(
     preferredTaskId?: number | null
 ): UserTaskRow | null {
     const ongoing = tasks
-        .filter(
-            (t) =>
-                t && isStoryboardScriptBatchTask(t.taskType) && isOngoingStoryboardScriptTaskStatus(t.status)
-        )
+        .filter((t) => t && isStoryboardScriptBatchTask(t.taskType) && isOngoingStoryboardScriptTaskStatus(t.status))
         .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
 
     if (!ongoing.length) return null
@@ -176,24 +176,21 @@ export type StoryboardScriptTrackOutcome = {
     ongoing?: boolean
 }
 
-export function resolveOutcomeFromTaskDetail(
-    detail: UserTaskDetailData | null
-): StoryboardScriptTrackOutcome | null {
+export function resolveOutcomeFromTaskDetail(detail: UserTaskDetailData | null): StoryboardScriptTrackOutcome | null {
     if (!detail) return null
     const status = normalizeTaskStatus(detail.status)
     if (status === 'SUCCEEDED') {
         return {ok: true}
     }
     if (status === 'PARTIAL_FAILED') {
-        const parsed = parseTaskPartialFailedData(
-            detail.resultData ? safeParseResultData(detail.resultData) : null
-        )
+        const parsed = parseTaskPartialFailedData(detail.resultData ? safeParseResultData(detail.resultData) : null)
         return {
             ok: false,
             partial: true,
             message: formatPartialFailedMessage(
                 parsed,
-                detail.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.622836f1')
+                detail.errorMessage ||
+                    translateGlobal('components.supporting.utils.storyboard.script.batch.track.622836f1')
             ),
             partialData: parsed
         }
@@ -201,7 +198,9 @@ export function resolveOutcomeFromTaskDetail(
     if (status === 'FAILED' || status === 'CANCELLED') {
         return {
             ok: false,
-            message: detail.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd')
+            message:
+                detail.errorMessage ||
+                translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd')
         }
     }
     return null
@@ -211,13 +210,16 @@ export function mapStreamResultToOutcome(res: TaskStreamResult): StoryboardScrip
     if (res.type === 'cancelled') {
         return {
             ok: false,
-            message: res.message || translateGlobal('components.supporting.utils.storyboard.script.batch.track.44e60ec3')
+            message:
+                res.message || translateGlobal('components.supporting.utils.storyboard.script.batch.track.44e60ec3')
         }
     }
     if (res.type === 'error') {
         return {
             ok: false,
-            message: res.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd')
+            message:
+                res.errorMessage ||
+                translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd')
         }
     }
     if (res.type === 'partial_failed') {
@@ -248,13 +250,17 @@ export async function trackStoryboardScriptTaskUntilDone(
     ctx: StoryboardScriptTrackCtx,
     startDetail?: UserTaskDetailData | null
 ): Promise<StoryboardScriptTrackOutcome> {
-    const stopped = (): StoryboardScriptTrackOutcome => ctx.isStopRequested()
-        ? {ok: false, message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.1658ca94')}
-        : {
-            ok: false,
-            ongoing: true,
-            message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.bfdaaaa7')
-        }
+    const stopped = (): StoryboardScriptTrackOutcome =>
+        ctx.isStopRequested()
+            ? {
+                  ok: false,
+                  message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.1658ca94')
+              }
+            : {
+                  ok: false,
+                  ongoing: true,
+                  message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.bfdaaaa7')
+              }
 
     if (!ctx.isCurrent() || ctx.isStopRequested()) return stopped()
     const terminalAtStart = resolveOutcomeFromTaskDetail(startDetail ?? null)
@@ -270,10 +276,8 @@ export async function trackStoryboardScriptTaskUntilDone(
     let lastProgress = ''
     let reconnected = false
     let terminalStreamOutcome: StoryboardScriptTrackOutcome | undefined
-    let stopProgress = () => {
-    }
-    let unregister = () => {
-    }
+    let stopProgress = () => {}
+    let unregister = () => {}
 
     try {
         return await new Promise<StoryboardScriptTrackOutcome>((resolve) => {
@@ -337,9 +341,16 @@ export async function trackStoryboardScriptTaskUntilDone(
                     }
                     onSseProgress(progress)
                     const signature = JSON.stringify([
-                        progress.status, progress.stage, progress.progress, progress.stepId,
-                        progress.stepIndex, progress.stepTotal, progress.processedCount, progress.currentCount,
-                        progress.updateMillis, progress.updateTime
+                        progress.status,
+                        progress.stage,
+                        progress.progress,
+                        progress.stepId,
+                        progress.stepIndex,
+                        progress.stepTotal,
+                        progress.processedCount,
+                        progress.currentCount,
+                        progress.updateMillis,
+                        progress.updateTime
                     ])
                     if (signature !== lastProgress) {
                         lastProgress = signature

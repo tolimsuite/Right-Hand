@@ -26,7 +26,10 @@ export function promptAudioNamePrefixes(): string[] {
     return localeMessageValues(PROMPT_TOKEN_KEYS.audioName)
 }
 
-export function hasPromptAssetPlaceholder(text: string, kinds: PromptPlaceholderKind[] = ['image', 'audio', 'video']): boolean {
+export function hasPromptAssetPlaceholder(
+    text: string,
+    kinds: PromptPlaceholderKind[] = ['image', 'audio', 'video']
+): boolean {
     return kinds.some((kind) => promptPlaceholderPrefixes(kind).some((prefix) => text.includes(prefix)))
 }
 

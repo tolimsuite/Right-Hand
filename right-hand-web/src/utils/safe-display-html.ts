@@ -104,11 +104,7 @@ function isAllowedUrl(raw: string, attribute: string): boolean {
 }
 
 function isAllowedAttribute(name: string): boolean {
-    return (
-        ALLOWED_ATTRIBUTES.has(name) ||
-        name.startsWith('aria-') ||
-        name.startsWith('data-')
-    )
+    return ALLOWED_ATTRIBUTES.has(name) || name.startsWith('aria-') || name.startsWith('data-')
 }
 
 export function sanitizeDisplayHtml(input: unknown): string {

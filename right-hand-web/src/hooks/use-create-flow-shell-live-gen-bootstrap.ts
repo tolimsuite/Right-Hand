@@ -63,16 +63,13 @@ export function useCreateFlowShellLiveGenBootstrap(options: {
             useCreationStore.getState().refreshStep3VisualGeneratingFlag()
 
             const storeNow = useCreationStore.getState()
-            const onStoryboardScriptPage =
-                routePathToCreationStep(routeRef.current.path) === 'storyboard-script'
+            const onStoryboardScriptPage = routePathToCreationStep(routeRef.current.path) === 'storyboard-script'
             const hasPersistedStoryboardScriptWork =
                 storeNow.isGeneratingStoryboard ||
-                (storeNow.storyboardScriptActiveTaskId != null &&
-                    Number(storeNow.storyboardScriptActiveTaskId) > 0)
+                (storeNow.storyboardScriptActiveTaskId != null && Number(storeNow.storyboardScriptActiveTaskId) > 0)
 
             if (!onStoryboardScriptPage && hasPersistedStoryboardScriptWork) {
-                const panels =
-                    (storeNow.formData.storyboardScript?.panels as StoryboardPanel[]) ?? []
+                const panels = (storeNow.formData.storyboardScript?.panels as StoryboardPanel[]) ?? []
                 await storyboardScriptGenRef.current.restoreOngoingGenerationIfNeeded(
                     panels,
                     (next) => {

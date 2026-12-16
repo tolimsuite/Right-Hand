@@ -8,16 +8,9 @@ import {getPortalRoot} from '@/utils/portal-root'
 import {AppLoadingIndicator} from './app-loading-indicator'
 import './page-loading-overlay-styles'
 
-export function PageLoadingOverlay({
-                                       label,
-                                       detail
-                                   }: {
-    label?: string
-    detail?: string
-}) {
+export function PageLoadingOverlay({label, detail}: {label?: string; detail?: string}) {
     const translate = useTranslation()
-    const resolvedLabel =
-        label ?? translate('components.share.feedback.page.loading.overlay.c0618a1b')
+    const resolvedLabel = label ?? translate('components.share.feedback.page.loading.overlay.c0618a1b')
     const {siteName} = useAuthPublicConfig()
     const [mounted, setMounted] = useState(false)
 
@@ -30,37 +23,15 @@ export function PageLoadingOverlay({
     const portalRoot = getPortalRoot()
     if (!portalRoot) return null
 
-    return createPortal(
-        <RouteLoadingScreen label={resolvedLabel} detail={detail} brand={siteName}/>,
-        portalRoot
-    )
+    return createPortal(<RouteLoadingScreen label={resolvedLabel} detail={detail} brand={siteName} />, portalRoot)
 }
 
-export function RouteLoadingScreen({
-                                       label,
-                                       brand,
-                                       detail
-                                   }: {
-    label: string
-    brand?: string
-    detail?: string
-}) {
+export function RouteLoadingScreen({label, brand, detail}: {label: string; brand?: string; detail?: string}) {
     const translate = useTranslation()
-    const accessibleLabel = detail
-        ? translate('components.shared.d91b2f69', {p0: label, p1: detail})
-        : label
+    const accessibleLabel = detail ? translate('components.shared.d91b2f69', {p0: label, p1: detail}) : label
     return (
-        <div
-            className="route-overlay app-loading-screen"
-            role="status"
-            aria-live="polite"
-            aria-label={accessibleLabel}
-        >
-            <AppLoadingIndicator
-                label={label}
-                brand={brand || translate('app.title')}
-                detail={detail}
-            />
+        <div className="route-overlay app-loading-screen" role="status" aria-live="polite" aria-label={accessibleLabel}>
+            <AppLoadingIndicator label={label} brand={brand || translate('app.title')} detail={detail} />
         </div>
     )
 }

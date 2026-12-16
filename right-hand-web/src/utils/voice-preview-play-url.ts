@@ -11,12 +11,7 @@ function inferAudioMimeFromBase64(rawBase64: string): string {
     const head = stripWhitespace(rawBase64).slice(0, 16)
     if (head.startsWith('UklGR')) return 'audio/wav'
     if (head.startsWith('T2dn')) return 'audio/ogg'
-    if (
-        head.startsWith('SUQz') ||
-        head.startsWith('/+MY') ||
-        head.startsWith('//u') ||
-        head.startsWith('GkXf')
-    ) {
+    if (head.startsWith('SUQz') || head.startsWith('/+MY') || head.startsWith('//u') || head.startsWith('GkXf')) {
         return 'audio/mpeg'
     }
     return 'audio/mpeg'

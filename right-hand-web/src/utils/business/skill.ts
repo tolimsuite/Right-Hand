@@ -14,7 +14,7 @@ import {type ListBurstSlot, runListDedupe, stableRequestKey} from '@/utils/busin
 
 const catalogInflight = new Map<string, Promise<UserSkillDefinition[]>>()
 const catalogBurst: ListBurstSlot<UserSkillDefinition[]> = {current: null}
-type MutationSlot<T> = { fingerprint: string; promise: Promise<T> }
+type MutationSlot<T> = {fingerprint: string; promise: Promise<T>}
 const runtimeInvokeInflight = new Map<string, MutationSlot<UserSkillRuntimeRunHandle>>()
 const runtimeInputInflight = new Map<string, MutationSlot<UserSkillRuntimeRunHandle>>()
 const runtimeDetailInflight = new Map<number, Promise<UserSkillRuntimeRunHandle>>()
@@ -35,7 +35,7 @@ function runMutationOnce<T>(
             ? existing.promise
             : Promise.reject(new Error(translateGlobal('components.supporting.utils.business.skill.b6868f98')))
     }
-    const holder: { promise?: Promise<T> } = {}
+    const holder: {promise?: Promise<T>} = {}
     const pending = task().finally(() => {
         if (map.get(key)?.promise === holder.promise) map.delete(key)
     })
@@ -57,9 +57,7 @@ export function userSkillRuntimeCatalog(force = false): Promise<UserSkillDefinit
     })
 }
 
-export function userSkillRuntimeInvoke(
-    body: UserSkillRuntimeInvokeRequest
-): Promise<UserSkillRuntimeRunHandle> {
+export function userSkillRuntimeInvoke(body: UserSkillRuntimeInvokeRequest): Promise<UserSkillRuntimeRunHandle> {
     const requestIdentity = {...body, force: undefined}
     const scopeKey = stableRequestKey({
         skillCode: body.skillCode,
@@ -70,21 +68,21 @@ export function userSkillRuntimeInvoke(
             '/api/user/skill/execution/invoke',
             body
         )
-        if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.5a42d154'))
+        if (!response.data?.runId)
+            throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.5a42d154'))
         return response.data
     })
 }
 
-export function userSkillRuntimeRespondInput(
-    body: UserSkillInputResponseRequest
-): Promise<UserSkillRuntimeRunHandle> {
+export function userSkillRuntimeRespondInput(body: UserSkillInputResponseRequest): Promise<UserSkillRuntimeRunHandle> {
     const key = `${body.runId}:${body.requestId}:${body.responseKey}`
     return runMutationOnce(runtimeInputInflight, key, stableRequestKey(body), async () => {
         const response = await request.post<ApiEnvelope<UserSkillRuntimeRunHandle>>(
             '/api/user/skill/execution/input/respond',
             body
         )
-        if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.983ad6a5'))
+        if (!response.data?.runId)
+            throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.983ad6a5'))
         return response.data
     })
 }
@@ -92,22 +90,21 @@ export function userSkillRuntimeRespondInput(
 export function userSkillRuntimeRunDetail(runId: number): Promise<UserSkillRuntimeRunHandle> {
     const existing = runtimeDetailInflight.get(runId)
     if (existing) return existing
-    const pending = request.post<ApiEnvelope<UserSkillRuntimeRunHandle>>(
-        '/api/user/skill/execution/run/detail',
-        {runId}
-    ).then((response) => {
-        if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.81ac8ed4'))
-        return response.data
-    }).finally(() => {
-        if (runtimeDetailInflight.get(runId) === pending) runtimeDetailInflight.delete(runId)
-    })
+    const pending = request
+        .post<ApiEnvelope<UserSkillRuntimeRunHandle>>('/api/user/skill/execution/run/detail', {runId})
+        .then((response) => {
+            if (!response.data?.runId)
+                throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.81ac8ed4'))
+            return response.data
+        })
+        .finally(() => {
+            if (runtimeDetailInflight.get(runId) === pending) runtimeDetailInflight.delete(runId)
+        })
     runtimeDetailInflight.set(runId, pending)
     return pending
 }
 
-export function userSkillRuntimeRunHistory(
-    body: UserSkillRuntimeHistoryRequest
-): Promise<UserSkillRuntimeHistoryPage> {
+export function userSkillRuntimeRunHistory(body: UserSkillRuntimeHistoryRequest): Promise<UserSkillRuntimeHistoryPage> {
     const key = stableRequestKey(body)
     return runListDedupe(key, runtimeHistoryInflight, runtimeHistoryBurst, async () => {
         const response = await request.post<ApiEnvelope<UserSkillRuntimeHistoryPage>>(
@@ -121,25 +118,23 @@ export function userSkillRuntimeRunHistory(
     })
 }
 
-export function userSkillRuntimeRunEvents(
-    runId: number,
-    afterSeq = 0
-): Promise<UserSkillRuntimeEventsPage> {
+export function userSkillRuntimeRunEvents(runId: number, afterSeq = 0): Promise<UserSkillRuntimeEventsPage> {
     const key = stableRequestKey({runId, afterSeq})
     const existing = runtimeEventsInflight.get(key)
     if (existing) return existing
-    const pending = request.post<ApiEnvelope<UserSkillRuntimeEventsPage>>(
-        '/api/user/skill/execution/run/events',
-        {runId, afterSeq}
-    ).then((response) => {
-        if (!response.data?.run?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.3d206bc3'))
-        return {
-            data: Array.isArray(response.data.data) ? response.data.data : [],
-            run: response.data.run
-        }
-    }).finally(() => {
-        if (runtimeEventsInflight.get(key) === pending) runtimeEventsInflight.delete(key)
-    })
+    const pending = request
+        .post<ApiEnvelope<UserSkillRuntimeEventsPage>>('/api/user/skill/execution/run/events', {runId, afterSeq})
+        .then((response) => {
+            if (!response.data?.run?.runId)
+                throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.3d206bc3'))
+            return {
+                data: Array.isArray(response.data.data) ? response.data.data : [],
+                run: response.data.run
+            }
+        })
+        .finally(() => {
+            if (runtimeEventsInflight.get(key) === pending) runtimeEventsInflight.delete(key)
+        })
     runtimeEventsInflight.set(key, pending)
     return pending
 }
@@ -147,12 +142,12 @@ export function userSkillRuntimeRunEvents(
 export function userSkillRuntimeRunCancel(runId: number): Promise<void> {
     const existing = runtimeCancelInflight.get(runId)
     if (existing) return existing
-    const pending = request.post<ApiEnvelope<unknown>>(
-        '/api/user/skill/execution/run/cancel',
-        {runId}
-    ).then(() => undefined).finally(() => {
-        if (runtimeCancelInflight.get(runId) === pending) runtimeCancelInflight.delete(runId)
-    })
+    const pending = request
+        .post<ApiEnvelope<unknown>>('/api/user/skill/execution/run/cancel', {runId})
+        .then(() => undefined)
+        .finally(() => {
+            if (runtimeCancelInflight.get(runId) === pending) runtimeCancelInflight.delete(runId)
+        })
     runtimeCancelInflight.set(runId, pending)
     return pending
 }

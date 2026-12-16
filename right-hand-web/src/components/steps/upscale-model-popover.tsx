@@ -11,9 +11,9 @@ import {modelsFromListByFuncGroups} from '@/utils/model-list-by-func-batch'
 import {resolveUpscaleResolutionFromModel} from '@/utils/model-capability'
 import {shouldShowModelFreeBadge} from '@/utils/model-free-status'
 import type {BillingQuoteRequest, ModelBillingDetailVO, UserModelListItem} from '@/types/business-api'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
-import {ModelBillingRules} from "@/components/share/billing/model-billing-rules"
-import {ModelFreeBadge} from "@/components/share/billing/model-free-badge"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
+import {ModelBillingRules} from '@/components/share/billing/model-billing-rules'
+import {ModelFreeBadge} from '@/components/share/billing/model-free-badge'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import './upscale-model-popover-styles'
 
@@ -29,9 +29,7 @@ export interface UpscaleModelOption {
     billing?: ModelBillingDetailVO | null
 }
 
-export type UpscaleBillingTarget =
-    | { kind: 'storyboard'; genRecordId: number }
-    | { kind: 'form'; imageId: number }
+export type UpscaleBillingTarget = {kind: 'storyboard'; genRecordId: number} | {kind: 'form'; imageId: number}
 
 interface Props {
     imageIndex?: number
@@ -40,7 +38,7 @@ interface Props {
     resolutionFormat?: 'lower' | 'upper'
     prefetchedModels?: UserModelListItem[] | null
     billingTarget?: UpscaleBillingTarget
-    onSelect?: (payload: { modelCode: string; resolution: string; imageIndex: number }) => void
+    onSelect?: (payload: {modelCode: string; resolution: string; imageIndex: number}) => void
     children?: ReactNode
 }
 
@@ -49,32 +47,26 @@ const GAP = 8
 
 const FADE_DURATION_MS = 150
 
-function UpscaleOptionQuote({
-                                target,
-                                option
-                            }: {
-    target?: UpscaleBillingTarget
-    option: UpscaleModelOption
-}) {
+function UpscaleOptionQuote({target, option}: {target?: UpscaleBillingTarget; option: UpscaleModelOption}) {
     const request = useMemo<BillingQuoteRequest | null>(() => {
         if (!target) return null
         return target.kind === 'storyboard'
             ? {
-                quoteType: 'STORYBOARD_IMAGE_UPSCALE',
-                payload: {
-                    genRecordId: target.genRecordId,
-                    modelCode: option.id,
-                    resolution: option.resolution
-                }
-            }
+                  quoteType: 'STORYBOARD_IMAGE_UPSCALE',
+                  payload: {
+                      genRecordId: target.genRecordId,
+                      modelCode: option.id,
+                      resolution: option.resolution
+                  }
+              }
             : {
-                quoteType: 'FORM_IMAGE_UPSCALE',
-                payload: {
-                    imageId: target.imageId,
-                    modelCode: option.id,
-                    resolution: option.resolution
-                }
-            }
+                  quoteType: 'FORM_IMAGE_UPSCALE',
+                  payload: {
+                      imageId: target.imageId,
+                      modelCode: option.id,
+                      resolution: option.resolution
+                  }
+              }
     }, [option.id, option.resolution, target])
     const result = useBillingQuote(request, {debounceMs: 320})
     return (
@@ -106,15 +98,15 @@ function formatResolutionLabel(raw: string): string {
 }
 
 export function UpscaleModelPopover({
-                                        imageIndex = 0,
-                                        disabled = false,
-                                        generating = false,
-                                        resolutionFormat = 'lower',
-                                        prefetchedModels = null,
-                                        billingTarget,
-                                        onSelect,
-                                        children
-                                    }: Props) {
+    imageIndex = 0,
+    disabled = false,
+    generating = false,
+    resolutionFormat = 'lower',
+    prefetchedModels = null,
+    billingTarget,
+    onSelect,
+    children
+}: Props) {
     const translate = useTranslation()
     const editorPortalStyle = useCreateEditorPortalStyle()
     const rootRef = useRef<HTMLDivElement | null>(null)
@@ -150,8 +142,8 @@ export function UpscaleModelPopover({
         const resolution = resolveUpscaleResolutionFromModel(item, resolutionFormat)
         const rawSize = String(
             item.defaultSizeCode ||
-            (item.capability as { defaultSize?: string } | null | undefined)?.defaultSize ||
-            resolution
+                (item.capability as {defaultSize?: string} | null | undefined)?.defaultSize ||
+                resolution
         ).trim()
         return {
             id: code,
@@ -168,9 +160,7 @@ export function UpscaleModelPopover({
 
     function applyModelRows(models: UserModelListItem[]) {
         setModelOptions(
-            (Array.isArray(models) ? models : [])
-                .map(mapModelRow)
-                .filter((m): m is UpscaleModelOption => Boolean(m))
+            (Array.isArray(models) ? models : []).map(mapModelRow).filter((m): m is UpscaleModelOption => Boolean(m))
         )
     }
 
@@ -310,7 +300,6 @@ export function UpscaleModelPopover({
 
     useEffect(() => {
         if (openRef.current) updatePlacement()
-
     }, [imageIndex])
 
     const visible = open && readyToShowPanel
@@ -358,19 +347,13 @@ export function UpscaleModelPopover({
             window.removeEventListener('scroll', onViewportChange, true)
             if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current)
         }
-
     }, [])
 
-    const panelClass = [
-        'upscale-model-panel',
-        !openUpward ? 'is-open-down' : 'is-open-up',
-        transitionClass
-    ]
+    const panelClass = ['upscale-model-panel', !openUpward ? 'is-open-down' : 'is-open-up', transitionClass]
         .filter(Boolean)
         .join(' ')
     const billingPreviewOption = useMemo(
-        () =>
-            modelOptions.find((option) => option.id === billingPreviewModelCode) ?? null,
+        () => modelOptions.find((option) => option.id === billingPreviewModelCode) ?? null,
         [billingPreviewModelCode, modelOptions]
     )
 
@@ -378,11 +361,7 @@ export function UpscaleModelPopover({
         <div ref={rootRef} className="upscale-model-popover-root">
             <div
                 ref={triggerRef}
-                className={
-                    disabled
-                        ? 'upscale-model-popover-trigger is-disabled'
-                        : 'upscale-model-popover-trigger'
-                }
+                className={disabled ? 'upscale-model-popover-trigger is-disabled' : 'upscale-model-popover-trigger'}
                 onClick={(e) => {
                     e.stopPropagation()
                     toggle()
@@ -393,70 +372,78 @@ export function UpscaleModelPopover({
 
             {rendered && typeof document !== 'undefined'
                 ? createPortal(
-                    <div
-                        ref={panelRef}
-                        className={panelClass}
-                        style={panelStyle}
-                        role="menu"
-                        aria-label={translate('components.steps.upscale.model.popover.1fe26cce')}
-                    >
-                        {loading ? (
-                            <div
-                                className="upscale-model-empty">{translate('components.steps.upscale.model.popover.f54539fd')}</div>
-                        ) : modelOptions.length ? (
-                            <div className="upscale-model-list">
-                                {modelOptions.map((opt) => (
-                                    <button
-                                        key={`upscale-${opt.id}`}
-                                        type="button"
-                                        className="upscale-model-item"
-                                        role="menuitem"
-                                        disabled={generating}
-                                        onMouseEnter={() => setBillingPreviewModelCode(opt.id)}
-                                        onFocus={() => setBillingPreviewModelCode(opt.id)}
-                                        onClick={(e) => {
-                                            e.stopPropagation()
-                                            pick(opt)
-                                        }}
-                                    >
-                                        <div className="upscale-model-thumb" aria-hidden="true">
-                                            {opt.icon ? (
-                                                <img src={opt.icon} alt={opt.name}
-                                                     className="upscale-model-thumb__img"/>
-                                            ) : (
-                                                <span className="upscale-model-thumb__letter">
-                            {(opt.name || '?').slice(0, 1)}
-                          </span>
-                                            )}
-                                        </div>
-                                        <div className="upscale-model-body">
-                                            <div className="upscale-model-title-row">
-                                                <span className="upscale-model-title">{opt.name}</span>
-                                                {shouldShowModelFreeBadge(opt) ? <ModelFreeBadge/> : null}
-                                                {opt.resolutionLabel ? (
-                                                    <span className="upscale-model-tag">{opt.resolutionLabel}</span>
-                                                ) : null}
-                                            </div>
-                                            {opt.desc ? <p className="upscale-model-desc">{opt.desc}</p> : null}
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
-                        ) : (
-                            <div
-                                className="upscale-model-empty">{translate('components.steps.upscale.model.popover.8c11d505')}</div>
-                        )}
-                        {billingPreviewOption ? (
-                            <div className="upscale-model-billing-preview" aria-live="polite">
-                                <div className="upscale-model-billing-preview__name">
-                                    {translate('components.steps.upscale.model.popover.f5f79cd4', {p0: (billingPreviewOption.name) ?? ''})}</div>
-                                <ModelBillingRules billing={billingPreviewOption.billing} maxRules={2}/>
-                                <UpscaleOptionQuote target={billingTarget} option={billingPreviewOption}/>
-                            </div>
-                        ) : null}
-                    </div>,
-                    document.body
-                )
+                      <div
+                          ref={panelRef}
+                          className={panelClass}
+                          style={panelStyle}
+                          role="menu"
+                          aria-label={translate('components.steps.upscale.model.popover.1fe26cce')}
+                      >
+                          {loading ? (
+                              <div className="upscale-model-empty">
+                                  {translate('components.steps.upscale.model.popover.f54539fd')}
+                              </div>
+                          ) : modelOptions.length ? (
+                              <div className="upscale-model-list">
+                                  {modelOptions.map((opt) => (
+                                      <button
+                                          key={`upscale-${opt.id}`}
+                                          type="button"
+                                          className="upscale-model-item"
+                                          role="menuitem"
+                                          disabled={generating}
+                                          onMouseEnter={() => setBillingPreviewModelCode(opt.id)}
+                                          onFocus={() => setBillingPreviewModelCode(opt.id)}
+                                          onClick={(e) => {
+                                              e.stopPropagation()
+                                              pick(opt)
+                                          }}
+                                      >
+                                          <div className="upscale-model-thumb" aria-hidden="true">
+                                              {opt.icon ? (
+                                                  <img
+                                                      src={opt.icon}
+                                                      alt={opt.name}
+                                                      className="upscale-model-thumb__img"
+                                                  />
+                                              ) : (
+                                                  <span className="upscale-model-thumb__letter">
+                                                      {(opt.name || '?').slice(0, 1)}
+                                                  </span>
+                                              )}
+                                          </div>
+                                          <div className="upscale-model-body">
+                                              <div className="upscale-model-title-row">
+                                                  <span className="upscale-model-title">{opt.name}</span>
+                                                  {shouldShowModelFreeBadge(opt) ? <ModelFreeBadge /> : null}
+                                                  {opt.resolutionLabel ? (
+                                                      <span className="upscale-model-tag">{opt.resolutionLabel}</span>
+                                                  ) : null}
+                                              </div>
+                                              {opt.desc ? <p className="upscale-model-desc">{opt.desc}</p> : null}
+                                          </div>
+                                      </button>
+                                  ))}
+                              </div>
+                          ) : (
+                              <div className="upscale-model-empty">
+                                  {translate('components.steps.upscale.model.popover.8c11d505')}
+                              </div>
+                          )}
+                          {billingPreviewOption ? (
+                              <div className="upscale-model-billing-preview" aria-live="polite">
+                                  <div className="upscale-model-billing-preview__name">
+                                      {translate('components.steps.upscale.model.popover.f5f79cd4', {
+                                          p0: billingPreviewOption.name ?? ''
+                                      })}
+                                  </div>
+                                  <ModelBillingRules billing={billingPreviewOption.billing} maxRules={2} />
+                                  <UpscaleOptionQuote target={billingTarget} option={billingPreviewOption} />
+                              </div>
+                          ) : null}
+                      </div>,
+                      document.body
+                  )
                 : null}
         </div>
     )

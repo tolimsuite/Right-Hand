@@ -48,7 +48,7 @@ export function useComposerPopupLayout(
         const schedule = () => {
             if (frame) return
             frame = win.requestAnimationFrame(() => {
-                frame = 0;
+                frame = 0
                 update()
             })
         }

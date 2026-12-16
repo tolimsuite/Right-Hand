@@ -55,7 +55,8 @@ function accountId() {
 
 export function writeCanvasHomeAssistantDraft(storage: Storage, projectId: string, prompt: string) {
     const identity = accountId()
-    if (!identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.de91eefb'))
+    if (!identity)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.de91eefb'))
     storage.setItem(KEY, JSON.stringify({projectId, prompt, accountId: identity, createdAt: Date.now()}))
 }
 
@@ -64,12 +65,23 @@ export function readCanvasHomeAssistantDraft(projectId: string, consume = false)
         const raw = sessionStorage.getItem(KEY)
         if (!raw) return ''
         const draft = JSON.parse(raw)
-        if (typeof draft.createdAt !== 'number' || Date.now() - draft.createdAt > MAX_AGE || draft.createdAt > Date.now()
-            || !draft.accountId || draft.accountId !== accountId()) {
+        if (
+            typeof draft.createdAt !== 'number' ||
+            Date.now() - draft.createdAt > MAX_AGE ||
+            draft.createdAt > Date.now() ||
+            !draft.accountId ||
+            draft.accountId !== accountId()
+        ) {
             sessionStorage.removeItem(KEY)
             return ''
         }
-        if (draft.projectId !== projectId || typeof draft.prompt !== 'string' || !draft.prompt.trim() || draft.prompt.length > 100_000) return ''
+        if (
+            draft.projectId !== projectId ||
+            typeof draft.prompt !== 'string' ||
+            !draft.prompt.trim() ||
+            draft.prompt.length > 100_000
+        )
+            return ''
         if (consume) sessionStorage.removeItem(KEY)
         return draft.prompt
     } catch {
@@ -88,35 +100,54 @@ async function openLaunchFiles() {
     })
 }
 
-async function withLaunchFiles<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function withLaunchFiles<T>(
+    mode: IDBTransactionMode,
+    operation: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
     const db = await openLaunchFiles()
     try {
         return await new Promise<T>((resolve, reject) => {
             const tx = db.transaction('attachments', mode)
             const request = operation(tx.objectStore('attachments'))
             tx.oncomplete = () => resolve(request.result)
-            tx.onabort = () => reject(tx.error || request.error || new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.1539760e')))
+            tx.onabort = () =>
+                reject(
+                    tx.error ||
+                        request.error ||
+                        new Error(
+                            translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.1539760e')
+                        )
+                )
         })
     } finally {
         db.close()
     }
 }
 
-export async function prepareCanvasHomeAssistantLaunch(projectId: string, input: CanvasHomeAssistantInput): Promise<CanvasHomeAssistantLaunch> {
+export async function prepareCanvasHomeAssistantLaunch(
+    projectId: string,
+    input: CanvasHomeAssistantInput
+): Promise<CanvasHomeAssistantLaunch> {
     const identity = accountId()
-    if (!identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.dd95dfca'))
+    if (!identity)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.dd95dfca'))
     const {attachments, ...choices} = input
     const launch: CanvasHomeAssistantLaunch = {
-        ...choices, id: assistantCommandId(), projectId, accountId: identity,
-        createdAt: Date.now(), attachmentCount: attachments.length, phase: 'pending'
+        ...choices,
+        id: assistantCommandId(),
+        projectId,
+        accountId: identity,
+        createdAt: Date.now(),
+        attachmentCount: attachments.length,
+        phase: 'pending'
     }
     if (attachments.length) {
-        await withLaunchFiles('readwrite', store => {
+        await withLaunchFiles('readwrite', (store) => {
             const stale = store.index('createdAt').openCursor(IDBKeyRange.upperBound(Date.now() - MAX_AGE))
             stale.onsuccess = () => {
                 const cursor = stale.result
                 if (cursor) {
-                    cursor.delete();
+                    cursor.delete()
                     cursor.continue()
                 }
             }
@@ -133,7 +164,8 @@ export async function prepareCanvasHomeAssistantLaunch(projectId: string, input:
 }
 
 export function writeCanvasHomeAssistantLaunch(storage: Storage, launch: CanvasHomeAssistantLaunch) {
-    if (launch.accountId !== accountId()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.e473418b'))
+    if (launch.accountId !== accountId())
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.e473418b'))
     storage.setItem(LAUNCH_KEY, JSON.stringify(launch))
 }
 
@@ -142,21 +174,33 @@ export function readCanvasHomeAssistantLaunch(projectId: string): CanvasHomeAssi
         const raw = sessionStorage.getItem(LAUNCH_KEY)
         if (!raw) return null
         const launch: CanvasHomeAssistantLaunch = JSON.parse(raw)
-        if (!launch.accountId || launch.accountId !== accountId() || !Number.isFinite(launch.createdAt)
-            || launch.createdAt > Date.now() || Date.now() - launch.createdAt > MAX_AGE) {
+        if (
+            !launch.accountId ||
+            launch.accountId !== accountId() ||
+            !Number.isFinite(launch.createdAt) ||
+            launch.createdAt > Date.now() ||
+            Date.now() - launch.createdAt > MAX_AGE
+        ) {
             sessionStorage.removeItem(LAUNCH_KEY)
-            void clearCanvasHomeAssistantFiles(launch).catch(() => {
-            })
+            void clearCanvasHomeAssistantFiles(launch).catch(() => {})
             return null
         }
-        return launch.projectId === projectId && typeof launch.id === 'string' && typeof launch.prompt === 'string'
-        && launch.prompt.trim() && launch.prompt.length <= 100_000 ? launch : null
+        return launch.projectId === projectId &&
+            typeof launch.id === 'string' &&
+            typeof launch.prompt === 'string' &&
+            launch.prompt.trim() &&
+            launch.prompt.length <= 100_000
+            ? launch
+            : null
     } catch {
         return null
     }
 }
 
-export function advanceCanvasHomeAssistantLaunch(launch: CanvasHomeAssistantLaunch, phase: CanvasHomeAssistantLaunch['phase']): boolean {
+export function advanceCanvasHomeAssistantLaunch(
+    launch: CanvasHomeAssistantLaunch,
+    phase: CanvasHomeAssistantLaunch['phase']
+): boolean {
     const current = readCanvasHomeAssistantLaunch(launch.projectId)
     if (current?.id !== launch.id || current.phase !== launch.phase) return false
     writeCanvasHomeAssistantLaunch(sessionStorage, {...current, phase})
@@ -167,22 +211,30 @@ export function clearCanvasHomeAssistantLaunch(launch: CanvasHomeAssistantLaunch
     if (readCanvasHomeAssistantLaunch(launch.projectId)?.id === launch.id) sessionStorage.removeItem(LAUNCH_KEY)
 }
 
-export async function readCanvasHomeAssistantFiles(launch: CanvasHomeAssistantLaunch): Promise<CanvasAssistantAttachment[]> {
+export async function readCanvasHomeAssistantFiles(
+    launch: CanvasHomeAssistantLaunch
+): Promise<CanvasAssistantAttachment[]> {
     if (!launch.attachmentCount) return []
-    const record: LaunchFiles | undefined = await withLaunchFiles('readwrite', store => {
+    const record: LaunchFiles | undefined = await withLaunchFiles('readwrite', (store) => {
         const request = store.get(launch.id)
         request.onsuccess = () => {
-            if (request.result?.accountId === accountId() && request.result?.projectId === launch.projectId) store.delete(launch.id)
+            if (request.result?.accountId === accountId() && request.result?.projectId === launch.projectId)
+                store.delete(launch.id)
         }
         return request
     })
-    if (!record || record.accountId !== accountId() || record.projectId !== launch.projectId
-        || record.createdAt !== launch.createdAt || record.attachments.length !== launch.attachmentCount) {
+    if (
+        !record ||
+        record.accountId !== accountId() ||
+        record.projectId !== launch.projectId ||
+        record.createdAt !== launch.createdAt ||
+        record.attachments.length !== launch.attachmentCount
+    ) {
         throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.e001184b'))
     }
     return record.attachments
 }
 
 export async function clearCanvasHomeAssistantFiles(launch: CanvasHomeAssistantLaunch) {
-    if (launch.attachmentCount) await withLaunchFiles('readwrite', store => store.delete(launch.id))
+    if (launch.attachmentCount) await withLaunchFiles('readwrite', (store) => store.delete(launch.id))
 }

@@ -36,14 +36,7 @@ export function useCreateFlowRouteStepEffects(params: {
     currentProjectType: string | null
     fetchCreationStepStatus: () => Promise<void>
 }) {
-    const {
-        ctx,
-        route,
-        currentProjectId,
-        currentEpisodeId,
-        currentProjectType,
-        fetchCreationStepStatus
-    } = params
+    const {ctx, route, currentProjectId, currentEpisodeId, currentProjectType, fetchCreationStepStatus} = params
 
     useEffect(() => {
         const step = routePathToCreationStep(route.path)

@@ -7,9 +7,7 @@ export type CharacterFormVoiceFields = {
     voiceoverPreviewUrl?: string
 }
 
-export function roleVoiceBindingToFormFields(
-    binding?: RoleVoiceBindingVO | null
-): CharacterFormVoiceFields {
+export function roleVoiceBindingToFormFields(binding?: RoleVoiceBindingVO | null): CharacterFormVoiceFields {
     if (!(binding?.personalAudioAssetId || binding?.voiceLibraryId) || !String(binding.voiceName || '').trim()) {
         return {
             voiceover: undefined,
@@ -20,7 +18,9 @@ export function roleVoiceBindingToFormFields(
     }
     return {
         voiceover: String(binding.voiceName || '').trim(),
-        voiceoverId: binding.personalAudioAssetId ? 'personal:' + binding.personalAudioAssetId : String(binding.voiceLibraryId),
+        voiceoverId: binding.personalAudioAssetId
+            ? 'personal:' + binding.personalAudioAssetId
+            : String(binding.voiceLibraryId),
         voiceoverAvatarUrl: String(binding.avatarUrl || '').trim() || undefined,
         voiceoverPreviewUrl: String(binding.sampleUrl || '').trim() || undefined
     }

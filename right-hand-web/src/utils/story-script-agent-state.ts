@@ -51,7 +51,7 @@ function currentOwnerId(): string {
     try {
         const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY)
         if (!raw) return ''
-        const user = JSON.parse(raw) as { id?: string | number }
+        const user = JSON.parse(raw) as {id?: string | number}
         return String(user.id ?? '').trim()
     } catch {
         return ''
@@ -74,11 +74,7 @@ function clearLegacyState(projectId: number, episodeId: number) {
     }
 }
 
-function isValidState(
-    value: unknown,
-    projectId: number,
-    episodeId: number
-): value is StoryScriptAgentProjectState {
+function isValidState(value: unknown, projectId: number, episodeId: number): value is StoryScriptAgentProjectState {
     if (!value || typeof value !== 'object') return false
     const state = value as Partial<StoryScriptAgentProjectState>
     return (
@@ -90,17 +86,15 @@ function isValidState(
     )
 }
 
-export function readStoryScriptAgentState(
-    projectId: number,
-    episodeId: number
-): StoryScriptAgentProjectState | null {
+export function readStoryScriptAgentState(projectId: number, episodeId: number): StoryScriptAgentProjectState | null {
     if (
         typeof window === 'undefined' ||
         !Number.isFinite(projectId) ||
         projectId <= 0 ||
         !Number.isFinite(episodeId) ||
         episodeId < 0
-    ) return null
+    )
+        return null
     try {
         clearLegacyState(projectId, episodeId)
         const key = storageKey(STORAGE_PREFIX, projectId, episodeId)

@@ -1,14 +1,14 @@
 import {translate as translateGlobal} from '@/locales'
-import type {UserStoryboardListRow} from '@/types/business-api';
-import {userStoryboardDetail} from '@/utils/business-api';
+import type {UserStoryboardListRow} from '@/types/business-api'
+import {userStoryboardDetail} from '@/utils/business-api'
 
 const inflightByStoryboardId = new Map<number, Promise<UserStoryboardListRow>>()
-const resultCache = new Map<number, { at: number; row: UserStoryboardListRow }>()
+const resultCache = new Map<number, {at: number; row: UserStoryboardListRow}>()
 const CACHE_MS = 3000
 
 export function fetchUserStoryboardDetailOnce(
     storyboardId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<UserStoryboardListRow> {
     const id = Number(storyboardId)
     if (!Number.isFinite(id) || id <= 0) {

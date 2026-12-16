@@ -42,35 +42,41 @@ export interface CreateFirstStepModalProps {
 }
 
 export function CreateFirstStepModal({
-                                         open,
-                                         title,
-                                         projectType,
-                                         aspectRatio,
-                                         scriptType,
-                                         modelStrategy,
-                                         creationMode,
-                                         modelValue,
-                                         confirmLoading = false,
-                                         flowEditMode = false,
-                                         projectTypeLocked = false,
-                                         contentConfigLocked = false,
-                                         contentConfigLockReason,
-                                         syncProjectTypeFromParent = false,
-                                         hideProjectType = false,
-                                         onOpenChange,
-                                         onTitleChange,
-                                         onProjectTypeChange,
-                                         onAspectRatioChange,
-                                         onScriptTypeChange,
-                                         onModelStrategyChange,
-                                         onCreationModeChange,
-                                         onModelValueChange,
-                                         onConfirm
-                                     }: CreateFirstStepModalProps) {
+    open,
+    title,
+    projectType,
+    aspectRatio,
+    scriptType,
+    modelStrategy,
+    creationMode,
+    modelValue,
+    confirmLoading = false,
+    flowEditMode = false,
+    projectTypeLocked = false,
+    contentConfigLocked = false,
+    contentConfigLockReason,
+    syncProjectTypeFromParent = false,
+    hideProjectType = false,
+    onOpenChange,
+    onTitleChange,
+    onProjectTypeChange,
+    onAspectRatioChange,
+    onScriptTypeChange,
+    onModelStrategyChange,
+    onCreationModeChange,
+    onModelValueChange,
+    onConfirm
+}: CreateFirstStepModalProps) {
     const translate = useTranslation()
-    const confirmButtonLabel = flowEditMode ? translate('components.steps.create.first.step.modal.5b4f366c') : translate('components.steps.create.first.step.modal.537a7362')
-    const confirmLoadingLabel = flowEditMode ? translate('components.steps.create.first.step.modal.cd027a93') : translate('components.steps.create.first.step.modal.7b0aa97e')
-    const modalTitleText = flowEditMode ? translate('components.steps.create.first.step.modal.2a17fedd') : translate('components.steps.create.first.step.modal.976eaeb4')
+    const confirmButtonLabel = flowEditMode
+        ? translate('components.steps.create.first.step.modal.5b4f366c')
+        : translate('components.steps.create.first.step.modal.537a7362')
+    const confirmLoadingLabel = flowEditMode
+        ? translate('components.steps.create.first.step.modal.cd027a93')
+        : translate('components.steps.create.first.step.modal.7b0aa97e')
+    const modalTitleText = flowEditMode
+        ? translate('components.steps.create.first.step.modal.2a17fedd')
+        : translate('components.steps.create.first.step.modal.976eaeb4')
 
     function onConfirmClick() {
         if (confirmLoading) return
@@ -92,15 +98,17 @@ export function CreateFirstStepModal({
                 <button
                     className={`close-btn${confirmLoading ? ' is-disabled' : ''}`}
                     type="button"
-                    aria-label={translate('components.steps.create.first.step.modal.329a817a', {p0: (modalTitleText) ?? ''})}
+                    aria-label={translate('components.steps.create.first.step.modal.329a817a', {
+                        p0: modalTitleText ?? ''
+                    })}
                     disabled={confirmLoading}
                     onClick={() => !confirmLoading && onOpenChange(false)}
                 >
-                    <CloseOutlined/>
+                    <CloseOutlined />
                 </button>
 
                 <div className="modal-title">
-                    <ModalTitleWatermark title={modalTitleText} watermark="NEW"/>
+                    <ModalTitleWatermark title={modalTitleText} watermark="NEW" />
                 </div>
 
                 <CreateFirstStepFormBody
@@ -134,8 +142,9 @@ export function CreateFirstStepModal({
                         className={`btn btn-secondary${confirmLoading ? ' is-disabled' : ''}`}
                         onClick={() => !confirmLoading && onOpenChange(false)}
                     >
-                        <div
-                            className="text-gradient">{translate('components.steps.create.first.step.modal.000894d0')}</div>
+                        <div className="text-gradient">
+                            {translate('components.steps.create.first.step.modal.000894d0')}
+                        </div>
                     </button>
                     <button
                         type="button"
@@ -144,7 +153,7 @@ export function CreateFirstStepModal({
                         disabled={confirmLoading}
                         onClick={onConfirmClick}
                     >
-                        {confirmLoading && <LoadingOutlined spin className="btn-loading-icon"/>}
+                        {confirmLoading && <LoadingOutlined spin className="btn-loading-icon" />}
                         <span>{confirmLoading ? confirmLoadingLabel : confirmButtonLabel}</span>
                     </button>
                 </div>

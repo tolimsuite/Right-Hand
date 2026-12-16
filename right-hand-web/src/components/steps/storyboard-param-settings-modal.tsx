@@ -39,26 +39,26 @@ interface Props {
     propImages?: any[]
     otherImages?: any[]
     nineGridEnabled?: boolean
-    referenceImage?: { id?: string; url?: string; thumbnail?: string; title?: string } | null
+    referenceImage?: {id?: string; url?: string; thumbnail?: string; title?: string} | null
     referenceImages?: any[]
-    selectedComposition?: { key: string; value: string } | null
-    selectedShotSize?: { key: string; value: string } | null
-    selectedCameraAngle?: { key: string; value: string } | null
-    selectedFocalLength?: { key: string; value: string } | null
-    selectedColorTone?: { key: string; value: string } | null
-    selectedLighting?: { key: string; value: string } | null
-    selectedTechnique?: { key: string; value: string } | null
+    selectedComposition?: {key: string; value: string} | null
+    selectedShotSize?: {key: string; value: string} | null
+    selectedCameraAngle?: {key: string; value: string} | null
+    selectedFocalLength?: {key: string; value: string} | null
+    selectedColorTone?: {key: string; value: string} | null
+    selectedLighting?: {key: string; value: string} | null
+    selectedTechnique?: {key: string; value: string} | null
     compositionDesc?: string
     activeSettingKey?: string | null
-    selectedCameraMovement?: { key: string; value: string } | null
+    selectedCameraMovement?: {key: string; value: string} | null
     cameraMovementDesc?: string
-    selectedShootingTechnique?: { key: string; value: string } | null
+    selectedShootingTechnique?: {key: string; value: string} | null
     activeVideoSettingKey?: string | null
     imageToVideoNineGridEnabled?: boolean
     imageToVideoReferenceImages?: any[]
-    imageToVideoSelectedCameraMovement?: { key: string; value: string } | null
+    imageToVideoSelectedCameraMovement?: {key: string; value: string} | null
     imageToVideoCameraMovementDesc?: string
-    imageToVideoSelectedShootingTechnique?: { key: string; value: string } | null
+    imageToVideoSelectedShootingTechnique?: {key: string; value: string} | null
     imageToVideoActiveVideoSettingKey?: string | null
     prompt?: string
     extraPromptAssets?: PromptAssetItem[]
@@ -67,7 +67,7 @@ interface Props {
     onPreviewAssetImage?: (img: any) => void
     onImportReference?: () => void
     onPreviewReference?: () => void
-    onToggleAssetRef?: (payload: { asset: PromptAssetItem; selected: boolean }) => void
+    onToggleAssetRef?: (payload: {asset: PromptAssetItem; selected: boolean}) => void
     onSyncAssetRefs?: (assets: PromptAssetItem[]) => void
     onConfirm?: (payload: ParamSettingsConfirmPayload) => void
 }
@@ -121,10 +121,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
         const draftPromptAssetsOf = (d: ParamSettingsDraftState): PromptAssetItem[] =>
             computeDraftPromptAssets(propsRef.current.mode, d, propsRef.current.extraPromptAssets ?? [], translate)
 
-        function findPromptAssetForGridItem(
-            item: GridImageItem,
-            d: ParamSettingsDraftState
-        ): PromptAssetItem | null {
+        function findPromptAssetForGridItem(item: GridImageItem, d: ParamSettingsDraftState): PromptAssetItem | null {
             const assetId = String(item.img?.id ?? '')
             if (!assetId) return null
             return draftPromptAssetsOf(d).find((a) => a.assetId === assetId) ?? null
@@ -168,8 +165,8 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                 (p.referenceImages?.length ?? 0) > 0
                     ? cloneList(p.referenceImages!)
                     : p.referenceImage?.url || p.referenceImage?.thumbnail
-                        ? [{...p.referenceImage}]
-                        : []
+                      ? [{...p.referenceImage}]
+                      : []
             const next: ParamSettingsDraftState = {
                 sceneImages: cloneList(p.sceneImages ?? []),
                 characterImages: cloneList(p.characterImages ?? []),
@@ -185,16 +182,15 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                 i2vSelectedCameraMovement: p.imageToVideoSelectedCameraMovement
                     ? {...p.imageToVideoSelectedCameraMovement}
                     : p.selectedCameraMovement
-                        ? {...p.selectedCameraMovement}
-                        : null,
+                      ? {...p.selectedCameraMovement}
+                      : null,
                 i2vCameraMovementDesc: p.imageToVideoCameraMovementDesc ?? p.cameraMovementDesc ?? '',
                 i2vSelectedShootingTechnique: p.imageToVideoSelectedShootingTechnique
                     ? {...p.imageToVideoSelectedShootingTechnique}
                     : p.selectedShootingTechnique
-                        ? {...p.selectedShootingTechnique}
-                        : null,
-                i2vActiveVideoSettingKey:
-                    p.imageToVideoActiveVideoSettingKey ?? p.activeVideoSettingKey ?? null,
+                      ? {...p.selectedShootingTechnique}
+                      : null,
+                i2vActiveVideoSettingKey: p.imageToVideoActiveVideoSettingKey ?? p.activeVideoSettingKey ?? null,
                 selectedComposition: p.selectedComposition ? {...p.selectedComposition} : null,
                 selectedShotSize: p.selectedShotSize ? {...p.selectedShotSize} : null,
                 selectedCameraAngle: p.selectedCameraAngle ? {...p.selectedCameraAngle} : null,
@@ -206,9 +202,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                 activeSettingKey: p.activeSettingKey ?? null,
                 selectedCameraMovement: p.selectedCameraMovement ? {...p.selectedCameraMovement} : null,
                 cameraMovementDesc: p.cameraMovementDesc ?? '',
-                selectedShootingTechnique: p.selectedShootingTechnique
-                    ? {...p.selectedShootingTechnique}
-                    : null,
+                selectedShootingTechnique: p.selectedShootingTechnique ? {...p.selectedShootingTechnique} : null,
                 activeVideoSettingKey: p.activeVideoSettingKey ?? null,
                 selectedGridKeys: new Set<string>()
             }
@@ -374,22 +368,20 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                 activeSettingKey: d.activeSettingKey,
                 selectedCameraMovement: d.selectedCameraMovement ? {...d.selectedCameraMovement} : null,
                 cameraMovementDesc: d.cameraMovementDesc,
-                selectedShootingTechnique: d.selectedShootingTechnique
-                    ? {...d.selectedShootingTechnique}
-                    : null,
+                selectedShootingTechnique: d.selectedShootingTechnique ? {...d.selectedShootingTechnique} : null,
                 activeVideoSettingKey: d.activeVideoSettingKey,
                 ...(propsRef.current.mode === 'imageToVideo'
                     ? {
-                        imageToVideoNineGridEnabled: d.i2vNineGridEnabled,
-                        imageToVideoSelectedCameraMovement: d.i2vSelectedCameraMovement
-                            ? {...d.i2vSelectedCameraMovement}
-                            : null,
-                        imageToVideoCameraMovementDesc: d.i2vCameraMovementDesc,
-                        imageToVideoSelectedShootingTechnique: d.i2vSelectedShootingTechnique
-                            ? {...d.i2vSelectedShootingTechnique}
-                            : null,
-                        imageToVideoActiveVideoSettingKey: d.i2vActiveVideoSettingKey
-                    }
+                          imageToVideoNineGridEnabled: d.i2vNineGridEnabled,
+                          imageToVideoSelectedCameraMovement: d.i2vSelectedCameraMovement
+                              ? {...d.i2vSelectedCameraMovement}
+                              : null,
+                          imageToVideoCameraMovementDesc: d.i2vCameraMovementDesc,
+                          imageToVideoSelectedShootingTechnique: d.i2vSelectedShootingTechnique
+                              ? {...d.i2vSelectedShootingTechnique}
+                              : null,
+                          imageToVideoActiveVideoSettingKey: d.i2vActiveVideoSettingKey
+                      }
                     : {})
             }
         }
@@ -424,11 +416,16 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
             >
                 <div className="spsm-inner">
                     <header className="spsm-header">
-                        <h2 className="spsm-title">{translate('components.steps.storyboard.param.settings.modal.83ca69d8')}</h2>
-                        <button type="button" className="spsm-close"
-                                aria-label={translate('components.steps.storyboard.param.settings.modal.5d549bfd')}
-                                onClick={handleCancel}>
-                            <CloseOutlined/>
+                        <h2 className="spsm-title">
+                            {translate('components.steps.storyboard.param.settings.modal.83ca69d8')}
+                        </h2>
+                        <button
+                            type="button"
+                            className="spsm-close"
+                            aria-label={translate('components.steps.storyboard.param.settings.modal.5d549bfd')}
+                            onClick={handleCancel}
+                        >
+                            <CloseOutlined />
                         </button>
                     </header>
 
@@ -436,19 +433,27 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                         <aside className="spsm-left">
                             {mode === 'storyboardVideo' ? (
                                 <div className="spsm-upload-row">
-                                    <button type="button" className="spsm-upload-btn"
-                                            onClick={() => onImportReference?.()}>
-                                        <img src={dialogAddIcon} alt=""/>
-                                        <div>{translate('components.steps.storyboard.param.settings.modal.3a7b7e08')}</div>
+                                    <button
+                                        type="button"
+                                        className="spsm-upload-btn"
+                                        onClick={() => onImportReference?.()}
+                                    >
+                                        <img src={dialogAddIcon} alt="" />
+                                        <div>
+                                            {translate('components.steps.storyboard.param.settings.modal.3a7b7e08')}
+                                        </div>
                                     </button>
                                 </div>
                             ) : (
                                 <div className="spsm-upload-row">
-                                    {mode === 'storyboard' && onImportReference ? <button
-                                        type="button" className="spsm-upload-btn" onClick={onImportReference}>
-                                        <img src={dialogAddIcon} alt=""/>
-                                        <div>{translate('components.steps.storyboard.param.settings.modal.e2ab9353')}</div>
-                                    </button> : null}
+                                    {mode === 'storyboard' && onImportReference ? (
+                                        <button type="button" className="spsm-upload-btn" onClick={onImportReference}>
+                                            <img src={dialogAddIcon} alt="" />
+                                            <div>
+                                                {translate('components.steps.storyboard.param.settings.modal.e2ab9353')}
+                                            </div>
+                                        </button>
+                                    ) : null}
                                     {uploadCategories.map((cat) => (
                                         <button
                                             key={cat.key}
@@ -456,7 +461,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                                             className="spsm-upload-btn"
                                             onClick={() => onImportClick(cat.key)}
                                         >
-                                            <img src={dialogAddIcon} alt=""/>
+                                            <img src={dialogAddIcon} alt="" />
                                             <div>{translate(cat.label)}</div>
                                         </button>
                                     ))}
@@ -491,18 +496,24 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                                                 {mode !== 'storyboardVideo' ? (
                                                     <img
                                                         className="spsm-grid-select"
-                                                        src={isGridItemSelected(item) ? dialogSelectSelIcon : dialogSelectNorIcon}
+                                                        src={
+                                                            isGridItemSelected(item)
+                                                                ? dialogSelectSelIcon
+                                                                : dialogSelectNorIcon
+                                                        }
                                                         alt=""
                                                     />
                                                 ) : null}
                                                 <span className="spsm-grid-name" title={item.displayName}>
-                          {item.displayName}
-                        </span>
+                                                    {item.displayName}
+                                                </span>
                                                 {item.removable ? (
                                                     <button
                                                         type="button"
                                                         className="spsm-grid-remove"
-                                                        title={translate('components.steps.storyboard.param.settings.modal.cde7cc12')}
+                                                        title={translate(
+                                                            'components.steps.storyboard.param.settings.modal.cde7cc12'
+                                                        )}
                                                         onClick={(e) => {
                                                             e.stopPropagation()
                                                             removeGridItem(item)
@@ -516,7 +527,9 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                                     </div>
                                 ) : (
                                     <div className="spsm-grid-empty">
-                                        <span>{translate('components.steps.storyboard.param.settings.modal.14a4a128')}</span>
+                                        <span>
+                                            {translate('components.steps.storyboard.param.settings.modal.14a4a128')}
+                                        </span>
                                     </div>
                                 )}
                             </div>
@@ -552,11 +565,13 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
 
                     <footer className="spsm-footer">
                         <Button className="spsm-btn-cancel" onClick={handleCancel}>
-                            <span
-                                className="text-gradient">{translate('components.steps.storyboard.param.settings.modal.000894d0')}</span>
+                            <span className="text-gradient">
+                                {translate('components.steps.storyboard.param.settings.modal.000894d0')}
+                            </span>
                         </Button>
                         <Button type="primary" className="spsm-btn-ok" onClick={handleConfirm}>
-                            {translate('components.steps.storyboard.param.settings.modal.276b46df')}</Button>
+                            {translate('components.steps.storyboard.param.settings.modal.276b46df')}
+                        </Button>
                     </footer>
                 </div>
             </Modal>

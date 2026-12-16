@@ -12,21 +12,29 @@ async function acquireDecoder() {
     if (decoders >= 2) await new Promise<void>((resolve) => waiting.push(resolve))
     else decoders += 1
     return () => {
-        const next = waiting.shift();
-        if (next) next(); else decoders -= 1
+        const next = waiting.shift()
+        if (next) next()
+        else decoders -= 1
     }
 }
 
 async function previewBytes(url: string): Promise<ArrayBuffer | null> {
-    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 15000)
+    const controller = new AbortController(),
+        timeout = setTimeout(() => controller.abort(), 15000)
     const limit = 32 * 1024 * 1024
     try {
         const response = await fetch(url, {signal: controller.signal, credentials: 'omit'})
-        if (!response.ok || isRejectedMediaContentType(response.headers.get('content-type')) || Number(response.headers.get('content-length')) > limit || !response.body) {
-            controller.abort();
+        if (
+            !response.ok ||
+            isRejectedMediaContentType(response.headers.get('content-type')) ||
+            Number(response.headers.get('content-length')) > limit ||
+            !response.body
+        ) {
+            controller.abort()
             return null
         }
-        const reader = response.body.getReader(), chunks: Uint8Array[] = []
+        const reader = response.body.getReader(),
+            chunks: Uint8Array[] = []
         let size = 0
         try {
             while (true) {
@@ -34,7 +42,7 @@ async function previewBytes(url: string): Promise<ArrayBuffer | null> {
                 if (part.done) break
                 size += part.value.byteLength
                 if (size > limit) {
-                    await reader.cancel();
+                    await reader.cancel()
                     return null
                 }
                 chunks.push(part.value)
@@ -45,7 +53,7 @@ async function previewBytes(url: string): Promise<ArrayBuffer | null> {
         const bytes = new Uint8Array(size)
         let offset = 0
         for (const chunk of chunks) {
-            bytes.set(chunk, offset);
+            bytes.set(chunk, offset)
             offset += chunk.byteLength
         }
         return bytes.buffer
@@ -55,7 +63,7 @@ async function previewBytes(url: string): Promise<ArrayBuffer | null> {
 }
 
 export function useAudioPeaks(url: string, duration: number, visible: boolean) {
-    const [result, setResult] = useState<{ url: string; peaks: number[] }>({url: '', peaks: []})
+    const [result, setResult] = useState<{url: string; peaks: number[]}>({url: '', peaks: []})
     useEffect(() => {
         if (!url || !visible || !duration || duration > 120) return
         let active = true
@@ -69,12 +77,13 @@ export function useAudioPeaks(url: string, duration: number, visible: boolean) {
                 context = new AudioContext()
                 const buffer = await context.decodeAudioData(bytes)
                 const peaks = Array.from({length: 96}, (_, index) => {
-                    const start = Math.floor(index * buffer.length / 96),
-                        end = Math.floor((index + 1) * buffer.length / 96)
+                    const start = Math.floor((index * buffer.length) / 96),
+                        end = Math.floor(((index + 1) * buffer.length) / 96)
                     let peak = 0
                     for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
                         const samples = buffer.getChannelData(channel)
-                        for (let i = start; i < end; i += Math.max(1, Math.floor((end - start) / 256))) peak = Math.max(peak, Math.abs(samples[i]))
+                        for (let i = start; i < end; i += Math.max(1, Math.floor((end - start) / 256)))
+                            peak = Math.max(peak, Math.abs(samples[i]))
                     }
                     return peak
                 })
@@ -88,10 +97,11 @@ export function useAudioPeaks(url: string, duration: number, visible: boolean) {
                     release()
                 }
             }
-        }).then((peaks) => {
-            if (active) setResult({url, peaks})
-        }).catch(() => {
         })
+            .then((peaks) => {
+                if (active) setResult({url, peaks})
+            })
+            .catch(() => {})
         return () => {
             active = false
         }

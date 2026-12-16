@@ -5,10 +5,7 @@ export interface DiscoveryVideoDimensions {
     mediaHeight: number
 }
 
-export function readDiscoveryVideoDimensions(
-    file: File,
-    timeoutMs = 15_000
-): Promise<DiscoveryVideoDimensions> {
+export function readDiscoveryVideoDimensions(file: File, timeoutMs = 15_000): Promise<DiscoveryVideoDimensions> {
     return new Promise((resolve, reject) => {
         if (typeof document === 'undefined' || typeof URL === 'undefined') {
             reject(new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.fc169595')))
@@ -18,9 +15,7 @@ export function readDiscoveryVideoDimensions(
         const video = document.createElement('video')
         const objectUrl = URL.createObjectURL(file)
         let settled = false
-        const finish = (
-            result: { ok: true; dimensions: DiscoveryVideoDimensions } | { ok: false; error: Error }
-        ) => {
+        const finish = (result: {ok: true; dimensions: DiscoveryVideoDimensions} | {ok: false; error: Error}) => {
             if (settled) return
             settled = true
             window.clearTimeout(timer)
@@ -31,10 +26,11 @@ export function readDiscoveryVideoDimensions(
             else reject(result.error)
         }
         const timer = window.setTimeout(
-            () => finish({
-                ok: false,
-                error: new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.c9194c8c'))
-            }),
+            () =>
+                finish({
+                    ok: false,
+                    error: new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.c9194c8c'))
+                }),
             timeoutMs
         )
 

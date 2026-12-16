@@ -1,5 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import {resolveClientApiUrl} from "@/utils/api"
+import {resolveClientApiUrl} from '@/utils/api'
 
 export const DIRECTOR_PANORAMA_DEFAULT_RADIUS = 60
 export const DIRECTOR_PANORAMA_MIN_RADIUS = 12
@@ -9,7 +9,10 @@ export function isDirectorInlineMediaUrl(url: string): boolean {
     return url.startsWith('blob:') || url.startsWith('data:')
 }
 
-export function resolveDirectorPanoramaLoadUrl(url: string, origin = typeof window !== 'undefined' ? window.location.origin : ''): string {
+export function resolveDirectorPanoramaLoadUrl(
+    url: string,
+    origin = typeof window !== 'undefined' ? window.location.origin : ''
+): string {
     const trimmed = url.trim()
     if (!trimmed || isDirectorInlineMediaUrl(trimmed) || trimmed.startsWith('/')) return trimmed
     try {
@@ -36,28 +39,31 @@ export function isDirectorPanoramaFile(file: File): boolean {
 }
 
 export function createDirectorPanoramaObjectUrl(file: File): string {
-    if (!isDirectorPanoramaFile(file)) throw new Error(translateGlobal('components.studio.director.director.panorama.5b7acf1c'))
+    if (!isDirectorPanoramaFile(file))
+        throw new Error(translateGlobal('components.studio.director.director.panorama.5b7acf1c'))
     return URL.createObjectURL(file)
 }
 
 export function isDirectorOrbitCameraEcho(
-    live: { position: [number, number, number]; target: [number, number, number]; fov: number },
-    stored?: { position: [number, number, number]; target: [number, number, number]; fov: number } | null,
+    live: {position: [number, number, number]; target: [number, number, number]; fov: number},
+    stored?: {position: [number, number, number]; target: [number, number, number]; fov: number} | null,
     epsilon = 0.0008
 ): boolean {
     if (!stored) return false
     const close = (left: number, right: number) => Math.abs(left - right) <= epsilon
-    return close(live.fov, stored.fov)
-        && live.position.every((value, index) => close(value, stored.position[index]))
-        && live.target.every((value, index) => close(value, stored.target[index]))
+    return (
+        close(live.fov, stored.fov) &&
+        live.position.every((value, index) => close(value, stored.position[index])) &&
+        live.target.every((value, index) => close(value, stored.target[index]))
+    )
 }
 
 export function applyDirectorPanoramaTransform(
-    target: { scale: { set: (x: number, y: number, z: number) => void }; rotation: { y: number } },
+    target: {scale: {set: (x: number, y: number, z: number) => void}; rotation: {y: number}},
     radius?: number,
     yawDegrees?: number
 ) {
     const size = resolveDirectorPanoramaRadius(radius)
     target.scale.set(size, size, size)
-    target.rotation.y = resolveDirectorPanoramaYaw(yawDegrees) * Math.PI / 180
+    target.rotation.y = (resolveDirectorPanoramaYaw(yawDegrees) * Math.PI) / 180
 }

@@ -5,14 +5,14 @@ import {Modal} from 'antd'
 import './audio-picker-modal-styles'
 
 export function AudioPickerModal({
-                                     open,
-                                     title,
-                                     className,
-                                     wrapClassName,
-                                     compact = false,
-                                     onCancel,
-                                     children
-                                 }: {
+    open,
+    title,
+    className,
+    wrapClassName,
+    compact = false,
+    onCancel,
+    children
+}: {
     open: boolean
     title: string
     className: string

@@ -25,10 +25,10 @@ export function isScriptContentNode(data: NodeData): boolean {
     return true
 }
 
-export function resolveScriptScopeFromBinding(binding?: {
-    projectId?: number
-    episodeId?: number | null
-}): { projectId: number | null; episodeId: number | null } {
+export function resolveScriptScopeFromBinding(binding?: {projectId?: number; episodeId?: number | null}): {
+    projectId: number | null
+    episodeId: number | null
+} {
     if (binding?.projectId) {
         return {projectId: binding.projectId, episodeId: binding.episodeId ?? 0}
     }

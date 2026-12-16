@@ -10,11 +10,11 @@ import {undoTouchEditSession} from '@/utils/studio/touch-edit-session-model'
 import {CanvasTooltip} from '../../chrome/canvas-tooltip'
 
 function ToolButton({
-                        label,
-                        active,
-                        onClick,
-                        children
-                    }: {
+    label,
+    active,
+    onClick,
+    children
+}: {
     label: string
     active?: boolean
     onClick: () => void
@@ -35,7 +35,7 @@ function ToolButton({
     )
 }
 
-export function TouchEditTopToolbar({nodeId}: { nodeId: string }) {
+export function TouchEditTopToolbar({nodeId}: {nodeId: string}) {
     const translate = useTranslation()
     const session = useUiStore((state) => state.touchEditSession)
     const patchTouchEditSession = useUiStore((state) => state.patchTouchEditSession)
@@ -60,33 +60,47 @@ export function TouchEditTopToolbar({nodeId}: { nodeId: string }) {
     }
 
     return (
-        <div className="touch-edit-bar" role="toolbar"
-             aria-label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.e22376f3')}>
+        <div
+            className="touch-edit-bar"
+            role="toolbar"
+            aria-label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.e22376f3')}
+        >
             <button
                 type="button"
                 className="touch-edit-bar__text-btn"
                 aria-label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.a62bb3a4')}
                 onClick={() => closeTouchEditSession()}
             >
-                <CloseOutlined/>
+                <CloseOutlined />
                 <span>{translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.629e5cac')}</span>
             </button>
-            <span className="touch-edit-bar__divider"/>
-            <ToolButton label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.15ceff5a')}
-                        active={session.tool === 'point'} onClick={() => setTool('point')}>
-                <AimOutlined/>
+            <span className="touch-edit-bar__divider" />
+            <ToolButton
+                label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.15ceff5a')}
+                active={session.tool === 'point'}
+                onClick={() => setTool('point')}
+            >
+                <AimOutlined />
             </ToolButton>
-            <ToolButton label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.5eef35ca')}
-                        active={session.tool === 'marquee'} onClick={() => setTool('marquee')}>
-                <BorderOutlined/>
+            <ToolButton
+                label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.5eef35ca')}
+                active={session.tool === 'marquee'}
+                onClick={() => setTool('marquee')}
+            >
+                <BorderOutlined />
             </ToolButton>
-            <ToolButton label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.e5ddb044')}
-                        active={session.tool === 'brush'} onClick={() => setTool('brush')}>
-                <HighlightOutlined/>
+            <ToolButton
+                label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.e5ddb044')}
+                active={session.tool === 'brush'}
+                onClick={() => setTool('brush')}
+            >
+                <HighlightOutlined />
             </ToolButton>
             {session.tool === 'brush' ? (
-                <div className="touch-edit-bar__brush"
-                     aria-label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.a1d1bb55')}>
+                <div
+                    className="touch-edit-bar__brush"
+                    aria-label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.a1d1bb55')}
+                >
                     <Slider
                         min={0.01}
                         max={0.12}
@@ -97,10 +111,12 @@ export function TouchEditTopToolbar({nodeId}: { nodeId: string }) {
                     />
                 </div>
             ) : null}
-            <span className="touch-edit-bar__divider"/>
-            <ToolButton label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.041da4d4')}
-                        onClick={onUndo}>
-                <UndoOutlined/>
+            <span className="touch-edit-bar__divider" />
+            <ToolButton
+                label={translate('components.canvas.node.touch.edit.touch.edit.top.toolbar.041da4d4')}
+                onClick={onUndo}
+            >
+                <UndoOutlined />
             </ToolButton>
         </div>
     )

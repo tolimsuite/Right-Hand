@@ -2,12 +2,14 @@ import {translate as translateGlobal} from '@/locales'
 import {canvasLockAcquire, canvasLockRelease, canvasLockRenew} from '@/utils/business/canvas'
 import type {CanvasLockItem} from '@/types/canvas-api'
 
-export function createCanvasEditLeaseManager(api = {
-    acquire: canvasLockAcquire,
-    release: canvasLockRelease,
-    renew: canvasLockRenew
-}) {
-    const held = new Map<string, { lock: CanvasLockItem; count: number; releaseUncertain: boolean }>()
+export function createCanvasEditLeaseManager(
+    api = {
+        acquire: canvasLockAcquire,
+        release: canvasLockRelease,
+        renew: canvasLockRenew
+    }
+) {
+    const held = new Map<string, {lock: CanvasLockItem; count: number; releaseUncertain: boolean}>()
     let queue: Promise<unknown> = Promise.resolve()
     const serial = <T>(fn: () => Promise<T>): Promise<T> => {
         const next = queue.then(fn, fn)
@@ -25,9 +27,12 @@ export function createCanvasEditLeaseManager(api = {
                     let stillHeld = false
                     try {
                         const response = await api.renew(workspaceId, sessionId, previous)
-                        stillHeld = previous.every((lock) => response.locks.some((item) => String(item.objectId) === lock.objectId && item.lockToken === lock.lockToken))
-                    } catch {
-                    }
+                        stillHeld = previous.every((lock) =>
+                            response.locks.some(
+                                (item) => String(item.objectId) === lock.objectId && item.lockToken === lock.lockToken
+                            )
+                        )
+                    } catch {}
                     if (!stillHeld) {
                         const response = await api.acquire(workspaceId, sessionId, uncertain)
                         const grants = response.locks.map((lock) => ({
@@ -36,7 +41,9 @@ export function createCanvasEditLeaseManager(api = {
                         }))
                         if (uncertain.some((id) => !grants.some((lock) => lock.objectId === id && lock.lockToken))) {
                             await api.release(workspaceId, sessionId, grants).catch(() => undefined)
-                            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc'))
+                            throw new Error(
+                                translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc')
+                            )
                         }
                         for (const lock of grants) {
                             const entry = held.get(key(lock.objectId))
@@ -54,49 +61,68 @@ export function createCanvasEditLeaseManager(api = {
                     }))
                     if (missing.some((id) => !locks.some((lock) => lock.objectId === id && lock.lockToken))) {
                         await api.release(workspaceId, sessionId, locks).catch(() => undefined)
-                        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc'))
+                        throw new Error(
+                            translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc')
+                        )
                     }
                     for (const lock of locks) held.set(key(lock.objectId), {lock, count: 0, releaseUncertain: false})
                 }
                 const locks = unique.map((id) => {
-                    const entry = held.get(key(id))!;
-                    entry.count += 1;
+                    const entry = held.get(key(id))!
+                    entry.count += 1
                     return entry.lock
                 })
                 let released = false
                 return {
                     locks,
                     renew: async () => {
-                        if (released) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.994834ed'))
+                        if (released)
+                            throw new Error(
+                                translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.994834ed')
+                            )
                         const response = await api.renew(workspaceId, sessionId, locks)
-                        if (locks.some((lock) => !response.locks.some((renewed) => String(renewed.objectId) === lock.objectId && renewed.lockToken === lock.lockToken))) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.28d62cb2'))
+                        if (
+                            locks.some(
+                                (lock) =>
+                                    !response.locks.some(
+                                        (renewed) =>
+                                            String(renewed.objectId) === lock.objectId &&
+                                            renewed.lockToken === lock.lockToken
+                                    )
+                            )
+                        )
+                            throw new Error(
+                                translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.28d62cb2')
+                            )
                     },
-                    release: () => serial(async () => {
-                        if (released) return
-                        released = true
-                        const unused = locks.filter((lock) => {
-                            const entry = held.get(key(lock.objectId));
-                            if (!entry) return false;
-                            entry.count -= 1;
-                            return entry.count === 0
-                        })
-                        if (!unused.length) return
-                        try {
-                            await api.release(workspaceId, sessionId, unused)
-                            for (const lock of unused) held.delete(key(lock.objectId))
-                        } catch (error) {
-                            for (const lock of unused) {
+                    release: () =>
+                        serial(async () => {
+                            if (released) return
+                            released = true
+                            const unused = locks.filter((lock) => {
                                 const entry = held.get(key(lock.objectId))
-                                if (entry) entry.releaseUncertain = true
+                                if (!entry) return false
+                                entry.count -= 1
+                                return entry.count === 0
+                            })
+                            if (!unused.length) return
+                            try {
+                                await api.release(workspaceId, sessionId, unused)
+                                for (const lock of unused) held.delete(key(lock.objectId))
+                            } catch (error) {
+                                for (const lock of unused) {
+                                    const entry = held.get(key(lock.objectId))
+                                    if (entry) entry.releaseUncertain = true
+                                }
+                                throw error
                             }
-                            throw error
-                        }
-                    }),
-                    handoff: () => serial(async () => {
-                        if (released) return
-                        released = true
-                        for (const lock of locks) held.delete(key(lock.objectId))
-                    })
+                        }),
+                    handoff: () =>
+                        serial(async () => {
+                            if (released) return
+                            released = true
+                            for (const lock of locks) held.delete(key(lock.objectId))
+                        })
                 }
             })
         }

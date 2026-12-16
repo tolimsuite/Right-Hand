@@ -12,8 +12,6 @@ export function replaceLocalStoryboardScript(
 ): StoryboardPanel[] {
     if (storyboardId == null) return panels
     return panels.map((panel) =>
-        String(panel.id) === String(storyboardId)
-            ? {...panel, scriptContent: prompt}
-            : panel
+        String(panel.id) === String(storyboardId) ? {...panel, scriptContent: prompt} : panel
     )
 }

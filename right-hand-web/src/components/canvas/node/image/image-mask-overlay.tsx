@@ -22,27 +22,32 @@ export interface ImageMaskOverlayHandle {
 
 const MAX_HISTORY = 24
 
-export const ImageMaskOverlay = forwardRef<
-    ImageMaskOverlayHandle,
-    { nodeId: string; layout: MaskSurfaceLayout | null }
->(function ImageMaskOverlay({nodeId, layout}, ref) {
-    const session = useUiStore((state) => state.imageEditSession)
-    const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
-    if (!session || (session.mode !== 'erase' && session.mode !== 'repaint') || session.nodeId !== nodeId || !node || !layout) {
-        return null
+export const ImageMaskOverlay = forwardRef<ImageMaskOverlayHandle, {nodeId: string; layout: MaskSurfaceLayout | null}>(
+    function ImageMaskOverlay({nodeId, layout}, ref) {
+        const session = useUiStore((state) => state.imageEditSession)
+        const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
+        if (
+            !session ||
+            (session.mode !== 'erase' && session.mode !== 'repaint') ||
+            session.nodeId !== nodeId ||
+            !node ||
+            !layout
+        ) {
+            return null
+        }
+        return <ImageMaskOverlayInner ref={ref} node={node} session={session} layout={layout} />
     }
-    return <ImageMaskOverlayInner ref={ref} node={node} session={session} layout={layout}/>
-})
+)
 
 const ImageMaskOverlayInner = forwardRef<
     ImageMaskOverlayHandle,
-    { node: CanvasNode; session: ImageEditSession; layout: MaskSurfaceLayout }
+    {node: CanvasNode; session: ImageEditSession; layout: MaskSurfaceLayout}
 >(function ImageMaskOverlayInner({node, session, layout}, ref) {
     const translate = useTranslation()
     const hostRef = useRef<HTMLDivElement>(null)
     const displayRef = useRef<HTMLCanvasElement>(null)
     const maskRef = useRef<HTMLCanvasElement | null>(null)
-    const maskSizeRef = useRef<{ width: number; height: number } | null>(null)
+    const maskSizeRef = useRef<{width: number; height: number} | null>(null)
     const historyRef = useRef<ImageData[]>([])
     const historyIndexRef = useRef(-1)
     const drawingRef = useRef<{
@@ -60,12 +65,7 @@ const ImageMaskOverlayInner = forwardRef<
         const nextSize = resolveMaskCanvasSize(screenW, screenH)
         const prevSize = maskSizeRef.current
         let canvas = maskRef.current
-        if (
-            !canvas
-            || !prevSize
-            || prevSize.width !== nextSize.width
-            || prevSize.height !== nextSize.height
-        ) {
+        if (!canvas || !prevSize || prevSize.width !== nextSize.width || prevSize.height !== nextSize.height) {
             const prev = canvas
             canvas = document.createElement('canvas')
             canvas.width = nextSize.width
@@ -89,7 +89,7 @@ const ImageMaskOverlayInner = forwardRef<
         return canvas
     }, [])
 
-    const displaySizeRef = useRef<{ w: number; h: number; dpr: number } | null>(null)
+    const displaySizeRef = useRef<{w: number; h: number; dpr: number} | null>(null)
 
     const paintDisplay = useCallback(() => {
         const display = displayRef.current
@@ -122,30 +122,36 @@ const ImageMaskOverlayInner = forwardRef<
         ctx.restore()
     }, [colorError, colorPrimary, layout.height, layout.width, session.mode])
 
-    const schedulePaintDisplay = useCallback((immediate = false) => {
-        if (immediate) {
-            if (paintFrameRef.current != null) {
-                window.cancelAnimationFrame(paintFrameRef.current)
-                paintFrameRef.current = null
+    const schedulePaintDisplay = useCallback(
+        (immediate = false) => {
+            if (immediate) {
+                if (paintFrameRef.current != null) {
+                    window.cancelAnimationFrame(paintFrameRef.current)
+                    paintFrameRef.current = null
+                }
+                paintDisplay()
+                return
             }
-            paintDisplay()
-            return
-        }
-        if (paintFrameRef.current != null) return
-        paintFrameRef.current = window.requestAnimationFrame(() => {
-            paintFrameRef.current = null
-            paintDisplay()
-        })
-    }, [paintDisplay])
+            if (paintFrameRef.current != null) return
+            paintFrameRef.current = window.requestAnimationFrame(() => {
+                paintFrameRef.current = null
+                paintDisplay()
+            })
+        },
+        [paintDisplay]
+    )
 
     useLayoutEffect(() => {
         ensureMask(layout.width, layout.height)
         schedulePaintDisplay(true)
     }, [ensureMask, layout.height, layout.width, schedulePaintDisplay])
 
-    useEffect(() => () => {
-        if (paintFrameRef.current != null) window.cancelAnimationFrame(paintFrameRef.current)
-    }, [])
+    useEffect(
+        () => () => {
+            if (paintFrameRef.current != null) window.cancelAnimationFrame(paintFrameRef.current)
+        },
+        []
+    )
 
     const pushHistory = useCallback(() => {
         const canvas = maskRef.current
@@ -160,15 +166,18 @@ const ImageMaskOverlayInner = forwardRef<
         notifyMaskOverlay()
     }, [])
 
-    const applyHistory = useCallback((index: number) => {
-        const canvas = maskRef.current
-        const ctx = canvas?.getContext('2d')
-        const snap = historyRef.current[index]
-        if (!canvas || !ctx || !snap) return
-        ctx.putImageData(snap, 0, 0)
-        schedulePaintDisplay()
-        notifyMaskOverlay()
-    }, [schedulePaintDisplay])
+    const applyHistory = useCallback(
+        (index: number) => {
+            const canvas = maskRef.current
+            const ctx = canvas?.getContext('2d')
+            const snap = historyRef.current[index]
+            if (!canvas || !ctx || !snap) return
+            ctx.putImageData(snap, 0, 0)
+            schedulePaintDisplay()
+            notifyMaskOverlay()
+        },
+        [schedulePaintDisplay]
+    )
 
     const hasPaint = useCallback(() => {
         const canvas = maskRef.current
@@ -224,16 +233,19 @@ const ImageMaskOverlayInner = forwardRef<
         return () => registerMaskOverlay(node.id, null)
     }, [node.id])
 
-    const screenToMask = useCallback((screenX: number, screenY: number) => {
-        const canvas = maskRef.current
-        if (!canvas || layout.width < 1 || layout.height < 1) return null
-        return {
-            x: (screenX / layout.width) * canvas.width,
-            y: (screenY / layout.height) * canvas.height,
-            maskW: canvas.width,
-            maskH: canvas.height
-        }
-    }, [layout.height, layout.width])
+    const screenToMask = useCallback(
+        (screenX: number, screenY: number) => {
+            const canvas = maskRef.current
+            if (!canvas || layout.width < 1 || layout.height < 1) return null
+            return {
+                x: (screenX / layout.width) * canvas.width,
+                y: (screenY / layout.height) * canvas.height,
+                maskW: canvas.width,
+                maskH: canvas.height
+            }
+        },
+        [layout.height, layout.width]
+    )
 
     const pointerToLocal = useCallback((event: React.PointerEvent | PointerEvent) => {
         const host = hostRef.current
@@ -287,7 +299,7 @@ const ImageMaskOverlayInner = forwardRef<
         if (!ctx) return
         const tool = session.maskTool ?? 'brush'
         const brushSize = session.brushSize ?? MASK_BRUSH_DEFAULT
-        const radius = Math.max(2, brushSize * Math.min(mapped.maskW, mapped.maskH) / 2)
+        const radius = Math.max(2, (brushSize * Math.min(mapped.maskW, mapped.maskH)) / 2)
         hostRef.current?.setPointerCapture(event.pointerId)
 
         if (tool === 'rect') {
@@ -325,7 +337,7 @@ const ImageMaskOverlayInner = forwardRef<
         const mapped = screenToMask(local.x, local.y)
         if (!mapped) return
         const brushSize = session.brushSize ?? MASK_BRUSH_DEFAULT
-        const radius = Math.max(2, brushSize * Math.min(mapped.maskW, mapped.maskH) / 2)
+        const radius = Math.max(2, (brushSize * Math.min(mapped.maskW, mapped.maskH)) / 2)
 
         if (drawing.tool === 'rect' && drawing.snapshot) {
             ctx.putImageData(drawing.snapshot, 0, 0)
@@ -339,15 +351,7 @@ const ImageMaskOverlayInner = forwardRef<
             return
         }
 
-        strokeBrush(
-            ctx,
-            drawing.lastX,
-            drawing.lastY,
-            mapped.x,
-            mapped.y,
-            radius,
-            drawing.tool === 'eraser'
-        )
+        strokeBrush(ctx, drawing.lastX, drawing.lastY, mapped.x, mapped.y, radius, drawing.tool === 'eraser')
         drawing.lastX = mapped.x
         drawing.lastY = mapped.y
         schedulePaintDisplay(true)
@@ -361,27 +365,32 @@ const ImageMaskOverlayInner = forwardRef<
 
     void node.data.mediaUrl
 
-    const maskCursorClass = session.maskTool === 'eraser'
-        ? 'image-mask-overlay--eraser'
-        : session.maskTool === 'rect'
-            ? 'image-mask-overlay--rect'
-            : 'image-mask-overlay--brush'
+    const maskCursorClass =
+        session.maskTool === 'eraser'
+            ? 'image-mask-overlay--eraser'
+            : session.maskTool === 'rect'
+              ? 'image-mask-overlay--rect'
+              : 'image-mask-overlay--brush'
 
     return (
         <div
             ref={hostRef}
             className={`image-mask-overlay nodrag nopan nowheel ${maskCursorClass} image-mask-overlay--${session.mode}`}
-            aria-label={session.mode === 'erase' ? translate('components.canvas.node.image.image.mask.overlay.396f18cc') : translate('components.canvas.node.image.image.mask.overlay.e620d3ac')}
+            aria-label={
+                session.mode === 'erase'
+                    ? translate('components.canvas.node.image.image.mask.overlay.396f18cc')
+                    : translate('components.canvas.node.image.image.mask.overlay.e620d3ac')
+            }
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={(event) => {
-                event.stopPropagation();
+                event.stopPropagation()
                 finishPointer()
             }}
             onPointerCancel={finishPointer}
             onLostPointerCapture={finishPointer}
         >
-            <canvas ref={displayRef} className="image-mask-overlay__canvas"/>
+            <canvas ref={displayRef} className="image-mask-overlay__canvas" />
         </div>
     )
 })

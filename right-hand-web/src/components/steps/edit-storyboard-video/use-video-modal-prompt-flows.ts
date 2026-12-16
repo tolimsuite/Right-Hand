@@ -26,9 +26,7 @@ import type {Mirrored} from './use-mirrored'
 export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
     const translate = useTranslation()
 
-    async function fetchStoryboardImageToVideoPromptAfterGenerate(
-        storyboardId: number
-    ): Promise<string> {
+    async function fetchStoryboardImageToVideoPromptAfterGenerate(storyboardId: number): Promise<string> {
         return fetchStoryboardPromptPlainWithRetry(storyboardId, 'videoPromptImage')
     }
 
@@ -37,9 +35,7 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
     }
 
     function resolveVideoPromptModelCode(): string {
-        return sanitizeStoryboardPromptModelCode(
-            ctx.store().storyboardVideoGenerateSettings.videoPromptModelCode
-        )
+        return sanitizeStoryboardPromptModelCode(ctx.store().storyboardVideoGenerateSettings.videoPromptModelCode)
     }
 
     async function resolveImageVideoPromptSubmitFields() {
@@ -146,7 +142,9 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
                     title: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.071a7c0d'),
                     content: partialWarning,
                     okText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.b089f1f0'),
-                    cancelText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b')
+                    cancelText: translate(
+                        'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b'
+                    )
                 })
                 if (shouldResume) {
                     taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'video')
@@ -202,7 +200,7 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
         isGenerating: Mirrored<boolean>
         targetKey: Mirrored<string>
         submit: (
-            saveCtx: { projectId: number; episodeId: number },
+            saveCtx: {projectId: number; episodeId: number},
             storyboardId: number
         ) => Promise<{
             taskId?: number
@@ -217,8 +215,7 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
             message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2804f7b2'))
             return
         }
-        const promptChannel =
-            opts.taskKind === 'multi-video-prompt-gen' ? 'multiParam' : 'imageToVideo'
+        const promptChannel = opts.taskKind === 'multi-video-prompt-gen' ? 'multiParam' : 'imageToVideo'
         const promptApplyTicket = ctx.beginVideoPromptApply(promptChannel, storyboardId)
 
         opts.targetKey.set(buildModalTaskOverlayKey(ctx.overlayKeyParts(opts.sceneIdx, opts.taskKind)))
@@ -232,7 +229,9 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
         try {
             const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
             if (!saveCtx) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.7465eb32'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.7465eb32')
+                )
                 return
             }
 
@@ -275,7 +274,9 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
                     title: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.071a7c0d'),
                     content: partialWarning,
                     okText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.b089f1f0'),
-                    cancelText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b')
+                    cancelText: translate(
+                        'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b'
+                    )
                 })
                 if (shouldResume) {
                     taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'video')
@@ -295,13 +296,17 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
 
             const prompt = await opts.fetchPromptAfterGenerate(storyboardId)
             if (!prompt) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2aea48c9'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2aea48c9')
+                )
                 return
             }
 
             const applied = await opts.applyPrompt(prompt, promptApplyTicket)
             if (!applied) {
-                message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.195dcbc9'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.195dcbc9')
+                )
                 return
             }
             if (opts.sceneIdx === ctx.currentSceneIndex.get()) {
@@ -334,8 +339,12 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
             await runStoryboardVideoPromptGenerateFlow({
                 sceneIdx,
                 taskKind: 'grid-video-prompt-gen',
-                loadingMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.c227743c'),
-                successMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.3018c7fa'),
+                loadingMessage: translate(
+                    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.c227743c'
+                ),
+                successMessage: translate(
+                    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.3018c7fa'
+                ),
                 isGenerating: ctx.isGeneratingVideoPrompt,
                 targetKey: ctx.videoPromptGenerateTargetKey,
                 submit: async (saveCtx, storyboardId) => {

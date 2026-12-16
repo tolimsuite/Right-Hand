@@ -54,9 +54,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
         persistStoryboardVideoModalGenSession(
             storyboardId,
             sceneIdx,
-            opts.resumeTaskId
-                ? {taskKind: opts.taskKind, taskId: opts.resumeTaskId}
-                : {taskKind: opts.taskKind},
+            opts.resumeTaskId ? {taskKind: opts.taskKind, taskId: opts.resumeTaskId} : {taskKind: opts.taskKind},
             taskSessionScope
         )
 
@@ -65,22 +63,24 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
             const persisted = findStoryboardVideoGenTaskInScopes(ctx.store(), storyboardId, ctx.route())
             ctx.videoGenerateProgressText.set(
                 formatTaskSseLiveText(persisted || {}, '') ||
-                opts.progressRunning ||
-                ctx.defaultVideoProgressTextForTaskKind(opts.taskKind)
+                    opts.progressRunning ||
+                    ctx.defaultVideoProgressTextForTaskKind(opts.taskKind)
             )
         } else {
-            ctx.videoGenerateProgressText.set(opts.progressSubmit || translate('components.steps.edit.storyboard.video.use.video.modal.generate.d8b07b99'))
+            ctx.videoGenerateProgressText.set(
+                opts.progressSubmit ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.generate.d8b07b99')
+            )
         }
         ctx.ensureGeneratingPlaceholderVideo(sceneIdx)
 
-        const onProgress = (p: { stepTitle?: string; message?: string; taskId?: number }) => {
+        const onProgress = (p: {stepTitle?: string; message?: string; taskId?: number}) => {
             const live = String(p.message || p.stepTitle || '').trim()
             if (live) {
                 ctx.videoGenerateProgressText.set(live)
             }
             const tid = Number(
-                p.taskId ??
-                findStoryboardVideoGenTaskInScopes(ctx.store(), storyboardId, ctx.route())?.taskId
+                p.taskId ?? findStoryboardVideoGenTaskInScopes(ctx.store(), storyboardId, ctx.route())?.taskId
             )
             if (Number.isFinite(tid) && tid > 0) {
                 ctx.store().setStoryboardVideoGenTask(
@@ -111,23 +111,21 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
         ctx.modalOwnedVideoRecordsRefreshedIds.delete(storyboardId)
         let keepPendingUi = false
 
-        const onSubmitted = (taskKind: VideoTaskKind) => ({taskId}: { taskId: number }) => {
-            ctx.store().setStoryboardVideoGenTask(
-                storyboardId,
-                {taskId, sceneIdx, taskKind},
-                taskScope.scopeKey
-            )
-            persistStoryboardVideoModalGenSession(
-                storyboardId,
-                sceneIdx,
-                {
-                    taskKind,
-                    taskId
-                },
-                taskSessionScope
-            )
-            ctx.suspendLateModalVideoFollowIfScopeChanged(taskId, taskScope)
-        }
+        const onSubmitted =
+            (taskKind: VideoTaskKind) =>
+            ({taskId}: {taskId: number}) => {
+                ctx.store().setStoryboardVideoGenTask(storyboardId, {taskId, sceneIdx, taskKind}, taskScope.scopeKey)
+                persistStoryboardVideoModalGenSession(
+                    storyboardId,
+                    sceneIdx,
+                    {
+                        taskKind,
+                        taskId
+                    },
+                    taskSessionScope
+                )
+                ctx.suspendLateModalVideoFollowIfScopeChanged(taskId, taskScope)
+            }
 
         try {
             let result:
@@ -186,7 +184,10 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
             if (!result.ok) {
                 if (!opts.silentComplete) {
                     message.error(
-                        'errorMessage' in result ? result.errorMessage || translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3') : translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3')
+                        'errorMessage' in result
+                            ? result.errorMessage ||
+                                  translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3')
+                            : translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3')
                     )
                 }
                 ctx.clearModalStoryboardVideoLoadingUi(storyboardId, sceneIdx, opts.taskKind)
@@ -229,10 +230,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
         }
     }
 
-    async function waitForStoryboardVideoModalRestore(
-        storyboardId: number,
-        gen: number
-    ): Promise<boolean> {
+    async function waitForStoryboardVideoModalRestore(storyboardId: number, gen: number): Promise<boolean> {
         if (typeof window === 'undefined') return false
         while (isStoryboardVideoModalRestoreFollowing(storyboardId)) {
             if (gen !== ctx.resumeStoryboardVideoFollowGen.current) return false
@@ -241,10 +239,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
         return gen === ctx.resumeStoryboardVideoFollowGen.current
     }
 
-    async function syncStoryboardVideoGenerateUiAfterSettled(
-        sceneIdx: number,
-        options?: { forceRefresh?: boolean }
-    ) {
+    async function syncStoryboardVideoGenerateUiAfterSettled(sceneIdx: number, options?: {forceRefresh?: boolean}) {
         const storyboardId = Number(ctx.props().scenes[sceneIdx]?.storyboardId)
         if (!Number.isFinite(storyboardId) || storyboardId <= 0) return
         if (
@@ -284,7 +279,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
 
     function handleStoryboardVideoGenSettledEvent(event: Event) {
         if (!ctx.props().open) return
-        const detail = (event as CustomEvent<{ storyboardId?: number }>).detail
+        const detail = (event as CustomEvent<{storyboardId?: number}>).detail
         const sid = Number(detail?.storyboardId)
         const sceneIdx = ctx.props().scenes.findIndex((s) => Number(s?.storyboardId) === sid)
         if (sceneIdx < 0) return
@@ -349,8 +344,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
                 ctx.selectedVideoIdx.set(pendingIdx)
                 ctx.scrollVideoCanvasToIndex(sceneIdx, pendingIdx)
             }
-        } catch {
-        }
+        } catch {}
 
         if (gen !== ctx.resumeStoryboardVideoFollowGen.current) return
         if (shouldSkipStoryboardVideoRestore(storyboardId)) return

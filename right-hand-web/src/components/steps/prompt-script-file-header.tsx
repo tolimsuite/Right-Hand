@@ -27,20 +27,20 @@ export interface PromptScriptFileHeaderProps {
 }
 
 export function PromptScriptFileHeader({
-                                           fileName,
-                                           iconType = 'file-text',
-                                           showReferenceButton = true,
-                                           referenceDisplayMode = 'button',
-                                           showGeneratePromptButton = true,
-                                           generatePromptLoading = false,
-                                           generatePromptExtra = null,
-                                           sceneFileClickable = true,
-                                           settingClickBlockedTooltip = undefined,
-                                           theme = 'panel',
-                                           onClickFile,
-                                           onImportReference,
-                                           onGeneratePrompt
-                                       }: PromptScriptFileHeaderProps) {
+    fileName,
+    iconType = 'file-text',
+    showReferenceButton = true,
+    referenceDisplayMode = 'button',
+    showGeneratePromptButton = true,
+    generatePromptLoading = false,
+    generatePromptExtra = null,
+    sceneFileClickable = true,
+    settingClickBlockedTooltip = undefined,
+    theme = 'panel',
+    onClickFile,
+    onImportReference,
+    onGeneratePrompt
+}: PromptScriptFileHeaderProps) {
     const translate = useTranslation()
     const hasActions = showReferenceButton || showGeneratePromptButton
 
@@ -53,9 +53,9 @@ export function PromptScriptFileHeader({
     const fileInfoInner = (
         <>
             {iconType === 'scene' ? (
-                <img src={scriptGrayIcon} className="file-icon file-icon--img" alt=""/>
+                <img src={scriptGrayIcon} className="file-icon file-icon--img" alt="" />
             ) : (
-                <FileTextOutlined className="file-icon"/>
+                <FileTextOutlined className="file-icon" />
             )}
             <span className="scene-file-name">{fileName}</span>
         </>
@@ -70,8 +70,9 @@ export function PromptScriptFileHeader({
                 disabled={generatePromptLoading}
                 onClick={() => onGeneratePrompt?.()}
             >
-                <span
-                    className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
+                <span className="text-gradient">
+                    {translate('components.steps.prompt.script.file.header.e35725a2')}
+                </span>
             </Button>
         ) : showGeneratePromptButton && theme === 'modal-dark' ? (
             <Button
@@ -80,8 +81,9 @@ export function PromptScriptFileHeader({
                 disabled={generatePromptLoading}
                 onClick={() => onGeneratePrompt?.()}
             >
-                <span
-                    className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
+                <span className="text-gradient">
+                    {translate('components.steps.prompt.script.file.header.e35725a2')}
+                </span>
             </Button>
         ) : showGeneratePromptButton ? (
             <Button
@@ -91,8 +93,9 @@ export function PromptScriptFileHeader({
                 disabled={generatePromptLoading}
                 onClick={() => onGeneratePrompt?.()}
             >
-                <span
-                    className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
+                <span className="text-gradient">
+                    {translate('components.steps.prompt.script.file.header.e35725a2')}
+                </span>
             </Button>
         ) : null
 
@@ -122,16 +125,18 @@ export function PromptScriptFileHeader({
                 <div className="prompt-row-actions">
                     {showReferenceButton && referenceDisplayMode === 'label' ? (
                         <span className="ref-link-label">
-              <PictureOutlined className="ref-link-label__icon"/>
-                            {translate('components.steps.prompt.script.file.header.044b17cd')}</span>
+                            <PictureOutlined className="ref-link-label__icon" />
+                            {translate('components.steps.prompt.script.file.header.044b17cd')}
+                        </span>
                     ) : showReferenceButton ? (
                         <Button
                             type="text"
                             className="ref-link-btn"
                             onClick={() => onImportReference?.()}
-                            icon={<PictureOutlined/>}
+                            icon={<PictureOutlined />}
                         >
-                            {translate('components.steps.prompt.script.file.header.044b17cd')}</Button>
+                            {translate('components.steps.prompt.script.file.header.044b17cd')}
+                        </Button>
                     ) : null}
                     {showGeneratePromptButton ? (
                         <div className="generate-prompt-with-quote">

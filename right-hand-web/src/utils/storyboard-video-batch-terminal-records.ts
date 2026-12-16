@@ -8,9 +8,7 @@ import type {TaskVideoBatchSuccessItem} from '@/utils/task-partial-failed'
 
 export function syncScriptFinalVideoFromTerminalItems(items: TaskVideoBatchSuccessItem[]) {
     if (!items.length) return
-    const scripts = [
-        ...((useCreationStore.getState().formData.storyboardScript.panels as StoryboardPanel[]) || [])
-    ]
+    const scripts = [...((useCreationStore.getState().formData.storyboardScript.panels as StoryboardPanel[]) || [])]
     let changed = false
     for (const item of items) {
         const storyboardId = Number(item.storyboardId)
@@ -50,8 +48,7 @@ export async function setFinalVideosFromTerminalItems(
                 episodeId: context.episodeId,
                 items: batch
             })
-        } catch {
-        }
+        } catch {}
     }
     clearProjectStoryboardRecordCache(context)
 }

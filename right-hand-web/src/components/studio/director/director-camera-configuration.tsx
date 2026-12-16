@@ -9,8 +9,8 @@ import type {
     DirectorLensSeriesId,
     DirectorLensSpec,
     DirectorObject,
-    DirectorSensorFormat,
-} from "@/types"
+    DirectorSensorFormat
+} from '@/types'
 import {
     changeDirectorCameraBody,
     changeDirectorLensSeries,
@@ -20,13 +20,13 @@ import {
     DIRECTOR_SENSOR_FORMATS,
     findDirectorCameraBody,
     findDirectorLensSeries,
-    normalizeDirectorLensSpec,
-} from "@/utils/studio/director-camera-catalog"
+    normalizeDirectorLensSpec
+} from '@/utils/studio/director-camera-catalog'
 import {
     resolveDirectorAimTarget,
     resolveDirectorCameraOrientation,
-    updateDirectorCameraOrientation,
-} from "@/utils/studio/director-camera-pose"
+    updateDirectorCameraOrientation
+} from '@/utils/studio/director-camera-pose'
 import {directorLensFov} from '@/utils/studio/director-lens'
 import {useDirectorCameraPreviewStore} from './director-camera-preview-store'
 
@@ -40,20 +40,20 @@ const CAMERA_MOTION_HINT_KEY = 'components.studio.director.director.camera.confi
 const APERTURE_LABEL_PREFIX = 'f/'
 
 export function DirectorCameraConfiguration({
-                                                value,
-                                                objects,
-                                                aspect,
-                                                disabled = false,
-                                                showTitle = true,
-                                                motionPreview,
-                                                onChange,
-                                            }: {
+    value,
+    objects,
+    aspect,
+    disabled = false,
+    showTitle = true,
+    motionPreview,
+    onChange
+}: {
     value: DirectorCameraConfigurationValue
     objects: DirectorObject[]
     aspect: number
     disabled?: boolean
     showTitle?: boolean
-    motionPreview?: { sceneId: string; cameraId: string }
+    motionPreview?: {sceneId: string; cameraId: string}
     onChange: (value: DirectorCameraConfigurationValue) => void
 }) {
     const translate = useTranslation()
@@ -61,15 +61,15 @@ export function DirectorCameraConfiguration({
     const body = findDirectorCameraBody(lens.cameraBody)
     const series = findDirectorLensSeries(lens.lensSeries)
     const orientation = resolveDirectorCameraOrientation(value.camera)
-    const sensorOptions = DIRECTOR_SENSOR_FORMATS
-        .filter((item) => body.sensorFormats.includes(item.id))
-        .map((item) => ({
+    const sensorOptions = DIRECTOR_SENSOR_FORMATS.filter((item) => body.sensorFormats.includes(item.id)).map(
+        (item) => ({
             value: item.id,
             label: translate('components.studio.director.director.camera.configuration.7c266750', {
                 p0: item.label,
                 p1: item.sensorWidthMm
             })
-        }))
+        })
+    )
     const focalLengths = series.focalLengths.includes(lens.focalLengthMm)
         ? series.focalLengths
         : [lens.focalLengthMm, ...series.focalLengths]
@@ -79,7 +79,7 @@ export function DirectorCameraConfiguration({
         onChange({
             ...value,
             lens: normalized,
-            camera: {...value.camera, fov: directorLensFov(normalized, aspect)},
+            camera: {...value.camera, fov: directorLensFov(normalized, aspect)}
         })
     }
     const patchPosition = (index: number, next: number | null) => {
@@ -93,7 +93,7 @@ export function DirectorCameraConfiguration({
         onChange({
             ...value,
             aimObjectId: undefined,
-            camera: updateDirectorCameraOrientation(value.camera, {[key]: next}),
+            camera: updateDirectorCameraOrientation(value.camera, {[key]: next})
         })
     }
     const selectAim = (id?: string) => {
@@ -101,25 +101,33 @@ export function DirectorCameraConfiguration({
         onChange({
             ...value,
             aimObjectId: object?.id,
-            camera: object ? {...value.camera, target: resolveDirectorAimTarget(object)} : value.camera,
+            camera: object ? {...value.camera, target: resolveDirectorAimTarget(object)} : value.camera
         })
     }
 
     return (
         <div className={`director-camera-config${disabled ? ' is-locked' : ''}`}>
-            <section className="director-control-section director-control-section--flat"
-                     aria-label={translate('components.studio.director.director.camera.configuration.76a012e3')}>
+            <section
+                className="director-control-section director-control-section--flat"
+                aria-label={translate('components.studio.director.director.camera.configuration.76a012e3')}
+            >
                 <div className="director-section-title">
                     <div className="director-camera-config__heading">
-                        {showTitle ?
-                            <strong>{translate('components.studio.director.director.camera.configuration.76a012e3')}</strong> : null}
+                        {showTitle ? (
+                            <strong>
+                                {translate('components.studio.director.director.camera.configuration.76a012e3')}
+                            </strong>
+                        ) : null}
                         <span>{translate('components.studio.director.director.camera.configuration.00d7dcb7')}</span>
                     </div>
                     <em className="director-camera-config__fov">FOV {value.camera.fov.toFixed(1)}°</em>
                 </div>
 
-                <div className="director-camera-config__grid" role="group"
-                     aria-label={translate('components.studio.director.director.camera.configuration.dc00994f')}>
+                <div
+                    className="director-camera-config__grid"
+                    role="group"
+                    aria-label={translate('components.studio.director.director.camera.configuration.dc00994f')}
+                >
                     <label className="director-camera-config__cell">
                         <span>{translate('components.studio.director.director.camera.configuration.aff2006a')}</span>
                         <Select
@@ -151,9 +159,13 @@ export function DirectorCameraConfiguration({
                             value={lens.focalLengthMm}
                             options={focalLengths.map((item, index) => ({
                                 value: item,
-                                label: index === 0 && !series.focalLengths.includes(item)
-                                    ? translate('components.studio.director.director.camera.configuration.251b9d89', {p0: item})
-                                    : `${item}mm`,
+                                label:
+                                    index === 0 && !series.focalLengths.includes(item)
+                                        ? translate(
+                                              'components.studio.director.director.camera.configuration.251b9d89',
+                                              {p0: item}
+                                          )
+                                        : `${item}mm`
                             }))}
                             onChange={(focalLengthMm) => commitLens({...lens, focalLengthMm: Number(focalLengthMm)})}
                         />
@@ -203,26 +215,35 @@ export function DirectorCameraConfiguration({
                         <dt>{translate('components.studio.director.director.camera.configuration.3deccda0')}</dt>
                         <dd>{body.mount}</dd>
                     </div>
-                    <p>{translate('components.studio.director.director.camera.configuration.475e8654', {
-                        p0: body.summary,
-                        p1: series.summary
-                    })}</p>
+                    <p>
+                        {translate('components.studio.director.director.camera.configuration.475e8654', {
+                            p0: body.summary,
+                            p1: series.summary
+                        })}
+                    </p>
                 </dl>
             </section>
 
-            <section className="director-control-section director-control-section--flat"
-                     aria-label={translate('components.studio.director.director.camera.configuration.bde6801b')}>
+            <section
+                className="director-control-section director-control-section--flat"
+                aria-label={translate('components.studio.director.director.camera.configuration.bde6801b')}
+            >
                 <div className="director-section-title">
                     <div className="director-camera-config__heading">
-                        <strong>{translate('components.studio.director.director.camera.configuration.bde6801b')}</strong>
+                        <strong>
+                            {translate('components.studio.director.director.camera.configuration.bde6801b')}
+                        </strong>
                         <span>{translate('components.studio.director.director.camera.configuration.b41b5017')}</span>
                     </div>
-                    <span
-                        className="director-camera-config__unit">{translate('components.studio.director.director.camera.configuration.16cd4805')}</span>
+                    <span className="director-camera-config__unit">
+                        {translate('components.studio.director.director.camera.configuration.16cd4805')}
+                    </span>
                 </div>
 
-                <div className="director-vector-control"
-                     aria-label={translate('components.studio.director.director.camera.configuration.fdad978f')}>
+                <div
+                    className="director-vector-control"
+                    aria-label={translate('components.studio.director.director.camera.configuration.fdad978f')}
+                >
                     <span>{translate('components.studio.director.director.camera.configuration.fdad978f')}</span>
                     {(['X', 'Y', 'Z'] as const).map((axis, index) => (
                         <label key={axis}>
@@ -231,7 +252,10 @@ export function DirectorCameraConfiguration({
                                 size="small"
                                 step={0.1}
                                 precision={2}
-                                aria-label={translate('components.studio.director.director.camera.configuration.4d56b600', {p0: (axis) ?? ''})}
+                                aria-label={translate(
+                                    'components.studio.director.director.camera.configuration.4d56b600',
+                                    {p0: axis ?? ''}
+                                )}
                                 value={value.camera.position[index]}
                                 disabled={disabled}
                                 onChange={(next) => patchPosition(index, next)}
@@ -242,16 +266,28 @@ export function DirectorCameraConfiguration({
 
                 <OrientationControl
                     label={translate('components.studio.director.director.camera.configuration.03f2332c')}
-                    value={orientation.yaw} min={-180} max={180} disabled={disabled}
-                    onChange={(next) => patchOrientation('yaw', next)}/>
+                    value={orientation.yaw}
+                    min={-180}
+                    max={180}
+                    disabled={disabled}
+                    onChange={(next) => patchOrientation('yaw', next)}
+                />
                 <OrientationControl
                     label={translate('components.studio.director.director.camera.configuration.57672efd')}
-                    value={orientation.pitch} min={-89} max={89} disabled={disabled}
-                    onChange={(next) => patchOrientation('pitch', next)}/>
+                    value={orientation.pitch}
+                    min={-89}
+                    max={89}
+                    disabled={disabled}
+                    onChange={(next) => patchOrientation('pitch', next)}
+                />
                 <OrientationControl
                     label={translate('components.studio.director.director.camera.configuration.fd8ad13d')}
-                    value={orientation.roll} min={-180} max={180} disabled={disabled}
-                    onChange={(next) => patchOrientation('roll', next)}/>
+                    value={orientation.roll}
+                    min={-180}
+                    max={180}
+                    disabled={disabled}
+                    onChange={(next) => patchOrientation('roll', next)}
+                />
 
                 <label className="director-field">
                     <span>{translate('components.studio.director.director.camera.configuration.4a0fa9b3')}</span>
@@ -275,7 +311,7 @@ export function DirectorCameraConfiguration({
     )
 }
 
-function CameraMotionHint({sceneId, cameraId}: { sceneId: string; cameraId: string }) {
+function CameraMotionHint({sceneId, cameraId}: {sceneId: string; cameraId: string}) {
     const translate = useTranslation()
     const camera = useDirectorCameraPreviewStore((state) =>
         state.sceneId === sceneId && state.cameraId === cameraId ? state.camera : null
@@ -283,20 +319,20 @@ function CameraMotionHint({sceneId, cameraId}: { sceneId: string; cameraId: stri
     if (!camera) return translate(CAMERA_MOTION_HINT_KEY)
     const {yaw, pitch} = resolveDirectorCameraOrientation(camera)
     return translate('components.studio.director.director.camera.configuration.e7b3d8f8', {
-        p0: (yaw.toFixed(0)) ?? '',
-        p1: (pitch.toFixed(0)) ?? '',
-        p2: (camera.fov.toFixed(1)) ?? ''
+        p0: yaw.toFixed(0) ?? '',
+        p1: pitch.toFixed(0) ?? '',
+        p2: camera.fov.toFixed(1) ?? ''
     })
 }
 
 function OrientationControl({
-                                label,
-                                value,
-                                min,
-                                max,
-                                disabled,
-                                onChange,
-                            }: {
+    label,
+    value,
+    min,
+    max,
+    disabled,
+    onChange
+}: {
     label: string
     value: number
     min: number
@@ -311,8 +347,10 @@ function OrientationControl({
             <Button
                 type="text"
                 size="small"
-                aria-label={translate('components.studio.director.director.camera.configuration.d46244ad', {p0: (label) ?? ''})}
-                icon={<RotateLeftOutlined/>}
+                aria-label={translate('components.studio.director.director.camera.configuration.d46244ad', {
+                    p0: label ?? ''
+                })}
+                icon={<RotateLeftOutlined />}
                 disabled={disabled || value === 0}
                 onClick={() => onChange(0)}
             />

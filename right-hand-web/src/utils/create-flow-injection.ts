@@ -16,10 +16,7 @@ export interface CreateFlowGlobalSettingContext {
     setProjectTypeDraft: (value: 'movie' | 'series') => void
     updateField: <K extends keyof GlobalSettingData>(key: K, value: GlobalSettingData[K]) => void
     patchStyle: (
-        patch: Pick<
-            GlobalSettingData,
-            'selectedStyle' | 'myStyles' | 'style' | 'styleSelectionTouched' | 'styleLocked'
-        >
+        patch: Pick<GlobalSettingData, 'selectedStyle' | 'myStyles' | 'style' | 'styleSelectionTouched' | 'styleLocked'>
     ) => void
     save: () => Promise<boolean>
     contentConfigLocked?: boolean

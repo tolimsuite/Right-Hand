@@ -74,12 +74,14 @@ describe('i18n', () => {
 
         await i18n.setLocale('en-US')
 
-        expect(i18n.formatDate('2026-02-03T00:00:00Z', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            timeZone: 'UTC'
-        })).toBe('02/03/2026')
+        expect(
+            i18n.formatDate('2026-02-03T00:00:00Z', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                timeZone: 'UTC'
+            })
+        ).toBe('02/03/2026')
     })
 
     it('maps supported locales to Ant Design locales', () => {

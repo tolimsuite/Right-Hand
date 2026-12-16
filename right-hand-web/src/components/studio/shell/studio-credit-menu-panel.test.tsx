@@ -4,9 +4,7 @@ import {expect, it} from 'vitest'
 import {LOCAL_STUDIO_CREDITS, StudioCreditMenuPanel} from './studio-credit-menu-panel'
 
 it('shows local credits without account or login actions', () => {
-    const html = renderToStaticMarkup(
-        createElement(StudioCreditMenuPanel, {balance: LOCAL_STUDIO_CREDITS}),
-    )
+    const html = renderToStaticMarkup(createElement(StudioCreditMenuPanel, {balance: LOCAL_STUDIO_CREDITS}))
 
     expect(html).toContain('本地积分')
     expect(html).toContain('120')

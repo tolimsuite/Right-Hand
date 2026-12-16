@@ -138,7 +138,7 @@ function startNetworkFetch(pid: number, isMutate: boolean): Promise<UserTaskRow[
 
 export function fetchFlowUserTaskList(
     projectId: number,
-    options?: { intent?: FlowUserTaskListIntent }
+    options?: {intent?: FlowUserTaskListIntent}
 ): Promise<UserTaskRow[]> {
     const pid = Number(projectId)
     if (!isValidProjectId(pid)) return Promise.resolve([])
@@ -163,10 +163,7 @@ export function fetchFlowUserTaskList(
     return startNetworkFetch(pid, true)
 }
 
-export function fetchFlowUserTaskListOnce(
-    projectId: number,
-    options?: { force?: boolean }
-): Promise<UserTaskRow[]> {
+export function fetchFlowUserTaskListOnce(projectId: number, options?: {force?: boolean}): Promise<UserTaskRow[]> {
     return fetchFlowUserTaskList(projectId, {
         intent: options?.force === true ? 'mutate' : 'read'
     })
@@ -174,7 +171,7 @@ export function fetchFlowUserTaskListOnce(
 
 export function scheduleFlowUserTaskListRefresh(
     projectId: number,
-    options?: { force?: boolean; debounceMs?: number }
+    options?: {force?: boolean; debounceMs?: number}
 ): void {
     const pid = Number(projectId)
     if (!isValidProjectId(pid)) return

@@ -94,10 +94,7 @@ function collectStoryboardIds(snapshot: Record<string, unknown>): number[] {
     return ids
 }
 
-function parseExplicitBoolean(
-    snapshot: Record<string, unknown>,
-    key: string
-): boolean | null {
+function parseExplicitBoolean(snapshot: Record<string, unknown>, key: string): boolean | null {
     if (!Object.prototype.hasOwnProperty.call(snapshot, key)) return null
     const value = snapshot[key]
     if (typeof value === 'boolean') return value
@@ -116,9 +113,7 @@ function resolveVideoTaskKind(raw: unknown): StoryboardVideoGenerationTaskKind {
     return 'i2v'
 }
 
-export function parseStoryboardGenerationSnapshot(
-    raw: unknown
-): StoryboardGenerationSnapshot | null {
+export function parseStoryboardGenerationSnapshot(raw: unknown): StoryboardGenerationSnapshot | null {
     const snapshot = parseSnapshotObject(raw)
     if (!snapshot) return null
     const storyboardIds = collectStoryboardIds(snapshot)
@@ -151,8 +146,7 @@ export async function discoverOngoingStoryboardGenerationTasks(options: {
     knownBatchTaskIds?: ReadonlySet<number>
     knownModalTaskIds?: ReadonlySet<number>
 }): Promise<StoryboardGenerationTaskDescriptor[]> {
-    const expectedType =
-        options.media === 'video' ? 'storyboard_video_generate' : 'storyboard_image_generate'
+    const expectedType = options.media === 'video' ? 'storyboard_video_generate' : 'storyboard_image_generate'
     const candidates = options.rows.filter((row) => {
         const taskId = parsePositiveId(row?.id)
         return (

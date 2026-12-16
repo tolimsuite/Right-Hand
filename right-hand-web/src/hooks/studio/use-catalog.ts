@@ -11,7 +11,7 @@ import {canvasQuoteIdentity} from '@/utils/canvas/canvas-quote'
 import {useCanvasGatewayIdentity} from './use-canvas-gateway-identity'
 import {AUTH_TOKEN_STORAGE_KEY} from '@/stores/canvas/storage-keys'
 
-type CatalogState<T> = { data: T[]; loading: boolean; error: string; defaultModelCode?: string }
+type CatalogState<T> = {data: T[]; loading: boolean; error: string; defaultModelCode?: string}
 
 const modelCache = new Map<string, UserModelListItem[]>()
 const funcDefaults = new Map<string, string | undefined>()
@@ -31,7 +31,7 @@ let agentInflight: Promise<AgentInfoVO[]> | null = null
 function modelCatalogKey(mediaKind: MediaKind, generateMode?: string, canvas = false): string {
     const token = typeof window === 'undefined' ? null : window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
     const canvasIdentity = canvas ? canvasQuoteIdentity() : undefined
-    if (token !== modelSessionToken || canvas && canvasIdentity !== modelCanvasIdentity) {
+    if (token !== modelSessionToken || (canvas && canvasIdentity !== modelCanvasIdentity)) {
         modelSessionToken = token
         if (canvas) modelCanvasIdentity = canvasIdentity
         modelSessionGeneration += 1
@@ -45,7 +45,7 @@ function modelCatalogKey(mediaKind: MediaKind, generateMode?: string, canvas = f
 
 function publishModelDirectory(key: string, state: CatalogState<UserModelListItem>) {
     modelDirectories.set(key, state)
-    modelDirectoryListeners.forEach(listener => listener())
+    modelDirectoryListeners.forEach((listener) => listener())
 }
 
 function subscribeModelDirectory(listener: () => void) {
@@ -60,24 +60,29 @@ function requestModelDirectory(mediaKind: MediaKind, generateMode?: string, canv
     if (modelInflight.has(key) || (!force && modelDirectories.has(key))) return
     const previous = modelDirectories.get(key)
     const body = {modelType: mediaKind, ...(generateMode ? {generateMode} : {})}
-    const request = Promise.resolve().then(() => {
-        if (process.env.NODE_ENV === 'test') return []
-        return canvas ? canvasUserModelList(body, force) : userModelList(body)
-    }).then((items) => {
-        if (key === modelCatalogKey(mediaKind, generateMode, canvas)) {
-            publishModelDirectory(key, {data: items, loading: false, error: ''})
-        }
-        return items
-    }, () => {
-        if (key === modelCatalogKey(mediaKind, generateMode, canvas)) {
-            publishModelDirectory(key, {
-                data: previous?.data ?? [],
-                loading: false,
-                error: translateGlobal('components.supporting.hooks.studio.use.catalog.2bbea0c8')
-            })
-        }
-        return []
-    })
+    const request = Promise.resolve()
+        .then(() => {
+            if (process.env.NODE_ENV === 'test') return []
+            return canvas ? canvasUserModelList(body, force) : userModelList(body)
+        })
+        .then(
+            (items) => {
+                if (key === modelCatalogKey(mediaKind, generateMode, canvas)) {
+                    publishModelDirectory(key, {data: items, loading: false, error: ''})
+                }
+                return items
+            },
+            () => {
+                if (key === modelCatalogKey(mediaKind, generateMode, canvas)) {
+                    publishModelDirectory(key, {
+                        data: previous?.data ?? [],
+                        loading: false,
+                        error: translateGlobal('components.supporting.hooks.studio.use.catalog.2bbea0c8')
+                    })
+                }
+                return []
+            }
+        )
         .finally(() => {
             if (modelInflight.get(key) === request) modelInflight.delete(key)
         })
@@ -138,8 +143,7 @@ function loadAgents(): Promise<AgentInfoVO[]> {
     if (agentInflight) return agentInflight
     agentInflight = agentList()
         .then((groups) => {
-            agentCache = groups.flatMap((group) => group.agents ?? [])
-                .filter((agent) => agent.agentCode && agent.name)
+            agentCache = groups.flatMap((group) => group.agents ?? []).filter((agent) => agent.agentCode && agent.name)
             return agentCache
         })
         .finally(() => {
@@ -148,39 +152,40 @@ function loadAgents(): Promise<AgentInfoVO[]> {
     return agentInflight
 }
 
-function useCatalog<T>(
-    loader: () => Promise<T[]>,
-    initial: T[] = [],
-    enabled = true,
-    key?: string
-): CatalogState<T> {
+function useCatalog<T>(loader: () => Promise<T[]>, initial: T[] = [], enabled = true, key?: string): CatalogState<T> {
     const translate = useTranslation()
-    const [state, setState] = useState<CatalogState<T> & { key?: string }>({
-        key, data: initial,
+    const [state, setState] = useState<CatalogState<T> & {key?: string}>({
+        key,
+        data: initial,
         loading: enabled,
         error: ''
     })
     useEffect(() => {
         if (!enabled) return
         let active = true
-        Promise.resolve().then(() => {
-            if (active) setState((current) => ({
-                ...(current.key === key ? current : {data: []}),
-                key,
-                loading: true,
-                error: ''
-            }))
-            return loader()
-        }).then((data) => {
-            if (active) setState({key, data, loading: false, error: ''})
-        }).catch(() => {
-            if (active) setState({
-                key,
-                data: [],
-                loading: false,
-                error: translate('components.supporting.hooks.studio.use.catalog.47366896')
+        Promise.resolve()
+            .then(() => {
+                if (active)
+                    setState((current) => ({
+                        ...(current.key === key ? current : {data: []}),
+                        key,
+                        loading: true,
+                        error: ''
+                    }))
+                return loader()
             })
-        })
+            .then((data) => {
+                if (active) setState({key, data, loading: false, error: ''})
+            })
+            .catch(() => {
+                if (active)
+                    setState({
+                        key,
+                        data: [],
+                        loading: false,
+                        error: translate('components.supporting.hooks.studio.use.catalog.47366896')
+                    })
+            })
         return () => {
             active = false
         }
@@ -190,7 +195,7 @@ function useCatalog<T>(
 
 function useModelDirectory(mediaKind: MediaKind, generateMode: string | undefined, canvas: boolean, enabled: boolean) {
     const key = enabled ? modelCatalogKey(mediaKind, generateMode, canvas) : ''
-    const read = () => key ? modelDirectories.get(key) ?? pendingDirectory : idleDirectory
+    const read = () => (key ? (modelDirectories.get(key) ?? pendingDirectory) : idleDirectory)
     const state = useSyncExternalStore(subscribeModelDirectory, read, () => idleDirectory)
     useEffect(() => {
         if (key) requestModelDirectory(mediaKind, generateMode, canvas)
@@ -203,7 +208,7 @@ function useModelDirectory(mediaKind: MediaKind, generateMode: string | undefine
 
 export function useModels(
     mediaKind: MediaKind = 'image',
-    options?: { enabled?: boolean; generateMode?: string; canvas?: boolean }
+    options?: {enabled?: boolean; generateMode?: string; canvas?: boolean}
 ) {
     const generateMode = options?.generateMode
     const canvas = options?.canvas ?? false
@@ -214,8 +219,8 @@ export function useModels(
     const second = useModelDirectory('image', 'image_to_image', canvas, enabled && includesBothImagePools)
     const data = useMemo(() => {
         if (!includesBothImagePools || !second.state.data.length) return first.state.data
-        const codes = new Set(first.state.data.map(model => model.modelCode))
-        return [...first.state.data, ...second.state.data.filter(model => !codes.has(model.modelCode))]
+        const codes = new Set(first.state.data.map((model) => model.modelCode))
+        return [...first.state.data, ...second.state.data.filter((model) => !codes.has(model.modelCode))]
     }, [first.state.data, includesBothImagePools, second.state.data])
     const reload = useCallback(() => {
         first.reload()
@@ -223,7 +228,7 @@ export function useModels(
     }, [first.reload, second.reload])
     return {
         data,
-        loading: canvas && options?.enabled !== false && !connected || first.state.loading || second.state.loading,
+        loading: (canvas && options?.enabled !== false && !connected) || first.state.loading || second.state.loading,
         error: first.state.error || second.state.error,
         defaultModelCode: canvas && enabled ? data[0]?.modelCode : undefined,
         reload
@@ -253,7 +258,7 @@ export function useCanvasModelsByFunc(
     const requestEnabled = enabled && connected && Boolean(normalizedFuncCode && normalizedProjectId)
     const initial = modelCache.get(key) ?? []
     const stateKey = `${key}:${requestEnabled}`
-    const [state, setState] = useState<CatalogState<UserModelListItem> & { key: string }>({
+    const [state, setState] = useState<CatalogState<UserModelListItem> & {key: string}>({
         key: stateKey,
         data: initial,
         loading: requestEnabled,
@@ -263,19 +268,23 @@ export function useCanvasModelsByFunc(
     useEffect(() => {
         if (!requestEnabled) return
         let active = true
-        void Promise.resolve().then(() => {
-            if (active) setState({key: stateKey, data: modelCache.get(key) ?? [], loading: true, error: ''})
-            return loadCanvasModelsByFunc(normalizedFuncCode, normalizedProjectId)
-        }).then((data) => {
-            if (active) setState({key: stateKey, data, loading: false, error: ''})
-        }).catch(() => {
-            if (active) setState({
-                key: stateKey,
-                data: [],
-                loading: false,
-                error: translate('components.supporting.hooks.studio.use.catalog.47366896')
+        void Promise.resolve()
+            .then(() => {
+                if (active) setState({key: stateKey, data: modelCache.get(key) ?? [], loading: true, error: ''})
+                return loadCanvasModelsByFunc(normalizedFuncCode, normalizedProjectId)
             })
-        })
+            .then((data) => {
+                if (active) setState({key: stateKey, data, loading: false, error: ''})
+            })
+            .catch(() => {
+                if (active)
+                    setState({
+                        key: stateKey,
+                        data: [],
+                        loading: false,
+                        error: translate('components.supporting.hooks.studio.use.catalog.47366896')
+                    })
+            })
         return () => {
             active = false
         }

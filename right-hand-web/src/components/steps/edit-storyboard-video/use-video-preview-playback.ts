@@ -18,8 +18,7 @@ export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
     function resolveShimmerVideoEl(el: unknown): HTMLVideoElement | null {
         if (!el) return null
         if (el instanceof HTMLVideoElement) return el
-        const ref = (el as { videoRef?: HTMLVideoElement | null | { value?: HTMLVideoElement | null } })
-            .videoRef
+        const ref = (el as {videoRef?: HTMLVideoElement | null | {value?: HTMLVideoElement | null}}).videoRef
         if (ref instanceof HTMLVideoElement) return ref
         if (ref && typeof ref === 'object' && 'value' in ref) return ref.value ?? null
         return null
@@ -100,9 +99,7 @@ export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
 
         const selectedIdx = ctx.selectedVideoIdx.get()
         const videos = ctx.currentSceneVideos()
-        const targetIdx = videos[selectedIdx]?.url
-            ? selectedIdx
-            : videos.findIndex((video: any) => Boolean(video?.url))
+        const targetIdx = videos[selectedIdx]?.url ? selectedIdx : videos.findIndex((video: any) => Boolean(video?.url))
         if (targetIdx >= 0) void toggleVideoPreviewPlayback(targetIdx)
     }
 
@@ -145,7 +142,11 @@ export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
             message.warning(translate('components.steps.edit.storyboard.video.use.video.preview.playback.fe462855'))
             return
         }
-        void downloadMediaFileWithToast(url, v?.title || translate('components.steps.edit.storyboard.video.use.video.preview.playback.201273e6'), translate('components.steps.edit.storyboard.video.use.video.preview.playback.f0387568'))
+        void downloadMediaFileWithToast(
+            url,
+            v?.title || translate('components.steps.edit.storyboard.video.use.video.preview.playback.201273e6'),
+            translate('components.steps.edit.storyboard.video.use.video.preview.playback.f0387568')
+        )
     }
 
     const api: VideoPreviewPlaybackApi = {

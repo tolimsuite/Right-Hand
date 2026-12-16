@@ -27,12 +27,8 @@ function parseResultFromRecord(o: Record<string, unknown>): {
         return Number.isFinite(n) && n > 0 ? n : null
     }
 
-    const directUrl = pickUrl(
-        o.imageUrl ?? o.image_url ?? o.url ?? o.cardImageUrl ?? o.card_image_url
-    )
-    const directId = pickId(
-        o.imageId ?? o.image_id ?? o.id ?? o.cardImageId ?? o.card_image_id
-    )
+    const directUrl = pickUrl(o.imageUrl ?? o.image_url ?? o.url ?? o.cardImageUrl ?? o.card_image_url)
+    const directId = pickId(o.imageId ?? o.image_id ?? o.id ?? o.cardImageId ?? o.card_image_id)
     if (directUrl) return {imageUrl: directUrl, imageId: directId}
 
     const body = o.body
@@ -57,7 +53,7 @@ function parseResultFromRecord(o: Record<string, unknown>): {
     return {imageUrl: null, imageId: null}
 }
 
-function parseResultData(raw: unknown): { imageUrl: string | null; imageId: number | null } {
+function parseResultData(raw: unknown): {imageUrl: string | null; imageId: number | null} {
     if (raw == null) return {imageUrl: null, imageId: null}
     if (typeof raw === 'object' && !Array.isArray(raw)) {
         return parseResultFromRecord(raw as Record<string, unknown>)
@@ -81,16 +77,16 @@ export function parseFormCardImageTaskResult(raw: unknown): {
 
 export type FormImageGenerateCardResult =
     | {
-    ok: true
-    imageUrl?: string
-    imageId?: number | null
-    batch?: {
-        successCount: number
-        failCount: number
-        partialFailMessages?: string[]
-    }
-}
-    | { ok: false; errorMessage: string; deferred?: boolean }
+          ok: true
+          imageUrl?: string
+          imageId?: number | null
+          batch?: {
+              successCount: number
+              failCount: number
+              partialFailMessages?: string[]
+          }
+      }
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 function buildSingleSuccessResult(parsed: {
     imageUrl: string | null
@@ -112,9 +108,7 @@ function resultFromBatchPayload(raw: unknown): FormImageGenerateCardResult | nul
         batch: {
             successCount: batchOutcome.successCount,
             failCount: batchOutcome.failCount,
-            ...(batchOutcome.partialFailMessages?.length
-                ? {partialFailMessages: batchOutcome.partialFailMessages}
-                : {})
+            ...(batchOutcome.partialFailMessages?.length ? {partialFailMessages: batchOutcome.partialFailMessages} : {})
         },
         ...(parsed.imageUrl ? {imageUrl: parsed.imageUrl, imageId: parsed.imageId} : {})
     }
@@ -142,7 +136,10 @@ export function resolveFormImageGenerateCardResultFromTaskDetail(
         if (st === 'PARTIAL_FAILED') {
             return {
                 ok: false,
-                errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e4682fa2'))
+                errorMessage: String(
+                    d.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e4682fa2')
+                )
             }
         }
         return {
@@ -153,13 +150,19 @@ export function resolveFormImageGenerateCardResultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d'))
+            errorMessage: String(
+                d.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d')
+            )
         }
     }
     if (st === 'CANCELLED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3'))
+            errorMessage: String(
+                d.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3')
+            )
         }
     }
     return null
@@ -180,8 +183,8 @@ export async function runFormImageGenerateCardTask(payload: {
     resolution?: string
     aspectRatio?: string
     followTask?: boolean
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
+    onSubmitted?: (p: {taskId: number}) => void
 }): Promise<FormImageGenerateCardResult> {
     const {onProgress, projectId, followTask = true} = payload
     const imageIds = (payload.imageIds?.length ? payload.imageIds : [payload.imageId])
@@ -199,16 +202,12 @@ export async function runFormImageGenerateCardTask(payload: {
     const manualResolution = String(payload.resolution || '').trim()
     const manualAspectRatio = String(payload.aspectRatio || '').trim()
 
-    const genFields = await resolveProjectGenImageSubmitFields(
-        projectId,
-        CHARACTER_CARD_SCENE_CODE,
-        {
-            ...(manualAgent ? {agentCode: manualAgent} : {}),
-            ...(manualModel ? {modelCode: manualModel} : {}),
-            ...(manualResolution ? {resolution: manualResolution} : {}),
-            ...(manualAspectRatio ? {aspectRatio: manualAspectRatio} : {})
-        }
-    )
+    const genFields = await resolveProjectGenImageSubmitFields(projectId, CHARACTER_CARD_SCENE_CODE, {
+        ...(manualAgent ? {agentCode: manualAgent} : {}),
+        ...(manualModel ? {modelCode: manualModel} : {}),
+        ...(manualResolution ? {resolution: manualResolution} : {}),
+        ...(manualAspectRatio ? {aspectRatio: manualAspectRatio} : {})
+    })
 
     const agentCode = genFields.agentCode
     if (!agentCode) {
@@ -237,8 +236,12 @@ export async function runFormImageGenerateCardTask(payload: {
             }
         }
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.46ea74e7'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.46ea74e7')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -263,7 +266,7 @@ export async function submitFormImageGenerateCardBatchTask(payload: {
     modelCode?: string
     resolution?: string
     aspectRatio?: string
-}): Promise<{ ok: true; taskId: number } | { ok: false; errorMessage: string }> {
+}): Promise<{ok: true; taskId: number} | {ok: false; errorMessage: string}> {
     const firstId = payload.imageIds.find((id) => Number.isFinite(id) && id > 0)
     if (firstId == null) {
         return {
@@ -306,8 +309,8 @@ export async function runFormImageGenerateCardBatchTask(payload: {
     modelCode?: string
     resolution?: string
     aspectRatio?: string
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
+    onSubmitted?: (p: {taskId: number}) => void
 }): Promise<FormImageGenerateCardResult> {
     const firstId = payload.imageIds.find((id) => Number.isFinite(id) && id > 0)
     if (firstId == null) {
@@ -331,7 +334,7 @@ export async function runFormImageGenerateCardBatchTask(payload: {
 
 export async function followFormImageGenerateCardTask(payload: {
     taskId: number
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<FormImageGenerateCardResult> {
     const taskId = Number(payload.taskId)
     const {onProgress} = payload
@@ -376,7 +379,9 @@ export async function followFormImageGenerateCardTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d')
+            const msg =
+                r.errorMessage ||
+                translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d')
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -387,7 +392,9 @@ export async function followFormImageGenerateCardTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3')
+                errorMessage:
+                    r.message ||
+                    translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3')
             }
         }
 
@@ -396,7 +403,10 @@ export async function followFormImageGenerateCardTask(payload: {
             errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.802fd218')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.5a55663b'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.5a55663b')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

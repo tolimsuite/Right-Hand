@@ -11,14 +11,14 @@ import {
     resolveStoryboardVideoSourceLabel
 } from '@/utils/storyboard-record-row'
 
-export type ProjectEpisodeContext = { projectId: number; episodeId: number }
+export type ProjectEpisodeContext = {projectId: number; episodeId: number}
 
 type RecordCacheEntry = {
     promise?: Promise<StoryboardRecordRow[]>
     data?: StoryboardRecordRow[]
 }
 
-type StoryboardRecordReadOptions = { force?: boolean; afterWrite?: boolean }
+type StoryboardRecordReadOptions = {force?: boolean; afterWrite?: boolean}
 
 const projectRecordCache = new Map<string, RecordCacheEntry>()
 
@@ -36,9 +36,7 @@ export function clearProjectStoryboardRecordCache(ctx?: ProjectEpisodeContext): 
     projectRecordCache.delete(recordCacheKey(ctx, 'compose'))
 }
 
-export function groupStoryboardRecordsByStoryboardId(
-    rows: StoryboardRecordRow[]
-): Map<number, StoryboardRecordRow[]> {
+export function groupStoryboardRecordsByStoryboardId(rows: StoryboardRecordRow[]): Map<number, StoryboardRecordRow[]> {
     const map = new Map<number, StoryboardRecordRow[]>()
     for (const r of rows) {
         const sid = Number(r.storyboardId)
@@ -108,7 +106,7 @@ export async function fetchStoryboardRecordsForStoryboard(
 export async function fetchOriginalVideoRecordsForStoryboard(
     ctx: ProjectEpisodeContext,
     storyboardId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<StoryboardRecordRow[]> {
     const rows = await fetchStoryboardRecordsForStoryboard(ctx, storyboardId, 'video', options)
     return rows.filter((r) => isOriginalStoryboardVideoRecord(r))
@@ -117,14 +115,14 @@ export async function fetchOriginalVideoRecordsForStoryboard(
 export async function fetchComposeVideoRecordsForStoryboard(
     ctx: ProjectEpisodeContext,
     storyboardId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<StoryboardRecordRow[]> {
     return fetchStoryboardRecordsForStoryboard(ctx, storyboardId, 'compose', options)
 }
 
 export async function fetchProjectImageAndVideoRecordMaps(
     ctx: ProjectEpisodeContext,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<{
     imageRows: StoryboardRecordRow[]
     videoRows: StoryboardRecordRow[]
@@ -147,11 +145,13 @@ export async function fetchProjectImageAndVideoRecordMaps(
 
 export function mapRecordRowToPanelImageItem(
     r: StoryboardRecordRow,
-    options?: { title?: string }
-): { id: string; url: string; thumbnail: string; title: string; [key: string]: unknown } {
+    options?: {title?: string}
+): {id: string; url: string; thumbnail: string; title: string; [key: string]: unknown} {
     const url = String(r.fileUrl ?? '').trim()
     const title =
-        resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || translateGlobal('components.supporting.utils.storyboard.record.batch.e62776b1')
+        resolveStoryboardRecordDisplayName(r, options?.title) ||
+        options?.title?.trim() ||
+        translateGlobal('components.supporting.utils.storyboard.record.batch.e62776b1')
     return {
         id: String(r.id ?? ''),
         url,
@@ -168,10 +168,13 @@ export function mapRecordRowToPanelImageItem(
 
 export function mapRecordRowToPanelVideoItem(
     r: StoryboardRecordRow,
-    options?: { title?: string }
-): { id: string; url: string; title: string; [key: string]: unknown } {
+    options?: {title?: string}
+): {id: string; url: string; title: string; [key: string]: unknown} {
     const url = String(r.fileUrl ?? '').trim()
-    const label = resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || translateGlobal('components.supporting.utils.storyboard.record.batch.201273e6')
+    const label =
+        resolveStoryboardRecordDisplayName(r, options?.title) ||
+        options?.title?.trim() ||
+        translateGlobal('components.supporting.utils.storyboard.record.batch.201273e6')
     return {
         id: String(r.id ?? ''),
         url,
@@ -194,9 +197,7 @@ export function hydrateScriptPanelsWithImageRecords(
         if (!rows.length) return panel
 
         const images = sortStoryboardImagesForParent(
-            rows
-                .filter((r) => !!String(r.fileUrl ?? '').trim())
-                .map((r) => mapRecordRowToPanelImageItem(r))
+            rows.filter((r) => !!String(r.fileUrl ?? '').trim()).map((r) => mapRecordRowToPanelImageItem(r))
         )
         const cover = pickStoryboardCoverImage(images)
         const coverUrl = String(cover?.url || cover?.thumbnail || '').trim()

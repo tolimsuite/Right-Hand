@@ -10,7 +10,7 @@ const viewport = {width: 1440, height: 852}
 
 function readStoredLayout(values: Record<string, string>) {
     return readStudioAgentPanelLayout(viewport, {
-        getItem: key => values[key] ?? null
+        getItem: (key) => values[key] ?? null
     })
 }
 
@@ -60,33 +60,34 @@ describe('studio agent panel layout', () => {
     })
 
     it('limits the workspace to the currently visible browser viewport', () => {
-        expect(visibleStudioAgentPanelViewport(
-            {width: 1460, height: 875, left: 0, top: 56},
-            {width: 1460, height: 600, offsetLeft: 0, offsetTop: 0}
-        )).toEqual({width: 1460, height: 544})
+        expect(
+            visibleStudioAgentPanelViewport(
+                {width: 1460, height: 875, left: 0, top: 56},
+                {width: 1460, height: 600, offsetLeft: 0, offsetTop: 0}
+            )
+        ).toEqual({width: 1460, height: 544})
     })
 
     it('keeps the full workspace bounds without a visual viewport', () => {
-        expect(visibleStudioAgentPanelViewport(
-            {width: 1460, height: 875, left: 0, top: 56}
-        )).toEqual({width: 1460, height: 875})
+        expect(visibleStudioAgentPanelViewport({width: 1460, height: 875, left: 0, top: 56})).toEqual({
+            width: 1460,
+            height: 875
+        })
     })
 
     it('keeps a saved floating panel above the canvas dock', () => {
-        const canvasViewport = studioAgentPanelViewportAboveDock(
-            {width: 1460, height: 875, left: 0, top: 56},
-            62
-        )
+        const canvasViewport = studioAgentPanelViewportAboveDock({width: 1460, height: 875, left: 0, top: 56}, 62)
         const layout = readStudioAgentPanelLayout(canvasViewport, {
-            getItem: () => JSON.stringify({
-                mode: 'floating',
-                floatingRect: {
-                    x: 14,
-                    y: 19,
-                    width: 588,
-                    height: 805
-                }
-            })
+            getItem: () =>
+                JSON.stringify({
+                    mode: 'floating',
+                    floatingRect: {
+                        x: 14,
+                        y: 19,
+                        width: 588,
+                        height: 805
+                    }
+                })
         })
 
         expect(canvasViewport).toEqual({width: 1460, height: 813})

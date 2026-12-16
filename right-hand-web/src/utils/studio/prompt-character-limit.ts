@@ -6,16 +6,15 @@ export function resolveStudioComposerPromptCharacterLimit(
     prompt: string,
     capabilityCode = model?.capabilityCode
 ): number {
-    const presentation = model?.availableCapabilities?.find(option => option.code === capabilityCode)?.presentation
-    const selected = model && presentation ? {
-        ...model,
-        capability: {...resolveCapabilityRecord(model), ...presentation}
-    } : model
-    return resolveModelPromptCharacterLimit(
-        selected,
-        prompt,
-        Number.POSITIVE_INFINITY
-    )
+    const presentation = model?.availableCapabilities?.find((option) => option.code === capabilityCode)?.presentation
+    const selected =
+        model && presentation
+            ? {
+                  ...model,
+                  capability: {...resolveCapabilityRecord(model), ...presentation}
+              }
+            : model
+    return resolveModelPromptCharacterLimit(selected, prompt, Number.POSITIVE_INFINITY)
 }
 
 export function canApplyStudioComposerPromptChange(
@@ -23,6 +22,5 @@ export function canApplyStudioComposerPromptChange(
     nextPrompt: string,
     resolveLimit: (prompt: string) => number
 ): boolean {
-    return nextPrompt.length <= resolveLimit(nextPrompt)
-        || nextPrompt.length < previousPrompt.length
+    return nextPrompt.length <= resolveLimit(nextPrompt) || nextPrompt.length < previousPrompt.length
 }

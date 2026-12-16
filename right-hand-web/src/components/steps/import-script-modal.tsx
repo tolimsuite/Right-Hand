@@ -41,21 +41,21 @@ import './import-script/import-script-modal-styles'
 export type {ImportScriptModalProps} from './import-script/import-script-modal-state'
 
 export function ImportScriptModal({
-                                      open,
-                                      title,
-                                      zIndex,
-                                      multiple = false,
-                                      acceptAssetType = 'all',
-                                      initialTab = null,
-                                      initialMaterialCategory = null,
-                                      beforeScriptImport,
-                                      currentScriptMaxChars,
-                                      currentProjectAssets,
-                                      onLocalFileSelect,
-                                      onOpenChange,
-                                      onImport,
-                                      onImportMultiple
-                                  }: ImportScriptModalProps) {
+    open,
+    title,
+    zIndex,
+    multiple = false,
+    acceptAssetType = 'all',
+    initialTab = null,
+    initialMaterialCategory = null,
+    beforeScriptImport,
+    currentScriptMaxChars,
+    currentProjectAssets,
+    onLocalFileSelect,
+    onOpenChange,
+    onImport,
+    onImportMultiple
+}: ImportScriptModalProps) {
     const translate = useTranslation()
     const locale = useLocale()
     const materialCategories = MATERIAL_CATEGORIES.map((category) => ({
@@ -65,27 +65,30 @@ export function ImportScriptModal({
     const modalZIndex = useStackedModalZIndex(open, zIndex)
     const modalTitle =
         title ||
-        (acceptAssetType === 'mixed' ? translate('components.steps.import.script.modal.97daf3e0') : acceptAssetType === 'image'
-            ? translate('components.steps.import.script.modal.e2ab9353')
-            : acceptAssetType === 'video'
+        (acceptAssetType === 'mixed'
+            ? translate('components.steps.import.script.modal.97daf3e0')
+            : acceptAssetType === 'image'
+              ? translate('components.steps.import.script.modal.e2ab9353')
+              : acceptAssetType === 'video'
                 ? translate('components.steps.import.script.modal.9abd1c5e')
                 : acceptAssetType === 'media'
-                    ? translate('components.steps.import.script.modal.f07246d1')
-                    : translate('components.steps.import.script.modal.b882ca5c'))
+                  ? translate('components.steps.import.script.modal.f07246d1')
+                  : translate('components.steps.import.script.modal.b882ca5c'))
     const sidebarTitle =
-        acceptAssetType === 'mixed' ? translate('components.steps.import.script.modal.97daf3e0') : acceptAssetType === 'image'
-            ? translate('components.steps.import.script.modal.e2ab9353')
-            : acceptAssetType === 'video'
+        acceptAssetType === 'mixed'
+            ? translate('components.steps.import.script.modal.97daf3e0')
+            : acceptAssetType === 'image'
+              ? translate('components.steps.import.script.modal.e2ab9353')
+              : acceptAssetType === 'video'
                 ? translate('components.steps.import.script.modal.9abd1c5e')
                 : acceptAssetType === 'media'
-                    ? translate('components.steps.import.script.modal.97daf3e0')
-                    : translate('components.steps.import.script.modal.9763634a')
+                  ? translate('components.steps.import.script.modal.97daf3e0')
+                  : translate('components.steps.import.script.modal.9763634a')
     const storeCurrentEpisodeId = useCreationStore((s) => s.currentEpisodeId)
     const storeCurrentProjectId = useCreationStore((s) => s.currentProjectId)
     const storeWorkTitle = useCreationStore((s) => s.workTitle)
 
-    const importModalEpisodeId =
-        storeCurrentEpisodeId != null && storeCurrentEpisodeId >= 0 ? storeCurrentEpisodeId : 0
+    const importModalEpisodeId = storeCurrentEpisodeId != null && storeCurrentEpisodeId >= 0 ? storeCurrentEpisodeId : 0
 
     const [selectedNode, setSelectedNode] = useState<string | null>(null)
     const [selectedCategory, setSelectedCategory] = useState<any>(null)
@@ -98,7 +101,7 @@ export function ImportScriptModal({
     const selectedAssetIds = selectedAssets.map((a) => a.id).filter(Boolean) as string[]
 
     const [currentPath, setCurrentPath] = useState<string[]>([])
-    const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([])
+    const [projects, setProjects] = useState<Array<{id: string; name: string}>>([])
     const [assetCenterTree, setAssetCenterTree] = useState<AssetCenterCategoryTreeVO[]>([])
     const [assetCenterTreeLoading, setAssetCenterTreeLoading] = useState(false)
     const assetCenterTreeLoadingRef = useRef(false)
@@ -112,31 +115,35 @@ export function ImportScriptModal({
             ? Number(selectedCategory.episodeId)
             : importModalEpisodeId
 
-    const originalProjectState =
-        resolveImportModalProjectState({
-            projects,
-            selectedProjectId: currentProjectId,
-            storeProjectId: storeCurrentProjectId,
-            storeWorkTitle,
-            episodeId: importModalEpisodeId,
-            assetCenterTree,
-            treeLoading: assetCenterTreeLoading
-        })
-
+    const originalProjectState = resolveImportModalProjectState({
+        projects,
+        selectedProjectId: currentProjectId,
+        storeProjectId: storeCurrentProjectId,
+        storeWorkTitle,
+        episodeId: importModalEpisodeId,
+        assetCenterTree,
+        treeLoading: assetCenterTreeLoading
+    })
 
     const scopedCurrent = activeTab === 'current' ? currentProjectAssets : undefined
-    const currentProject = scopedCurrent ? {
-        id: scopedCurrent.projectId,
-        name: scopedCurrent.projectName
-    } : originalProjectState.currentProject
+    const currentProject = scopedCurrent
+        ? {
+              id: scopedCurrent.projectId,
+              name: scopedCurrent.projectName
+          }
+        : originalProjectState.currentProject
     const displayProjectId = scopedCurrent?.projectId || originalProjectState.displayProjectId
-    const currentEpisodeCategories = scopedCurrent ? [...new Map(scopedCurrent.assets.map(asset => [asset.categoryCode, asset.categoryName])).entries()].map(([code, name]) => ({
-        projectId: 0,
-        projectName: scopedCurrent.projectName,
-        categoryCode: String(code),
-        categoryName: String(name),
-        assetCount: scopedCurrent.assets.filter(asset => asset.categoryCode === code).length
-    })) : originalProjectState.currentEpisodeCategories
+    const currentEpisodeCategories = scopedCurrent
+        ? [...new Map(scopedCurrent.assets.map((asset) => [asset.categoryCode, asset.categoryName])).entries()].map(
+              ([code, name]) => ({
+                  projectId: 0,
+                  projectName: scopedCurrent.projectName,
+                  categoryCode: String(code),
+                  categoryName: String(name),
+                  assetCount: scopedCurrent.assets.filter((asset) => asset.categoryCode === code).length
+              })
+          )
+        : originalProjectState.currentEpisodeCategories
 
     async function loadAssetCenterTree() {
         if (assetCenterTreeLoadingRef.current) return
@@ -159,7 +166,9 @@ export function ImportScriptModal({
             const {rows} = await userProjectList({pageNum: 1, pageSize: 200})
             const list = rows.map((r) => ({
                 id: String(r.id),
-                name: r.projectName?.trim() || translate('components.steps.import.script.modal.6debc964', {p0: (r.id) ?? ''})
+                name:
+                    r.projectName?.trim() ||
+                    translate('components.steps.import.script.modal.6debc964', {p0: r.id ?? ''})
             }))
             if (cid && list.some((p) => p.id === String(cid))) {
                 setProjects(list)
@@ -167,7 +176,7 @@ export function ImportScriptModal({
             } else if (cid) {
                 list.unshift({
                     id: String(cid),
-                    name: workTitle || translate('components.steps.import.script.modal.6debc964', {p0: (cid) ?? ''})
+                    name: workTitle || translate('components.steps.import.script.modal.6debc964', {p0: cid ?? ''})
                 })
                 setProjects(list)
                 setCurrentProjectId(String(cid))
@@ -177,10 +186,12 @@ export function ImportScriptModal({
             }
         } catch {
             if (cid) {
-                setProjects([{
-                    id: String(cid),
-                    name: workTitle || translate('components.steps.import.script.modal.6debc964', {p0: (cid) ?? ''})
-                }])
+                setProjects([
+                    {
+                        id: String(cid),
+                        name: workTitle || translate('components.steps.import.script.modal.6debc964', {p0: cid ?? ''})
+                    }
+                ])
                 setCurrentProjectId(String(cid))
             }
         }
@@ -229,19 +240,23 @@ export function ImportScriptModal({
                 if (parts[0] === 'project' && parts.length === 2) {
                     const projectId = Number(parts[1])
                     const project = assetCenterTree.find((p) => p.projectId === projectId)
-                    if (project) path.push(project.projectName || translate('components.steps.import.script.modal.6debc964', {p0: (projectId) ?? ''}))
-                } else if (
-                    parts.length >= 3 &&
-                    /^\d+$/.test(parts[0] ?? '') &&
-                    /^\d+$/.test(parts[1] ?? '')
-                ) {
+                    if (project)
+                        path.push(
+                            project.projectName ||
+                                translate('components.steps.import.script.modal.6debc964', {p0: projectId ?? ''})
+                        )
+                } else if (parts.length >= 3 && /^\d+$/.test(parts[0] ?? '') && /^\d+$/.test(parts[1] ?? '')) {
                     const projectId = Number(parts[0])
                     const episodeId = Number(parts[1])
                     const categoryCode = parts.slice(2).join('-')
                     const project = assetCenterTree.find((p) => p.projectId === projectId)
                     const episode = project?.children?.find((ep) => (ep.episodeId ?? 0) === episodeId)
                     const category = episode?.children?.find((c) => c.categoryCode === categoryCode)
-                    if (project) path.push(project.projectName || translate('components.steps.import.script.modal.6debc964', {p0: (projectId) ?? ''}))
+                    if (project)
+                        path.push(
+                            project.projectName ||
+                                translate('components.steps.import.script.modal.6debc964', {p0: projectId ?? ''})
+                        )
                     if (episode) {
                         path.push(episodeDisplayLabel(episode))
                     }
@@ -293,7 +308,10 @@ export function ImportScriptModal({
         } else if (newTab === 'history') {
             setExpandedNodes((m) => ({...m, 'my-works': true}))
         } else if (newTab === 'current') {
-            const pid = currentProjectAssets?.projectId || currentProjectId || String(useCreationStore.getState().currentProjectId ?? '')
+            const pid =
+                currentProjectAssets?.projectId ||
+                currentProjectId ||
+                String(useCreationStore.getState().currentProjectId ?? '')
             if (pid) {
                 setExpandedNodes((m) => ({...m, [`project-${pid}`]: true}))
                 selectNode(`project-${pid}`, null, currentProject)
@@ -342,12 +360,7 @@ export function ImportScriptModal({
         }
     }, [])
 
-
-    function categoryToSelection(
-        cat: AssetCenterCategoryTreeVO,
-        projectId: number,
-        episodeId: number
-    ) {
+    function categoryToSelection(cat: AssetCenterCategoryTreeVO, projectId: number, episodeId: number) {
         const code = cat.categoryCode || ''
         return {
             key: code,
@@ -362,8 +375,8 @@ export function ImportScriptModal({
             const code = cat.categoryCode || ''
             setSelectedNode(`${scopedCurrent.projectId}-${code}`)
             setSelectedCategory({key: code, label: cat.categoryName || code})
-            setSelectedAsset(null);
-            setSelectedAssets([]);
+            setSelectedAsset(null)
+            setSelectedAssets([])
             setCurrentPath([])
             return
         }
@@ -395,17 +408,16 @@ export function ImportScriptModal({
         setCurrentPath([])
     }
 
-    function handleHistoryEpisodeClick(
-        project: AssetCenterCategoryTreeVO,
-        episode: AssetCenterCategoryTreeVO
-    ) {
+    function handleHistoryEpisodeClick(project: AssetCenterCategoryTreeVO, episode: AssetCenterCategoryTreeVO) {
         const epId = episode.episodeId ?? 0
         const key = `episode-${project.projectId}-${epId}`
         setSelectedNode(key)
         setSelectedCategory({
             projectId: project.projectId,
             episodeId: epId,
-            label: episode.episodeTitle || translate('components.steps.import.script.modal.64a2df8f', {p0: (episode.episodeNo ?? '') ?? ''})
+            label:
+                episode.episodeTitle ||
+                translate('components.steps.import.script.modal.64a2df8f', {p0: episode.episodeNo ?? ''})
         })
         setSelectedAsset(null)
         setSelectedAssets([])
@@ -480,7 +492,7 @@ export function ImportScriptModal({
     async function runImportCallback<T>(callback: ImportModalCallback<T> | undefined, payload: T) {
         const result = await invokeImportModalCallback(callback, payload)
         if (result.error) {
-            const cause = result.error as { msg?: string; message?: string }
+            const cause = result.error as {msg?: string; message?: string}
             message.error(cause?.msg || cause?.message || translate('components.steps.import.script.modal.e58866ca'))
         }
         return result.accepted
@@ -511,14 +523,15 @@ export function ImportScriptModal({
 
         const directContent = String(asset.content || '').trim()
         if (directContent) {
-            return /<[a-z][\s\S]*>/i.test(directContent)
-                ? directContent
-                : scriptApiTextToEditorHtml(directContent)
+            return /<[a-z][\s\S]*>/i.test(directContent) ? directContent : scriptApiTextToEditorHtml(directContent)
         }
         throw new Error(translate('components.steps.import.script.modal.8a660676'))
     }
 
-    async function emitScriptImport(content: string, successMessage = translate('components.steps.import.script.modal.ff69099d')) {
+    async function emitScriptImport(
+        content: string,
+        successMessage = translate('components.steps.import.script.modal.ff69099d')
+    ) {
         if (!(await confirmScriptImportIfNeeded())) return false
         if (!(await runImportCallback(onImport, content))) return false
         onOpenChange(false)
@@ -528,19 +541,21 @@ export function ImportScriptModal({
 
     function handleSelectFile() {
         if (onLocalFileSelect) {
-            onLocalFileSelect();
+            onLocalFileSelect()
             return
         }
         if (acceptAssetType === 'mixed') {
-            message.warning(translate('components.steps.import.script.modal.1cfab7f3'));
+            message.warning(translate('components.steps.import.script.modal.1cfab7f3'))
             return
         }
         openImportScriptFilePicker({
             acceptAssetType,
             multiple,
             locale,
-            getProjectId: currentScriptMaxChars === undefined ? getProjectId
-                : () => String(useCreationStore.getState().currentProjectId ?? '') || null,
+            getProjectId:
+                currentScriptMaxChars === undefined
+                    ? getProjectId
+                    : () => String(useCreationStore.getState().currentProjectId ?? '') || null,
             currentScriptMaxChars,
             getImportEpisodeId: () => {
                 const e = useCreationStore.getState().currentEpisodeId
@@ -565,7 +580,14 @@ export function ImportScriptModal({
             message.warning(
                 isScriptImportContext()
                     ? translate('components.steps.import.script.modal.8dfb324b')
-                    : translate('components.steps.import.script.modal.6f59f233', {p0: (acceptAssetType === 'image' ? translate('components.steps.import.script.modal.1f7ddfb7') : acceptAssetType === 'video' ? translate('components.steps.import.script.modal.f0387568') : translate('components.steps.import.script.modal.3707b73c')) ?? ''})
+                    : translate('components.steps.import.script.modal.6f59f233', {
+                          p0:
+                              (acceptAssetType === 'image'
+                                  ? translate('components.steps.import.script.modal.1f7ddfb7')
+                                  : acceptAssetType === 'video'
+                                    ? translate('components.steps.import.script.modal.f0387568')
+                                    : translate('components.steps.import.script.modal.3707b73c')) ?? ''
+                      })
             )
             return
         }
@@ -593,9 +615,7 @@ export function ImportScriptModal({
             }
         } else if (activeTab === 'current') {
             const pid = displayProjectId
-            const cat = currentEpisodeCategories.find(
-                (c) => (c.categoryName || c.categoryCode) === folderName
-            )
+            const cat = currentEpisodeCategories.find((c) => (c.categoryName || c.categoryCode) === folderName)
             if (cat && pid) {
                 selectCurrentCategory(cat)
                 setExpandedNodes((m) => ({...m, [`project-${pid}`]: true}))
@@ -636,9 +656,7 @@ export function ImportScriptModal({
                     const episodeId = Number(m[2])
                     const project = findAssetCenterProject(assetCenterTree, projectId)
                     const episode = findAssetCenterEpisode(project, episodeId)
-                    const cat = episode?.children?.find(
-                        (c) => (c.categoryName || c.categoryCode) === folderName
-                    )
+                    const cat = episode?.children?.find((c) => (c.categoryName || c.categoryCode) === folderName)
                     if (project && episode && cat) {
                         selectHistoryCategory(project, episode, cat)
                         setExpandedNodes((mm) => ({
@@ -695,7 +713,7 @@ export function ImportScriptModal({
             if (!(await runImportCallback(onImportMultiple, [...selectedAssets]))) return
             onOpenChange(false)
             setSelectedAssets([])
-            message.success(translate('components.steps.import.script.modal.d1801f66', {p0: (count) ?? ''}))
+            message.success(translate('components.steps.import.script.modal.d1801f66', {p0: count ?? ''}))
         } else {
             if (!selectedAsset) {
                 message.warning(translate('components.steps.import.script.modal.56df80bc'))
@@ -705,15 +723,22 @@ export function ImportScriptModal({
                 message.error(
                     isScriptImportContext()
                         ? translate('components.steps.import.script.modal.8dfb324b')
-                        : translate('components.steps.import.script.modal.404a6244', {p0: (acceptAssetType === 'image' ? translate('components.steps.import.script.modal.1f7ddfb7') : acceptAssetType === 'video' ? translate('components.steps.import.script.modal.f0387568') : translate('components.steps.import.script.modal.3707b73c')) ?? ''})
+                        : translate('components.steps.import.script.modal.404a6244', {
+                              p0:
+                                  (acceptAssetType === 'image'
+                                      ? translate('components.steps.import.script.modal.1f7ddfb7')
+                                      : acceptAssetType === 'video'
+                                        ? translate('components.steps.import.script.modal.f0387568')
+                                        : translate('components.steps.import.script.modal.3707b73c')) ?? ''
+                          })
                 )
                 return
             }
             if (acceptAssetType === 'mixed') {
                 if (!(await runImportCallback(onImport, selectedAsset))) return
-                onOpenChange(false);
-                setSelectedAsset(null);
-                message.success(translate('components.steps.import.script.modal.3de90d85'));
+                onOpenChange(false)
+                setSelectedAsset(null)
+                message.success(translate('components.steps.import.script.modal.3de90d85'))
                 return
             }
             if (isVideoAsset(selectedAsset)) {
@@ -733,8 +758,10 @@ export function ImportScriptModal({
                     const content = await resolveSelectedScriptContent(selectedAsset)
                     await emitScriptImport(content)
                 } catch (error: unknown) {
-                    const cause = error as { msg?: string; message?: string }
-                    message.error(cause?.msg || cause?.message || translate('components.steps.import.script.modal.4fd945b7'))
+                    const cause = error as {msg?: string; message?: string}
+                    message.error(
+                        cause?.msg || cause?.message || translate('components.steps.import.script.modal.4fd945b7')
+                    )
                 }
             } else {
                 message.warning(translate('components.steps.import.script.modal.56df80bc'))
@@ -742,8 +769,7 @@ export function ImportScriptModal({
         }
     }
 
-    const modalWidth =
-        typeof window === 'undefined' ? 1200 : Math.min(1200, Math.max(320, window.innerWidth - 48))
+    const modalWidth = typeof window === 'undefined' ? 1200 : Math.min(1200, Math.max(320, window.innerWidth - 48))
 
     return (
         <Modal
@@ -761,14 +787,14 @@ export function ImportScriptModal({
             <div className="import-script-modal-shell">
                 <header className="modal-header">
                     <div className="header-top">
-                        <ModalTitleWatermark title={modalTitle} watermark="IMPORT"/>
+                        <ModalTitleWatermark title={modalTitle} watermark="IMPORT" />
                         <button
                             type="button"
                             className="import-script-close"
                             aria-label={translate('components.steps.import.script.modal.5d549bfd')}
                             onClick={handleCancel}
                         >
-                            <CloseOutlined/>
+                            <CloseOutlined />
                         </button>
                     </div>
                     <div className="header-tabs">
@@ -779,25 +805,29 @@ export function ImportScriptModal({
                                     className={`import-tab${activeTab === 'current' ? ' import-tab--active' : ''}`}
                                     onClick={() => setActiveTab('current')}
                                 >
-                                    {translate('components.steps.import.script.modal.581fc4ad')}</button>
+                                    {translate('components.steps.import.script.modal.581fc4ad')}
+                                </button>
                                 <button
                                     type="button"
                                     className={`import-tab${activeTab === 'history' ? ' import-tab--active' : ''}`}
                                     onClick={() => setActiveTab('history')}
                                 >
-                                    {translate('components.steps.import.script.modal.d5e05a9f')}</button>
+                                    {translate('components.steps.import.script.modal.d5e05a9f')}
+                                </button>
                                 <button
                                     type="button"
                                     className={`import-tab${activeTab === 'material' ? ' import-tab--active' : ''}`}
                                     onClick={() => setActiveTab('material')}
                                 >
-                                    {translate('components.steps.import.script.modal.ae26058f')}</button>
+                                    {translate('components.steps.import.script.modal.ae26058f')}
+                                </button>
                                 <button
                                     type="button"
                                     className={`import-tab${activeTab === 'shared' ? ' import-tab--active' : ''}`}
                                     onClick={() => setActiveTab('shared')}
                                 >
-                                    {translate('components.steps.import.script.modal.456b5941')}</button>
+                                    {translate('components.steps.import.script.modal.456b5941')}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -830,25 +860,26 @@ export function ImportScriptModal({
 
                     <div className="main-content">
                         <div className="breadcrumb">
-              <span
-                  className={`breadcrumb-item ${
-                      isBreadcrumbCurrent(-1) ? 'breadcrumb-current' : 'breadcrumb-muted'
-                  }`}
-                  onClick={navigateToRoot}
-              >
-                {translate('components.steps.import.script.modal.d6378660')}</span>
+                            <span
+                                className={`breadcrumb-item ${
+                                    isBreadcrumbCurrent(-1) ? 'breadcrumb-current' : 'breadcrumb-muted'
+                                }`}
+                                onClick={navigateToRoot}
+                            >
+                                {translate('components.steps.import.script.modal.d6378660')}
+                            </span>
                             {breadcrumbPath.map((item, index) => (
                                 <span key={index} style={{display: 'contents'}}>
-                  <RightOutlined className="breadcrumb-separator"/>
-                  <span
-                      className={`breadcrumb-item ${
-                          isBreadcrumbCurrent(index) ? 'breadcrumb-current' : 'breadcrumb-muted'
-                      }`}
-                      onClick={() => navigateToBreadcrumb(index)}
-                  >
-                    {item}
-                  </span>
-                </span>
+                                    <RightOutlined className="breadcrumb-separator" />
+                                    <span
+                                        className={`breadcrumb-item ${
+                                            isBreadcrumbCurrent(index) ? 'breadcrumb-current' : 'breadcrumb-muted'
+                                        }`}
+                                        onClick={() => navigateToBreadcrumb(index)}
+                                    >
+                                        {item}
+                                    </span>
+                                </span>
                             ))}
                         </div>
 
@@ -875,20 +906,23 @@ export function ImportScriptModal({
 
                 <div className="modal-footer">
                     <div className="footer-left">
-                        <Button className="import-btn-dashed" onClick={handleSelectFile} icon={<UploadOutlined/>}>
-                            {translate('components.steps.import.script.modal.14afd08c')}</Button>
+                        <Button className="import-btn-dashed" onClick={handleSelectFile} icon={<UploadOutlined />}>
+                            {translate('components.steps.import.script.modal.14afd08c')}
+                        </Button>
                     </div>
                     <div className="footer-right">
                         <Button onClick={handleCancel}>
-                            <div
-                                className="text-gradient">{translate('components.steps.import.script.modal.000894d0')}</div>
+                            <div className="text-gradient">
+                                {translate('components.steps.import.script.modal.000894d0')}
+                            </div>
                         </Button>
                         <Button
                             type="primary"
                             disabled={multiple ? selectedAssets.length === 0 : !selectedAsset}
                             onClick={() => void handleConfirm()}
                         >
-                            {translate('components.steps.import.script.modal.276b46df')}</Button>
+                            {translate('components.steps.import.script.modal.276b46df')}
+                        </Button>
                     </div>
                 </div>
             </div>

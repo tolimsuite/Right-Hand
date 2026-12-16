@@ -8,8 +8,12 @@ export function persistentDirectorScene(scene: DirectorSceneData): DirectorScene
     const cleaned = {
         ...base,
         captures: scene.captures?.filter((c) => !/^blob:/i.test(c.mediaUrl)),
-        panoramaHistory: scene.panoramaHistory?.filter((url) => !/^blob:/i.test(url)),
+        panoramaHistory: scene.panoramaHistory?.filter((url) => !/^blob:/i.test(url))
     }
-    const persistent = JSON.parse(JSON.stringify(cleaned, (_key, value) => (typeof value === 'string' && /^blob:/i.test(value) ? undefined : value))) as DirectorSceneData
+    const persistent = JSON.parse(
+        JSON.stringify(cleaned, (_key, value) =>
+            typeof value === 'string' && /^blob:/i.test(value) ? undefined : value
+        )
+    ) as DirectorSceneData
     return modeling ? {...persistent, modeling} : persistent
 }

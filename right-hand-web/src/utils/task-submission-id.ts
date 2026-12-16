@@ -1,7 +1,7 @@
 interface SubmittedTaskPayload {
     taskId?: unknown
     taskIds?: readonly unknown[]
-    tasks?: readonly { taskId?: unknown }[]
+    tasks?: readonly {taskId?: unknown}[]
 }
 
 function parseTaskId(raw: unknown): number | null {

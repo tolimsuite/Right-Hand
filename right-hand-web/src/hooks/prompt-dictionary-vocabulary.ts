@@ -35,39 +35,117 @@ export const PROMPT_TYPE = {
 
 const PROMPT_LABEL_OPTION_KEYS: Record<string, readonly string[]> = {
     [PROMPT_TYPE.composition]: [
-        'none', 'rule_of_thirds', 'centered', 'diagonal', 'framing', 'leading_lines', 'symmetrical', 'golden_ratio', 'triangular'
+        'none',
+        'rule_of_thirds',
+        'centered',
+        'diagonal',
+        'framing',
+        'leading_lines',
+        'symmetrical',
+        'golden_ratio',
+        'triangular'
     ],
     [PROMPT_TYPE.shot_size]: [
-        'none', 'extreme_close_up', 'close_up', 'medium_close_up', 'medium_shot', 'medium_full', 'full_shot', 'long_shot', 'extreme_long_shot'
+        'none',
+        'extreme_close_up',
+        'close_up',
+        'medium_close_up',
+        'medium_shot',
+        'medium_full',
+        'full_shot',
+        'long_shot',
+        'extreme_long_shot'
     ],
     [PROMPT_TYPE.camera_angle]: [
-        'none', 'eye_level', 'high_angle', 'low_angle', 'bird_eye', 'worm_eye', 'over_shoulder', 'side_shot', 'dutch_angle', 'third_person'
+        'none',
+        'eye_level',
+        'high_angle',
+        'low_angle',
+        'bird_eye',
+        'worm_eye',
+        'over_shoulder',
+        'side_shot',
+        'dutch_angle',
+        'third_person'
     ],
     [PROMPT_TYPE.focal_length]: [
-        'none', 'fish_eye', 'wide', 'standard', 'portrait', 'telephoto', 'super_telephoto', 'macro', 'zoom'
+        'none',
+        'fish_eye',
+        'wide',
+        'standard',
+        'portrait',
+        'telephoto',
+        'super_telephoto',
+        'macro',
+        'zoom'
     ],
     [PROMPT_TYPE.color_tone]: [
-        'none', 'warm', 'cool', 'neutral', 'high_saturation', 'low_saturation', 'monochrome', 'complementary', 'analogous'
+        'none',
+        'warm',
+        'cool',
+        'neutral',
+        'high_saturation',
+        'low_saturation',
+        'monochrome',
+        'complementary',
+        'analogous'
     ],
     [PROMPT_TYPE.lighting]: [
-        'none', 'natural', 'soft', 'hard', 'backlight', 'side_light', 'rim_light', 'dramatic', 'golden_hour'
+        'none',
+        'natural',
+        'soft',
+        'hard',
+        'backlight',
+        'side_light',
+        'rim_light',
+        'dramatic',
+        'golden_hour'
     ],
     [PROMPT_TYPE.exposure_blur]: [
-        'none', 'long_exposure', 'multiple_exposure', 'macro', 'tilt_shift', 'high_speed', 'shallow_dof', 'reflection', 'silhouette'
+        'none',
+        'long_exposure',
+        'multiple_exposure',
+        'macro',
+        'tilt_shift',
+        'high_speed',
+        'shallow_dof',
+        'reflection',
+        'silhouette'
     ],
     [PROMPT_TYPE.camera_movement]: [
-        'none', 'fixed', 'follow', 'orbit', 'zoom_in', 'zoom_out', 'pan_left', 'pan_right', 'tilt_up', 'tilt_down', 'dolly_in', 'dolly_out'
+        'none',
+        'fixed',
+        'follow',
+        'orbit',
+        'zoom_in',
+        'zoom_out',
+        'pan_left',
+        'pan_right',
+        'tilt_up',
+        'tilt_down',
+        'dolly_in',
+        'dolly_out'
     ],
     [PROMPT_TYPE.shooting_technique]: [
-        'none', 'hitchcock_zoom', 'time_lapse', 'quick_push', 'quick_pull', 'whip_pan', 'bullet_time', 'fpv', 'macro', 'first_person', 'slow_motion', 'probe', 'dutch_roll'
+        'none',
+        'hitchcock_zoom',
+        'time_lapse',
+        'quick_push',
+        'quick_pull',
+        'whip_pan',
+        'bullet_time',
+        'fpv',
+        'macro',
+        'first_person',
+        'slow_motion',
+        'probe',
+        'dutch_roll'
     ]
 }
 
 function promptLabelKey(promptType: string, key: string): string | undefined {
     if (!PROMPT_LABEL_OPTION_KEYS[promptType]?.includes(key)) return undefined
-    return key === 'none'
-        ? PROMPT_LABEL_KEYS.none
-        : `components.supporting.prompt_labels.${promptType}.${key}`
+    return key === 'none' ? PROMPT_LABEL_KEYS.none : `components.supporting.prompt_labels.${promptType}.${key}`
 }
 
 export function legacyLabelForKey(promptType: string, key: string): string | undefined {
@@ -93,18 +171,12 @@ for (const [promptType, keys] of Object.entries(PROMPT_LABEL_OPTION_KEYS)) {
     }
 }
 
-export function localizePromptLabel(
-    value: string,
-    translate: (key: string) => string
-): string {
+export function localizePromptLabel(value: string, translate: (key: string) => string): string {
     const key = PROMPT_LABEL_KEY_BY_TEXT.get(value)
     return key ? translate(key) : value
 }
 
-export function promptOptionLabel(
-    option: SettingSelectOption,
-    translate: (key: string) => string
-): string {
+export function promptOptionLabel(option: SettingSelectOption, translate: (key: string) => string): string {
     const localized = localizePromptLabel(option.value, translate)
     return localized !== option.value ? localized : option.label || option.value
 }

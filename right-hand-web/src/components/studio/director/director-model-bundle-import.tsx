@@ -1,28 +1,28 @@
 'use client'
 
 import {useTranslation} from '@/locales'
-import {digestSha256Hex} from "@/utils/sha256"
+import {digestSha256Hex} from '@/utils/sha256'
 import {useEffect, useRef, useState} from 'react'
 import {canvasQuoteIdentity} from '@/utils/canvas/canvas-quote'
 import {Button, Modal} from 'antd'
-import type {DirectorModelAsset, DirectorModelAssetKind} from "@/types"
+import type {DirectorModelAsset, DirectorModelAssetKind} from '@/types'
 import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-runtime-context'
-import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from "@/components/canvas/chrome/canvas-dropdown-menu"
+import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from '@/components/canvas/chrome/canvas-dropdown-menu'
 import {canvasPublicationModelUpload} from '@/utils/canvas/canvas-publication-api'
 import {canvasOperationId} from '@/utils/canvas/canvas-id'
 import {canvasRetryLedger} from '@/utils/canvas/canvas-retry-ledger'
 import {loadCanvasModelBundle} from '@/utils/canvas/canvas-model-bundle'
 import {disposeDirectorObjectTree} from './director-runtime-resources'
-import {apiErrorMessage} from "@/utils/api-error"
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import {createId as studioId} from "@/utils/studio/graph"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {apiErrorMessage} from '@/utils/api-error'
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import {createId as studioId} from '@/utils/studio/graph'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 
 export function DirectorModelBundleImport({
-                                              kind,
-                                              onImport,
-                                              sceneId,
-                                          }: {
+    kind,
+    onImport,
+    sceneId
+}: {
     kind: DirectorModelAssetKind
     sceneId: string
     onImport: (asset: DirectorModelAsset) => void
@@ -30,7 +30,7 @@ export function DirectorModelBundleImport({
     const translate = useTranslation()
     const runtime = useCanvasProjectRuntime(),
         [open, setOpen] = useState(false),
-        [files, setFiles] = useState<Array<{ path: string; file: File }>>([]),
+        [files, setFiles] = useState<Array<{path: string; file: File}>>([]),
         [rootPath, setRootPath] = useState(''),
         [busy, setBusy] = useState(false),
         [error, setError] = useState('')
@@ -54,14 +54,10 @@ export function DirectorModelBundleImport({
         if (!selected) return
         const items = Array.from(selected).map((file) => ({
             file,
-            path: file.webkitRelativePath
-                ? file.webkitRelativePath.split('/').slice(1).join('/')
-                : file.name,
+            path: file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name
         }))
         setFiles(items)
-        setRootPath(
-            items.find((f) => /\.(glb|gltf|fbx|obj)$/i.test(f.path))?.path || '',
-        )
+        setRootPath(items.find((f) => /\.(glb|gltf|fbx|obj)$/i.test(f.path))?.path || '')
         setError('')
     }
 
@@ -92,27 +88,18 @@ export function DirectorModelBundleImport({
                 const hash = await digestSha256Hex(await item.file.arrayBuffer())
                 hashes.push([item.path, hash])
             }
-            if (!current()) throw new Error(translate('components.studio.director.director.model.bundle.import.922b1598'))
+            if (!current())
+                throw new Error(translate('components.studio.director.director.model.bundle.import.922b1598'))
             const fingerprint = JSON.stringify([workspaceId, rootPath, hashes]),
-                operationId = canvasRetryLedger.getOrCreate(
-                    'model-bundle:' + workspaceId,
-                    fingerprint,
-                    () => canvasOperationId('model-bundle'),
+                operationId = canvasRetryLedger.getOrCreate('model-bundle:' + workspaceId, fingerprint, () =>
+                    canvasOperationId('model-bundle')
                 )
-            const resource = await canvasPublicationModelUpload(
-                workspaceId,
-                operationId,
-                'MODEL',
-                rootPath,
-                files,
-            )
+            const resource = await canvasPublicationModelUpload(workspaceId, operationId, 'MODEL', rootPath, files)
             if (!current()) return
             const parsed = await loadCanvasModelBundle(resource.bundle)
             disposeDirectorObjectTree(parsed)
             if (!current()) return
-            const root = resource.bundle.files.find(
-                (f) => f.path === resource.bundle.rootPath,
-            )
+            const root = resource.bundle.files.find((f) => f.path === resource.bundle.rootPath)
             if (!root) throw new Error(translate('components.studio.director.director.model.bundle.import.21c69a28'))
             onImport({
                 id: studioId('director-model'),
@@ -128,14 +115,16 @@ export function DirectorModelBundleImport({
                 resourceId: resource.resourceId,
                 bundle: resource.bundle,
                 byteSize: files.find((f) => f.path === rootPath)!.file.size,
-                createdAt: new Date().toISOString(),
+                createdAt: new Date().toISOString()
             })
             canvasRetryLedger.clear('model-bundle:' + workspaceId, fingerprint)
             setOpen(false)
             setFiles([])
         } catch (e) {
             if (current())
-                setError(apiErrorMessage(e, translate('components.studio.director.director.model.bundle.import.357404a5')))
+                setError(
+                    apiErrorMessage(e, translate('components.studio.director.director.model.bundle.import.357404a5'))
+                )
         } finally {
             lock.current = false
             if (mounted.current) setBusy(false)
@@ -146,7 +135,11 @@ export function DirectorModelBundleImport({
     return (
         <>
             <StudioCanvasTooltip
-                title={!runtime.canEdit ? translate('components.studio.director.director.model.bundle.import.f5b76789') : undefined}
+                title={
+                    !runtime.canEdit
+                        ? translate('components.studio.director.director.model.bundle.import.f5b76789')
+                        : undefined
+                }
             >
                 <Button
                     onClick={() => {
@@ -156,7 +149,8 @@ export function DirectorModelBundleImport({
                     }}
                     disabled={!runtime.canEdit}
                 >
-                    {translate('components.studio.director.director.model.bundle.import.90bfdba2')}</Button>
+                    {translate('components.studio.director.director.model.bundle.import.90bfdba2')}
+                </Button>
             </StudioCanvasTooltip>
             <Modal
                 open={open}
@@ -169,22 +163,19 @@ export function DirectorModelBundleImport({
                 mask={{closable: !busy}}
                 closable={!busy}
                 footer={
-                    <Button
-                        type="primary"
-                        disabled={!rootPath || busy}
-                        loading={busy}
-                        onClick={() => void submit()}
-                    >
-                        {translate('components.studio.director.director.model.bundle.import.2f0cf844')}</Button>
+                    <Button type="primary" disabled={!rootPath || busy} loading={busy} onClick={() => void submit()}>
+                        {translate('components.studio.director.director.model.bundle.import.2f0cf844')}
+                    </Button>
                 }
             >
-                <p>
-                    {translate('components.studio.director.director.model.bundle.import.7cdaeb91')}</p>
+                <p>{translate('components.studio.director.director.model.bundle.import.7cdaeb91')}</p>
                 <div style={{display: 'flex', gap: 8}}>
                     <Button disabled={busy} onClick={() => input.current?.click()}>
-                        {translate('components.studio.director.director.model.bundle.import.1d10fa39')}</Button>
+                        {translate('components.studio.director.director.model.bundle.import.1d10fa39')}
+                    </Button>
                     <Button disabled={busy} onClick={() => folder.current?.click()}>
-                        {translate('components.studio.director.director.model.bundle.import.fea3a5dd')}</Button>
+                        {translate('components.studio.director.director.model.bundle.import.fea3a5dd')}
+                    </Button>
                 </div>
                 <input
                     hidden
@@ -209,7 +200,11 @@ export function DirectorModelBundleImport({
                         e.target.value = ''
                     }}
                 />
-                <p>{translate('components.studio.director.director.model.bundle.import.df760d68', {p0: (files.length) ?? ''})}</p>
+                <p>
+                    {translate('components.studio.director.director.model.bundle.import.df760d68', {
+                        p0: files.length ?? ''
+                    })}
+                </p>
                 {roots.length > 0 && (
                     <StudioCanvasDropdownPopover
                         activeKey={rootPath}
@@ -217,8 +212,10 @@ export function DirectorModelBundleImport({
                         onSelect={setRootPath}
                         ariaLabel={translate('components.studio.director.director.model.bundle.import.53d98848')}
                         trigger={
-                            <Button
-                                disabled={busy}>{rootPath || translate('components.studio.director.director.model.bundle.import.35346b2e')}</Button>
+                            <Button disabled={busy}>
+                                {rootPath ||
+                                    translate('components.studio.director.director.model.bundle.import.35346b2e')}
+                            </Button>
                         }
                     />
                 )}

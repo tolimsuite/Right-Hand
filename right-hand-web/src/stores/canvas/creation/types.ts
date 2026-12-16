@@ -45,7 +45,7 @@ export type SceneGenerationStatus = 'idle' | 'generating' | 'success' | 'failed'
 export type ExtractUiScopeSnapshot = {
     isExtractingAssets: boolean
     extractingStage: 'scene' | 'character' | 'prop'
-    extractingStages: { scene: boolean; character: boolean; prop: boolean }
+    extractingStages: {scene: boolean; character: boolean; prop: boolean}
     extractingTaskProgress: {
         percent: number
         stepTitle: string
@@ -62,13 +62,7 @@ export type Step3GenVisualScopeMaps = {
     modalSseTasks?: Record<string, SceneModalSseTaskSnapshot>
 }
 
-export type SceneModalSseTaskKind =
-    | 'edit-image'
-    | 'dialogue'
-    | 'upscale'
-    | 'multi-view'
-    | 'setting-card'
-    | 'form-image'
+export type SceneModalSseTaskKind = 'edit-image' | 'dialogue' | 'upscale' | 'multi-view' | 'setting-card' | 'form-image'
 
 export type SceneModalSseTaskSnapshot = {
     taskId: number
@@ -82,12 +76,7 @@ export type SceneModalSseTaskSnapshot = {
     stepTitle?: string
 }
 
-export type StoryboardModalImageGenKind =
-    | 'storyboard'
-    | 'dialogue'
-    | 'upscale'
-    | 'multiangle'
-    | 'ninegrid'
+export type StoryboardModalImageGenKind = 'storyboard' | 'dialogue' | 'upscale' | 'multiangle' | 'ninegrid'
 
 export type StoryboardImageGenTaskSnapshot = {
     taskId: number
@@ -116,10 +105,7 @@ export type StoryboardDubbingGenTaskSnapshot = {
     stepTitle?: string
 }
 
-export type StoryboardVideoPromptGenTaskKind =
-    | 'video-prompt-gen'
-    | 'grid-video-prompt-gen'
-    | 'multi-video-prompt-gen'
+export type StoryboardVideoPromptGenTaskKind = 'video-prompt-gen' | 'grid-video-prompt-gen' | 'multi-video-prompt-gen'
 
 export type StoryboardVideoPromptGenTaskSnapshot = {
     taskId: number

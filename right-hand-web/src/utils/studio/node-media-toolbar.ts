@@ -28,7 +28,8 @@ export function shouldShowNodeMediaToolbar(
     if (canvasMode === 'flow') return false
     if (selectedCount !== 1 || !node) return false
     if (node.data.status === 'queued' || node.data.status === 'generating') return false
-    if (node.data.kind === 'style_library' || node.data.kind === 'frame_breakdown' || node.data.kind === 'smart_edit') return false
+    if (node.data.kind === 'style_library' || node.data.kind === 'frame_breakdown' || node.data.kind === 'smart_edit')
+        return false
     if (node.data.kind === 'text' && node.data.textEditingEnabled) return false
     if (nodeHasLabelContent(node.data)) return true
     if (node.data.kind === 'voice') return Boolean(node.data.mediaUrl) && !node.data.flowBinding
@@ -38,7 +39,8 @@ export function shouldShowNodeMediaToolbar(
 
 export function isNodeMediaToolbarTarget(node: CanvasNode): boolean {
     if (node.data.status === 'queued' || node.data.status === 'generating') return false
-    if (node.data.kind === 'style_library' || node.data.kind === 'frame_breakdown' || node.data.kind === 'smart_edit') return false
+    if (node.data.kind === 'style_library' || node.data.kind === 'frame_breakdown' || node.data.kind === 'smart_edit')
+        return false
     if (nodeHasLabelContent(node.data)) return true
     if (node.data.kind === 'voice') return Boolean(node.data.mediaUrl) && !node.data.flowBinding
     if (node.data.kind === 'image' || node.data.kind === 'video') return Boolean(node.data.mediaUrl)
@@ -47,7 +49,7 @@ export function isNodeMediaToolbarTarget(node: CanvasNode): boolean {
 
 export function selectionRectFromWorldNode(
     node: Pick<CanvasNode, 'position' | 'data'>,
-    toCanvas: (position: { x: number; y: number }) => { x: number; y: number }
+    toCanvas: (position: {x: number; y: number}) => {x: number; y: number}
 ): MediaToolbarRect {
     const size = nodeDimensions(node)
     const topLeft = toCanvas(node.position)
@@ -68,14 +70,10 @@ export function selectionRectFromWorldNode(
 export function placeNodeMediaToolbar(
     selection: MediaToolbarRect,
     viewport: MediaToolbarRect,
-    size: { width: number; height: number }
+    size: {width: number; height: number}
 ): MediaToolbarPosition {
     const centeredLeft = selection.left + (selection.width - size.width) / 2
-    const left = clamp(
-        centeredLeft,
-        viewport.left + VIEWPORT_MARGIN,
-        viewport.right - size.width - VIEWPORT_MARGIN
-    )
+    const left = clamp(centeredLeft, viewport.left + VIEWPORT_MARGIN, viewport.right - size.width - VIEWPORT_MARGIN)
     const top = selection.top - TOOLBAR_ABOVE_GAP - size.height
     return {left, top, placement: 'top'}
 }
@@ -83,8 +81,8 @@ export function placeNodeMediaToolbar(
 export function placeNodeEmptyNextSteps(
     selection: MediaToolbarRect,
     viewport: MediaToolbarRect,
-    railSize: { width: number; height: number }
-): MediaToolbarPosition & { width: number; bridgeHeight: number } {
+    railSize: {width: number; height: number}
+): MediaToolbarPosition & {width: number; bridgeHeight: number} {
     const width = Math.max(railSize.width, selection.width)
     const position = placeNodeMediaToolbar(selection, viewport, {
         width,

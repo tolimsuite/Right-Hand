@@ -9,10 +9,7 @@ import zhCN from './zh-CN/zh-CN'
 const PLACEHOLDER_PATTERN = /\{([^{}]+)\}/g
 const MESSAGE_KEY_PATTERN = /^(?:app|common|components|locale)\.[A-Za-z0-9._-]+$/
 const CJK_PATTERN = /[\u3400-\u9fff\uf900-\ufaff]/
-const sourceRoot = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '..'
-)
+const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DYNAMIC_KEY_SOURCES = [
     {
         relativePath: 'utils/studio/canvas-shortcuts.ts',
@@ -43,9 +40,7 @@ function sourceFiles(directory: string): string[] {
         if (entry.isDirectory()) {
             return entry.name === 'locales' ? [] : sourceFiles(target)
         }
-        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
-            ? [target]
-            : []
+        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [target] : []
     })
 }
 
@@ -76,8 +71,7 @@ function collectReferencedKeys(): Map<string, string[]> {
                 ts.isIdentifier(node.expression) &&
                 node.expression.text === callName &&
                 node.arguments.length > 0 &&
-                (ts.isStringLiteral(node.arguments[0]) ||
-                    ts.isNoSubstitutionTemplateLiteral(node.arguments[0]))
+                (ts.isStringLiteral(node.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(node.arguments[0]))
             ) {
                 const key = `${prefix}${node.arguments[0].text}`
                 const files = references.get(key) ?? []
@@ -107,10 +101,9 @@ describe('generated locale dictionaries', () => {
 
             expect(chinese.trim(), `${key} has an empty Chinese message`).not.toBe('')
             expect(english.trim(), `${key} has an empty English message`).not.toBe('')
-            expect(
-                placeholderSequence(english),
-                `${key} changes placeholder order or count`
-            ).toEqual(placeholderSequence(chinese))
+            expect(placeholderSequence(english), `${key} changes placeholder order or count`).toEqual(
+                placeholderSequence(chinese)
+            )
             expect(CJK_PATTERN.test(english), `${key} still contains Chinese`).toBe(false)
         }
     })

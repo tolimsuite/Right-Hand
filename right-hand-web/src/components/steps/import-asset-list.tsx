@@ -69,14 +69,10 @@ export interface ImportAssetListProps {
 }
 
 function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function buildPreviewContent(detail: AssetCenterDetailVO): { imageUrl: string; html: string } {
+function buildPreviewContent(detail: AssetCenterDetailVO): {imageUrl: string; html: string} {
     const c = detail.content ?? {}
     const imageUrl = String(detail.imageUrl || '').trim()
     const videoUrl = String(detail.videoUrl || '').trim()
@@ -145,21 +141,21 @@ function showAssetMeta(asset: any, locale: Locale) {
 }
 
 export function ImportAssetList({
-                                    category,
-                                    type,
-                                    projectId = null,
-                                    episodeId = null,
-                                    assetCenterTree = [],
-                                    currentPath = [],
-                                    selectedCategory = null,
-                                    multiple = false,
-                                    selectedAssetIds = [],
-                                    acceptAssetType = 'all',
-                                    modalOpen = true,
-                                    sourceAssets,
-                                    onSelect,
-                                    onNavigate
-                                }: ImportAssetListProps) {
+    category,
+    type,
+    projectId = null,
+    episodeId = null,
+    assetCenterTree = [],
+    currentPath = [],
+    selectedCategory = null,
+    multiple = false,
+    selectedAssetIds = [],
+    acceptAssetType = 'all',
+    modalOpen = true,
+    sourceAssets,
+    onSelect,
+    onNavigate
+}: ImportAssetListProps) {
     const translate = useTranslation()
     const locale = useLocale()
     const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
@@ -206,26 +202,37 @@ export function ImportAssetList({
 
     async function handleFilePreview(asset: any) {
         if (asset.importSource === 'OFFICIAL_ASSET') {
-            setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0'));
-            setPreviewOpen(true);
+            setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0'))
+            setPreviewOpen(true)
             setPreviewLoading(false)
             setPreviewImageUrl(asset.type === 'image' ? String(asset.url || asset.thumbnail || '') : '')
-            setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(String(asset.content || '')) + '</pre>')
+            setPreviewHtml(
+                asset.type === 'video'
+                    ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>'
+                    : asset.type === 'image'
+                      ? ''
+                      : '<pre>' + escapeHtml(String(asset.content || '')) + '</pre>'
+            )
             return
         }
         if (sourceAssets && typeof asset.content === 'string') {
-            setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0'));
-            setPreviewOpen(true);
+            setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0'))
+            setPreviewOpen(true)
             setPreviewLoading(false)
             setPreviewImageUrl(asset.type === 'image' ? String(asset.url || '') : '')
-            setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(asset.content) + '</pre>')
+            setPreviewHtml(
+                asset.type === 'video'
+                    ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>'
+                    : asset.type === 'image'
+                      ? ''
+                      : '<pre>' + escapeHtml(asset.content) + '</pre>'
+            )
             return
         }
         const raw = asset?.raw ?? {}
         const id = String(raw.id ?? asset.id)
         const categoryCode =
-            activeCategoryCode ||
-            String(asset.categoryCode || raw.categoryCode || raw.assetType || '').trim()
+            activeCategoryCode || String(asset.categoryCode || raw.categoryCode || raw.assetType || '').trim()
         if (!/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) {
             message.warning(translate('components.steps.import.asset.list.54e30c50'))
             return
@@ -244,7 +251,12 @@ export function ImportAssetList({
                 categoryCode,
                 id
             })
-            setPreviewTitle(detail.name || detail.categoryName || asset.name || translate('components.steps.import.asset.list.16a0a9b0'))
+            setPreviewTitle(
+                detail.name ||
+                    detail.categoryName ||
+                    asset.name ||
+                    translate('components.steps.import.asset.list.16a0a9b0')
+            )
             const content = buildPreviewContent(detail)
             setPreviewImageUrl(content.imageUrl)
             setPreviewHtml(sanitizeDisplayHtml(content.html))
@@ -260,14 +272,17 @@ export function ImportAssetList({
         if (sourceAssets) {
             const selectedCode = String(selectedCategory?.key || '')
             const folderName = currentPath.at(-1)
-            if (selectedCode && !category?.startsWith('project-')) return sourceAssets.filter(asset => asset.categoryCode === selectedCode)
-            if (folderName) return sourceAssets.filter(asset => asset.categoryName === folderName)
-            const categories = [...new Map(sourceAssets.map(asset => [asset.categoryCode, asset.categoryName])).entries()]
+            if (selectedCode && !category?.startsWith('project-'))
+                return sourceAssets.filter((asset) => asset.categoryCode === selectedCode)
+            if (folderName) return sourceAssets.filter((asset) => asset.categoryName === folderName)
+            const categories = [
+                ...new Map(sourceAssets.map((asset) => [asset.categoryCode, asset.categoryName])).entries()
+            ]
             return categories.map(([code, name]) => ({
                 id: 'folder-source-' + code,
                 name,
                 type: 'folder',
-                itemCount: sourceAssets.filter(asset => asset.categoryCode === code).length
+                itemCount: sourceAssets.filter((asset) => asset.categoryCode === code).length
             }))
         }
         const path0 = currentPath.length === 0
@@ -279,12 +294,7 @@ export function ImportAssetList({
             return buildMaterialFolderItems(countRowsByAssetType(allRows), nowLabel())
         }
 
-        if (
-            type === 'material' &&
-            path0 &&
-            category?.startsWith('material-') &&
-            category !== 'material-library'
-        ) {
+        if (type === 'material' && path0 && category?.startsWith('material-') && category !== 'material-library') {
             const key = category.replace('material-', '')
             const apiType = materialKeyToApiType(key)
             const rows = await fetchOfficialAssetsAsRows(apiType)
@@ -363,20 +373,14 @@ export function ImportAssetList({
                     ? countRowsByCategoryCode(await fetchPersonalCenterAllRows(pid, epId))
                     : new Map<string, number>()
                 if (seq !== loadSeqRef.current) return null
-                return buildCategoryFolderItems(
-                    categories,
-                    countByCode,
-                    `folder-hc-${pid}-${epId}-`,
-                    nowLabel()
-                )
+                return buildCategoryFolderItems(categories, countByCode, `folder-hc-${pid}-${epId}-`, nowLabel())
             }
 
             const folders = await Promise.all(
                 (project?.children ?? []).map(async (ep) => {
                     const epId = ep.episodeId ?? 0
                     const cached = resolveNodeAssetCount(ep)
-                    const total =
-                        cached != null ? cached : await fetchPersonalTypeTotal(pid, epId)
+                    const total = cached != null ? cached : await fetchPersonalTypeTotal(pid, epId)
                     return {
                         id: `folder-he-${pid}-${epId}`,
                         name: episodeDisplayLabel(ep),
@@ -403,12 +407,7 @@ export function ImportAssetList({
                     ? countRowsByCategoryCode(await fetchPersonalCenterAllRows(pid, ep))
                     : new Map<string, number>()
                 if (seq !== loadSeqRef.current) return null
-                return buildCategoryFolderItems(
-                    categories,
-                    countByCode,
-                    `folder-hc-${pid}-${ep}-`,
-                    nowLabel()
-                )
+                return buildCategoryFolderItems(categories, countByCode, `folder-hc-${pid}-${ep}-`, nowLabel())
             }
         }
 
@@ -451,10 +450,18 @@ export function ImportAssetList({
         try {
             const next = await runLoadAssets(seq)
             if (next != null && seq === loadSeqRef.current) {
-                setAssets(next.map(asset => ({
-                    ...asset,
-                    importSource: sourceAssets ? 'CANVAS_NODE' : type === 'material' ? 'OFFICIAL_ASSET' : 'ASSET_CENTER'
-                })).filter((asset) => isVisibleImportAsset(asset, acceptAssetType)))
+                setAssets(
+                    next
+                        .map((asset) => ({
+                            ...asset,
+                            importSource: sourceAssets
+                                ? 'CANVAS_NODE'
+                                : type === 'material'
+                                  ? 'OFFICIAL_ASSET'
+                                  : 'ASSET_CENTER'
+                        }))
+                        .filter((asset) => isVisibleImportAsset(asset, acceptAssetType))
+                )
             }
         } catch (e: any) {
             if (seq === loadSeqRef.current) {
@@ -524,7 +531,7 @@ export function ImportAssetList({
             ) : assets.length === 0 ? (
                 <div className="empty-state">
                     <div className="empty-icon-wrapper">
-                        <img src={noDataIconUrl} alt="" className="empty-image-icon empty-image-icon--xl"/>
+                        <img src={noDataIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
                     </div>
                     <p className="empty-text">{translate('components.steps.import.asset.list.89d9ae34')}</p>
                 </div>
@@ -543,13 +550,16 @@ export function ImportAssetList({
                                     handleThumbnailClick(asset)
                                 }}
                             >
-                                <img src={fileGrayIconUrl} alt="" className="asset-icon folder-icon"/>
+                                <img src={fileGrayIconUrl} alt="" className="asset-icon folder-icon" />
                             </div>
                             <div className="asset-info">
                                 <div className="asset-name">{asset.name}</div>
                                 <div className="asset-meta">
-                                    <span
-                                        className="asset-count">{translate('components.steps.import.asset.list.6012dfc8', {p0: (asset.itemCount ?? 0) ?? ''})}</span>
+                                    <span className="asset-count">
+                                        {translate('components.steps.import.asset.list.6012dfc8', {
+                                            p0: asset.itemCount ?? 0
+                                        })}
+                                    </span>
                                     {showAssetMeta(asset, locale) && (
                                         <span className="asset-time">{formatTime(asset.updatedAt, locale)}</span>
                                     )}
@@ -568,12 +578,15 @@ export function ImportAssetList({
                         >
                             <div className="asset-thumbnail aspect-video min-h-[100px] items-stretch justify-stretch">
                                 {asset.url ? (
-                                    <ImportAssetVideoThumb src={asset.url} title={asset.name}/>
+                                    <ImportAssetVideoThumb src={asset.url} title={asset.name} />
                                 ) : (
-                                    <VideoCameraOutlined className="asset-icon asset-icon--center"/>
+                                    <VideoCameraOutlined className="asset-icon asset-icon--center" />
                                 )}
-                                {asset.featured && <span
-                                    className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
+                                {asset.featured && (
+                                    <span className="featured-badge">
+                                        {translate('components.steps.import.asset.list.cf2834be')}
+                                    </span>
+                                )}
                                 <img
                                     className="asset-card-select"
                                     src={isAssetSelected(asset) ? dialogSelectSelIcon : dialogSelectNorIcon}
@@ -615,10 +628,13 @@ export function ImportAssetList({
                                         objectFit="cover"
                                     />
                                 ) : (
-                                    <img src={noDataIconUrl} alt="" className="asset-image-placeholder"/>
+                                    <img src={noDataIconUrl} alt="" className="asset-image-placeholder" />
                                 )}
-                                {asset.featured && <span
-                                    className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
+                                {asset.featured && (
+                                    <span className="featured-badge">
+                                        {translate('components.steps.import.asset.list.cf2834be')}
+                                    </span>
+                                )}
                                 <img
                                     className="asset-card-select"
                                     src={isAssetSelected(asset) ? dialogSelectSelIcon : dialogSelectNorIcon}
@@ -653,12 +669,15 @@ export function ImportAssetList({
                                 }}
                             >
                                 {asset.type === 'video' ? (
-                                    <VideoCameraOutlined className="asset-icon asset-icon--center"/>
+                                    <VideoCameraOutlined className="asset-icon asset-icon--center" />
                                 ) : (
-                                    <FileTextOutlined className="asset-icon asset-icon--center"/>
+                                    <FileTextOutlined className="asset-icon asset-icon--center" />
                                 )}
-                                {asset.featured && <span
-                                    className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
+                                {asset.featured && (
+                                    <span className="featured-badge">
+                                        {translate('components.steps.import.asset.list.cf2834be')}
+                                    </span>
+                                )}
                             </div>
                             <div className="asset-info">
                                 <div className="asset-name">{asset.name}</div>
@@ -697,15 +716,16 @@ export function ImportAssetList({
                             aria-label={translate('components.steps.import.asset.list.5d549bfd')}
                             onClick={closePreview}
                         >
-                            <CloseOutlined/>
+                            <CloseOutlined />
                         </button>
                     </header>
                     <div className="import-asset-preview-modal-content">
                         {previewLoading ? (
-                            <div
-                                className="import-asset-preview-modal__loading">{translate('components.steps.import.asset.list.19c35cb1')}</div>
+                            <div className="import-asset-preview-modal__loading">
+                                {translate('components.steps.import.asset.list.19c35cb1')}
+                            </div>
                         ) : previewImageUrl ? (
-                            <ImagePreviewViewer url={previewImageUrl} alt={previewTitle} maxHeight="62vh"/>
+                            <ImagePreviewViewer url={previewImageUrl} alt={previewTitle} maxHeight="62vh" />
                         ) : (
                             <div
                                 className="import-asset-preview-modal__body"

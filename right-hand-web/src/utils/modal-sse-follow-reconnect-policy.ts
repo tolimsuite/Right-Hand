@@ -5,10 +5,7 @@ export function isModalFollowSupersededMessage(errorMessage: unknown): boolean {
         .includes('superseded')
 }
 
-export type DeferredModalFollowHandling =
-    | { kind: 'superseded' }
-    | { kind: 'restore' }
-    | { kind: 'stop' }
+export type DeferredModalFollowHandling = {kind: 'superseded'} | {kind: 'restore'} | {kind: 'stop'}
 
 const DEFAULT_MAX_RESTORE_ATTEMPTS = 2
 

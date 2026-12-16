@@ -34,18 +34,18 @@ export interface NineGridGeneratePanelProps {
 }
 
 export function NineGridGeneratePanel({
-                                          referenceImageUrl,
-                                          angles,
-                                          modelValue,
-                                          modelOptions,
-                                          modelExpanded,
-                                          aspectRatio,
-                                          aspectRatioOptions,
-                                          onAnglesChange,
-                                          onModelExpandedChange,
-                                          onSelectModel,
-                                          onAspectRatioChange
-                                      }: NineGridGeneratePanelProps) {
+    referenceImageUrl,
+    angles,
+    modelValue,
+    modelOptions,
+    modelExpanded,
+    aspectRatio,
+    aspectRatioOptions,
+    onAnglesChange,
+    onModelExpandedChange,
+    onSelectModel,
+    onAspectRatioChange
+}: NineGridGeneratePanelProps) {
     const translate = useTranslation()
     const cellLabels = NINE_GRID_CELL_LABELS
     const defaultAngles = [...DEFAULT_NINE_GRID_ANGLE_PROMPTS]
@@ -65,8 +65,9 @@ export function NineGridGeneratePanel({
         <div className="nine-grid-generate-panel">
             <div className="nine-grid-section">
                 <div className="nine-grid-section__label">
-                    <span className="nine-grid-dot"/>
-                    {translate('components.steps.nine.grid.generate.panel.044b17cd')}</div>
+                    <span className="nine-grid-dot" />
+                    {translate('components.steps.nine.grid.generate.panel.044b17cd')}
+                </div>
                 <p className="nine-grid-hint">{translate('components.steps.nine.grid.generate.panel.20abc7b5')}</p>
                 <div className="nine-grid-reference">
                     {referenceImageUrl ? (
@@ -77,7 +78,7 @@ export function NineGridGeneratePanel({
                         />
                     ) : (
                         <div className="nine-grid-reference__empty">
-                            <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--md"/>
+                            <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--md" />
                             <span>{translate('components.steps.nine.grid.generate.panel.848fe6cb')}</span>
                         </div>
                     )}
@@ -87,10 +88,12 @@ export function NineGridGeneratePanel({
             <div className="nine-grid-section">
                 <div className="nine-grid-section__head">
                     <div className="nine-grid-section__label">
-                        <span className="nine-grid-dot"/>
-                        {translate('components.steps.nine.grid.generate.panel.0f8a8b9c')}</div>
+                        <span className="nine-grid-dot" />
+                        {translate('components.steps.nine.grid.generate.panel.0f8a8b9c')}
+                    </div>
                     <button type="button" className="nine-grid-reset-btn" onClick={resetAngles}>
-                        {translate('components.steps.nine.grid.generate.panel.e655512d')}</button>
+                        {translate('components.steps.nine.grid.generate.panel.e655512d')}
+                    </button>
                 </div>
                 <p className="nine-grid-hint">{translate('components.steps.nine.grid.generate.panel.58df0784')}</p>
                 <div className="nine-grid-cells">

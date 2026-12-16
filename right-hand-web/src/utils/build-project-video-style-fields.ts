@@ -16,7 +16,9 @@ export type ProjectVideoStyleFields = {
 }
 
 function normalizeStyleSource(value: unknown): 'official' | 'custom' | null {
-    const source = String(value ?? '').trim().toLowerCase()
+    const source = String(value ?? '')
+        .trim()
+        .toLowerCase()
     if (source === 'official' || source === 'offical') return 'official'
     if (source === 'custom' || source === 'user') return 'custom'
     return null
@@ -24,7 +26,7 @@ function normalizeStyleSource(value: unknown): 'official' | 'custom' | null {
 
 export function resolveProjectStyleReference(
     selected: Pick<ProjectStyleSelection, 'id' | 'assetId' | 'sourceFlag'>
-): { styleSource: 'official' | 'custom'; styleAssetId: number } | null {
+): {styleSource: 'official' | 'custom'; styleAssetId: number} | null {
     const explicitSource = normalizeStyleSource(selected.sourceFlag)
     const explicitId = Number(selected.assetId)
     if (explicitSource && Number.isFinite(explicitId) && explicitId > 0) {

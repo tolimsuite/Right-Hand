@@ -18,7 +18,7 @@ export type SelectionConnectionHandle = {
     reposition: (bounds: AgentDockRect) => void
 }
 
-type ConnectionTarget = XYPosition & { id: string }
+type ConnectionTarget = XYPosition & {id: string}
 
 const NODE_SELECTOR = '.react-flow__node-node'
 const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, [contenteditable="true"], .react-flow__handle'
@@ -39,13 +39,13 @@ function targetAtPoint(canvas: HTMLElement, point: XYPosition, sources: readonly
 }
 
 export function SelectionConnection({
-                                        ref,
-                                        sources,
-                                        onConnect,
-                                        resolveOverviewTarget,
-                                        onDragStart,
-                                        onDragEnd
-                                    }: {
+    ref,
+    sources,
+    onConnect,
+    resolveOverviewTarget,
+    onDragStart,
+    onDragEnd
+}: {
     ref: Ref<SelectionConnectionHandle>
     sources: readonly string[]
     onConnect: (sources: readonly string[], targetId: string) => void
@@ -60,23 +60,30 @@ export function SelectionConnection({
     const line = useRef<SVGSVGElement>(null)
     const halo = useRef<SVGPathElement>(null)
     const stroke = useRef<SVGPathElement>(null)
-    const pointer = useRef<{ id: number; point: XYPosition; scope: string; dragging: boolean } | null>(null)
+    const pointer = useRef<{id: number; point: XYPosition; scope: string; dragging: boolean} | null>(null)
     const [armedScope, setArmedScope] = useState<string | null>(null)
 
-    useImperativeHandle(ref, () => ({
-        reposition(next) {
-            bounds.current = next
-            const handle = root.current
-            if (!handle) return
-            handle.style.left = `${next.right}px`
-            handle.style.top = `${next.top + next.height / 2}px`
-            handle.style.visibility = 'visible'
-        }
-    }), [])
+    useImperativeHandle(
+        ref,
+        () => ({
+            reposition(next) {
+                bounds.current = next
+                const handle = root.current
+                if (!handle) return
+                handle.style.left = `${next.right}px`
+                handle.style.top = `${next.top + next.height / 2}px`
+                handle.style.visibility = 'visible'
+            }
+        }),
+        []
+    )
 
-    useEffect(() => () => {
-        if (pointer.current?.dragging) onDragEnd()
-    }, [onDragEnd])
+    useEffect(
+        () => () => {
+            if (pointer.current?.dragging) onDragEnd()
+        },
+        [onDragEnd]
+    )
 
     useEffect(() => {
         const canvas = root.current?.parentElement
@@ -87,9 +94,10 @@ export function SelectionConnection({
             if (!(target instanceof Element) || target.closest('.selection-connection')) return
             if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter') return
             if (target.closest(INTERACTIVE_SELECTOR)) return
-            const overview = event instanceof MouseEvent && target.closest('.lod-layer')
-                ? resolveOverviewTarget?.({x: event.clientX, y: event.clientY})
-                : null
+            const overview =
+                event instanceof MouseEvent && target.closest('.lod-layer')
+                    ? resolveOverviewTarget?.({x: event.clientX, y: event.clientY})
+                    : null
             const id = overview?.id ?? target.closest<HTMLElement>(NODE_SELECTOR)?.dataset.id
             if (!id || sources.includes(id)) return
             event.stopPropagation()
@@ -176,12 +184,16 @@ export function SelectionConnection({
     return (
         <>
             <svg ref={line} className="pending-connection selection-connection-line" aria-hidden="true">
-                <path ref={halo} className="pending-connection__halo"/>
-                <path ref={stroke} className="pending-connection__line"/>
+                <path ref={halo} className="pending-connection__halo" />
+                <path ref={stroke} className="pending-connection__line" />
             </svg>
             <div ref={root} className="selection-connection">
                 <CanvasTooltip
-                    title={armedScope === null ? translate('components.canvas.edge.selection.connection.c7f7634a') : translate('components.canvas.edge.selection.connection.579f27ce')}
+                    title={
+                        armedScope === null
+                            ? translate('components.canvas.edge.selection.connection.c7f7634a')
+                            : translate('components.canvas.edge.selection.connection.579f27ce')
+                    }
                     placement="top"
                     trigger={['hover', 'focus']}
                     styles={{root: {pointerEvents: 'none'}}}
@@ -225,7 +237,7 @@ export function SelectionConnection({
                                 delete event.currentTarget.dataset.dragged
                                 return
                             }
-                            setArmedScope(scope => scope === null ? useUiStore.getState().scopeKey : null)
+                            setArmedScope((scope) => (scope === null ? useUiStore.getState().scopeKey : null))
                         }}
                         onKeyDown={(event) => {
                             if (event.key !== 'Escape' || !pointer.current) return
@@ -233,7 +245,7 @@ export function SelectionConnection({
                             resetDrag()
                         }}
                     >
-                        <ConnectionHandleGlyph/>
+                        <ConnectionHandleGlyph />
                     </button>
                 </CanvasTooltip>
             </div>

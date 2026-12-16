@@ -42,8 +42,8 @@ const userAssetCustomTypeListBurst: ListBurstSlot<UserAssetCustomTypeItem[]> = {
 const userAssetStyleCategoryListInflight = new Map<string, Promise<UserAssetStyleCategoryItem[]>>()
 const userAssetStyleCategoryListBurst: ListBurstSlot<UserAssetStyleCategoryItem[]> = {current: null}
 
-const userAssetMergedPageInflight = new Map<string, Promise<{ total: number; list: MergedAssetVO[] }>>()
-const userAssetMergedPageBurst: ListBurstSlot<{ total: number; list: MergedAssetVO[] }> = {
+const userAssetMergedPageInflight = new Map<string, Promise<{total: number; list: MergedAssetVO[]}>>()
+const userAssetMergedPageBurst: ListBurstSlot<{total: number; list: MergedAssetVO[]}> = {
     current: null
 }
 
@@ -66,22 +66,25 @@ export function officialRowToUserAssetRow(r: UserAssetOfficialRow): UserAssetRow
     }
 }
 
-export async function userAssetOfficialQuery(
-    body?: UserAssetOfficialQueryRequest
-): Promise<UserAssetOfficialRow[]> {
+export async function userAssetOfficialQuery(body?: UserAssetOfficialQueryRequest): Promise<UserAssetOfficialRow[]> {
     const res = await request.post('/api/user/asset/official/query', body ?? {})
     return extractDataArray<UserAssetOfficialRow>(res)
 }
 
 export async function userAssetCustomTypeList(): Promise<UserAssetCustomTypeItem[]> {
-    return runListDedupe('asset-custom-type-list', userAssetCustomTypeListInflight, userAssetCustomTypeListBurst, async () => {
-        const res = await request.post<ApiEnvelope<UserAssetCustomTypeItem[]>>(
-            '/api/user/asset/custom/type/list',
-            {}
-        )
-        const data = unwrap(res)
-        return Array.isArray(data) ? data : []
-    })
+    return runListDedupe(
+        'asset-custom-type-list',
+        userAssetCustomTypeListInflight,
+        userAssetCustomTypeListBurst,
+        async () => {
+            const res = await request.post<ApiEnvelope<UserAssetCustomTypeItem[]>>(
+                '/api/user/asset/custom/type/list',
+                {}
+            )
+            const data = unwrap(res)
+            return Array.isArray(data) ? data : []
+        }
+    )
 }
 
 export async function userAssetStyleCategoryList(): Promise<UserAssetStyleCategoryItem[]> {
@@ -103,8 +106,8 @@ export async function userAssetStyleCategoryList(): Promise<UserAssetStyleCatego
 
 export async function userAssetCustomList(
     body: UserAssetCustomListRequest = {}
-): Promise<{ total: number; list: UserAssetCustomRow[] }> {
-    const res = await request.post<ApiEnvelope<{ total?: number; list?: UserAssetCustomRow[] }>>(
+): Promise<{total: number; list: UserAssetCustomRow[]}> {
+    const res = await request.post<ApiEnvelope<{total?: number; list?: UserAssetCustomRow[]}>>(
         '/api/user/asset/custom/list',
         body
     )
@@ -114,18 +117,14 @@ export async function userAssetCustomList(
     return {total, list}
 }
 
-export async function userAssetCustomCreate(
-    body: UserAssetCustomCreateRequest
-): Promise<UserAssetCustomCreateData> {
+export async function userAssetCustomCreate(body: UserAssetCustomCreateRequest): Promise<UserAssetCustomCreateData> {
     const res = await request.post<ApiEnvelope<UserAssetCustomCreateData>>('/api/user/asset/custom/create', body)
     const data = unwrap(res)
     invalidateUserAssetMergedPageCache()
     return data
 }
 
-export async function userAssetCustomDetail(
-    body: UserAssetCustomDetailRequest
-): Promise<UserAssetCustomRow> {
+export async function userAssetCustomDetail(body: UserAssetCustomDetailRequest): Promise<UserAssetCustomRow> {
     const res = await request.post<ApiEnvelope<UserAssetCustomRow>>('/api/user/asset/custom/detail', body)
     return unwrap(res)
 }
@@ -146,19 +145,25 @@ export async function userAssetCustomDelete(body: UserAssetCustomDeleteRequest):
 
 export async function userAssetMergedPage(
     body: MergedAssetPageRequest = {}
-): Promise<{ total: number; list: MergedAssetVO[] }> {
+): Promise<{total: number; list: MergedAssetVO[]}> {
     const reqBody = body ?? {}
     const key = stableRequestKey(reqBody)
-    return runListDedupe(key, userAssetMergedPageInflight, userAssetMergedPageBurst, async () => {
-        const res = await request.post<ApiEnvelope<{ total?: number; list?: MergedAssetVO[] }>>(
-            '/api/user/asset/custom/page',
-            reqBody
-        )
-        const data = unwrap(res) ?? {}
-        const list = Array.isArray(data.list) ? data.list : []
-        const total = typeof data.total === 'number' ? data.total : list.length
-        return {total, list}
-    }, ASSET_CATALOG_BURST_MS)
+    return runListDedupe(
+        key,
+        userAssetMergedPageInflight,
+        userAssetMergedPageBurst,
+        async () => {
+            const res = await request.post<ApiEnvelope<{total?: number; list?: MergedAssetVO[]}>>(
+                '/api/user/asset/custom/page',
+                reqBody
+            )
+            const data = unwrap(res) ?? {}
+            const list = Array.isArray(data.list) ? data.list : []
+            const total = typeof data.total === 'number' ? data.total : list.length
+            return {total, list}
+        },
+        ASSET_CATALOG_BURST_MS
+    )
 }
 
 function extractAssetCenterCategoryTree(res: unknown): unknown[] {
@@ -183,23 +188,19 @@ function treeNodeNum(v: unknown): number | null {
 
 function normalizeAssetCenterTreeNode(
     raw: unknown,
-    ctx: { projectId?: number; projectName?: string; episodeId?: number | null } = {}
+    ctx: {projectId?: number; projectName?: string; episodeId?: number | null} = {}
 ): AssetCenterCategoryTreeVO {
     const n = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
     const projectId = treeNodeNum(n.projectId ?? n.id) ?? ctx.projectId ?? 0
     const projectName =
-        String(n.projectName ?? ctx.projectName ?? '').trim() || translateGlobal('components.supporting.utils.business.asset.6debc964', {p0: (projectId) ?? ''})
+        String(n.projectName ?? ctx.projectName ?? '').trim() ||
+        translateGlobal('components.supporting.utils.business.asset.6debc964', {p0: projectId ?? ''})
 
     const categoryCodeRaw = n.categoryCode ?? n.code ?? n.key
-    const hasCategoryCode =
-        categoryCodeRaw != null && String(categoryCodeRaw).trim().length > 0
+    const hasCategoryCode = categoryCodeRaw != null && String(categoryCodeRaw).trim().length > 0
     const episodesArr = n.episodes
     const categoriesArr = n.categories
-    if (
-        hasCategoryCode &&
-        !Array.isArray(episodesArr) &&
-        !Array.isArray(categoriesArr)
-    ) {
+    if (hasCategoryCode && !Array.isArray(episodesArr) && !Array.isArray(categoriesArr)) {
         const code = String(categoryCodeRaw).trim()
         const categoryNameRaw = n.categoryName ?? n.label ?? n.name
         return {
@@ -208,9 +209,7 @@ function normalizeAssetCenterTreeNode(
             episodeId: ctx.episodeId ?? treeNodeNum(n.episodeId),
             categoryCode: code,
             categoryName:
-                categoryNameRaw != null && String(categoryNameRaw).trim()
-                    ? String(categoryNameRaw).trim()
-                    : code,
+                categoryNameRaw != null && String(categoryNameRaw).trim() ? String(categoryNameRaw).trim() : code,
             assetCount: typeof n.assetCount === 'number' ? n.assetCount : null
         }
     }
@@ -221,8 +220,8 @@ function normalizeAssetCenterTreeNode(
             n.episodeTitle != null && String(n.episodeTitle).trim()
                 ? String(n.episodeTitle).trim()
                 : n.episodeName != null && String(n.episodeName).trim()
-                    ? String(n.episodeName).trim()
-                    : null
+                  ? String(n.episodeName).trim()
+                  : null
         return {
             projectId,
             projectName,
@@ -231,26 +230,18 @@ function normalizeAssetCenterTreeNode(
             episodeNo: treeNodeNum(n.episodeNo),
             episodeTitle,
             assetCount: typeof n.assetCount === 'number' ? n.assetCount : null,
-            children: categoriesArr.map((c) =>
-                normalizeAssetCenterTreeNode(c, {projectId, projectName, episodeId})
-            )
+            children: categoriesArr.map((c) => normalizeAssetCenterTreeNode(c, {projectId, projectName, episodeId}))
         }
     }
 
-    const childSource = Array.isArray(episodesArr)
-        ? episodesArr
-        : Array.isArray(n.children)
-            ? n.children
-            : null
+    const childSource = Array.isArray(episodesArr) ? episodesArr : Array.isArray(n.children) ? n.children : null
     if (childSource) {
         return {
             projectId,
             projectName,
             projectType: (n.projectType as string) ?? null,
             assetCount: typeof n.assetCount === 'number' ? n.assetCount : null,
-            children: childSource.map((c) =>
-                normalizeAssetCenterTreeNode(c, {projectId, projectName})
-            )
+            children: childSource.map((c) => normalizeAssetCenterTreeNode(c, {projectId, projectName}))
         }
     }
 
@@ -264,8 +255,8 @@ function normalizeAssetCenterTreeNode(
             n.episodeTitle != null && String(n.episodeTitle).trim()
                 ? String(n.episodeTitle).trim()
                 : n.episodeName != null && String(n.episodeName).trim()
-                    ? String(n.episodeName).trim()
-                    : null,
+                  ? String(n.episodeName).trim()
+                  : null,
         categoryCode: hasCategoryCode ? String(categoryCodeRaw).trim() : null,
         categoryName: hasCategoryCode ? String(n.categoryName ?? categoryCodeRaw).trim() : null,
         assetCount: typeof n.assetCount === 'number' ? n.assetCount : null
@@ -294,19 +285,14 @@ export async function userAssetCenterCategoryTree(
 
 export async function userAssetCenterList(
     body: AssetCenterListRequest
-): Promise<{ total: number; list: AssetCenterItemVO[] }> {
+): Promise<{total: number; list: AssetCenterItemVO[]}> {
     const res = await request.post('/api/user/asset/center/list', body)
     const {rows, total} = extractPageRows<AssetCenterItemVO>(res)
     return {total, list: rows}
 }
 
-export async function userAssetCenterDetail(
-    body: AssetCenterDetailRequest
-): Promise<AssetCenterDetailVO> {
-    const res = await request.post<ApiEnvelope<AssetCenterDetailVO>>(
-        '/api/user/asset/center/detail',
-        body
-    )
+export async function userAssetCenterDetail(body: AssetCenterDetailRequest): Promise<AssetCenterDetailVO> {
+    const res = await request.post<ApiEnvelope<AssetCenterDetailVO>>('/api/user/asset/center/detail', body)
     return unwrap(res)
 }
 
@@ -363,7 +349,7 @@ export function assetCenterDetailToUserAssetRow(r: AssetCenterDetailVO): UserAss
     }
 }
 
-export async function userAssetList(body?: UserAssetListRequest): Promise<{ total: number; rows: UserAssetRow[] }> {
+export async function userAssetList(body?: UserAssetListRequest): Promise<{total: number; rows: UserAssetRow[]}> {
     const {rows} = await userAssetRpsList({
         projectId: body?.projectId,
         episodeId: body?.episodeId,
@@ -374,7 +360,7 @@ export async function userAssetList(body?: UserAssetListRequest): Promise<{ tota
 }
 
 export async function userAssetOfficialList(body?: UserAssetListRequest): Promise<{
-    total: number;
+    total: number
     rows: UserAssetRow[]
 }> {
     let list = await userAssetOfficialQuery({
@@ -397,45 +383,37 @@ export async function ossRemoteUploadSingle(
     const fd = new FormData()
     fd.append('files', file)
     if (customDir != null && customDir !== '') fd.append('customDir', customDir)
-    const res = await request.post<ApiEnvelope<OssRemoteUploadResult[]>>(
-        '/api/user/oss/upload',
-        fd,
-        {
-            timeout: OSS_UPLOAD_TIMEOUT_MS,
-            headers: {'Content-Type': false} as unknown as Record<string, string>,
-            onUploadProgress: (event) => {
-                const total = Number(event.total)
-                if (!Number.isFinite(total) || total <= 0) return
-                onProgress?.(Math.min(100, Math.round((event.loaded / total) * 100)))
-            }
+    const res = await request.post<ApiEnvelope<OssRemoteUploadResult[]>>('/api/user/oss/upload', fd, {
+        timeout: OSS_UPLOAD_TIMEOUT_MS,
+        headers: {'Content-Type': false} as unknown as Record<string, string>,
+        onUploadProgress: (event) => {
+            const total = Number(event.total)
+            if (!Number.isFinite(total) || total <= 0) return
+            onProgress?.(Math.min(100, Math.round((event.loaded / total) * 100)))
         }
-    )
+    })
     const data = unwrap(res)
     if (Array.isArray(data)) {
-        if (data.length === 0) throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.asset.5d169088')), {code: 500})
+        if (data.length === 0)
+            throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.asset.5d169088')), {
+                code: 500
+            })
         return data[0]!
     }
     if (data && typeof data === 'object') return data as OssRemoteUploadResult
     throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.asset.be6615a3')), {code: 500})
 }
 
-export async function ossRemoteUploadMultiple(
-    files: File[],
-    customDir?: string
-): Promise<OssRemoteUploadResult[]> {
+export async function ossRemoteUploadMultiple(files: File[], customDir?: string): Promise<OssRemoteUploadResult[]> {
     const fd = new FormData()
     for (const f of files) {
         fd.append('files', f)
     }
     if (customDir != null && customDir !== '') fd.append('customDir', customDir)
-    const res = await request.post<ApiEnvelope<OssRemoteUploadResult[]>>(
-        '/api/user/oss/upload',
-        fd,
-        {
-            timeout: OSS_UPLOAD_TIMEOUT_MS,
-            headers: {'Content-Type': false} as unknown as Record<string, string>
-        }
-    )
+    const res = await request.post<ApiEnvelope<OssRemoteUploadResult[]>>('/api/user/oss/upload', fd, {
+        timeout: OSS_UPLOAD_TIMEOUT_MS,
+        headers: {'Content-Type': false} as unknown as Record<string, string>
+    })
     return unwrap(res)
 }
 

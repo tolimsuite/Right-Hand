@@ -27,7 +27,6 @@ const activeStoryboardImageFollowStoryboardIds = activeStoryboardImageModalGenFo
 const activeDialogueFollowStoryboardIds = activeStoryboardImageModalDialogueFollowIds
 const activeCanvasOverlayFollowStoryboardIds = activeStoryboardImageModalOverlayFollowIds
 
-
 export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCtx) {
     function storyboardImageModalSessionScope() {
         return modalGenSessionScopeFromStore(ctx.store())
@@ -58,9 +57,7 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
         return task?.kind === 'dialogue'
     }
 
-    function isCanvasOverlayModalTask(
-        task: ReturnType<typeof getModalImageGenTask> | null | undefined
-    ): boolean {
+    function isCanvasOverlayModalTask(task: ReturnType<typeof getModalImageGenTask> | null | undefined): boolean {
         return task?.kind === 'upscale' || task?.kind === 'multiangle' || task?.kind === 'ninegrid'
     }
 
@@ -93,18 +90,13 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
 
     function readSessionForScene(sceneIdx: number) {
         const session = readModalImageGenSession(storyboardImageModalSessionScope())
-        if (
-            !session ||
-            isModalImageGenUserDismissed(session.storyboardId, storyboardImageModalSessionScope())
-        )
+        if (!session || isModalImageGenUserDismissed(session.storyboardId, storyboardImageModalSessionScope()))
             return null
         if (session.sceneIdx !== sceneIdx) return null
         return session
     }
 
-    function isModalStoryboardGenerateSession(
-        session: ReturnType<typeof readSessionForScene>
-    ): boolean {
+    function isModalStoryboardGenerateSession(session: ReturnType<typeof readSessionForScene>): boolean {
         if (!session) return false
         return session.tab === 'generate' || !session.tab
     }
@@ -132,7 +124,9 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
         if (!activeStoryboardImageFollowStoryboardIds.size) {
             ctx.isGeneratingStoryboardImage.set(false)
         }
-        ctx.storyboardGenerateProgressText.set(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.session.core.e010c7d7'))
+        ctx.storyboardGenerateProgressText.set(
+            translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.session.core.e010c7d7')
+        )
     }
 
     function isStoryboardImageGenerationInProgress(storyboardId: number): boolean {
@@ -158,9 +152,7 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
         if (activeDialogueFollowStoryboardIds.has(sid)) return true
         const session = readModalImageGenSession(storyboardImageModalSessionScope())
         return (
-            session?.storyboardId === sid &&
-            session.tab === 'dialogue' &&
-            hasActiveModalImageGenSession(storyboardId)
+            session?.storyboardId === sid && session.tab === 'dialogue' && hasActiveModalImageGenSession(storyboardId)
         )
     }
 
@@ -246,7 +238,7 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
         storyboardId: number,
         sceneIdx: number,
         taskId: number,
-        extra?: { tab?: ModalImageGenSessionTab; imageIdx?: number },
+        extra?: {tab?: ModalImageGenSessionTab; imageIdx?: number},
         sessionScope?: ModalGenSessionScope | null,
         scopeKey?: string
     ) {
@@ -341,8 +333,7 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
             return next
         }
 
-        const stillGenerating =
-            isStoryboardImageGenerationInProgress(sid) || isDialogueGenerationInProgress(sid)
+        const stillGenerating = isStoryboardImageGenerationInProgress(sid) || isDialogueGenerationInProgress(sid)
         if (!stillGenerating || !isModalImageGenOwnerScene(sceneIdx)) {
             return next
         }
@@ -366,7 +357,6 @@ export function createStoryboardModalSessionCore(ctx: EditStoryboardImageModalCt
 
         return appendLocalGeneratingPlaceholder(next, sid)
     }
-
 
     return {
         storyboardImageModalSessionScope,

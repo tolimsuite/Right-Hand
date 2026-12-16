@@ -20,24 +20,14 @@ export interface Step3Actions {
     setSceneGenerationStatus: (sceneIndex: number, status: SceneGenerationStatus) => void
     setCharacterFormGenerationStatus: (formKey: string, status: SceneGenerationStatus) => void
     setPropFormGenerationStatus: (formKey: string, status: SceneGenerationStatus) => void
-    setSceneModalSseTask: (
-        editorScopeKey: string,
-        snapshot: SceneModalSseTaskSnapshot,
-        scopeKey?: string
-    ) => void
+    setSceneModalSseTask: (editorScopeKey: string, snapshot: SceneModalSseTaskSnapshot, scopeKey?: string) => void
     clearSceneModalSseTask: (editorScopeKey: string, scopeKey?: string) => void
-    getSceneModalSseTask: (
-        editorScopeKey: string,
-        scopeKey?: string
-    ) => SceneModalSseTaskSnapshot | null
+    getSceneModalSseTask: (editorScopeKey: string, scopeKey?: string) => SceneModalSseTaskSnapshot | null
     findSceneModalSseTaskAcrossScopes: (editorScopeKey: string) => SceneModalSseTaskSnapshot | null
     setGeneratingStep3Visual: (flag: boolean) => void
     setPendingExtractFormAssets: (items: PendingExtractFormAssetItem[]) => void
     mergePendingExtractFormAssets: (items: PendingExtractFormAssetItem[]) => void
-    removePendingExtractFormAsset: (
-        assetId: number,
-        assetType?: PendingExtractFormAssetItem['assetType']
-    ) => void
+    removePendingExtractFormAsset: (assetId: number, assetType?: PendingExtractFormAssetItem['assetType']) => void
     patchPendingExtractFormAssetTitle: (
         assetId: number,
         assetType: PendingExtractFormAssetItem['assetType'],
@@ -111,8 +101,7 @@ export function createStep3Slice(set: CreationSet, get: CreationGet): Step3Actio
                 return Object.keys(blob?.modalSseTasks || {}).length > 0
             })
             set({
-                isGeneratingStep3Visual:
-                    fromMaps || get().step3FormImageTaskFollowCount > 0 || fromModal
+                isGeneratingStep3Visual: fromMaps || get().step3FormImageTaskFollowCount > 0 || fromModal
             })
         },
 
@@ -139,9 +128,7 @@ export function createStep3Slice(set: CreationSet, get: CreationGet): Step3Actio
                     return
                 }
                 set({
-                    step3FormImageTaskFollowTaskIds: get().step3FormImageTaskFollowTaskIds.filter(
-                        (id) => id !== tid
-                    )
+                    step3FormImageTaskFollowTaskIds: get().step3FormImageTaskFollowTaskIds.filter((id) => id !== tid)
                 })
             }
             if (get().step3FormImageTaskFollowCount > 0) {
@@ -210,11 +197,7 @@ export function createStep3Slice(set: CreationSet, get: CreationGet): Step3Actio
             get().refreshStep3VisualGeneratingFlag()
         },
 
-        setSceneModalSseTask(
-            editorScopeKey: string,
-            snapshot: SceneModalSseTaskSnapshot,
-            scopeKey?: string
-        ) {
+        setSceneModalSseTask(editorScopeKey: string, snapshot: SceneModalSseTaskSnapshot, scopeKey?: string) {
             const scope = String(editorScopeKey || '').trim()
             const tid = Number(snapshot.taskId)
             if (!scope || !Number.isFinite(tid) || tid <= 0) return
@@ -264,10 +247,7 @@ export function createStep3Slice(set: CreationSet, get: CreationGet): Step3Actio
             get().refreshStep3VisualGeneratingFlag()
         },
 
-        getSceneModalSseTask(
-            editorScopeKey: string,
-            scopeKey?: string
-        ): SceneModalSseTaskSnapshot | null {
+        getSceneModalSseTask(editorScopeKey: string, scopeKey?: string): SceneModalSseTaskSnapshot | null {
             const scope = String(editorScopeKey || '').trim()
             if (!scope) return null
             const key = scopeKey || get().step3GenVisualScopeKey()
@@ -312,10 +292,7 @@ export function createStep3Slice(set: CreationSet, get: CreationGet): Step3Actio
             set({pendingExtractFormAssets: Array.from(map.values())})
         },
 
-        removePendingExtractFormAsset(
-            assetId: number,
-            assetType?: PendingExtractFormAssetItem['assetType']
-        ) {
+        removePendingExtractFormAsset(assetId: number, assetType?: PendingExtractFormAssetItem['assetType']) {
             set({
                 pendingExtractFormAssets: get().pendingExtractFormAssets.filter(
                     (x) => !(x.assetId === assetId && (!assetType || x.assetType === assetType))

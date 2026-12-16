@@ -35,21 +35,19 @@ export const FRAME_BREAKDOWN_DIMENSIONS: ReadonlyArray<{
     }
 ]
 
-export const DEFAULT_FRAME_BREAKDOWN_DIMENSIONS = FRAME_BREAKDOWN_DIMENSIONS.map(
-    (item) => item.id
-)
+export const DEFAULT_FRAME_BREAKDOWN_DIMENSIONS = FRAME_BREAKDOWN_DIMENSIONS.map((item) => item.id)
 
-const VALID_DIMENSIONS = new Set<FrameBreakdownDimension>(
-    DEFAULT_FRAME_BREAKDOWN_DIMENSIONS
-)
+const VALID_DIMENSIONS = new Set<FrameBreakdownDimension>(DEFAULT_FRAME_BREAKDOWN_DIMENSIONS)
 
-export function normalizeFrameBreakdownDimensions(
-    value: unknown
-): FrameBreakdownDimension[] {
+export function normalizeFrameBreakdownDimensions(value: unknown): FrameBreakdownDimension[] {
     if (!Array.isArray(value)) return [...DEFAULT_FRAME_BREAKDOWN_DIMENSIONS]
-    const normalized = [...new Set(value.filter(
-        (item): item is FrameBreakdownDimension => VALID_DIMENSIONS.has(item as FrameBreakdownDimension)
-    ))]
+    const normalized = [
+        ...new Set(
+            value.filter((item): item is FrameBreakdownDimension =>
+                VALID_DIMENSIONS.has(item as FrameBreakdownDimension)
+            )
+        )
+    ]
     return normalized.length ? normalized : [...DEFAULT_FRAME_BREAKDOWN_DIMENSIONS]
 }
 

@@ -10,7 +10,7 @@ export function rootContainer(container: ReactNode) {
         <I18nProvider i18n={i18n}>
             <AppThemeProvider>
                 {container}
-                <LocaleSwitch/>
+                <LocaleSwitch />
             </AppThemeProvider>
         </I18nProvider>
     )

@@ -6,8 +6,8 @@ import {useTheme} from '@/styles/antd-style'
 import {EDGE_MOTE_WIDTH, EDGE_WASH_LAYERS, EDGE_WASH_SPACING, edgeMotionFrame} from '@/utils/studio/edge-motion'
 
 type FlowViewportStore = ReturnType<typeof useReactFlowStoreApi>['viewportStore']
-type Bounds = { left: number; right: number; top: number; bottom: number }
-type Point = { x: number; y: number }
+type Bounds = {left: number; right: number; top: number; bottom: number}
+type Point = {x: number; y: number}
 type EdgePaint = {
     anchor: SVGPathElement
     path: Path2D
@@ -20,7 +20,7 @@ type Plane = {
     canvas: HTMLCanvasElement
     ctx: CanvasRenderingContext2D
     edges: Set<EdgePaint>
-    viewport?: { width: number; height: number; ratio: number; transform: readonly number[] }
+    viewport?: {width: number; height: number; ratio: number; transform: readonly number[]}
     visible: EdgePaint[]
     dirty: boolean
 }
@@ -46,10 +46,21 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
     let unsubscribeViewport: (() => void) | undefined
 
     function place(plane: Plane, viewport: NonNullable<Plane['viewport']>) {
-        const {width, height, ratio, transform: [x, y, zoom]} = viewport
+        const {
+            width,
+            height,
+            ratio,
+            transform: [x, y, zoom]
+        } = viewport
         const current = plane.viewport
-        if (!plane.dirty && current?.transform === viewport.transform
-            && current.width === width && current.height === height && current.ratio === ratio) return
+        if (
+            !plane.dirty &&
+            current?.transform === viewport.transform &&
+            current.width === width &&
+            current.height === height &&
+            current.ratio === ratio
+        )
+            return
         plane.viewport = viewport
         plane.dirty = false
 
@@ -122,7 +133,7 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
 
                     ctx.strokeStyle = edge.core
                     ctx.lineWidth = EDGE_MOTE_WIDTH / zoom
-                    ctx.setLineDash([.01 / zoom, (EDGE_WASH_SPACING - .01) / zoom])
+                    ctx.setLineDash([0.01 / zoom, (EDGE_WASH_SPACING - 0.01) / zoom])
                     for (const mote of motion.motes) {
                         ctx.globalAlpha = mote.opacity
                         ctx.lineDashOffset = mote.offset / zoom
@@ -144,17 +155,19 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
     }
 
     function schedule() {
-        if (!frame && hosts.size && !viewportMoving && !document.hidden && !motionPreference?.matches) frame = requestAnimationFrame(draw)
+        if (!frame && hosts.size && !viewportMoving && !document.hidden && !motionPreference?.matches)
+            frame = requestAnimationFrame(draw)
     }
 
     function syncMotionPreference() {
         if (viewportMoving || document.hidden || motionPreference?.matches) {
             cancelAnimationFrame(frame)
             frame = 0
-            for (const planes of hosts.values()) for (const plane of planes.values()) {
-                plane.canvas.hidden = true
-                plane.dirty = true
-            }
+            for (const planes of hosts.values())
+                for (const plane of planes.values()) {
+                    plane.canvas.hidden = true
+                    plane.dirty = true
+                }
         } else {
             schedule()
         }
@@ -177,7 +190,12 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
             motionPreference.addEventListener('change', syncMotionPreference)
             document.addEventListener('visibilitychange', syncMotionPreference)
             unsubscribeViewport = store.subscribe((state, previous) => {
-                if (state.transform !== previous.transform || state.width !== previous.width || state.height !== previous.height) schedule()
+                if (
+                    state.transform !== previous.transform ||
+                    state.width !== previous.width ||
+                    state.height !== previous.height
+                )
+                    schedule()
             })
         }
         if (!planes) {
@@ -220,9 +238,10 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
             syncMotionPreference()
         },
         refreshColors() {
-            for (const planes of hosts.values()) for (const plane of planes.values()) {
-                for (const edge of plane.edges) refreshColors(edge)
-            }
+            for (const planes of hosts.values())
+                for (const plane of planes.values()) {
+                    for (const edge of plane.edges) refreshColors(edge)
+                }
         },
         register(anchor: SVGPathElement, path: string, target: Point) {
             const origin = anchor.ownerSVGElement
@@ -258,7 +277,7 @@ function createEdgeAnimationLayers(store: FlowViewportStore) {
 
 const EdgeAnimationContext = createContext<ReturnType<typeof createEdgeAnimationLayers> | null>(null)
 
-export function EdgeAnimationProvider({children}: { children: ReactNode }) {
+export function EdgeAnimationProvider({children}: {children: ReactNode}) {
     const {viewportStore} = useReactFlowStoreApi()
     const {isDarkMode} = useTheme()
     const layers = useMemo(() => createEdgeAnimationLayers(viewportStore), [viewportStore])

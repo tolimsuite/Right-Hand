@@ -54,7 +54,8 @@ const MUTATION_LABEL_PATTERN =
     /(?:\u751f\u6210|\u91cd\u65b0\u751f\u6210|\u4fdd\u5b58|\u5220\u9664|\u6e05\u7a7a|\u65b0\u589e|\u6dfb\u52a0|\u4e0a\u4f20|\u5bfc\u5165|\u5bfc\u51fa|\u53d1\u5e03|\u63d0\u53d6|\u5408\u6210|\u63d0\u4ea4|\u786e\u8ba4|\u5e94\u7528|\u66ff\u6362|\u8bbe\u7f6e\u4e3a|\u7ed1\u5b9a|\u89e3\u7ed1|\u5f00\u59cb|\u505c\u6b62|\u7ee7\u7eed\u521b\u4f5c|\u91cd\u8bd5\u4efb\u52a1|\u590d\u5236\u5de5\u7a0b|\b(?:generate|regenerate|save|delete|remove|clear|add|create|upload|import|export|publish|extract|compose|submit|confirm|apply|replace|set as|bind|unbind|start|stop|continue creating|retry task|duplicate project)\b)/i
 const VIEW_LABEL_PATTERN =
     /(?:\u8fd4\u56de|\u5173\u95ed|\u53d6\u6d88|\u67e5\u770b|\u8be6\u60c5|\u7f16\u8f91|\u64ad\u653e|\u6682\u505c|\u5168\u5c4f|\u653e\u5927|\u7f29\u5c0f|\u4e0a\u4e00|\u4e0b\u4e00|\u5207\u6362|\u5217\u8868|\u5361\u7247|\u5386\u53f2\u7248\u672c|\u52a0\u8f7d\u66f4\u591a|\u5c55\u5f00|\u6536\u8d77|\b(?:back|close|cancel|view|details?|edit|play|pause|fullscreen|zoom in|zoom out|previous|next|switch|list|cards?|version history|load more|expand|collapse)\b)/i
-const VIEW_CLASS_PATTERN = /(?:back|close|cancel|preview|viewer|lightbox|play|media|detail|edit|history|tab|pagination|view-mode|switch-view|flow-step)/i
+const VIEW_CLASS_PATTERN =
+    /(?:back|close|cancel|preview|viewer|lightbox|play|media|detail|edit|history|tab|pagination|view-mode|switch-view|flow-step)/i
 
 function stopEvent(event: Event) {
     if (event.cancelable) event.preventDefault()
@@ -87,11 +88,10 @@ function shouldBlockControl(element: Element): boolean {
     if (previewAction === 'mutate') return true
     if (previewAction === 'view') return false
     const className = String(control.className || '')
-    const label = [
-        control.textContent,
-        control.getAttribute('title'),
-        control.getAttribute('aria-label')
-    ].filter(Boolean).join(' ').trim()
+    const label = [control.textContent, control.getAttribute('title'), control.getAttribute('aria-label')]
+        .filter(Boolean)
+        .join(' ')
+        .trim()
     if (MUTATION_LABEL_PATTERN.test(label)) return true
     if (VIEW_CLASS_PATTERN.test(className) || VIEW_LABEL_PATTERN.test(label)) return false
     return control.matches('button, [role="button"], [role="menuitem"], [role="switch"], [role="slider"]')
@@ -104,9 +104,10 @@ function useReadonlyDocumentGuard(active: boolean) {
         root.dataset.publicProjectPreviewReadonly = 'true'
 
         const markReadonlyControls = (scope: ParentNode) => {
-            const controls = scope.querySelectorAll?.<HTMLElement>(
-                'button, input, textarea, select, [contenteditable="true"], [role="button"], [role="menuitem"], [role="switch"], [role="slider"]'
-            ) ?? []
+            const controls =
+                scope.querySelectorAll?.<HTMLElement>(
+                    'button, input, textarea, select, [contenteditable="true"], [role="button"], [role="menuitem"], [role="switch"], [role="slider"]'
+                ) ?? []
             controls.forEach((control) => {
                 if (!inPreviewScope(control)) return
                 if (control.matches('input, textarea, select, [contenteditable="true"]')) {
@@ -227,21 +228,24 @@ function PreviewLoading() {
     )
 }
 
-function PreviewError({message, onRetry}: { message: string; onRetry: () => void }) {
+function PreviewError({message, onRetry}: {message: string; onRetry: () => void}) {
     const translate = useTranslation()
     return (
         <div className="create-page create-page--public-readonly">
             <div className="main-layout">
-                <HomeNewSidebar useRouterLinks galleryActive/>
+                <HomeNewSidebar useRouterLinks galleryActive />
                 <main className="create-main public-project-preview-error">
                     <Result
                         status="warning"
                         title={translate('components.create.project.preview.public.project.preview.provider.30e8b110')}
                         subTitle={message}
-                        extra={(
-                            <Button type="primary" icon={<ReloadOutlined/>} onClick={onRetry}>
-                                {translate('components.create.project.preview.public.project.preview.provider.ca03b1cf')}</Button>
-                        )}
+                        extra={
+                            <Button type="primary" icon={<ReloadOutlined />} onClick={onRetry}>
+                                {translate(
+                                    'components.create.project.preview.public.project.preview.provider.ca03b1cf'
+                                )}
+                            </Button>
+                        }
                     />
                 </main>
             </div>
@@ -249,14 +253,12 @@ function PreviewError({message, onRetry}: { message: string; onRetry: () => void
     )
 }
 
-export function PublicProjectPreviewProvider({children}: { children: ReactNode }) {
+export function PublicProjectPreviewProvider({children}: {children: ReactNode}) {
     const translate = useTranslation()
     const pathname = usePathname() ?? ''
     const router = useRouter()
     const searchParams = useSearchParams()
-    const projectId = parsePublicProjectPreviewId(
-        searchParams.get(PUBLIC_PROJECT_PREVIEW_ID_QUERY_KEY)
-    ) ?? 0
+    const projectId = parsePublicProjectPreviewId(searchParams.get(PUBLIC_PROJECT_PREVIEW_ID_QUERY_KEY)) ?? 0
     const generationRef = useRef(0)
     const previousStoreRef = useRef<CreationStoreState | null>(null)
     const deactivateRuntimeRef = useRef<(() => void) | null>(null)
@@ -276,50 +278,61 @@ export function PublicProjectPreviewProvider({children}: { children: ReactNode }
         deactivateRuntimeRef.current = null
     }, [])
 
-    const startPreviewRuntime = useCallback((snapshot: ProjectSnapshotPreviewData) => {
-        stopPreviewRuntime()
-        resetProjectReadCaches()
-        previousStoreRef.current = useCreationStore.getState()
-        deactivateRuntimeRef.current = activatePublicProjectPreviewRuntime(snapshot)
-        useCreationStore.setState({
-            ...createInitialCreationState(),
-            isHydrated: true
-        })
-    }, [stopPreviewRuntime])
-
-    const load = useCallback((force = false) => {
-        if (!projectId) return
-        const generation = ++generationRef.current
-        if (force) {
+    const startPreviewRuntime = useCallback(
+        (snapshot: ProjectSnapshotPreviewData) => {
             stopPreviewRuntime()
-            setRequest({projectId, loading: true, snapshot: null, error: ''})
-        }
-        void publicProjectSnapshotPreview(projectId, {force})
-            .then((snapshot) => {
-                if (generation !== generationRef.current) return
-                if (!snapshot.allowPreview) {
+            resetProjectReadCaches()
+            previousStoreRef.current = useCreationStore.getState()
+            deactivateRuntimeRef.current = activatePublicProjectPreviewRuntime(snapshot)
+            useCreationStore.setState({
+                ...createInitialCreationState(),
+                isHydrated: true
+            })
+        },
+        [stopPreviewRuntime]
+    )
+
+    const load = useCallback(
+        (force = false) => {
+            if (!projectId) return
+            const generation = ++generationRef.current
+            if (force) {
+                stopPreviewRuntime()
+                setRequest({projectId, loading: true, snapshot: null, error: ''})
+            }
+            void publicProjectSnapshotPreview(projectId, {force})
+                .then((snapshot) => {
+                    if (generation !== generationRef.current) return
+                    if (!snapshot.allowPreview) {
+                        setRequest({
+                            projectId,
+                            loading: false,
+                            snapshot: null,
+                            error: translate(
+                                'components.create.project.preview.public.project.preview.provider.f1ec9c52'
+                            )
+                        })
+                        return
+                    }
+                    startPreviewRuntime(snapshot)
+                    setRequest({projectId, loading: false, snapshot, error: ''})
+                })
+                .catch((error: unknown) => {
+                    if (generation !== generationRef.current) return
+                    const detail = error as {msg?: string; message?: string}
                     setRequest({
                         projectId,
                         loading: false,
                         snapshot: null,
-                        error: translate('components.create.project.preview.public.project.preview.provider.f1ec9c52')
+                        error:
+                            detail?.msg ||
+                            detail?.message ||
+                            translate('components.create.project.preview.public.project.preview.provider.679546b5')
                     })
-                    return
-                }
-                startPreviewRuntime(snapshot)
-                setRequest({projectId, loading: false, snapshot, error: ''})
-            })
-            .catch((error: unknown) => {
-                if (generation !== generationRef.current) return
-                const detail = error as { msg?: string; message?: string }
-                setRequest({
-                    projectId,
-                    loading: false,
-                    snapshot: null,
-                    error: detail?.msg || detail?.message || translate('components.create.project.preview.public.project.preview.provider.679546b5')
                 })
-            })
-    }, [projectId, startPreviewRuntime, stopPreviewRuntime, translate])
+        },
+        [projectId, startPreviewRuntime, stopPreviewRuntime, translate]
+    )
 
     useEffect(() => {
         stopPreviewRuntime()
@@ -340,9 +353,7 @@ export function PublicProjectPreviewProvider({children}: { children: ReactNode }
         const id = Number(episode?.data.id)
         return Number.isFinite(id) && id > 0 ? id : null
     }, [snapshot])
-    const needsEpisodeQuery = Boolean(
-        firstEpisodeId && !Number(searchParams.get('episodeId'))
-    )
+    const needsEpisodeQuery = Boolean(firstEpisodeId && !Number(searchParams.get('episodeId')))
     useReadonlyDocumentGuard(Boolean(snapshot))
 
     useEffect(() => {
@@ -353,15 +364,24 @@ export function PublicProjectPreviewProvider({children}: { children: ReactNode }
     }, [firstEpisodeId, needsEpisodeQuery, pathname, router, searchParams])
 
     if (!projectId) {
-        return <PreviewError
-            message={translate('components.create.project.preview.public.project.preview.provider.fd7dc5c0')}
-            onRetry={() => router.push('/case')}/>
+        return (
+            <PreviewError
+                message={translate('components.create.project.preview.public.project.preview.provider.fd7dc5c0')}
+                onRetry={() => router.push('/case')}
+            />
+        )
     }
-    if (request.projectId !== projectId || request.loading || needsEpisodeQuery) return <PreviewLoading/>
+    if (request.projectId !== projectId || request.loading || needsEpisodeQuery) return <PreviewLoading />
     if (request.error || !snapshot) {
-        return <PreviewError
-            message={request.error || translate('components.create.project.preview.public.project.preview.provider.679546b5')}
-            onRetry={() => load(true)}/>
+        return (
+            <PreviewError
+                message={
+                    request.error ||
+                    translate('components.create.project.preview.public.project.preview.provider.679546b5')
+                }
+                onRetry={() => load(true)}
+            />
+        )
     }
     return <>{children}</>
 }

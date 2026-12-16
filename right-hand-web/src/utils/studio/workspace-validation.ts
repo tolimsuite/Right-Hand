@@ -7,8 +7,17 @@ import {
 } from './smart-edit-validation'
 
 const NODE_KINDS = new Set([
-    'image', 'video', 'frame_breakdown', 'smart_edit', 'text', 'storyboard_script', 'director',
-    'style_library', 'official_asset', 'voice', 'note'
+    'image',
+    'video',
+    'frame_breakdown',
+    'smart_edit',
+    'text',
+    'storyboard_script',
+    'director',
+    'style_library',
+    'official_asset',
+    'voice',
+    'note'
 ])
 const NODE_STATUSES = new Set(['empty', 'queued', 'generating', 'success', 'failed'])
 const TASK_STATUSES = new Set(['queued', 'running', 'waiting', 'succeeded', 'failed', 'cancelled'])
@@ -42,9 +51,8 @@ function normalizeNode(value: unknown): CanvasNode | null {
     const id = text(value.id, '', 256).trim()
     const kind = text(value.data.kind, '', 64)
     if (!id || !NODE_KINDS.has(kind)) return null
-    const status = typeof value.data.status === 'string' && NODE_STATUSES.has(value.data.status)
-        ? value.data.status
-        : 'empty'
+    const status =
+        typeof value.data.status === 'string' && NODE_STATUSES.has(value.data.status) ? value.data.status : 'empty'
     return {
         ...(value as unknown as CanvasNode),
         id,
@@ -58,7 +66,11 @@ function normalizeNode(value: unknown): CanvasNode | null {
             ...(value.data as CanvasNode['data']),
             ...(kind === 'smart_edit' ? {smartEdit: normalizeSmartEditState(value.data.smartEdit)} : {}),
             kind: kind as CanvasNode['data']['kind'],
-            title: text(value.data.title, translateGlobal('components.utils.studio.workspace.validation.be96c6a3'), 500),
+            title: text(
+                value.data.title,
+                translateGlobal('components.utils.studio.workspace.validation.be96c6a3'),
+                500
+            ),
             prompt: text(value.data.prompt),
             status: status as CanvasNode['data']['status']
         }
@@ -124,7 +136,7 @@ function normalizeMessage(value: unknown): ChatMessage | null {
     }
 }
 
-function uniqueById<T extends { id: string }>(items: T[]): T[] {
+function uniqueById<T extends {id: string}>(items: T[]): T[] {
     const seen = new Set<string>()
     return items.filter((item) => {
         if (seen.has(item.id)) return false
@@ -154,20 +166,26 @@ export function validateWorkspace(
 
     const mode = validMode(value.canvasMode, requestedMode ?? 'flow')
     const rawNodes = Array.isArray(value.nodes) ? value.nodes.slice(0, MAX_NODES) : []
-    const parsedNodes = invalidateMissingSmartEditSources(uniqueById(rawNodes.map(normalizeNode).filter((item): item is CanvasNode => Boolean(item))))
+    const parsedNodes = invalidateMissingSmartEditSources(
+        uniqueById(rawNodes.map(normalizeNode).filter((item): item is CanvasNode => Boolean(item)))
+    )
     const nodeIds = new Set(parsedNodes.map((node) => node.id))
     const rawEdges = Array.isArray(value.edges) ? value.edges.slice(0, MAX_EDGES) : []
-    const edges = uniqueById(rawEdges.map((edge) => normalizeEdge(edge, nodeIds)).filter((item): item is FlowEdge => Boolean(item)))
+    const edges = uniqueById(
+        rawEdges.map((edge) => normalizeEdge(edge, nodeIds)).filter((item): item is FlowEdge => Boolean(item))
+    )
     const nodes = seedLegacySmartEditDismissals(parsedNodes, edges)
     const rawGroups = Array.isArray(value.groups) ? value.groups.slice(0, MAX_GROUPS) : []
-    const groups = uniqueById(rawGroups.map((group) => normalizeGroup(group, nodeIds)).filter((item): item is Group => Boolean(item)))
+    const groups = uniqueById(
+        rawGroups.map((group) => normalizeGroup(group, nodeIds)).filter((item): item is Group => Boolean(item))
+    )
     const rawTasks = Array.isArray(value.tasks) ? value.tasks.slice(0, MAX_TASKS) : []
     const tasks = uniqueById(rawTasks.map(normalizeTask).filter((item): item is Task => Boolean(item)))
     const rawMessages = Array.isArray(value.messages) ? value.messages.slice(0, MAX_MESSAGES) : []
     const messages = uniqueById(rawMessages.map(normalizeMessage).filter((item): item is ChatMessage => Boolean(item)))
     const viewport = isRecord(value.viewport) ? value.viewport : {}
     const zones = Array.isArray(value.zones)
-        ? value.zones.filter(isRecord).slice(0, 100) as unknown as Zone[]
+        ? (value.zones.filter(isRecord).slice(0, 100) as unknown as Zone[])
         : fallback.zones
 
     const repairedEntries =
@@ -198,17 +216,19 @@ export function validateWorkspace(
             tasks,
             messages,
             conversation: isRecord(value.conversation)
-                ? value.conversation as unknown as WorkspaceData['conversation']
+                ? (value.conversation as unknown as WorkspaceData['conversation'])
                 : fallback.conversation,
             savedAssets: Array.isArray(value.savedAssets)
-                ? value.savedAssets.filter(isRecord).slice(0, 2_000) as unknown as WorkspaceData['savedAssets']
+                ? (value.savedAssets.filter(isRecord).slice(0, 2_000) as unknown as WorkspaceData['savedAssets'])
                 : [],
             directorScenes: recordValues(value.directorScenes),
             personalTemplates: Array.isArray(value.personalTemplates)
-                ? value.personalTemplates.filter(isRecord).slice(0, 200) as unknown as WorkspaceData['personalTemplates']
+                ? (value.personalTemplates
+                      .filter(isRecord)
+                      .slice(0, 200) as unknown as WorkspaceData['personalTemplates'])
                 : [],
             personalSkills: Array.isArray(value.personalSkills)
-                ? value.personalSkills.filter(isRecord).slice(0, 200) as unknown as WorkspaceData['personalSkills']
+                ? (value.personalSkills.filter(isRecord).slice(0, 200) as unknown as WorkspaceData['personalSkills'])
                 : [],
             reducedMotion: value.reducedMotion === true,
             savedAt: text(value.savedAt, fallback.savedAt, 64)

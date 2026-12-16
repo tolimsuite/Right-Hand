@@ -73,10 +73,7 @@ export function AgentDropdown({value, options, expanded, onToggle, onSelect, onM
 
     return (
         <div className="agent-dropdown">
-            <div
-                className={expanded ? 'selected-agent expanded' : 'selected-agent'}
-                onClick={() => onToggle?.()}
-            >
+            <div className={expanded ? 'selected-agent expanded' : 'selected-agent'} onClick={() => onToggle?.()}>
                 <div className="agent-preview">
                     {value.thumbnail ? (
                         <ShimmerImage
@@ -92,12 +89,13 @@ export function AgentDropdown({value, options, expanded, onToggle, onSelect, onM
                         <div className="agent-thumbnail placeholder">{value.name?.slice(0, 1) || '?'}</div>
                     )}
                     <div className="agent-info">
-                        <div
-                            className="agent-name">{value.name || translate('components.steps.agent.dropdown.bac9f814')}</div>
+                        <div className="agent-name">
+                            {value.name || translate('components.steps.agent.dropdown.bac9f814')}
+                        </div>
                         {expanded && value.desc ? <div className="agent-desc">{value.desc}</div> : null}
                     </div>
                 </div>
-                {expanded ? <UpOutlined className="expand-icon"/> : <DownOutlined className="expand-icon"/>}
+                {expanded ? <UpOutlined className="expand-icon" /> : <DownOutlined className="expand-icon" />}
             </div>
 
             {rendered ? (
@@ -119,26 +117,24 @@ export function AgentDropdown({value, options, expanded, onToggle, onSelect, onM
                                     minShimmerMs={280}
                                 />
                             ) : (
-                                <div className="option-thumbnail placeholder">
-                                    {option.name?.slice(0, 1) || '?'}
-                                </div>
+                                <div className="option-thumbnail placeholder">{option.name?.slice(0, 1) || '?'}</div>
                             )}
                             <div className="option-info">
                                 <div className="option-name">{option.name}</div>
                                 {option.desc ? <div className="option-desc">{option.desc}</div> : null}
                             </div>
-                            {value.id === option.id ? <CheckCircleFilled className="check-icon"/> : null}
+                            {value.id === option.id ? <CheckCircleFilled className="check-icon" /> : null}
                         </div>
                     ))}
 
                     <div className="option-item more-option" onClick={() => onMore?.()}>
                         <div className="more-icon">
-                            <MoreOutlined/>
+                            <MoreOutlined />
                         </div>
                         <div className="option-info">
                             <div className="option-name">{translate('components.steps.agent.dropdown.516bc3bb')}</div>
                         </div>
-                        <RightOutlined className="arrow-icon"/>
+                        <RightOutlined className="arrow-icon" />
                     </div>
                 </div>
             ) : null}

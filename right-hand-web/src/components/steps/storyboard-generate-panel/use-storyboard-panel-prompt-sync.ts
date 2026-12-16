@@ -4,7 +4,7 @@ import {useTranslation} from '@/locales'
 import {type RefObject, useEffect, useMemo, useRef, useState} from 'react'
 import type {RichTextEditorHandle} from '@/components/share/editor/rich-text-editor'
 import type {ParamSettingsConfirmPayload} from '@/components/steps/storyboard-param-settings-modal'
-import {PROMPT_TYPE, usePromptDictionary,} from '@/hooks/use-prompt-dictionary'
+import {PROMPT_TYPE, usePromptDictionary} from '@/hooks/use-prompt-dictionary'
 import {
     collectPromptAudioAssetsFromMedia,
     collectPromptVideoAssetsFromMedia,
@@ -99,9 +99,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
             (asset) => asset.assetType !== 'audio' && asset.assetType !== 'video'
         )
         const startIndex =
-            extraImageAssets.length > 0
-                ? Math.max(...extraImageAssets.map((asset) => asset.imageIndex)) + 1
-                : 1
+            extraImageAssets.length > 0 ? Math.max(...extraImageAssets.map((asset) => asset.imageIndex)) + 1 : 1
 
         if (props.mode === 'storyboard' || props.mode === 'imageToVideo') {
             const local = collectStoryboardPromptAssets(
@@ -111,9 +109,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
                 props.otherImages,
                 startIndex
             )
-            const base = props.extraPromptAssets?.length
-                ? mergePromptAssets(props.extraPromptAssets, local)
-                : local
+            const base = props.extraPromptAssets?.length ? mergePromptAssets(props.extraPromptAssets, local) : local
             const withVideos = videoAssets.length ? mergePromptAssets(base, videoAssets) : base
             return audioAssets.length ? mergePromptAssets(withVideos, audioAssets) : withVideos
         }
@@ -209,7 +205,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
         }
     }
 
-    function onDraftToggleAssetRef(payload: { asset: PromptAssetItem; selected: boolean }) {
+    function onDraftToggleAssetRef(payload: {asset: PromptAssetItem; selected: boolean}) {
         getMainPromptEditor()?.togglePromptAssetRef(payload.asset, payload.selected)
     }
 
@@ -233,10 +229,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
             editor.syncPromptParamRef(PROMPT_TYPE.lighting as PromptParamType, payload.selectedLighting)
             editor.syncPromptParamRef(PROMPT_TYPE.exposure_blur as PromptParamType, payload.selectedTechnique)
         } else if (p.mode === 'storyboardVideo') {
-            editor.syncPromptParamRef(
-                PROMPT_TYPE.camera_movement as PromptParamType,
-                payload.selectedCameraMovement
-            )
+            editor.syncPromptParamRef(PROMPT_TYPE.camera_movement as PromptParamType, payload.selectedCameraMovement)
             editor.syncPromptParamRef(
                 PROMPT_TYPE.shooting_technique as PromptParamType,
                 payload.selectedShootingTechnique
@@ -271,7 +264,13 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
                 if (cameraMovement?.value && cameraMovement.key !== 'none') {
                     const editor = getMainPromptEditor()
                     const plain = editor?.getPlainPrompt?.() || storyboardPromptHtmlToPlain(p.prompt)
-                    const nextPlain = insertParamLabelIntoMarkdownSection(plain, translate('components.steps.storyboard.generate.panel.use.storyboard.panel.prompt.sync.6e0af0ad'), cameraMovement.value)
+                    const nextPlain = insertParamLabelIntoMarkdownSection(
+                        plain,
+                        translate(
+                            'components.steps.storyboard.generate.panel.use.storyboard.panel.prompt.sync.6e0af0ad'
+                        ),
+                        cameraMovement.value
+                    )
                     if (nextPlain !== plain) {
                         const html = storyboardPromptPlainToHtml(
                             nextPlain,
@@ -301,7 +300,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
 
     function onPromptParamChange(payload: {
         paramType: PromptParamType
-        selection: { key: string; value: string } | null
+        selection: {key: string; value: string} | null
     }) {
         const binding = paramSelectionBindings().find((b) => b.paramType === payload.paramType)
         binding?.emit(payload.selection)
@@ -312,7 +311,14 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
         return [...props.sceneImages, ...props.characterImages, ...props.propImages, ...props.otherImages].filter(
             (img) => img?.url || img?.thumbnail
         )
-    }, [props.mode, props.onImportReference, props.sceneImages, props.characterImages, props.propImages, props.otherImages])
+    }, [
+        props.mode,
+        props.onImportReference,
+        props.sceneImages,
+        props.characterImages,
+        props.propImages,
+        props.otherImages
+    ])
     const multiParamAssetReferenceListRef = useRef(multiParamAssetReferenceList)
     multiParamAssetReferenceListRef.current = multiParamAssetReferenceList
 
@@ -358,17 +364,12 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
         propsRef.current!.onRemoveReferenceAudio?.(index - imgCount - videoCount)
     }
 
-
     useEffect(() => {
         let cancelRetry: (() => void) | undefined
         const cancel = schedulePromptSync(() => {
             const p = propsRef.current!
             syncStoryboardPromptAssetRefsInEditor()
-            if (
-                !paramSettingsOpenRef.current &&
-                !p.suppressPromptReactiveSync &&
-                !getActivePromptEditor()
-            ) {
+            if (!paramSettingsOpenRef.current && !p.suppressPromptReactiveSync && !getActivePromptEditor()) {
                 cancelRetry = schedulePromptSync(() => syncStoryboardPromptAssetRefsInEditor())
             }
             if (!paramSettingsOpenRef.current && !p.suppressPromptReactiveSync) {
@@ -484,9 +485,6 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
 
 function enablePromptParamRefsOf(p: ResolvedStoryboardGeneratePanelProps): boolean {
     return (
-        p.mode === 'storyboard' ||
-        p.mode === 'storyboardVideo' ||
-        p.mode === 'imageToVideo' ||
-        p.mode === 'edgeVideo'
+        p.mode === 'storyboard' || p.mode === 'storyboardVideo' || p.mode === 'imageToVideo' || p.mode === 'edgeVideo'
     )
 }

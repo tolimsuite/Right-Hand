@@ -29,9 +29,7 @@ import {
     resolveVideoBatchFailedStoryboardIds
 } from '@/utils/task-partial-failed'
 
-export type StoryboardVideoBatchVideoFollow = ReturnType<
-    typeof createStoryboardVideoBatchVideoFollow
->
+export type StoryboardVideoBatchVideoFollow = ReturnType<typeof createStoryboardVideoBatchVideoFollow>
 
 export function createStoryboardVideoBatchVideoFollow(
     state: StoryboardVideoBatchState,
@@ -39,10 +37,7 @@ export function createStoryboardVideoBatchVideoFollow(
 ) {
     const {getStore} = core
 
-    function pickOngoingVideoGenerateTask(
-        tasks: UserTaskRow[],
-        preferredTaskId?: number | null
-    ): UserTaskRow | null {
+    function pickOngoingVideoGenerateTask(tasks: UserTaskRow[], preferredTaskId?: number | null): UserTaskRow | null {
         const ongoing = tasks
             .filter(
                 (t) =>
@@ -67,9 +62,7 @@ export function createStoryboardVideoBatchVideoFollow(
         ctx: ProjectEpisodeContext,
         preferredVideoId?: number | null
     ): Promise<number | null> {
-        const pref = parseTaskId(
-            preferredVideoId ?? getStore().storyboardVideoBatchActiveVideoTaskId
-        )
+        const pref = parseTaskId(preferredVideoId ?? getStore().storyboardVideoBatchActiveVideoTaskId)
         let tasks: UserTaskRow[]
         let taskListOk = true
         try {
@@ -87,7 +80,7 @@ export function createStoryboardVideoBatchVideoFollow(
         pairs: StoryboardVideoPair[],
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void,
         workingPanels: StoryboardVideoPanel[],
-        options?: { targetStoryboardIds?: number[]; deferBatchFinalize?: boolean }
+        options?: {targetStoryboardIds?: number[]; deferBatchFinalize?: boolean}
     ): Promise<StoryboardVideoGenerateFollowResult> {
         const routeCtx = core.captureScope()
         const storyboardIds = pairs.map((p) => p.storyboardId)
@@ -97,8 +90,8 @@ export function createStoryboardVideoBatchVideoFollow(
         const targetIds = hasExplicitTargetIds
             ? explicitTargetIds
             : activeBatchTargetIds.length
-                ? activeBatchTargetIds
-                : storyboardIds
+              ? activeBatchTargetIds
+              : storyboardIds
         const videoTotal = targetIds.length || storyboardIds.length
 
         getStore().setGeneratingStoryboardVideo(true)
@@ -150,8 +143,7 @@ export function createStoryboardVideoBatchVideoFollow(
                                 working = next
                                 onPanelsUpdate(next)
                             })
-                            .catch(() => {
-                            })
+                            .catch(() => {})
                     }
                 }
             })
@@ -173,7 +165,10 @@ export function createStoryboardVideoBatchVideoFollow(
 
             if (!result.ok) {
                 const failMsg =
-                    'errorMessage' in result ? result.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3') : translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3')
+                    'errorMessage' in result
+                        ? result.errorMessage ||
+                          translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3')
+                        : translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3')
                 if (shouldKeepVideoBatchLoadingAfterFollowMessage(failMsg)) {
                     core.keepVideoBatchLoadingForScope(routeCtx, {
                         promptTaskId: getStore().storyboardVideoBatchActivePromptTaskId,
@@ -200,11 +195,7 @@ export function createStoryboardVideoBatchVideoFollow(
             core.syncActiveVideoTaskIdToStore(null)
 
             const terminalItems = parseVideoBatchSuccessItems(result.data)
-            const failedStoryboardIds = resolveVideoBatchFailedStoryboardIds(
-                result.data,
-                targetIds,
-                terminalItems
-            )
+            const failedStoryboardIds = resolveVideoBatchFailedStoryboardIds(result.data, targetIds, terminalItems)
 
             if (terminalItems.length) {
                 working = core.applyVideoBatchTerminalItemsToPanels(working, pairs, terminalItems)
@@ -227,12 +218,17 @@ export function createStoryboardVideoBatchVideoFollow(
                 ok: true,
                 ...(result.partial
                     ? {
-                        partial: true, message: formatPartialFailedMessage(
-                            parseTaskPartialFailedData(result.data),
-                            translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.3af0b424'),
-                            translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.8a7a6cac')
-                        )
-                    }
+                          partial: true,
+                          message: formatPartialFailedMessage(
+                              parseTaskPartialFailedData(result.data),
+                              translateGlobal(
+                                  'components.supporting.utils.storyboard.video.batch.video.follow.3af0b424'
+                              ),
+                              translateGlobal(
+                                  'components.supporting.utils.storyboard.video.batch.video.follow.8a7a6cac'
+                              )
+                          )
+                      }
                     : {})
             }
         } finally {
@@ -246,23 +242,16 @@ export function createStoryboardVideoBatchVideoFollow(
         pairs: StoryboardVideoPair[],
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void,
         workingPanels: StoryboardVideoPanel[],
-        options?: { targetStoryboardIds?: number[]; deferBatchFinalize?: boolean }
+        options?: {targetStoryboardIds?: number[]; deferBatchFinalize?: boolean}
     ): Promise<StoryboardVideoGenerateFollowResult> {
         while (state.videoFollowOwner) {
             if (state.videoFollowOwner.taskId === taskId) return state.videoFollowOwner.promise
             try {
                 await state.videoFollowOwner.promise
-            } catch {
-            }
+            } catch {}
         }
 
-        const promise = followOngoingVideoGenerateTaskOwned(
-            taskId,
-            pairs,
-            onPanelsUpdate,
-            workingPanels,
-            options
-        )
+        const promise = followOngoingVideoGenerateTaskOwned(taskId, pairs, onPanelsUpdate, workingPanels, options)
         const owner = {taskId, promise}
         state.videoFollowOwner = owner
         try {
@@ -286,7 +275,7 @@ export function createStoryboardVideoBatchVideoFollow(
         onPanelsUpdate?: (panels: StoryboardVideoPanel[]) => void,
         workingPanels?: StoryboardVideoPanel[],
         chainChildTaskIds?: number[],
-        options?: { chainSubmissionFailed?: boolean }
+        options?: {chainSubmissionFailed?: boolean}
     ): Promise<{
         ok: boolean
         partial?: boolean
@@ -332,20 +321,16 @@ export function createStoryboardVideoBatchVideoFollow(
         core.markPanelsGenerating(storyboardIds)
 
         const preferredChildIds = [
-            ...new Set(
-                (chainChildTaskIds || [])
-                    .map((id) => Number(id))
-                    .filter((id) => Number.isFinite(id) && id > 0)
-            )
+            ...new Set((chainChildTaskIds || []).map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))
         ]
 
         let working = workingPanels
             ? [...workingPanels]
             : core.applyPanelsGeneratingToLocal(
-                (getStore().formData.storyboardVideo.panels as StoryboardVideoPanel[]) || [],
-                pairs.map((p) => p.script),
-                true
-            )
+                  (getStore().formData.storyboardVideo.panels as StoryboardVideoPanel[]) || [],
+                  pairs.map((p) => p.script),
+                  true
+              )
         onPanelsUpdate?.(working)
         const updateWorkingPanels = (next: StoryboardVideoPanel[]) => {
             working = next
@@ -361,7 +346,9 @@ export function createStoryboardVideoBatchVideoFollow(
                 if (state.stopRequested) {
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.1658ca94'),
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.video.batch.video.follow.1658ca94'
+                        ),
                         taskId: lastTaskId
                     }
                 }
@@ -389,7 +376,9 @@ export function createStoryboardVideoBatchVideoFollow(
                     core.keepVideoBatchLoadingForScope(scopeAtEntry, {videoTaskId: childId})
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085'),
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.video.batch.video.follow.b06df085'
+                        ),
                         taskId: childId
                     }
                 }
@@ -415,10 +404,16 @@ export function createStoryboardVideoBatchVideoFollow(
                 ok: true,
                 taskId: lastTaskId,
                 coveredStoryboardIds,
-                ...(anyPartial ? {
-                    partial: true,
-                    message: partialMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.d8633101')
-                } : {})
+                ...(anyPartial
+                    ? {
+                          partial: true,
+                          message:
+                              partialMessage ||
+                              translateGlobal(
+                                  'components.supporting.utils.storyboard.video.batch.video.follow.d8633101'
+                              )
+                      }
+                    : {})
             }
         }
 
@@ -430,7 +425,9 @@ export function createStoryboardVideoBatchVideoFollow(
                     core.keepVideoBatchLoadingForScope(scopeAtEntry)
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085')
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.video.batch.video.follow.b06df085'
+                        )
                     }
                 }
                 ongoingVideoId = await resolveOngoingVideoGenerateTaskId(ctx, preferredVideoTaskIdAtEntry)
@@ -446,12 +443,7 @@ export function createStoryboardVideoBatchVideoFollow(
         }
 
         if (ongoingVideoId != null) {
-            const outcome = await followOngoingVideoGenerateTask(
-                ongoingVideoId,
-                pairs,
-                updateWorkingPanels,
-                working
-            )
+            const outcome = await followOngoingVideoGenerateTask(ongoingVideoId, pairs, updateWorkingPanels, working)
             if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
                 core.keepVideoBatchLoadingForScope(scopeAtEntry, {videoTaskId: ongoingVideoId})
                 return {
@@ -461,10 +453,10 @@ export function createStoryboardVideoBatchVideoFollow(
             }
             return outcome.ok
                 ? {
-                    ok: true,
-                    taskId: ongoingVideoId,
-                    ...(outcome.partial ? {partial: true, message: outcome.message} : {})
-                }
+                      ok: true,
+                      taskId: ongoingVideoId,
+                      ...(outcome.partial ? {partial: true, message: outcome.message} : {})
+                  }
                 : {ok: false, message: outcome.message}
         }
 

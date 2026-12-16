@@ -79,53 +79,58 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
     const runningRef = useRef(false)
     const [state, setState] = useState<StudioFlowAutoPipelineState>(idleState)
 
-    const applyReconciledResume = useCallback((
-        stored: StudioFlowAutoPipelineStage | null,
-        options?: { preferKeepMessage?: boolean }
-    ) => {
-        if (!projectId || !stored) return
-        const eid = episodeId ?? 0
-        const canvasNodes = useStudioUiStore.getState().nodes
-        const mode = useCreationStore.getState().formData.globalSetting.creationMode
-        const reconciled = reconcileStudioFlowAutoPipelineResume(stored, {
-            nodes: canvasNodes,
-            creationMode: mode
-        })
+    const applyReconciledResume = useCallback(
+        (stored: StudioFlowAutoPipelineStage | null, options?: {preferKeepMessage?: boolean}) => {
+            if (!projectId || !stored) return
+            const eid = episodeId ?? 0
+            const canvasNodes = useStudioUiStore.getState().nodes
+            const mode = useCreationStore.getState().formData.globalSetting.creationMode
+            const reconciled = reconcileStudioFlowAutoPipelineResume(stored, {
+                nodes: canvasNodes,
+                creationMode: mode
+            })
 
-        if (reconciled === stored) {
+            if (reconciled === stored) {
+                setState((current) => ({
+                    ...current,
+                    awaitingConfirmation: false,
+                    failedStage: stored,
+                    canResume: true,
+                    dismissed: false,
+                    errorMessage: options?.preferKeepMessage
+                        ? current.errorMessage ||
+                          translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57')
+                        : current.errorMessage
+                }))
+                return
+            }
+
+            if (!reconciled) {
+                clearStudioFlowAutoPipelineResume(projectId, eid)
+                setState(doneState())
+                return
+            }
+
+            writeStudioFlowAutoPipelineResume(projectId, eid, reconciled)
             setState((current) => ({
                 ...current,
+                running: false,
                 awaitingConfirmation: false,
-                failedStage: stored,
+                progress: null,
+                failedStage: reconciled,
                 canResume: true,
-                dismissed: false,
-                errorMessage: options?.preferKeepMessage
-                    ? (current.errorMessage || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57'))
-                    : current.errorMessage
+                dismissed: current.dismissed,
+                errorMessage:
+                    reconciled === stored
+                        ? current.errorMessage ||
+                          translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57')
+                        : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', {
+                              p0: studioFlowAutoPipelineStageTitle(reconciled) ?? ''
+                          })
             }))
-            return
-        }
-
-        if (!reconciled) {
-            clearStudioFlowAutoPipelineResume(projectId, eid)
-            setState(doneState())
-            return
-        }
-
-        writeStudioFlowAutoPipelineResume(projectId, eid, reconciled)
-        setState((current) => ({
-            ...current,
-            running: false,
-            awaitingConfirmation: false,
-            progress: null,
-            failedStage: reconciled,
-            canResume: true,
-            dismissed: current.dismissed,
-            errorMessage: reconciled === stored
-                ? (current.errorMessage || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57'))
-                : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', {p0: (studioFlowAutoPipelineStageTitle(reconciled)) ?? ''})
-        }))
-    }, [episodeId, projectId, translate])
+        },
+        [episodeId, projectId, translate]
+    )
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
@@ -173,171 +178,184 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
                 awaitingConfirmation: false,
                 failedStage: reconciled,
                 canResume: true,
-                errorMessage: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', {p0: (studioFlowAutoPipelineStageTitle(reconciled)) ?? ''})
+                errorMessage: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', {
+                    p0: studioFlowAutoPipelineStageTitle(reconciled) ?? ''
+                })
             }))
         }, 0)
         return () => window.clearTimeout(timer)
     }, [creationMode, episodeId, nodes, projectId, state.failedStage])
 
-    const start = useCallback(async (scope: {
-        projectId: number
-        episodeId: number
-        fromStage?: StudioFlowAutoPipelineStage
-    }) => {
-        if (runningRef.current) {
-            message.warning(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1eea46b3'))
-            return false
-        }
-        runningRef.current = true
-        cancelRef.current = false
-        clearStudioFlowAutoPipelinePending(scope.projectId, scope.episodeId)
+    const start = useCallback(
+        async (scope: {projectId: number; episodeId: number; fromStage?: StudioFlowAutoPipelineStage}) => {
+            if (runningRef.current) {
+                message.warning(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1eea46b3'))
+                return false
+            }
+            runningRef.current = true
+            cancelRef.current = false
+            clearStudioFlowAutoPipelinePending(scope.projectId, scope.episodeId)
 
-        const canvasNodes = useStudioUiStore.getState().nodes
-        const mode = useCreationStore.getState().formData.globalSetting.creationMode
-        const fromStage = scope.fromStage
-            ? reconcileStudioFlowAutoPipelineResume(scope.fromStage, {
-            nodes: canvasNodes,
-            creationMode: mode
-        }) ?? undefined
-            : undefined
-        if (scope.fromStage && !fromStage) {
-            runningRef.current = false
-            clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
-            setState(doneState())
-            message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.59edc848'))
-            return true
-        }
-
-        const startStage = fromStage || 'extract'
-        setState({
-            running: true,
-            awaitingConfirmation: false,
-            progress: {
-                stage: startStage,
-                title: fromStage ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1fcb50bf') : studioFlowAutoPipelineStageTitle(startStage),
-                message: fromStage
-                    ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.f1b01ba9', {p0: (studioFlowAutoPipelineStageTitle(fromStage)) ?? ''})
-                    : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.3411e688')
-            },
-            failedStage: null,
-            errorMessage: null,
-            canResume: false,
-            dismissed: false
-        })
-
-        try {
-            const result = await runStudioFlowAutoPipeline({
-                projectId: scope.projectId,
-                episodeId: scope.episodeId,
-                fromStage,
-                onProgress: (progress) => {
-                    setState((current) => ({
-                        ...current,
-                        running: true,
-                        progress,
-                        dismissed: false
-                    }))
-                },
-                shouldCancel: () => cancelRef.current,
-                onStageComplete: async () => {
-                    await runtime?.refresh({taskIntent: 'mutate'})
-                },
-                onTaskSubmitted: async () => undefined,
-                runStoryboardScriptBatch: (panels) =>
-                    storyboardScriptBatch.runBatchGenerate(panels, {overwrite: false}),
-                runStoryboardImageBatch: (panels) =>
-                    storyboardImageBatch.runBatchForPanels(panels, false),
-                runStoryboardVideoBatch: ({scriptPanels, videoPanels}) =>
-                    storyboardVideoBatch.runBatchVideosOnly({
-                        scriptPanels,
-                        videoPanels,
-                        overwrite: false,
-                        onPanelsUpdate: (panels) => {
-                            useCreationStore.getState().updateFormData({
-                                storyboardVideo: {
-                                    ...useCreationStore.getState().formData.storyboardVideo,
-                                    panels
-                                }
-                            })
-                        }
-                    }),
-                runDubbingBatch: ({scriptPanels, dubbingPanels, panelIndices}) =>
-                    storyboardAudioBatch.runBatchForIndices({
-                        panelIndices,
-                        scriptPanels,
-                        panels: dubbingPanels,
-                        overwrite: false,
-                        onPanelsUpdate: (panels) => {
-                            useCreationStore.getState().updateFormData({
-                                dubbing: {
-                                    ...useCreationStore.getState().formData.dubbing,
-                                    panels
-                                }
-                            })
-                        }
-                    })
-            })
-
-            if (result.ok) {
+            const canvasNodes = useStudioUiStore.getState().nodes
+            const mode = useCreationStore.getState().formData.globalSetting.creationMode
+            const fromStage = scope.fromStage
+                ? (reconcileStudioFlowAutoPipelineResume(scope.fromStage, {
+                      nodes: canvasNodes,
+                      creationMode: mode
+                  }) ?? undefined)
+                : undefined
+            if (scope.fromStage && !fromStage) {
+                runningRef.current = false
                 clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
                 setState(doneState())
-                message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e462ea50'))
+                message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.59edc848'))
                 return true
             }
 
-            maybeOpenStudioFlowRechargeFromMessage(result.message)
-            if (result.failedStage && result.failedStage !== 'done') {
-                const reconciled = reconcileStudioFlowAutoPipelineResume(result.failedStage, {
-                    nodes: useStudioUiStore.getState().nodes,
-                    creationMode: useCreationStore.getState().formData.globalSetting.creationMode
+            const startStage = fromStage || 'extract'
+            setState({
+                running: true,
+                awaitingConfirmation: false,
+                progress: {
+                    stage: startStage,
+                    title: fromStage
+                        ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1fcb50bf')
+                        : studioFlowAutoPipelineStageTitle(startStage),
+                    message: fromStage
+                        ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.f1b01ba9', {
+                              p0: studioFlowAutoPipelineStageTitle(fromStage) ?? ''
+                          })
+                        : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.3411e688')
+                },
+                failedStage: null,
+                errorMessage: null,
+                canResume: false,
+                dismissed: false
+            })
+
+            try {
+                const result = await runStudioFlowAutoPipeline({
+                    projectId: scope.projectId,
+                    episodeId: scope.episodeId,
+                    fromStage,
+                    onProgress: (progress) => {
+                        setState((current) => ({
+                            ...current,
+                            running: true,
+                            progress,
+                            dismissed: false
+                        }))
+                    },
+                    shouldCancel: () => cancelRef.current,
+                    onStageComplete: async () => {
+                        await runtime?.refresh({taskIntent: 'mutate'})
+                    },
+                    onTaskSubmitted: async () => undefined,
+                    runStoryboardScriptBatch: (panels) =>
+                        storyboardScriptBatch.runBatchGenerate(panels, {overwrite: false}),
+                    runStoryboardImageBatch: (panels) => storyboardImageBatch.runBatchForPanels(panels, false),
+                    runStoryboardVideoBatch: ({scriptPanels, videoPanels}) =>
+                        storyboardVideoBatch.runBatchVideosOnly({
+                            scriptPanels,
+                            videoPanels,
+                            overwrite: false,
+                            onPanelsUpdate: (panels) => {
+                                useCreationStore.getState().updateFormData({
+                                    storyboardVideo: {
+                                        ...useCreationStore.getState().formData.storyboardVideo,
+                                        panels
+                                    }
+                                })
+                            }
+                        }),
+                    runDubbingBatch: ({scriptPanels, dubbingPanels, panelIndices}) =>
+                        storyboardAudioBatch.runBatchForIndices({
+                            panelIndices,
+                            scriptPanels,
+                            panels: dubbingPanels,
+                            overwrite: false,
+                            onPanelsUpdate: (panels) => {
+                                useCreationStore.getState().updateFormData({
+                                    dubbing: {
+                                        ...useCreationStore.getState().formData.dubbing,
+                                        panels
+                                    }
+                                })
+                            }
+                        })
                 })
-                if (!reconciled) {
+
+                if (result.ok) {
                     clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
                     setState(doneState())
+                    message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e462ea50'))
                     return true
                 }
-                writeStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId, reconciled)
-                setState({
-                    running: false,
-                    awaitingConfirmation: false,
-                    progress: null,
-                    failedStage: reconciled,
-                    errorMessage: result.message ?? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
-                    canResume: true,
-                    dismissed: false
-                })
-            } else {
+
+                maybeOpenStudioFlowRechargeFromMessage(result.message)
+                if (result.failedStage && result.failedStage !== 'done') {
+                    const reconciled = reconcileStudioFlowAutoPipelineResume(result.failedStage, {
+                        nodes: useStudioUiStore.getState().nodes,
+                        creationMode: useCreationStore.getState().formData.globalSetting.creationMode
+                    })
+                    if (!reconciled) {
+                        clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
+                        setState(doneState())
+                        return true
+                    }
+                    writeStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId, reconciled)
+                    setState({
+                        running: false,
+                        awaitingConfirmation: false,
+                        progress: null,
+                        failedStage: reconciled,
+                        errorMessage:
+                            result.message ??
+                            translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
+                        canResume: true,
+                        dismissed: false
+                    })
+                } else {
+                    setState({
+                        running: false,
+                        awaitingConfirmation: false,
+                        progress: null,
+                        failedStage: null,
+                        errorMessage:
+                            result.message ??
+                            translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
+                        canResume: false,
+                        dismissed: false
+                    })
+                }
+                message.warning(
+                    result.message || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.bd745258')
+                )
+                return false
+            } catch (error) {
+                const errorMessage =
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.a6b600b0')
+                maybeOpenStudioFlowRechargeFromMessage(errorMessage)
                 setState({
                     running: false,
                     awaitingConfirmation: false,
                     progress: null,
                     failedStage: null,
-                    errorMessage: result.message ?? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
+                    errorMessage,
                     canResume: false,
                     dismissed: false
                 })
+                message.error(errorMessage)
+                return false
+            } finally {
+                runningRef.current = false
+                cancelRef.current = false
             }
-            message.warning(result.message || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.bd745258'))
-            return false
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.a6b600b0')
-            maybeOpenStudioFlowRechargeFromMessage(errorMessage)
-            setState({
-                running: false,
-                awaitingConfirmation: false,
-                progress: null,
-                failedStage: null,
-                errorMessage,
-                canResume: false,
-                dismissed: false
-            })
-            message.error(errorMessage)
-            return false
-        } finally {
-            runningRef.current = false
-            cancelRef.current = false
-        }
-    }, [runtime, storyboardAudioBatch, storyboardImageBatch, storyboardScriptBatch, storyboardVideoBatch, translate])
+        },
+        [runtime, storyboardAudioBatch, storyboardImageBatch, storyboardScriptBatch, storyboardVideoBatch, translate]
+    )
 
     const resume = useCallback(() => {
         if (!projectId) return
@@ -372,9 +390,9 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
             ...current,
             progress: current.progress
                 ? {
-                    ...current.progress,
-                    message: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.ba487860')
-                }
+                      ...current.progress,
+                      message: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.ba487860')
+                  }
                 : current.progress
         }))
     }, [translate])

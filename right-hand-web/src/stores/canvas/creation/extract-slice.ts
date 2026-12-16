@@ -14,7 +14,7 @@ import type {CharacterImage, ExtractAgents, SceneImage} from './types'
 export interface ExtractActions {
     setExtractingAssets: (isExtracting: boolean) => void
     setExtractingStage: (stage: 'scene' | 'character' | 'prop') => void
-    setExtractingStages: (stages: { scene: boolean; character: boolean; prop: boolean }) => void
+    setExtractingStages: (stages: {scene: boolean; character: boolean; prop: boolean}) => void
     setExtractingTaskProgress: (
         payload: Partial<{
             percent: number
@@ -36,12 +36,8 @@ export interface ExtractActions {
     syncExtractUiToCurrentScope: () => void
     finishAssetExtractUiForCurrentScope: () => void
     updateExtractAgents: (agents: ExtractAgents) => void
-    updateExtractModelCodes: (codes: { scene?: string; character?: string; prop?: string }) => void
-    updateExtractImageModelCodes: (codes: {
-        scene?: string
-        character?: string
-        prop?: string
-    }) => void
+    updateExtractModelCodes: (codes: {scene?: string; character?: string; prop?: string}) => void
+    updateExtractImageModelCodes: (codes: {scene?: string; character?: string; prop?: string}) => void
     persistOptionalModelCodesForScopeKey: (scopeKey: string) => void
     applyOptionalModelCodesFromScopeKey: (scopeKey: string) => void
     persistStoryboardVideoSettingsForScopeKey: (scopeKey: string) => void
@@ -68,11 +64,8 @@ export interface ExtractActions {
     removeManualStoryboard: (storyboardId: number) => void
     pruneManualStoryboardIds: (validIds: number[]) => void
     isManualStoryboard: (storyboardId: number) => boolean
-    setCharacterForms: (
-        characterIndex: number,
-        forms: Array<{ name: string; voiceover?: string }>
-    ) => void
-    setPropForms: (propIndex: number, forms: Array<{ name: string }>) => void
+    setCharacterForms: (characterIndex: number, forms: Array<{name: string; voiceover?: string}>) => void
+    setPropForms: (propIndex: number, forms: Array<{name: string}>) => void
 }
 
 export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractActions {
@@ -85,7 +78,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
             set({extractingStage: stage})
         },
 
-        setExtractingStages(stages: { scene: boolean; character: boolean; prop: boolean }) {
+        setExtractingStages(stages: {scene: boolean; character: boolean; prop: boolean}) {
             set({extractingStages: stages})
         },
 
@@ -128,8 +121,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
                 snap.extractingStages.prop ||
                 String(snap.extractingTaskProgress.stepTitle || '').trim() ||
                 String(snap.extractingTaskProgress.message || '').trim() ||
-                (typeof snap.extractingTaskProgress.percent === 'number' &&
-                    snap.extractingTaskProgress.percent > 0)
+                (typeof snap.extractingTaskProgress.percent === 'number' && snap.extractingTaskProgress.percent > 0)
             if (hasLiveExtract) {
                 set({extractUiByScope: {...get().extractUiByScope, [scopeKey]: snap}})
             } else {
@@ -179,8 +171,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
 
         setAssetExtractShellLiveTaskId(taskId: number | null) {
             set({
-                assetExtractShellLiveTaskId:
-                    taskId != null && Number.isFinite(taskId) && taskId > 0 ? taskId : null
+                assetExtractShellLiveTaskId: taskId != null && Number.isFinite(taskId) && taskId > 0 ? taskId : null
             })
         },
 
@@ -215,7 +206,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
             set({extractAgents: agents})
         },
 
-        updateExtractModelCodes(codes: { scene?: string; character?: string; prop?: string }) {
+        updateExtractModelCodes(codes: {scene?: string; character?: string; prop?: string}) {
             set({
                 extractModelCodes: {
                     scene: String(codes.scene ?? get().extractModelCodes.scene ?? '').trim(),
@@ -226,7 +217,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
             get().syncOptionalModelCodesToCurrentScope()
         },
 
-        updateExtractImageModelCodes(codes: { scene?: string; character?: string; prop?: string }) {
+        updateExtractImageModelCodes(codes: {scene?: string; character?: string; prop?: string}) {
             set({
                 extractImageModelCodes: {
                     scene: String(codes.scene ?? get().extractImageModelCodes.scene ?? '').trim(),
@@ -248,8 +239,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
         },
 
         applyOptionalModelCodesFromScopeKey(scopeKey: string) {
-            const snap =
-                get().optionalModelCodesByScope[scopeKey] ?? emptyOptionalModelCodesScopeSnapshot()
+            const snap = get().optionalModelCodesByScope[scopeKey] ?? emptyOptionalModelCodesScopeSnapshot()
             const draft = {
                 extractModelCodes: {...get().extractModelCodes},
                 extractImageModelCodes: {...get().extractImageModelCodes},
@@ -272,9 +262,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
         },
 
         applyStoryboardVideoSettingsFromScopeKey(scopeKey: string) {
-            const snap =
-                get().storyboardVideoSettingsByScope[scopeKey] ??
-                emptyStoryboardVideoSettingsScopeSnapshot()
+            const snap = get().storyboardVideoSettingsByScope[scopeKey] ?? emptyStoryboardVideoSettingsScopeSnapshot()
             const draft = {
                 storyboardVideoAgent: {...get().storyboardVideoAgent},
                 storyboardVideoGenerateSettings: {...get().storyboardVideoGenerateSettings}
@@ -316,9 +304,7 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
         },
 
         addCharacterImage(characterIndex: number, image: CharacterImage) {
-            const list = get().characterImages[characterIndex]
-                ? [...get().characterImages[characterIndex]]
-                : []
+            const list = get().characterImages[characterIndex] ? [...get().characterImages[characterIndex]] : []
             list.push(image)
             set({characterImages: {...get().characterImages, [characterIndex]: list}})
         },
@@ -410,11 +396,11 @@ export function createExtractSlice(set: CreationSet, get: CreationGet): ExtractA
             return get().manualStoryboardIds.includes(id)
         },
 
-        setCharacterForms(characterIndex: number, forms: Array<{ name: string; voiceover?: string }>) {
+        setCharacterForms(characterIndex: number, forms: Array<{name: string; voiceover?: string}>) {
             set({characterForms: {...get().characterForms, [characterIndex]: forms}})
         },
 
-        setPropForms(propIndex: number, forms: Array<{ name: string }>) {
+        setPropForms(propIndex: number, forms: Array<{name: string}>) {
             set({propForms: {...get().propForms, [propIndex]: forms}})
         }
     }

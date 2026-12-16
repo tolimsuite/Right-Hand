@@ -1,7 +1,7 @@
 export function createCanvasSnapshotScheduler<T>(run: (workspaceId: string, payload: T) => Promise<void>) {
     let active: Promise<void> | null = null
     let activeWorkspace = ''
-    let trailing: { workspaceId: string; payload: T } | null = null
+    let trailing: {workspaceId: string; payload: T} | null = null
 
     return {
         request(workspaceId: string, payload: T, invalidatesInFlight: boolean): Promise<void> {
@@ -11,7 +11,7 @@ export function createCanvasSnapshotScheduler<T>(run: (workspaceId: string, payl
             }
             activeWorkspace = workspaceId
             const task = (async () => {
-                let next: { workspaceId: string; payload: T } | null = {workspaceId, payload}
+                let next: {workspaceId: string; payload: T} | null = {workspaceId, payload}
                 let lastError: unknown = null
                 while (next) {
                     const current = next

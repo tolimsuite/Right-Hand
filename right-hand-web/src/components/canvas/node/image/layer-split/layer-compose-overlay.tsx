@@ -20,10 +20,10 @@ const EXTRACT_IN_PX = 28
 const MOVE_ACTIVATE_PX = 4
 
 export function LayerComposeOverlay({
-                                        node,
-                                        sourceNode,
-                                        layout
-                                    }: {
+    node,
+    sourceNode,
+    layout
+}: {
     node: CanvasNode
     sourceNode: CanvasNode
     layout: MaskSurfaceLayout
@@ -38,29 +38,35 @@ export function LayerComposeOverlay({
         handle?: LayerSplitHandle
         startX: number
         startY: number
-        origin: { x: number; y: number; w: number; h: number }
+        origin: {x: number; y: number; w: number; h: number}
         activated: boolean
     } | null>(null)
     const [preview, setPreview] = useState<{
         id: string
-        rect: { x: number; y: number; w: number; h: number }
+        rect: {x: number; y: number; w: number; h: number}
         extracting: boolean
     } | null>(null)
 
-    const toNorm = useCallback((clientX: number, clientY: number) => ({
-        x: Math.max(0, Math.min(1, (clientX - layout.left) / Math.max(layout.width, 1))),
-        y: Math.max(0, Math.min(1, (clientY - layout.top) / Math.max(layout.height, 1)))
-    }), [layout.height, layout.left, layout.top, layout.width])
+    const toNorm = useCallback(
+        (clientX: number, clientY: number) => ({
+            x: Math.max(0, Math.min(1, (clientX - layout.left) / Math.max(layout.width, 1))),
+            y: Math.max(0, Math.min(1, (clientY - layout.top) / Math.max(layout.height, 1)))
+        }),
+        [layout.height, layout.left, layout.top, layout.width]
+    )
 
-    const isOutside = useCallback((clientX: number, clientY: number, extracting: boolean) => {
-        const pad = extracting ? EXTRACT_IN_PX : EXTRACT_OUT_PX
-        return (
-            clientX < layout.left - pad
-            || clientY < layout.top - pad
-            || clientX > layout.left + layout.width + pad
-            || clientY > layout.top + layout.height + pad
-        )
-    }, [layout.height, layout.left, layout.top, layout.width])
+    const isOutside = useCallback(
+        (clientX: number, clientY: number, extracting: boolean) => {
+            const pad = extracting ? EXTRACT_IN_PX : EXTRACT_OUT_PX
+            return (
+                clientX < layout.left - pad ||
+                clientY < layout.top - pad ||
+                clientX > layout.left + layout.width + pad ||
+                clientY > layout.top + layout.height + pad
+            )
+        },
+        [layout.height, layout.left, layout.top, layout.width]
+    )
 
     if (!state) return null
 
@@ -160,7 +166,9 @@ export function LayerComposeOverlay({
                                 origin: {...layer.transform.rect},
                                 activated: false
                             }
-                            const root = (event.currentTarget as HTMLElement).closest('.layer-compose-surface') as HTMLElement | null
+                            const root = (event.currentTarget as HTMLElement).closest(
+                                '.layer-compose-surface'
+                            ) as HTMLElement | null
                             root?.setPointerCapture(event.pointerId)
                         }}
                     >
@@ -172,32 +180,37 @@ export function LayerComposeOverlay({
                         />
                         {active
                             ? LAYER_SPLIT_HANDLES.map((handle) => (
-                                <button
-                                    key={handle}
-                                    type="button"
-                                    aria-label={translate('components.canvas.node.image.layer.split.layer.compose.overlay.32c5755f', {p0: (handle) ?? ''})}
-                                    className={`layer-split-rect__handle is-${handle}`}
-                                    onPointerDown={(event) => {
-                                        event.preventDefault()
-                                        event.stopPropagation()
-                                        updateNodeData(node.id, {
-                                            layerSeparation: {...state, activeLayerId: layer.id}
-                                        })
-                                        drag.current = {
-                                            layerId: layer.id,
-                                            mode: 'resize',
-                                            handle,
-                                            startX: event.clientX,
-                                            startY: event.clientY,
-                                            origin: {...layer.transform.rect},
-                                            activated: true
-                                        }
-                                        setPreview({id: layer.id, rect: {...layer.transform.rect}, extracting: false})
-                                        const root = (event.currentTarget as HTMLElement).closest('.layer-compose-surface') as HTMLElement | null
-                                        root?.setPointerCapture(event.pointerId)
-                                    }}
-                                />
-                            ))
+                                  <button
+                                      key={handle}
+                                      type="button"
+                                      aria-label={translate(
+                                          'components.canvas.node.image.layer.split.layer.compose.overlay.32c5755f',
+                                          {p0: handle ?? ''}
+                                      )}
+                                      className={`layer-split-rect__handle is-${handle}`}
+                                      onPointerDown={(event) => {
+                                          event.preventDefault()
+                                          event.stopPropagation()
+                                          updateNodeData(node.id, {
+                                              layerSeparation: {...state, activeLayerId: layer.id}
+                                          })
+                                          drag.current = {
+                                              layerId: layer.id,
+                                              mode: 'resize',
+                                              handle,
+                                              startX: event.clientX,
+                                              startY: event.clientY,
+                                              origin: {...layer.transform.rect},
+                                              activated: true
+                                          }
+                                          setPreview({id: layer.id, rect: {...layer.transform.rect}, extracting: false})
+                                          const root = (event.currentTarget as HTMLElement).closest(
+                                              '.layer-compose-surface'
+                                          ) as HTMLElement | null
+                                          root?.setPointerCapture(event.pointerId)
+                                      }}
+                                  />
+                              ))
                             : null}
                     </div>
                 )

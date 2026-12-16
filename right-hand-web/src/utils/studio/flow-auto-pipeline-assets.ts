@@ -3,18 +3,21 @@ import {userAssetRpsList} from '@/utils/business-api'
 
 export type StudioFlowRpsAssetType = AssetExtractType
 
-export function rpsRowHasForms(row: { forms?: Array<{ id?: number | null }> | null }): boolean {
-    return Array.isArray(row.forms) && row.forms.some((form) => {
-        const id = Number(form?.id)
-        return Number.isFinite(id) && id > 0
-    })
+export function rpsRowHasForms(row: {forms?: Array<{id?: number | null}> | null}): boolean {
+    return (
+        Array.isArray(row.forms) &&
+        row.forms.some((form) => {
+            const id = Number(form?.id)
+            return Number.isFinite(id) && id > 0
+        })
+    )
 }
 
 export function rpsFormHasImage(form: {
     imageUrl?: string | null
     imageCount?: number | null
     currentImageId?: number | null
-    images?: Array<{ imageUrl?: string | null }> | null
+    images?: Array<{imageUrl?: string | null}> | null
 }): boolean {
     if (String(form.imageUrl ?? '').trim()) return true
     if (typeof form.imageCount === 'number' && form.imageCount > 0) return true
@@ -23,11 +26,7 @@ export function rpsFormHasImage(form: {
     return (form.images ?? []).some((image) => Boolean(String(image.imageUrl ?? '').trim()))
 }
 
-export async function listStudioFlowRpsAssets(
-    projectId: number,
-    episodeId: number,
-    assetType: StudioFlowRpsAssetType
-) {
+export async function listStudioFlowRpsAssets(projectId: number, episodeId: number, assetType: StudioFlowRpsAssetType) {
     const response = await userAssetRpsList({projectId, episodeId, assetType})
     return Array.isArray(response.rows) ? response.rows : []
 }
@@ -51,7 +50,7 @@ export function collectFormIdsMissingImagesFromRows(
             imageUrl?: string | null
             imageCount?: number | null
             currentImageId?: number | null
-            images?: Array<{ imageUrl?: string | null }> | null
+            images?: Array<{imageUrl?: string | null}> | null
         }> | null
     }>
 ): number[] {
@@ -75,10 +74,7 @@ export async function collectStudioFlowFormIdsMissingImages(
     return collectFormIdsMissingImagesFromRows(rows)
 }
 
-export async function collectStudioFlowAllFormIds(
-    projectId: number,
-    episodeId: number
-): Promise<number[]> {
+export async function collectStudioFlowAllFormIds(projectId: number, episodeId: number): Promise<number[]> {
     const types: StudioFlowRpsAssetType[] = ['scene', 'character', 'prop']
     const formIds = new Set<number>()
     for (const assetType of types) {
@@ -107,10 +103,7 @@ export async function collectStudioFlowAllFormIdsMissingImages(
     return [...formIds]
 }
 
-export async function countStudioFlowRpsAssets(
-    projectId: number,
-    episodeId: number
-): Promise<number> {
+export async function countStudioFlowRpsAssets(projectId: number, episodeId: number): Promise<number> {
     const types: StudioFlowRpsAssetType[] = ['scene', 'character', 'prop']
     let total = 0
     for (const assetType of types) {

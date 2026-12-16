@@ -31,17 +31,45 @@ function authKey() {
 }
 
 export async function submitStyleAnalysis(imageUrl: string, requestId: string) {
-    return unwrap(await request.post<ApiEnvelope<StyleAnalysisStatus>>(
-        '/api/user/asset/style/analysis/submit', {imageUrl, requestId}, {timeout: 15_000}
-    ))
+    return unwrap(
+        await request.post<ApiEnvelope<StyleAnalysisStatus>>(
+            '/api/user/asset/style/analysis/submit',
+            {imageUrl, requestId},
+            {timeout: 15_000}
+        )
+    )
 }
 
 export function getActiveStyleAnalysis() {
-    return runListDedupe(authKey(), activeReads, activeBurst, async () =>
-        unwrap(await request.post<ApiEnvelope<ActiveStyleAnalysis | null>>('/api/user/asset/style/analysis/active', {}, {timeout: 10_000})), 0)
+    return runListDedupe(
+        authKey(),
+        activeReads,
+        activeBurst,
+        async () =>
+            unwrap(
+                await request.post<ApiEnvelope<ActiveStyleAnalysis | null>>(
+                    '/api/user/asset/style/analysis/active',
+                    {},
+                    {timeout: 10_000}
+                )
+            ),
+        0
+    )
 }
 
 export function getStyleAnalysisStatus(taskId: string) {
-    return runListDedupe(`${authKey()}:${taskId}`, statusReads, statusBurst, async () =>
-        unwrap(await request.post<ApiEnvelope<StyleAnalysisStatus>>('/api/user/asset/style/analysis/status', {taskId}, {timeout: 10_000})), 0)
+    return runListDedupe(
+        `${authKey()}:${taskId}`,
+        statusReads,
+        statusBurst,
+        async () =>
+            unwrap(
+                await request.post<ApiEnvelope<StyleAnalysisStatus>>(
+                    '/api/user/asset/style/analysis/status',
+                    {taskId},
+                    {timeout: 10_000}
+                )
+            ),
+        0
+    )
 }

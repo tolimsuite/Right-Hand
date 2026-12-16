@@ -35,10 +35,7 @@ export interface StoryboardModalPromptApi {
     showGeneratingPromptForScene: () => boolean
     ensurePromptDictLoaded: () => Promise<void>
     applyParamSelectionsFromPlain: (plain: string) => void
-    applyStoryboardPromptFromApi: (
-        plain: string,
-        ticket?: AsyncPromptApplyTicket
-    ) => Promise<boolean>
+    applyStoryboardPromptFromApi: (plain: string, ticket?: AsyncPromptApplyTicket) => Promise<boolean>
     beginStoryboardPromptApply: (storyboardId: number) => AsyncPromptApplyTicket
     handleStoryboardPromptEditorChange: (value: string) => void
     storyboardBizErr: (e: unknown) => string
@@ -58,13 +55,11 @@ export interface StoryboardModalPromptApi {
     removeOtherImage: (index: number) => void
     removeStoryboardAssetReference: (index: number) => void
     openStoryboardScriptEditor: () => void
-    handleSaveScriptInImageModal: (payload: { title: string; content: string }) => void
+    handleSaveScriptInImageModal: (payload: {title: string; content: string}) => void
     handleScriptTitleInImageModal: (title: string) => void
 }
 
-export function useStoryboardModalPrompt(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalPromptApi {
+export function useStoryboardModalPrompt(ctx: EditStoryboardImageModalCtx): StoryboardModalPromptApi {
     const translate = useTranslation()
     const {
         applyParamSelectionsFromPlain,
@@ -92,17 +87,20 @@ export function useStoryboardModalPrompt(
         const promptApplyTicket = beginStoryboardPromptApply(storyboardId)
 
         const sceneIdx = ctx.currentSceneIndex.get()
-        ctx.promptGenerateTargetKey.set(
-            buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen'))
-        )
+        ctx.promptGenerateTargetKey.set(buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen')))
         ctx.isGeneratingPrompt.set(true)
-        const hideLoading = message.loading(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.cc147a33'), 0)
+        const hideLoading = message.loading(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.cc147a33'),
+            0
+        )
         let keepPendingUi = false
 
         try {
             const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
             if (!saveCtx) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.7465eb32'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.7465eb32')
+                )
                 return
             }
 
@@ -165,13 +163,17 @@ export function useStoryboardModalPrompt(
 
             const prompt = await fetchStoryboardImagePromptAfterGenerate(storyboardId)
             if (!prompt) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c68a9b19'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c68a9b19')
+                )
                 return
             }
 
             const applied = await applyStoryboardPromptFromApi(prompt, promptApplyTicket)
             if (!applied) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.195dcbc9'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.195dcbc9')
+                )
                 return
             }
             message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c988760a'))
@@ -207,9 +209,7 @@ export function useStoryboardModalPrompt(
             return
         }
 
-        ctx.promptGenerateTargetKey.set(
-            buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen'))
-        )
+        ctx.promptGenerateTargetKey.set(buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen')))
         ctx.isGeneratingPrompt.set(true)
         ctx.activePromptFollowStoryboardIds.add(storyboardId)
         let keepPendingUi = false
@@ -255,7 +255,7 @@ export function useStoryboardModalPrompt(
             if (
                 !keepPendingUi &&
                 ctx.promptGenerateTargetKey.get() ===
-                buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen'))
+                    buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen'))
             ) {
                 ctx.promptGenerateTargetKey.set('')
             }
@@ -302,9 +302,7 @@ export function useStoryboardModalPrompt(
             payload.propImages,
             payload.otherImages
         )
-        ctx.resolvedPromptAssets.set(
-            patchEmptyResolvedPromptAssets(ctx.resolvedPromptAssets.get(), localAssets)
-        )
+        ctx.resolvedPromptAssets.set(patchEmptyResolvedPromptAssets(ctx.resolvedPromptAssets.get(), localAssets))
     }
 
     function openSelectModal(type: SelectAssetModalType) {
@@ -331,21 +329,30 @@ export function useStoryboardModalPrompt(
             ...item,
             url: item.url || item.thumbnail,
             thumbnail: item.thumbnail || item.url,
-            title: item.title || item.name || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.044b17cd'),
+            title:
+                item.title ||
+                item.name ||
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.044b17cd'),
             id: item.id ? `lib-${item.id}` : `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
         }))
         if (ctx.storyboardGeneratePanelRef.current?.isParamSettingsOpen?.()) {
             const type =
-                ctx.materialLibraryCategoryKey.get() === 'misc'
-                    ? 'other'
-                    : ctx.materialLibraryCategoryKey.get()
+                ctx.materialLibraryCategoryKey.get() === 'misc' ? 'other' : ctx.materialLibraryCategoryKey.get()
             ctx.storyboardGeneratePanelRef.current.applyParamDraftAssets(type as any, list)
-            message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {p0: (list.length) ?? ''}))
+            message.success(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {
+                    p0: list.length ?? ''
+                })
+            )
             ctx.showMaterialFromLibraryModal.set(false)
             return
         }
         ctx.otherImages.set([...ctx.otherImages.get(), ...list])
-        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {p0: (list.length) ?? ''}))
+        message.success(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {
+                p0: list.length ?? ''
+            })
+        )
         ctx.showMaterialFromLibraryModal.set(false)
     }
 
@@ -353,15 +360,18 @@ export function useStoryboardModalPrompt(
         if (!items?.length) return
         const list = items.map((item) => ({
             ...item,
-            id: isLibraryMediaSource(item.source) && item.id ? `lib-${item.id}`
-                : item.id || `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+            id:
+                isLibraryMediaSource(item.source) && item.id
+                    ? `lib-${item.id}`
+                    : item.id || `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
         }))
         if (ctx.storyboardGeneratePanelRef.current?.isParamSettingsOpen?.()) {
-            ctx.storyboardGeneratePanelRef.current.applyParamDraftAssets(
-                ctx.selectAssetModalType.get(),
-                list
+            ctx.storyboardGeneratePanelRef.current.applyParamDraftAssets(ctx.selectAssetModalType.get(), list)
+            message.success(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {
+                    p0: list.length ?? ''
+                })
             )
-            message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {p0: (list.length) ?? ''}))
             return
         }
         if (ctx.selectAssetModalType.get() === 'scene') {
@@ -373,7 +383,11 @@ export function useStoryboardModalPrompt(
         } else {
             ctx.otherImages.set([...ctx.otherImages.get(), ...list])
         }
-        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {p0: (list.length) ?? ''}))
+        message.success(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', {
+                p0: list.length ?? ''
+            })
+        )
     }
 
     function previewAssetImage(img: any) {
@@ -381,7 +395,10 @@ export function useStoryboardModalPrompt(
         if (!url) return
         openImagePreviewModal({
             url,
-            title: img?.title || img?.name || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.16a0a9b0')
+            title:
+                img?.title ||
+                img?.name ||
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.16a0a9b0')
         })
     }
 
@@ -415,7 +432,7 @@ export function useStoryboardModalPrompt(
         ctx.showStoryboardScriptModal.set(true)
     }
 
-    function handleSaveScriptInImageModal(payload: { title: string; content: string }) {
+    function handleSaveScriptInImageModal(payload: {title: string; content: string}) {
         const content = payload?.content ?? ''
         const title = payload?.title ?? ''
         ctx.emitUpdate(ctx.currentSceneIndex.get(), {

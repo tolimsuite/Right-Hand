@@ -10,38 +10,47 @@ import {isDeferredModalFollowResult} from './scene-modal-task-parsers'
 import type {EditSceneImageModalCtx, SceneModalTaskOwner} from './types'
 
 export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCtx) {
-    async function handleSettingCardSelect(payload: {
-        agentCode?: string
-        modelCode?: string
-        imageIndex: number
-    }) {
+    async function handleSettingCardSelect(payload: {agentCode?: string; modelCode?: string; imageIndex: number}) {
         if (!ctx.isSettingCardTypeSupported()) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.002f8487'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.002f8487')
+            )
             return
         }
         if (!ctx.whiteBaseImageReadyForSettingCard()) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0ca9563c'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0ca9563c')
+            )
             return
         }
 
         const agentCode = String(payload.agentCode || '').trim()
         const modelCode = String(payload.modelCode || '').trim()
         if (!agentCode && !modelCode) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bac9f814'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bac9f814')
+            )
             return
         }
 
         const sceneIdx = ctx.currentSceneIndex.get()
         const modalScope = ctx.captureModalScopeSnapshot(sceneIdx)
         const imgIdx = payload.imageIndex
-        const img = ctx.currentSceneImages()[imgIdx] as { rpsImageId?: number } | undefined
+        const img = ctx.currentSceneImages()[imgIdx] as {rpsImageId?: number} | undefined
         const imageId = Number(img?.rpsImageId)
         if (!Number.isFinite(imageId) || imageId <= 0) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.e0dcab5c'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.e0dcab5c')
+            )
             return
         }
 
-        ctx.beginCanvasTaskOverlay(sceneIdx, imgIdx, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'), 'setting-card')
+        ctx.beginCanvasTaskOverlay(
+            sceneIdx,
+            imgIdx,
+            translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'),
+            'setting-card'
+        )
         let submittedTaskId: number | null = null
         let deferOverlayCleanup = false
         const liveScope = captureCreationLiveGenScope()
@@ -51,8 +60,7 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             taskId: submittedTaskId,
             liveGenScopeKey: liveScope.scopeKey
         })
-        const clearSettingTaskUi = () =>
-            ctx.clearSceneModalTaskStateIfOwned(taskOwner(), {sceneIdx})
+        const clearSettingTaskUi = () => ctx.clearSceneModalTaskStateIfOwned(taskOwner(), {sceneIdx})
         try {
             let res = await runFormImageGenerateCardTask({
                 imageId,
@@ -68,7 +76,12 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
                         liveGenScopeKey: liveScope.scopeKey,
                         editorScopeKey: scopeKey,
                         taskId: submittedTaskId,
-                        text: formatTaskSseJoinedLiveText(p, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'))
+                        text: formatTaskSseJoinedLiveText(
+                            p,
+                            translateGlobal(
+                                'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'
+                            )
+                        )
                     })
                 }
             })
@@ -82,7 +95,7 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
                         sceneIdx,
                         editorScopeKey: scopeKey,
                         liveGenScopeKey: liveScope.scopeKey,
-                        errorMessage: (res as { errorMessage?: unknown }).errorMessage
+                        errorMessage: (res as {errorMessage?: unknown}).errorMessage
                     })
                 }
                 return
@@ -98,7 +111,12 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             }
             if (!res.imageUrl) {
                 clearSettingTaskUi()
-                if (ctx.isSameModalScope(modalScope)) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.3647bbaa'))
+                if (ctx.isSameModalScope(modalScope))
+                    message.success(
+                        translateGlobal(
+                            'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.3647bbaa'
+                        )
+                    )
                 return
             }
             ctx.clearSceneModalTaskStateIfOwned(taskOwner())
@@ -111,22 +129,24 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             )
             clearSettingTaskUi()
         } finally {
-            if (!deferOverlayCleanup && matchesCreationLiveGenScope(liveScope) && ctx.canClearSceneModalTaskUi(taskOwner())) {
+            if (
+                !deferOverlayCleanup &&
+                matchesCreationLiveGenScope(liveScope) &&
+                ctx.canClearSceneModalTaskUi(taskOwner())
+            ) {
                 ctx.endCanvasTaskOverlay(sceneIdx, imgIdx)
             }
         }
     }
 
-    const handleUpscaleModelSelect = async (payload: {
-        modelCode: string
-        resolution: string
-        imageIndex: number
-    }) => {
+    const handleUpscaleModelSelect = async (payload: {modelCode: string; resolution: string; imageIndex: number}) => {
         const sceneIdx = ctx.currentSceneIndex.get()
         const index = payload.imageIndex
         const img = ctx.currentSceneImages()[index] as any
         if (!img?.url) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9')
+            )
             return
         }
         const rid = Number(img?.rpsImageId)
@@ -140,13 +160,20 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             })
         }
         if (imageId == null || !Number.isFinite(imageId)) {
-            message.error(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.4126a8f4'))
+            message.error(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.4126a8f4')
+            )
             return
         }
 
         const liveScope = captureCreationLiveGenScope()
 
-        ctx.beginCanvasTaskOverlay(sceneIdx, index, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bf0798f4'), 'upscale')
+        ctx.beginCanvasTaskOverlay(
+            sceneIdx,
+            index,
+            translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bf0798f4'),
+            'upscale'
+        )
         const scenesSnapshot = ctx.cloneScenesForTask()
         const taskContext = {
             sceneIndex: sceneIdx,
@@ -175,7 +202,9 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
                         text:
                             formatTaskSseJoinedLiveText(p, '') ||
                             (typeof p.percent === 'number' ? `${Math.round(p.percent)}%` : '') ||
-                            translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0970b0f4')
+                            translateGlobal(
+                                'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0970b0f4'
+                            )
                     })
                 }
             })
@@ -183,7 +212,14 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             if (ctx.upscaleContext.current === taskContext) {
                 ctx.upscaleUiPhase.set('failed')
                 ctx.canvasOverlayTaskKind.set(null)
-                ctx.upscaleFailedMessage.set(String((e as Error)?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.27ac9c01')))
+                ctx.upscaleFailedMessage.set(
+                    String(
+                        (e as Error)?.message ||
+                            translateGlobal(
+                                'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.27ac9c01'
+                            )
+                    )
+                )
             }
             return
         }
@@ -217,7 +253,12 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             if (canClearTaskUi && ctx.upscaleContext.current === taskCtx) {
                 ctx.upscaleUiPhase.set('failed')
                 ctx.canvasOverlayTaskKind.set(null)
-                ctx.upscaleFailedMessage.set(upscaleResult.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be14e1d4'))
+                ctx.upscaleFailedMessage.set(
+                    upscaleResult.errorMessage ||
+                        translateGlobal(
+                            'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be14e1d4'
+                        )
+                )
             }
             return
         }
@@ -229,7 +270,11 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             taskCtx.editorScopeKey === ctx.buildEditorScopeKeyForSceneIndex(ctx.currentSceneIndex.get()) &&
             taskCtx.assetId === ctx.activeRpsAssetId()
         if (canClearTaskUi) {
-            if (sameScope && ctx.currentSceneIndex.get() === taskCtx.sceneIndex && ctx.localSceneImages.get()[taskCtx.imageIndex]) {
+            if (
+                sameScope &&
+                ctx.currentSceneIndex.get() === taskCtx.sceneIndex &&
+                ctx.localSceneImages.get()[taskCtx.imageIndex]
+            ) {
                 const row = ctx.localSceneImages.get()[taskCtx.imageIndex] as any
                 row.url = upscaleResult.imageUrl
                 row.thumbnail = upscaleResult.imageUrl
@@ -249,14 +294,18 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             }
         }
         if (canClearTaskUi && sameScope && ctx.currentSceneIndex.get() === taskCtx.sceneIndex) {
-            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.f610555b'))
+            message.success(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.f610555b')
+            )
         }
     }
 
     const handleMultiAngle = (index: number) => {
         const img = ctx.currentSceneImages()[index]
         if (!img?.url) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9')
+            )
             return
         }
         ctx.multiAngleTargetIndex.current = index
@@ -268,7 +317,9 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
         const index = ctx.multiAngleTargetIndex.current
         if (index === null) return
         if (!ctx.currentSceneImages()[index]) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0063c0d1'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0063c0d1')
+            )
             return
         }
         const sceneIdx = ctx.currentSceneIndex.get()
@@ -283,17 +334,26 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
         if (!Number.isFinite(formId) || formId <= 0) formId = null
 
         if (formId == null) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.a5332872'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.a5332872')
+            )
             return
         }
 
         const modelCode = String(ctx.multiViewSelectedModel()?.id || '').trim()
         if (!modelCode) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.b042ba81'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.b042ba81')
+            )
             return
         }
 
-        ctx.beginCanvasTaskOverlay(sceneIdx, index, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.c9ca1899'), 'multi-view')
+        ctx.beginCanvasTaskOverlay(
+            sceneIdx,
+            index,
+            translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.c9ca1899'),
+            'multi-view'
+        )
 
         let submittedTaskId: number | null = null
         const result = await runMultiViewImageTask({
@@ -311,7 +371,12 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
                     liveGenScopeKey: liveScope.scopeKey,
                     editorScopeKey: taskScopeKey,
                     taskId: submittedTaskId,
-                    text: formatTaskSseJoinedLiveText(p, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be0c3b60'))
+                    text: formatTaskSseJoinedLiveText(
+                        p,
+                        translateGlobal(
+                            'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be0c3b60'
+                        )
+                    )
                 })
             }
         })
@@ -343,7 +408,13 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
         if (canClearTaskUi) ctx.endCanvasTaskOverlay(sceneIdx, index)
 
         if (result.ok === false) {
-            if (ctx.isSameModalScope(modalScope)) message.error(result.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.822a47a6'))
+            if (ctx.isSameModalScope(modalScope))
+                message.error(
+                    result.errorMessage ||
+                        translateGlobal(
+                            'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.822a47a6'
+                        )
+                )
             return
         }
         await ctx.claimFormImagesForModal(submittedTaskId ?? 0, 'form_multi_view', {imageId: result.imageId})
@@ -354,13 +425,15 @@ export function createSceneModalCanvasGenerateActions(ctx: EditSceneImageModalCt
             })
         }
 
-        if (ctx.isSameModalScope(modalScope)) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.5cc78dde'))
+        if (ctx.isSameModalScope(modalScope))
+            message.success(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.5cc78dde')
+            )
 
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
         }
     }
-
 
     return {
         handleSettingCardSelect,

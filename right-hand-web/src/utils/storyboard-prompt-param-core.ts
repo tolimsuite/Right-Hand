@@ -60,7 +60,7 @@ export function formatParamLabel(value: string): string {
 
 export function selectionToParamRef(
     paramType: PromptParamType,
-    selection: { key: string; value: string } | null | undefined
+    selection: {key: string; value: string} | null | undefined
 ): PromptParamRefValue | null {
     if (!selection || selection.key === 'none') return null
     return {
@@ -73,7 +73,7 @@ export function selectionToParamRef(
 export function paramRefToSelection(
     ref: PromptParamRefValue,
     options: PromptParamOption[]
-): { key: string; value: string } | null {
+): {key: string; value: string} | null {
     const hit = options.find((o) => o.key === ref.key)
     if (hit) return {key: hit.key, value: hit.value}
     const label = stripAt(ref.label)
@@ -81,9 +81,7 @@ export function paramRefToSelection(
     return byLabel ? {key: byLabel.key, value: byLabel.value} : null
 }
 
-export function buildStoryboardPromptParamGroups(
-    input: StoryboardPromptParamOptionsInput
-): PromptParamGroup[] {
+export function buildStoryboardPromptParamGroups(input: StoryboardPromptParamOptionsInput): PromptParamGroup[] {
     return [
         {paramType: PROMPT_TYPE.composition, options: input.composition},
         {paramType: PROMPT_TYPE.shot_size, options: input.shotSize},
@@ -137,21 +135,18 @@ export function insertParamLabelIntoMarkdownSection(
     return `${text.slice(0, sectionEnd).trimEnd()}${insertion}${text.slice(sectionEnd)}`
 }
 
-export function findParamGroup(
-    groups: PromptParamGroup[],
-    paramType: PromptParamType
-): PromptParamGroup | undefined {
+export function findParamGroup(groups: PromptParamGroup[], paramType: PromptParamType): PromptParamGroup | undefined {
     return groups.find((g) => g.paramType === paramType)
 }
 
 export function findParamOptionByTag(
     groups: PromptParamGroup[],
     tag: string
-): { group: PromptParamGroup; option: PromptParamOption } | undefined {
+): {group: PromptParamGroup; option: PromptParamOption} | undefined {
     const raw = stripAt(tag)
     if (!raw) return undefined
 
-    const candidates: Array<{ group: PromptParamGroup; option: PromptParamOption; label: string }> = []
+    const candidates: Array<{group: PromptParamGroup; option: PromptParamOption; label: string}> = []
     for (const group of groups) {
         for (const option of group.options) {
             if (option.key === 'none') continue
@@ -180,11 +175,7 @@ export function promptParamRefSpanHtml(v: PromptParamRefValue): string {
 }
 
 function escapeHtml(s: string): string {
-    return s
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 function escapeAttr(s: string): string {
@@ -208,8 +199,7 @@ export function extractParamRefsFromHtml(html: string): Map<PromptParamType, Pro
             const v = readPromptParamRefFromNode(el as HTMLElement)
             if (v.paramType) map.set(v.paramType, v)
         })
-    } catch {
-    }
+    } catch {}
     return map
 }
 

@@ -51,10 +51,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
             state.cachedRecentProjectTasks.projectId === pid &&
             now - state.cachedRecentProjectTasks.at < RECENT_TASK_LIST_CACHE_MS
         ) {
-            return filterUserTaskRowsForEpisode(
-                state.cachedRecentProjectTasks.rows,
-                getStore().currentEpisodeId
-            )
+            return filterUserTaskRowsForEpisode(state.cachedRecentProjectTasks.rows, getStore().currentEpisodeId)
         }
         const rows = await fetchFlowUserTaskList(pid, {intent: 'read'})
         state.cachedRecentProjectTasks = {projectId: pid, at: now, rows}
@@ -82,8 +79,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
         if (close) {
             try {
                 close()
-            } catch {
-            }
+            } catch {}
         }
     }
 
@@ -173,7 +169,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
 
         const imageByStoryboardId = groupStoryboardRecordsByStoryboardId(imageRows)
         const sidToRecordId = new Map<number, number>()
-        const items: Array<{ storyboardId: number; recordId: number }> = []
+        const items: Array<{storyboardId: number; recordId: number}> = []
 
         for (const storyboardId of storyboardIds) {
             const sid = Number(storyboardId)
@@ -203,8 +199,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
                 for (const rid of (data?.successIds ?? []).map(Number)) {
                     if (Number.isFinite(rid) && rid > 0) successRecordIds.add(rid)
                 }
-            } catch {
-            }
+            } catch {}
         }
 
         for (const [sid, rid] of sidToRecordId) {
@@ -294,7 +289,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
         scopeCtx: CreationLiveGenScopeCtx,
         targets: number[],
         panels: StoryboardPanel[] | undefined,
-        taskIds?: { promptTaskId?: number | null; imageTaskId?: number | null }
+        taskIds?: {promptTaskId?: number | null; imageTaskId?: number | null}
     ) {
         if (matchesCreationLiveGenScope(scopeCtx)) {
             if (taskIds?.promptTaskId != null) syncActiveTaskIdToStore(taskIds.promptTaskId)
@@ -323,33 +318,17 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
         scopeCtx: CreationLiveGenScopeCtx,
         storyboardIds: number[],
         panels: StoryboardPanel[] | undefined,
-        taskIds?: { promptTaskId?: number | null; imageTaskId?: number | null }
+        taskIds?: {promptTaskId?: number | null; imageTaskId?: number | null}
     ) {
-        ensureImageBatchLoadingUiForScope(
-            scopeCtx,
-            keepLoadingTargetsForStoryboards(storyboardIds),
-            panels,
-            taskIds
-        )
+        ensureImageBatchLoadingUiForScope(scopeCtx, keepLoadingTargetsForStoryboards(storyboardIds), panels, taskIds)
     }
 
-    function isBatchOperationInterrupted(
-        scopeCtx: CreationLiveGenScopeCtx,
-        generation: number
-    ): boolean {
+    function isBatchOperationInterrupted(scopeCtx: CreationLiveGenScopeCtx, generation: number): boolean {
         return generation !== state.resumeFollowGeneration || !matchesCreationLiveGenScope(scopeCtx)
     }
 
-    function applyImmediatePanelLoadingRestore(
-        panels: StoryboardPanel[],
-        options?: { skipScopeHydrate?: boolean }
-    ) {
-        applyStoryboardImageImmediatePanelLoadingRestore(
-            getStore(),
-            getRouteLikeSnapshot(),
-            panels,
-            options
-        )
+    function applyImmediatePanelLoadingRestore(panels: StoryboardPanel[], options?: {skipScopeHydrate?: boolean}) {
+        applyStoryboardImageImmediatePanelLoadingRestore(getStore(), getRouteLikeSnapshot(), panels, options)
     }
 
     function ensureBatchPanelLoadingUi(panels: StoryboardPanel[]) {
@@ -403,10 +382,8 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
         if (Number.isFinite(hintedSid) && hintedSid > 0) sids.add(hintedSid)
 
         for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(getStore(), getRouteLikeSnapshot())) {
-            for (const [sidRaw, snap] of Object.entries(
-                blob.storyboardImageGenTasksByStoryboardId || {}
-            )) {
-                if (Number((snap as { taskId?: number }).taskId) === taskId) {
+            for (const [sidRaw, snap] of Object.entries(blob.storyboardImageGenTasksByStoryboardId || {})) {
+                if (Number((snap as {taskId?: number}).taskId) === taskId) {
                     const sid = Number(sidRaw)
                     if (Number.isFinite(sid) && sid > 0) sids.add(sid)
                 }
@@ -432,7 +409,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
             if (detail?.eta) {
                 getStore().applyStoryboardImageBatchSseProgress({eta: detail.eta})
             }
-            const totalShots = Number((detail as { totalShots?: number }).totalShots)
+            const totalShots = Number((detail as {totalShots?: number}).totalShots)
             const total = Number.isFinite(totalShots) && totalShots > 0 ? totalShots : fallbackTotal
             if (total > 0) {
                 const cur = getStore().storyboardImageBatchProgress
@@ -440,8 +417,7 @@ export function createStoryboardImageBatchCore(state: StoryboardImageBatchState)
                     getStore().setStoryboardImageBatchProgress(Math.min(cur.completed, total), total)
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     return {

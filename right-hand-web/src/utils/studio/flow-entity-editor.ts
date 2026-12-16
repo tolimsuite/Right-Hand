@@ -35,11 +35,12 @@ export function resolveFlowEntityEditorAction(
             ? {step: 'scene-character', assetTab: binding.assetType, assetId}
             : null
     }
-    const modalKind = binding.entityType === 'storyboard'
-        ? 'storyboard-image'
-        : binding.entityType === 'storyboard_video'
-            ? 'storyboard-video'
-            : binding.entityType === 'dubbing'
+    const modalKind =
+        binding.entityType === 'storyboard'
+            ? 'storyboard-image'
+            : binding.entityType === 'storyboard_video'
+              ? 'storyboard-video'
+              : binding.entityType === 'dubbing'
                 ? 'storyboard-dubbing'
                 : null
     if (!modalKind) return {step: binding.step}
@@ -59,14 +60,18 @@ export function openFlowBoundEntity(
     const action = resolveFlowEntityEditorAction(binding, storyboardPanels)
     if (!action) return false
     const requestStepModal = deps.requestStepModal ?? requestCreateFlowStepModal
-    const requestAdvancedModal = deps.requestAdvancedModal ?? ((detail) => {
-        if (typeof window === 'undefined') return
-        window.dispatchEvent(new CustomEvent(FLOW_ADVANCED_MODAL_EVENT, {detail}))
-    })
+    const requestAdvancedModal =
+        deps.requestAdvancedModal ??
+        ((detail) => {
+            if (typeof window === 'undefined') return
+            window.dispatchEvent(new CustomEvent(FLOW_ADVANCED_MODAL_EVENT, {detail}))
+        })
     const selectNodeByBindingKey = deps.selectNodeByBindingKey ?? selectFlowNodeByBindingKey
-    const writeSessionValue = deps.writeSessionValue ?? ((key: string, value: string) => {
-        if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value)
-    })
+    const writeSessionValue =
+        deps.writeSessionValue ??
+        ((key: string, value: string) => {
+            if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value)
+        })
 
     selectNodeByBindingKey(binding.bindingKey)
 
@@ -75,11 +80,14 @@ export function openFlowBoundEntity(
         if (!Number.isSafeInteger(resolvedProjectId) || resolvedProjectId <= 0) return false
         try {
             writeSessionValue(`${SCP_ACTIVE_TAB_SESSION_PREFIX}${resolvedProjectId}`, action.assetTab)
-            writeSessionValue(flowRpsAssetIntentKey(resolvedProjectId, binding.episodeId), JSON.stringify({
-                assetType: action.assetTab,
-                assetId: action.assetId,
-                createdAt: (deps.now ?? Date.now)()
-            }))
+            writeSessionValue(
+                flowRpsAssetIntentKey(resolvedProjectId, binding.episodeId),
+                JSON.stringify({
+                    assetType: action.assetTab,
+                    assetId: action.assetId,
+                    createdAt: (deps.now ?? Date.now)()
+                })
+            )
         } catch {
             return false
         }
@@ -116,7 +124,10 @@ export function flowRpsAssetIntentKey(projectId: number, episodeId: number | nul
     }`
 }
 
-export function readFlowRpsAssetIntent(projectId: number, episodeId: number | null | undefined): {
+export function readFlowRpsAssetIntent(
+    projectId: number,
+    episodeId: number | null | undefined
+): {
     assetType: 'scene' | 'character' | 'prop'
     assetId: number
 } | null {
@@ -125,13 +136,15 @@ export function readFlowRpsAssetIntent(projectId: number, episodeId: number | nu
     try {
         const raw = window.sessionStorage.getItem(key)
         if (!raw) return null
-        const parsed = JSON.parse(raw) as { assetType?: unknown; assetId?: unknown; createdAt?: unknown }
+        const parsed = JSON.parse(raw) as {assetType?: unknown; assetId?: unknown; createdAt?: unknown}
         const assetId = Number(parsed.assetId)
         const createdAt = Number(parsed.createdAt)
         if (
             (parsed.assetType !== 'scene' && parsed.assetType !== 'character' && parsed.assetType !== 'prop') ||
-            !Number.isSafeInteger(assetId) || assetId <= 0 ||
-            !Number.isFinite(createdAt) || Date.now() - createdAt > FLOW_RPS_ASSET_INTENT_TTL_MS
+            !Number.isSafeInteger(assetId) ||
+            assetId <= 0 ||
+            !Number.isFinite(createdAt) ||
+            Date.now() - createdAt > FLOW_RPS_ASSET_INTENT_TTL_MS
         ) {
             window.sessionStorage.removeItem(key)
             return null
@@ -147,12 +160,11 @@ export function clearFlowRpsAssetIntent(projectId: number, episodeId: number | n
     if (typeof window === 'undefined') return
     try {
         window.sessionStorage.removeItem(flowRpsAssetIntentKey(projectId, episodeId))
-    } catch {
-    }
+    } catch {}
 }
 
 export function resolveFlowRpsAssetIndex(
-    intent: { assetType: 'scene' | 'character' | 'prop'; assetId: number },
+    intent: {assetType: 'scene' | 'character' | 'prop'; assetId: number},
     activeTab: 'scene' | 'character' | 'prop',
     assetIds: Record<number, number>
 ): number | null {

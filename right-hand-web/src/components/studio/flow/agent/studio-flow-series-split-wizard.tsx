@@ -4,23 +4,23 @@ import {useLocale, useTranslation} from '@/locales'
 import {useRef, useState} from 'react'
 import {Alert, Button, Input, message, Modal} from 'antd'
 import {CloudUploadOutlined} from '@ant-design/icons'
-import type {ScriptSplitPreviewVO} from "@/types/business-api"
-import {useCreationStore} from "@/stores/canvas/creation"
+import type {ScriptSplitPreviewVO} from '@/types/business-api'
+import {useCreationStore} from '@/stores/canvas/creation'
 import {useScriptLimits} from '@/hooks/use-script-limits'
-import {plainPureTextCharCount} from "@/utils/html-plain"
-import {userScriptSplitConfirm, userScriptSplitPreview} from "@/utils/business-api"
+import {plainPureTextCharCount} from '@/utils/html-plain'
+import {userScriptSplitConfirm, userScriptSplitPreview} from '@/utils/business-api'
 import {defaultScriptEpisodeKeyword} from '@/utils/business/script'
 import {assertScriptPlainTextFile, validateScriptUploadFile} from '@/utils/script-file-upload'
 
 const MAX_SCRIPT_BYTES = 10 * 1024 * 1024
 
 export function StudioFlowSeriesSplitWizard({
-                                                open,
-                                                projectId,
-                                                onOpenChange,
-                                                onCompleted,
-                                                markFlowEntered = true
-                                            }: {
+    open,
+    projectId,
+    onOpenChange,
+    onCompleted,
+    markFlowEntered = true
+}: {
     open: boolean
     projectId: number
     onOpenChange: (open: boolean) => void
@@ -88,9 +88,11 @@ export function StudioFlowSeriesSplitWizard({
                 return
             }
             if (plainPureTextCharCount(text.replace(/<\/?br\s*\/?>/gi, '')) > limits.seriesMaxChars) {
-                setValidationError(translate('components.studio.flow.agent.studio.flow.series.split.wizard.37c91b74', {
-                    p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars)
-                }))
+                setValidationError(
+                    translate('components.studio.flow.agent.studio.flow.series.split.wizard.37c91b74', {
+                        p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars)
+                    })
+                )
                 return
             }
             const keyword = episodeKeyword.trim() || defaultScriptEpisodeKeyword()
@@ -105,19 +107,27 @@ export function StudioFlowSeriesSplitWizard({
             }
             const oversized = preview.items.find((item) => (item.charCount ?? 0) > limits.episodeMaxChars)
             if (oversized) {
-                setValidationError(translate('components.studio.flow.agent.studio.flow.series.split.wizard.2f3f1696', {
-                    p0: oversized.episodeNo
-                }))
+                setValidationError(
+                    translate('components.studio.flow.agent.studio.flow.series.split.wizard.2f3f1696', {
+                        p0: oversized.episodeNo
+                    })
+                )
                 return
             }
             setScriptText(text)
             setEpisodeKeyword(String(preview.episodeKeyword || keyword))
             setPreviewData(preview)
         } catch (error) {
-            setValidationError((error as {
-                msg?: string;
-                message?: string
-            })?.msg || (error as Error)?.message || translate('components.studio.flow.agent.studio.flow.series.split.wizard.192aeb74'))
+            setValidationError(
+                (
+                    error as {
+                        msg?: string
+                        message?: string
+                    }
+                )?.msg ||
+                    (error as Error)?.message ||
+                    translate('components.studio.flow.agent.studio.flow.series.split.wizard.192aeb74')
+            )
         } finally {
             busy.current = false
             setParsing(false)
@@ -143,17 +153,25 @@ export function StudioFlowSeriesSplitWizard({
                 firstEpisodeNo: previewData.firstEpisodeNo
             })
             if (markFlowEntered) useCreationStore.getState().setSeriesFlowEnteredStoryScript(true)
-            message.success(translate('components.studio.flow.agent.studio.flow.series.split.wizard.717c3c29', {
-                p0: result.totalEpisodes
-            }))
+            message.success(
+                translate('components.studio.flow.agent.studio.flow.series.split.wizard.717c3c29', {
+                    p0: result.totalEpisodes
+                })
+            )
             onOpenChange(false)
             reset()
             onCompleted?.()
         } catch (error) {
-            setValidationError((error as {
-                msg?: string;
-                message?: string
-            })?.msg || (error as Error)?.message || translate('components.studio.flow.agent.studio.flow.series.split.wizard.0c11840a'))
+            setValidationError(
+                (
+                    error as {
+                        msg?: string
+                        message?: string
+                    }
+                )?.msg ||
+                    (error as Error)?.message ||
+                    translate('components.studio.flow.agent.studio.flow.series.split.wizard.0c11840a')
+            )
         } finally {
             busy.current = false
             setConfirming(false)
@@ -165,7 +183,11 @@ export function StudioFlowSeriesSplitWizard({
             open={open}
             title={translate('components.studio.flow.agent.studio.flow.series.split.wizard.ec78ebec')}
             className="create-flow-modal"
-            okText={previewData ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.147013de') : translate('components.studio.flow.agent.studio.flow.series.split.wizard.589cc0b0')}
+            okText={
+                previewData
+                    ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.147013de')
+                    : translate('components.studio.flow.agent.studio.flow.series.split.wizard.589cc0b0')
+            }
             cancelText={translate('components.studio.flow.agent.studio.flow.series.split.wizard.000894d0')}
             confirmLoading={previewData ? confirming : parsing}
             okButtonProps={{disabled: !pendingFile || !limits}}
@@ -179,12 +201,14 @@ export function StudioFlowSeriesSplitWizard({
         >
             <div className="studio-flow-series-split">
                 <p>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.e26628ce')}</p>
-                <p>{limits
-                    ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.13869f57', {
-                        p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
-                        p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
-                    })
-                    : translate('components.studio.flow.agent.studio.flow.series.split.wizard.d097366e')}</p>
+                <p>
+                    {limits
+                        ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.13869f57', {
+                              p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
+                              p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
+                          })
+                        : translate('components.studio.flow.agent.studio.flow.series.split.wizard.d097366e')}
+                </p>
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -195,9 +219,14 @@ export function StudioFlowSeriesSplitWizard({
                         event.target.value = ''
                     }}
                 />
-                <Button disabled={parsing || confirming} icon={<CloudUploadOutlined/>}
-                        onClick={() => fileInputRef.current?.click()}>
-                    {pendingFile ? pendingFile.name : translate('components.studio.flow.agent.studio.flow.series.split.wizard.e940b8b1')}
+                <Button
+                    disabled={parsing || confirming}
+                    icon={<CloudUploadOutlined />}
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                    {pendingFile
+                        ? pendingFile.name
+                        : translate('components.studio.flow.agent.studio.flow.series.split.wizard.e940b8b1')}
                 </Button>
                 <label className="studio-flow-series-split__field">
                     <span>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.d5c6f590')}</span>
@@ -212,16 +241,31 @@ export function StudioFlowSeriesSplitWizard({
                         }}
                     />
                 </label>
-                {validationError ? <Alert type="error" showIcon title={validationError}/> : null}
+                {validationError ? <Alert type="error" showIcon title={validationError} /> : null}
                 {previewData ? (
                     <ul className="studio-flow-series-split__preview" style={{maxHeight: '38vh', overflowY: 'auto'}}>
                         {previewData.items.map((item) => (
                             <li key={item.episodeNo}>
-                                <strong>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.4adb6daf', {p0: (item.episodeNo) ?? ''})}</strong>
-                                <span>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.04f51e05', {
-                                    p0: (item.title || translate('components.studio.flow.agent.studio.flow.series.split.wizard.e62776b1')) ?? '',
-                                    p1: (item.charCount ?? 0) ?? ''
-                                })}</span>
+                                <strong>
+                                    {translate(
+                                        'components.studio.flow.agent.studio.flow.series.split.wizard.4adb6daf',
+                                        {p0: item.episodeNo ?? ''}
+                                    )}
+                                </strong>
+                                <span>
+                                    {translate(
+                                        'components.studio.flow.agent.studio.flow.series.split.wizard.04f51e05',
+                                        {
+                                            p0:
+                                                (item.title ||
+                                                    translate(
+                                                        'components.studio.flow.agent.studio.flow.series.split.wizard.e62776b1'
+                                                    )) ??
+                                                '',
+                                            p1: item.charCount ?? 0
+                                        }
+                                    )}
+                                </span>
                                 {item.description ? <p>{item.description}</p> : null}
                             </li>
                         ))}

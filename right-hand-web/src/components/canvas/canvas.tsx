@@ -194,9 +194,9 @@ const EMPTY_FLOW_NODES: FlowNode[] = []
 const EMPTY_FLOW_EDGES: FlowEdge[] = []
 
 function CanvasInner({
-                         onSave,
-                         readOnly = false
-                     }: {
+    onSave,
+    readOnly = false
+}: {
     onSave?: () => void | Promise<void> | undefined
     readOnly?: boolean
 }) {
@@ -228,22 +228,23 @@ function CanvasInner({
     const layerSplitSession = useUiStore((state) => state.layerSplitSession)
     const activeNodeId = useUiStore((state) => state.activeNodeId)
     const layerComposeActive = Boolean(
-        !layerSplitSession
-        && activeNodeId
-        && (() => {
+        !layerSplitSession &&
+        activeNodeId &&
+        (() => {
             const active = nodes.find((item) => item.id === activeNodeId)
             return active?.data.imagePurpose === 'layer_separation' && Boolean(active.data.layerSeparation)
         })()
     )
-    const expandZoomLocked = imageEditSession?.mode === 'expand'
-        || imageEditSession?.mode === 'erase'
-        || imageEditSession?.mode === 'repaint'
-        || imageEditSession?.mode === 'grid'
-        || Boolean(videoEditSession)
-        || Boolean(videoClipSession)
-        || Boolean(touchEditSession)
-        || Boolean(layerSplitSession)
-        || layerComposeActive
+    const expandZoomLocked =
+        imageEditSession?.mode === 'expand' ||
+        imageEditSession?.mode === 'erase' ||
+        imageEditSession?.mode === 'repaint' ||
+        imageEditSession?.mode === 'grid' ||
+        Boolean(videoEditSession) ||
+        Boolean(videoClipSession) ||
+        Boolean(touchEditSession) ||
+        Boolean(layerSplitSession) ||
+        layerComposeActive
     const historyPast = useUiStore((state) => state.historyPast)
     const saveStatus = useUiStore((state) => state.saveStatus)
     const addNode = useUiStore((state) => state.addNode)
@@ -280,17 +281,26 @@ function CanvasInner({
         zoomOut,
         setViewport: setFlowViewport
     } = useReactFlow()
-    const revealAgentDockBelow = useCallback((nodeId: string, offset: number) => {
-        const initial = getViewport()
-        window.requestAnimationFrame(() => {
-            const state = useUiStore.getState()
-            const current = getViewport()
-            if (state.scopeKey !== chromeScope || state.activeNodeId !== nodeId
-                || current.x !== initial.x || current.y !== initial.y || current.zoom !== initial.zoom) return
-            const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
-            void setFlowViewport({...current, y: current.y - Math.ceil(offset)}, {duration})
-        })
-    }, [chromeScope, getViewport, setFlowViewport])
+    const revealAgentDockBelow = useCallback(
+        (nodeId: string, offset: number) => {
+            const initial = getViewport()
+            window.requestAnimationFrame(() => {
+                const state = useUiStore.getState()
+                const current = getViewport()
+                if (
+                    state.scopeKey !== chromeScope ||
+                    state.activeNodeId !== nodeId ||
+                    current.x !== initial.x ||
+                    current.y !== initial.y ||
+                    current.zoom !== initial.zoom
+                )
+                    return
+                const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
+                void setFlowViewport({...current, y: current.y - Math.ceil(offset)}, {duration})
+            })
+        },
+        [chromeScope, getViewport, setFlowViewport]
+    )
     const canvasRef = useRef<HTMLDivElement>(null)
     const {connectionStore, optionsStore, viewportStore} = useReactFlowStoreApi()
     useLayoutEffect(() => {
@@ -315,7 +325,9 @@ function CanvasInner({
     const fileImportsRef = useRef(new Set<string>())
     const canvasRectRef = useRef<ReturnType<typeof rectFromDom> | null>(null)
     const agentDockRef = useRef<NodeAgentDockHandle>(null)
-    const audioEditorKey = useAudioEditor((state) => state.session ? `${state.session.scopeKey}:${state.session.sourceNodeId}:${state.session.operation}` : '')
+    const audioEditorKey = useAudioEditor((state) =>
+        state.session ? `${state.session.scopeKey}:${state.session.sourceNodeId}:${state.session.operation}` : ''
+    )
     const selectionConnectionRef = useRef<SelectionConnectionHandle>(null)
     const selectionToolbarRef = useRef<SelectionToolbarHandle>(null)
     const groupToolbarRef = useRef<GroupToolbarHandle>(null)
@@ -349,7 +361,7 @@ function CanvasInner({
     const reactLodRef = useRef<NodeLod>(initialReactLod)
     const liveViewportRef = useRef(viewport)
     const copiedNodeIdsRef = useRef<string[]>([])
-    const snappedWorldPositionsRef = useRef<Array<{ id: string; position: XYPosition }> | null>(null)
+    const snappedWorldPositionsRef = useRef<Array<{id: string; position: XYPosition}> | null>(null)
     const alignmentCandidatesRef = useRef<AlignmentRect[]>([])
     const [floatingMenu, setFloatingMenu] = useState<FloatingMenuState | null>(null)
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
@@ -368,11 +380,14 @@ function CanvasInner({
     const [activeTextEditorId, setActiveTextEditorId] = useState<string | null>(null)
     const highlightRefNodeId = nodes.find((node) => node.id === activeNodeId)?.data.highlightRefNodeId
 
-    useEffect(() => () => {
-        if (emptyActionsLeaveTimerRef.current !== null) {
-            window.clearTimeout(emptyActionsLeaveTimerRef.current)
-        }
-    }, [])
+    useEffect(
+        () => () => {
+            if (emptyActionsLeaveTimerRef.current !== null) {
+                window.clearTimeout(emptyActionsLeaveTimerRef.current)
+            }
+        },
+        []
+    )
 
     useEffect(() => {
         if (!canvasRef.current) return
@@ -385,41 +400,48 @@ function CanvasInner({
     }, [])
 
     const flowVisibleNodes = useMemo(
-        () => canvasMode === 'flow' ? filterFlowCanvasVisibleNodes(nodes) : nodes,
+        () => (canvasMode === 'flow' ? filterFlowCanvasVisibleNodes(nodes) : nodes),
         [nodes, canvasMode]
     )
 
     const cullFreeCanvas = canvasMode === 'free' && nodes.length > FREE_CANVAS_CULLING_THRESHOLD
     const projectFlowNodes = useMemo(() => createFlowNodeProjector(cullFreeCanvas), [cullFreeCanvas])
     const {nodes: preparedNodes, visibleNodeIds} = useMemo(
-        () => projectFlowNodes(
-            flowVisibleNodes,
-            groups,
-            nodeFilter,
-            reactLod,
-            highlightRefNodeId,
-            selectedNodeIds
-        ),
+        () => projectFlowNodes(flowVisibleNodes, groups, nodeFilter, reactLod, highlightRefNodeId, selectedNodeIds),
         [flowVisibleNodes, groups, highlightRefNodeId, nodeFilter, projectFlowNodes, reactLod, selectedNodeIds]
     )
     const [visibleNodes, setVisibleNodes] = useState<FlowNode[]>(preparedNodes)
     const previousProjectionRef = useRef(preparedNodes)
-    const accessSafeNodes = useMemo(() => readOnly ? visibleNodes.map((node) => ({
-        ...node, draggable: false, connectable: false, deletable: false,
-    })) : visibleNodes, [readOnly, visibleNodes])
+    const accessSafeNodes = useMemo(
+        () =>
+            readOnly
+                ? visibleNodes.map((node) => ({
+                      ...node,
+                      draggable: false,
+                      connectable: false,
+                      deletable: false
+                  }))
+                : visibleNodes,
+        [readOnly, visibleNodes]
+    )
 
     useEffect(() => {
         if (draggingRef.current || boxSelectingRef.current || resizingRef.current) return
-        const previousProjection = new Map(previousProjectionRef.current.map(node => [node.id, node]))
+        const previousProjection = new Map(previousProjectionRef.current.map((node) => [node.id, node]))
         previousProjectionRef.current = preparedNodes
-        setVisibleNodes(current => {
+        setVisibleNodes((current) => {
             if (canvasMode !== 'free') return preparedNodes
-            const previous = new Map(current.map(node => [node.id, node]))
-            return preparedNodes.map(node => {
+            const previous = new Map(current.map((node) => [node.id, node]))
+            return preparedNodes.map((node) => {
                 const live = previous.get(node.id)
                 if (!live?.measured || live.type !== node.type) return node
-                if (previousProjection.get(node.id) === node && live.selected === node.selected
-                    && live.position.x === node.position.x && live.position.y === node.position.y) return live
+                if (
+                    previousProjection.get(node.id) === node &&
+                    live.selected === node.selected &&
+                    live.position.x === node.position.x &&
+                    live.position.y === node.position.y
+                )
+                    return live
                 return {...node, measured: live.measured, handles: live.handles ?? node.handles}
             })
         })
@@ -427,58 +449,68 @@ function CanvasInner({
 
     useEffect(() => {
         const onGroupResize = (event: Event) => {
-            const detail = (event as CustomEvent<{
-                active?: boolean
-                groupId?: string
-                frame?: { position: { x: number; y: number }; width: number; height: number }
-            }>).detail
+            const detail = (
+                event as CustomEvent<{
+                    active?: boolean
+                    groupId?: string
+                    frame?: {position: {x: number; y: number}; width: number; height: number}
+                }>
+            ).detail
             const active = Boolean(detail?.active)
             resizingRef.current = active
             if (!active || !detail?.groupId || !detail.frame) return
             const {groupId, frame} = detail
-            setVisibleNodes((current) => current.map((node) => {
-                if (node.id !== groupId || node.type !== 'group') return node
-                return {
-                    ...node,
-                    position: frame.position,
-                    width: frame.width,
-                    height: frame.height,
-                    style: {...node.style, width: frame.width, height: frame.height}
-                }
-            }))
+            setVisibleNodes((current) =>
+                current.map((node) => {
+                    if (node.id !== groupId || node.type !== 'group') return node
+                    return {
+                        ...node,
+                        position: frame.position,
+                        width: frame.width,
+                        height: frame.height,
+                        style: {...node.style, width: frame.width, height: frame.height}
+                    }
+                })
+            )
         }
         window.addEventListener('canvas:group-resize', onGroupResize)
         return () => window.removeEventListener('canvas:group-resize', onGroupResize)
     }, [])
 
     const overviewNodes = useMemo(() => canvasWorldNodes(nodes, groups), [groups, nodes])
-    const updateCanvasOverview = useCallback((viewport: Viewport) => {
-        setLodActive(canvasMode === 'flow' && shouldUseCanvasLod(nodes.length, viewport.zoom))
-    }, [nodes.length, canvasMode])
+    const updateCanvasOverview = useCallback(
+        (viewport: Viewport) => {
+            setLodActive(canvasMode === 'flow' && shouldUseCanvasLod(nodes.length, viewport.zoom))
+        },
+        [nodes.length, canvasMode]
+    )
 
     useEffect(() => {
         updateCanvasOverview(liveViewportRef.current)
     }, [updateCanvasOverview])
 
     const visibleEdges = useMemo(() => {
-        const focusedIds = highlightRefNodeId
-            ? [...new Set([...selectedNodeIds, highlightRefNodeId])]
-            : selectedNodeIds
+        const focusedIds = highlightRefNodeId ? [...new Set([...selectedNodeIds, highlightRefNodeId])] : selectedNodeIds
         return prepareVisibleEdges(edges, visibleNodeIds, focusedIds, canvasMode === 'free')
     }, [edges, highlightRefNodeId, selectedNodeIds, canvasMode, visibleNodeIds])
-    const recommendationEdges = useMemo(() => createRecommendationEdges({
-        sourceId: canvasMode === 'flow' ? hoveredNodeId : null,
-        nodes: preparedNodes.filter((node): node is CanvasNode => node.type === 'node' && visibleNodeIds.has(node.id)),
-        edges
-    }), [edges, hoveredNodeId, preparedNodes, canvasMode, visibleNodeIds])
+    const recommendationEdges = useMemo(
+        () =>
+            createRecommendationEdges({
+                sourceId: canvasMode === 'flow' ? hoveredNodeId : null,
+                nodes: preparedNodes.filter(
+                    (node): node is CanvasNode => node.type === 'node' && visibleNodeIds.has(node.id)
+                ),
+                edges
+            }),
+        [edges, hoveredNodeId, preparedNodes, canvasMode, visibleNodeIds]
+    )
     const renderedEdges = useMemo(() => {
         if (hideEdges) return []
         return recommendationEdges.length ? [...visibleEdges, ...recommendationEdges] : visibleEdges
     }, [hideEdges, recommendationEdges, visibleEdges])
     const readonlySafeEdges = useMemo(
-        () => readOnly
-            ? renderedEdges.map((edge) => ({...edge, deletable: false, reconnectable: false}))
-            : renderedEdges,
+        () =>
+            readOnly ? renderedEdges.map((edge) => ({...edge, deletable: false, reconnectable: false})) : renderedEdges,
         [readOnly, renderedEdges]
     )
 
@@ -486,17 +518,13 @@ function CanvasInner({
         const selected = new Set(selectedNodeIds)
         return nodes.filter((node) => selected.has(node.id))
     }, [nodes, selectedNodeIds])
-    const selectedGroup = useMemo(
-        () => findGroupBySelection(groups, selectedNodeIds),
-        [groups, selectedNodeIds]
-    )
-    const agentDockAnchorNodeId = selectedBusinessNodes.length === 1
-    && selectedBusinessNodes[0].id === activeNodeId
-        ? activeNodeId
-        : null
-    const selfWritingTextSelected = selectedBusinessNodes.length === 1
-        && selectedBusinessNodes[0].data.kind === 'text'
-        && Boolean(selectedBusinessNodes[0].data.textEditingEnabled)
+    const selectedGroup = useMemo(() => findGroupBySelection(groups, selectedNodeIds), [groups, selectedNodeIds])
+    const agentDockAnchorNodeId =
+        selectedBusinessNodes.length === 1 && selectedBusinessNodes[0].id === activeNodeId ? activeNodeId : null
+    const selfWritingTextSelected =
+        selectedBusinessNodes.length === 1 &&
+        selectedBusinessNodes[0].data.kind === 'text' &&
+        Boolean(selectedBusinessNodes[0].data.textEditingEnabled)
     const emptyActionNode = useMemo(() => {
         if (canvasMode !== 'free' || readOnly || lodActive) return undefined
         const hovered = nodes.find((node) => node.id === hoveredEmptyActionNodeId)
@@ -506,49 +534,70 @@ function CanvasInner({
         }
         const selected = selectedBusinessNodes[0]
         return isNodeEmptyActionTarget(selected.data, isNodeConnected(edges, selected.id)) ? selected : undefined
-    }, [edges, hoveredEmptyActionNodeId, lodActive, nodes, readOnly, revealedEmptyActionNodeId, selectedBusinessNodes, canvasMode])
-    const selectionChrome = useMemo(() => resolveSelectionChrome({
-        selectedNodeIds,
+    }, [
+        edges,
+        hoveredEmptyActionNodeId,
+        lodActive,
         nodes,
-        groups,
-        chromeLocked: Boolean(
-            boxSelecting
-            || imageEditSession
-            || videoEditSession
-            || videoClipSession
-            || touchEditSession
-            || layerSplitSession
-            || layerComposeActive
-        )
-    }), [
-        boxSelecting,
-        groups,
-        imageEditSession,
-        layerComposeActive,
-        layerSplitSession,
-        nodes,
-        selectedNodeIds,
-        touchEditSession,
-        videoClipSession,
-        videoEditSession
+        readOnly,
+        revealedEmptyActionNodeId,
+        selectedBusinessNodes,
+        canvasMode
     ])
+    const selectionChrome = useMemo(
+        () =>
+            resolveSelectionChrome({
+                selectedNodeIds,
+                nodes,
+                groups,
+                chromeLocked: Boolean(
+                    boxSelecting ||
+                    imageEditSession ||
+                    videoEditSession ||
+                    videoClipSession ||
+                    touchEditSession ||
+                    layerSplitSession ||
+                    layerComposeActive
+                )
+            }),
+        [
+            boxSelecting,
+            groups,
+            imageEditSession,
+            layerComposeActive,
+            layerSplitSession,
+            nodes,
+            selectedNodeIds,
+            touchEditSession,
+            videoClipSession,
+            videoEditSession
+        ]
+    )
 
-    const singleNodeChromeId = !readOnly && selectionChrome === 'singleNode' ? selectedNodeIds[0] ?? null : null
+    const singleNodeChromeId = !readOnly && selectionChrome === 'singleNode' ? (selectedNodeIds[0] ?? null) : null
     const composerChromeId = singleNodeChromeId && !selfWritingTextSelected ? agentDockAnchorNodeId : null
     const textChromeId = singleNodeChromeId === activeTextEditorId ? singleNodeChromeId : null
     const animateChrome = !readOnly && canvasMode === 'free'
     const composerChrome = usePanelReplacement(composerChromeId, composerChromeId, chromeScope, animateChrome)
     const mediaChrome = usePanelReplacement(singleNodeChromeId, singleNodeChromeId, chromeScope, animateChrome)
     const textChrome = usePanelReplacement(textChromeId, textChromeId, chromeScope, animateChrome)
-    const emptyStepsChrome = usePanelReplacement(emptyActionNode ?? null, emptyActionNode?.id ?? null, chromeScope, animateChrome)
+    const emptyStepsChrome = usePanelReplacement(
+        emptyActionNode ?? null,
+        emptyActionNode?.id ?? null,
+        chromeScope,
+        animateChrome
+    )
 
-    const focusNodeInViewport = useCallback((node: CanvasNode) => {
-        void focusCanvasNodeInViewport(fitBounds, node, groups)
-    }, [fitBounds, groups])
+    const focusNodeInViewport = useCallback(
+        (node: CanvasNode) => {
+            void focusCanvasNodeInViewport(fitBounds, node, groups)
+        },
+        [fitBounds, groups]
+    )
 
     useEffect(() => {
         const focusNode = (event: Event) => {
-            const detail = (event as CustomEvent<{ nodeId?: string; purpose?: 'tool' }>).detail
+            const detail = (event as CustomEvent<{nodeId?: string; purpose?: 'tool'}>).detail
             const current = useUiStore.getState()
             const node = current.nodes.find((item) => item.id === detail?.nodeId)
             if (!node) return
@@ -576,60 +625,69 @@ function CanvasInner({
             y: viewportRect.top + currentViewport.y + position.y * currentViewport.zoom
         })
         const draggedPositionById = new Map(
-            toWorldPositions(dragOverlayNodesRef.current ?? [], groups)
-                .map((item) => [item.id, item.position])
+            toWorldPositions(dragOverlayNodesRef.current ?? [], groups).map((item) => [item.id, item.position])
         )
         const editNode = imageEditSession
             ? nodes.find((item) => item.id === imageEditSession.nodeId)
             : videoEditSession
-                ? nodes.find((item) => item.id === videoEditSession.nodeId)
-                : videoClipSession
-                    ? nodes.find((item) => item.id === videoClipSession.nodeId)
-                    : touchEditSession
-                        ? nodes.find((item) => item.id === touchEditSession.nodeId)
-                        : layerSplitSession
-                            ? nodes.find((item) => item.id === layerSplitSession.nodeId)
-                            : layerComposeActive && activeNodeId
-                                ? nodes.find((item) => item.id === activeNodeId)
-                                : undefined
+              ? nodes.find((item) => item.id === videoEditSession.nodeId)
+              : videoClipSession
+                ? nodes.find((item) => item.id === videoClipSession.nodeId)
+                : touchEditSession
+                  ? nodes.find((item) => item.id === touchEditSession.nodeId)
+                  : layerSplitSession
+                    ? nodes.find((item) => item.id === layerSplitSession.nodeId)
+                    : layerComposeActive && activeNodeId
+                      ? nodes.find((item) => item.id === activeNodeId)
+                      : undefined
         const baseOverlayNodes = draggedPositionById.size
             ? selectedBusinessNodes.map((node) => {
-                const position = draggedPositionById.get(node.id)
-                return position ? {...node, position} : node
-            })
+                  const position = draggedPositionById.get(node.id)
+                  return position ? {...node, position} : node
+              })
             : selectedBusinessNodes
-        const overlayNodes = editNode && !baseOverlayNodes.some((item) => item.id === editNode.id)
-            ? [...baseOverlayNodes, editNode]
-            : baseOverlayNodes.length
-                ? baseOverlayNodes
-                : (editNode ? [editNode] : [])
+        const overlayNodes =
+            editNode && !baseOverlayNodes.some((item) => item.id === editNode.id)
+                ? [...baseOverlayNodes, editNode]
+                : baseOverlayNodes.length
+                  ? baseOverlayNodes
+                  : editNode
+                    ? [editNode]
+                    : []
         const measuredSelection = measureNodesInCanvas(
             canvas,
             overlayNodes.map((node) => node.id)
         )
-        const expandedGalleryNodeIds = new Set(overlayNodes.filter(({id}) => canvas.querySelector(
-            '.react-flow__node[data-id="' + CSS.escape(id) + '"] .node-card--image-gallery:not(.is-gallery-collapsed)'
-        )).map(({id}) => id))
-        const measuredGroup = selectedGroup
-            ? measureNodesInCanvas(canvas, [selectedGroup.id])
-            : null
+        const expandedGalleryNodeIds = new Set(
+            overlayNodes
+                .filter(({id}) =>
+                    canvas.querySelector(
+                        '.react-flow__node[data-id="' +
+                            CSS.escape(id) +
+                            '"] .node-card--image-gallery:not(.is-gallery-collapsed)'
+                    )
+                )
+                .map(({id}) => id)
+        )
+        const measuredGroup = selectedGroup ? measureNodesInCanvas(canvas, [selectedGroup.id]) : null
         const editSelection = editNode
-            ? (measureNodesInCanvas(canvas, [editNode.id]) ?? (() => {
-                const size = nodeDimensions(editNode)
-                const canvasTopLeft = toCanvas(editNode.position)
-                const canvasBottomRight = toCanvas({
-                    x: editNode.position.x + size.width,
-                    y: editNode.position.y + size.height
-                })
-                return {
-                    left: canvasTopLeft.x,
-                    top: canvasTopLeft.y,
-                    right: canvasBottomRight.x,
-                    bottom: canvasBottomRight.y,
-                    width: canvasBottomRight.x - canvasTopLeft.x,
-                    height: canvasBottomRight.y - canvasTopLeft.y
-                }
-            })())
+            ? (measureNodesInCanvas(canvas, [editNode.id]) ??
+              (() => {
+                  const size = nodeDimensions(editNode)
+                  const canvasTopLeft = toCanvas(editNode.position)
+                  const canvasBottomRight = toCanvas({
+                      x: editNode.position.x + size.width,
+                      y: editNode.position.y + size.height
+                  })
+                  return {
+                      left: canvasTopLeft.x,
+                      top: canvasTopLeft.y,
+                      right: canvasBottomRight.x,
+                      bottom: canvasBottomRight.y,
+                      width: canvasBottomRight.x - canvasTopLeft.x,
+                      height: canvasBottomRight.y - canvasTopLeft.y
+                  }
+              })())
             : null
         const fallbackSelection = (() => {
             if (!overlayNodes.length) return null
@@ -651,50 +709,56 @@ function CanvasInner({
         const selectionInCanvas = measuredSelection ?? fallbackSelection
         if (selectionInCanvas) selectionConnectionRef.current?.reposition(selectionInCanvas)
         const activeOverlayNode = agentDockAnchorNodeId
-            ? overlayNodes.find((node) => node.id === agentDockAnchorNodeId)
-            ?? nodes.find((node) => node.id === agentDockAnchorNodeId)
+            ? (overlayNodes.find((node) => node.id === agentDockAnchorNodeId) ??
+              nodes.find((node) => node.id === agentDockAnchorNodeId))
             : undefined
-        const measuredEmptyAspect = activeOverlayNode && overlayNodes.length === 1
-        && overlayNodes[0].id === activeOverlayNode.id && isEmptyAspectNode(activeOverlayNode.data)
-            ? measuredSelection : null
+        const measuredEmptyAspect =
+            activeOverlayNode &&
+            overlayNodes.length === 1 &&
+            overlayNodes[0].id === activeOverlayNode.id &&
+            isEmptyAspectNode(activeOverlayNode.data)
+                ? measuredSelection
+                : null
         const agentSelectionInCanvas = activeOverlayNode
-            ? measuredEmptyAspect ?? (expandedGalleryNodeIds.has(activeOverlayNode.id)
-            ? measureNodesInCanvas(canvas, [activeOverlayNode.id])
-            : null) ?? (() => {
-            const size = nodeDimensions(activeOverlayNode)
-            const topLeft = toCanvas(activeOverlayNode.position)
-            const bottomRight = toCanvas({
-                x: activeOverlayNode.position.x + size.width,
-                y: activeOverlayNode.position.y + size.height
-            })
-            return {
-                left: topLeft.x,
-                top: topLeft.y,
-                right: bottomRight.x,
-                bottom: bottomRight.y,
-                width: bottomRight.x - topLeft.x,
-                height: bottomRight.y - topLeft.y
-            }
-        })()
+            ? (measuredEmptyAspect ??
+              (expandedGalleryNodeIds.has(activeOverlayNode.id)
+                  ? measureNodesInCanvas(canvas, [activeOverlayNode.id])
+                  : null) ??
+              (() => {
+                  const size = nodeDimensions(activeOverlayNode)
+                  const topLeft = toCanvas(activeOverlayNode.position)
+                  const bottomRight = toCanvas({
+                      x: activeOverlayNode.position.x + size.width,
+                      y: activeOverlayNode.position.y + size.height
+                  })
+                  return {
+                      left: topLeft.x,
+                      top: topLeft.y,
+                      right: bottomRight.x,
+                      bottom: bottomRight.y,
+                      width: bottomRight.x - topLeft.x,
+                      height: bottomRight.y - topLeft.y
+                  }
+              })())
             : null
         const emptyActionSelection = emptyActionNode
             ? (() => {
-                const size = nodeDimensions(emptyActionNode)
-                const position = draggedPositionById.get(emptyActionNode.id) ?? emptyActionNode.position
-                const topLeft = toCanvas(position)
-                const bottomRight = toCanvas({
-                    x: position.x + size.width,
-                    y: position.y + size.height
-                })
-                return {
-                    left: topLeft.x,
-                    top: topLeft.y,
-                    right: bottomRight.x,
-                    bottom: bottomRight.y,
-                    width: bottomRight.x - topLeft.x,
-                    height: bottomRight.y - topLeft.y
-                }
-            })()
+                  const size = nodeDimensions(emptyActionNode)
+                  const position = draggedPositionById.get(emptyActionNode.id) ?? emptyActionNode.position
+                  const topLeft = toCanvas(position)
+                  const bottomRight = toCanvas({
+                      x: position.x + size.width,
+                      y: position.y + size.height
+                  })
+                  return {
+                      left: topLeft.x,
+                      top: topLeft.y,
+                      right: bottomRight.x,
+                      bottom: bottomRight.y,
+                      width: bottomRight.x - topLeft.x,
+                      height: bottomRight.y - topLeft.y
+                  }
+              })()
             : null
         if (emptyActionSelection && emptyNextStepsRef.current) {
             emptyNextStepsRef.current.reposition(emptyActionSelection, {
@@ -718,8 +782,9 @@ function CanvasInner({
         }
         if (mediaToolbarRef.current && selectedNodeIds.length === 1) {
             const mediaToolbarNodeId = selectedNodeIds[0]
-            const mediaToolbarNode = overlayNodes.find((item) => item.id === mediaToolbarNodeId)
-                ?? nodes.find((item) => item.id === mediaToolbarNodeId)
+            const mediaToolbarNode =
+                overlayNodes.find((item) => item.id === mediaToolbarNodeId) ??
+                nodes.find((item) => item.id === mediaToolbarNodeId)
             if (mediaToolbarNode) {
                 mediaToolbarRef.current.reposition(
                     mediaToolbarNodeId,
@@ -758,124 +823,150 @@ function CanvasInner({
             })
         }
         if (editSelection && imageEditDockRef.current) {
-            const previewRect = imageEditSession && editNode
-                ? (measureNodePreviewInCanvas(canvas, editNode.id) ?? editSelection)
-                : null
+            const previewRect =
+                imageEditSession && editNode ? (measureNodePreviewInCanvas(canvas, editNode.id) ?? editSelection) : null
             const editBounds = editNode
                 ? (measureImageEditBoundsInCanvas(canvas, editNode.id) ?? editSelection)
                 : editSelection
-            imageEditDockRef.current.reposition(editBounds, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, previewRect)
+            imageEditDockRef.current.reposition(
+                editBounds,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                previewRect
+            )
         }
         if (editSelection && videoEditDockRef.current && videoEditSession) {
-            const previewRect = editNode
-                ? measureNodePreviewInCanvas(canvas, editNode.id)
-                : null
-            videoEditDockRef.current.reposition(editSelection, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, previewRect)
+            const previewRect = editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null
+            videoEditDockRef.current.reposition(
+                editSelection,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                previewRect
+            )
         }
         if (editSelection && videoClipDockRef.current && videoClipSession) {
-            videoClipDockRef.current.reposition(editSelection, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null)
+            videoClipDockRef.current.reposition(
+                editSelection,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null
+            )
         }
         if (editSelection && touchEditDockRef.current && touchEditSession) {
-            const previewRect = editNode
-                ? measureNodePreviewInCanvas(canvas, editNode.id)
-                : null
-            touchEditDockRef.current.reposition(editSelection, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, previewRect)
+            const previewRect = editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null
+            touchEditDockRef.current.reposition(
+                editSelection,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                previewRect
+            )
         }
         if (editSelection && layerSplitChromeRef.current && layerSplitSession) {
-            const previewRect = editNode
-                ? measureNodePreviewInCanvas(canvas, editNode.id)
-                : null
-            layerSplitChromeRef.current.reposition(editSelection, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, previewRect)
+            const previewRect = editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null
+            layerSplitChromeRef.current.reposition(
+                editSelection,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                previewRect
+            )
         }
         if (editSelection && layerComposeChromeRef.current && layerComposeActive) {
-            const previewRect = editNode
-                ? measureNodePreviewInCanvas(canvas, editNode.id)
-                : null
-            layerComposeChromeRef.current.reposition(editSelection, {
-                left: 0,
-                top: 0,
-                right: viewportRect.width,
-                bottom: viewportRect.height,
-                width: viewportRect.width,
-                height: viewportRect.height
-            }, previewRect)
+            const previewRect = editNode ? measureNodePreviewInCanvas(canvas, editNode.id) : null
+            layerComposeChromeRef.current.reposition(
+                editSelection,
+                {
+                    left: 0,
+                    top: 0,
+                    right: viewportRect.width,
+                    bottom: viewportRect.height,
+                    width: viewportRect.width,
+                    height: viewportRect.height
+                },
+                previewRect
+            )
         }
         if (overlayNodes.length >= 2 && (selectionToolbarRef.current || groupToolbarRef.current)) {
             const repositionToolbar = (toolbar: {
                 reposition: (a: typeof viewportRect, b: typeof viewportRect) => void
             }) => {
                 if (measuredSelection) {
-                    toolbar.reposition({
-                        left: viewportRect.left + measuredSelection.left,
-                        top: viewportRect.top + measuredSelection.top,
-                        right: viewportRect.left + measuredSelection.right,
-                        bottom: viewportRect.top + measuredSelection.bottom,
-                        width: measuredSelection.width,
-                        height: measuredSelection.height
-                    }, viewportRect)
+                    toolbar.reposition(
+                        {
+                            left: viewportRect.left + measuredSelection.left,
+                            top: viewportRect.top + measuredSelection.top,
+                            right: viewportRect.left + measuredSelection.right,
+                            bottom: viewportRect.top + measuredSelection.bottom,
+                            width: measuredSelection.width,
+                            height: measuredSelection.height
+                        },
+                        viewportRect
+                    )
                 } else if (fallbackSelection) {
                     const left = Math.min(...overlayNodes.map((node) => node.position.x))
                     const top = Math.min(...overlayNodes.map((node) => node.position.y))
                     const right = Math.max(...overlayNodes.map((node) => node.position.x + nodeDimensions(node).width))
-                    const bottom = Math.max(...overlayNodes.map((node) => node.position.y + nodeDimensions(node).height))
+                    const bottom = Math.max(
+                        ...overlayNodes.map((node) => node.position.y + nodeDimensions(node).height)
+                    )
                     const screenTopLeft = toScreen({x: left, y: top})
                     const screenBottomRight = toScreen({x: right, y: bottom})
-                    toolbar.reposition({
-                        left: screenTopLeft.x,
-                        top: screenTopLeft.y,
-                        right: screenBottomRight.x,
-                        bottom: screenBottomRight.y,
-                        width: screenBottomRight.x - screenTopLeft.x,
-                        height: screenBottomRight.y - screenTopLeft.y
-                    }, viewportRect)
+                    toolbar.reposition(
+                        {
+                            left: screenTopLeft.x,
+                            top: screenTopLeft.y,
+                            right: screenBottomRight.x,
+                            bottom: screenBottomRight.y,
+                            width: screenBottomRight.x - screenTopLeft.x,
+                            height: screenBottomRight.y - screenTopLeft.y
+                        },
+                        viewportRect
+                    )
                 }
             }
             if (selectionToolbarRef.current) repositionToolbar(selectionToolbarRef.current)
             if (groupToolbarRef.current) {
                 if (measuredGroup) {
-                    groupToolbarRef.current.reposition({
-                        left: viewportRect.left + measuredGroup.left,
-                        top: viewportRect.top + measuredGroup.top,
-                        right: viewportRect.left + measuredGroup.right,
-                        bottom: viewportRect.top + measuredGroup.bottom,
-                        width: measuredGroup.width,
-                        height: measuredGroup.height
-                    }, viewportRect)
+                    groupToolbarRef.current.reposition(
+                        {
+                            left: viewportRect.left + measuredGroup.left,
+                            top: viewportRect.top + measuredGroup.top,
+                            right: viewportRect.left + measuredGroup.right,
+                            bottom: viewportRect.top + measuredGroup.bottom,
+                            width: measuredGroup.width,
+                            height: measuredGroup.height
+                        },
+                        viewportRect
+                    )
                 } else {
                     repositionToolbar(groupToolbarRef.current)
                 }
@@ -883,7 +974,23 @@ function CanvasInner({
         }
         if (!draggingRef.current) dragOverlayNodesRef.current = null
         realignComposerPopups()
-    }, [activeNodeId, agentDockAnchorNodeId, emptyActionNode, getViewport, groups, imageEditSession, layerComposeActive, layerSplitSession, nodes, selectedBusinessNodes, selectedGroup, selectedNodeIds, touchEditSession, videoClipSession, videoEditSession])
+    }, [
+        activeNodeId,
+        agentDockAnchorNodeId,
+        emptyActionNode,
+        getViewport,
+        groups,
+        imageEditSession,
+        layerComposeActive,
+        layerSplitSession,
+        nodes,
+        selectedBusinessNodes,
+        selectedGroup,
+        selectedNodeIds,
+        touchEditSession,
+        videoClipSession,
+        videoEditSession
+    ])
 
     const updateScreenOverlaysRef = useRef(updateScreenOverlays)
     useLayoutEffect(() => {
@@ -931,9 +1038,7 @@ function CanvasInner({
             if (canvas) canvasRectRef.current = rectFromDom(canvas.getBoundingClientRect())
             scheduleOverlayUpdate()
         }
-        const observer = canvas && typeof ResizeObserver !== 'undefined'
-            ? new ResizeObserver(refreshCanvasRect)
-            : null
+        const observer = canvas && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshCanvasRect) : null
         if (canvas) observer?.observe(canvas)
         refreshCanvasRect()
         window.addEventListener('resize', refreshCanvasRect)
@@ -946,7 +1051,7 @@ function CanvasInner({
 
     useEffect(() => {
         const updateActiveTextEditor = (event: Event) => {
-            const nodeId = (event as CustomEvent<{ nodeId?: string | null }>).detail?.nodeId
+            const nodeId = (event as CustomEvent<{nodeId?: string | null}>).detail?.nodeId
             setActiveTextEditorId(nodeId || null)
         }
         window.addEventListener('canvas:text-editing-change', updateActiveTextEditor)
@@ -954,28 +1059,30 @@ function CanvasInner({
     }, [])
 
     const selectedNodeSizeKey = useMemo(
-        () => selectedBusinessNodes.map((node) => {
-            const media = node.data.mediaUrl ?? ''
-            const summary = (node.data.resultSummary ?? '').slice(0, 48)
-            return `${node.id}:${node.data.kind}:${node.data.status}:${media}:${summary}`
-        }).join('|'),
+        () =>
+            selectedBusinessNodes
+                .map((node) => {
+                    const media = node.data.mediaUrl ?? ''
+                    const summary = (node.data.resultSummary ?? '').slice(0, 48)
+                    return `${node.id}:${node.data.kind}:${node.data.status}:${media}:${summary}`
+                })
+                .join('|'),
         [selectedBusinessNodes]
     )
 
     useLayoutEffect(() => {
         const canvas = canvasRef.current
-        const resizeTargetIds = selectedGroup
-            ? [selectedGroup.id]
-            : selectedBusinessNodes.map((node) => node.id)
+        const resizeTargetIds = selectedGroup ? [selectedGroup.id] : selectedBusinessNodes.map((node) => node.id)
         if (!canvas || !resizeTargetIds.length || typeof ResizeObserver === 'undefined') {
             scheduleOverlayUpdate()
             return
         }
         const observer = new ResizeObserver(() => scheduleOverlayUpdate())
         for (const nodeId of resizeTargetIds) {
-            const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-                ? CSS.escape(nodeId)
-                : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+            const safeId =
+                typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                    ? CSS.escape(nodeId)
+                    : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
             const element = canvas.querySelector(`.react-flow__node[data-id="${safeId}"]`)
             if (element instanceof HTMLElement) {
                 observer.observe(element)
@@ -999,15 +1106,18 @@ function CanvasInner({
         setContextMenu(null)
     }, [])
 
-    const handleConnect = useCallback((connection: Connection) => {
-        if (readOnly) return
-        const reason = addConnection(connection, edgeKind)
-        if (reason) {
-            message.warning(reason)
-            return
-        }
-        setFloatingMenu(null)
-    }, [addConnection, edgeKind, readOnly])
+    const handleConnect = useCallback(
+        (connection: Connection) => {
+            if (readOnly) return
+            const reason = addConnection(connection, edgeKind)
+            if (reason) {
+                message.warning(reason)
+                return
+            }
+            setFloatingMenu(null)
+        },
+        [addConnection, edgeKind, readOnly]
+    )
 
     const connectSelection = useCallback((sources: readonly string[], target: string) => {
         const state = useUiStore.getState()
@@ -1019,128 +1129,172 @@ function CanvasInner({
         connectionMotionRef.current?.start(sources)
     }, [])
 
-    const resolveOverviewConnectionTarget = useCallback((point: XYPosition) =>
-        lodLayerRef.current?.connectionTargetAt(point) ?? null, [])
+    const resolveOverviewConnectionTarget = useCallback(
+        (point: XYPosition) => lodLayerRef.current?.connectionTargetAt(point) ?? null,
+        []
+    )
 
     const stopSelectionConnectionMotion = useCallback(() => {
         connectionMotionRef.current?.stop()
     }, [])
 
-    const isValidConnection = useCallback((connection: Pick<Connection, 'source' | 'target'>) => {
-        if (readOnly || !connection.source || connection.source === connection.target) return false
-        const state = useUiStore.getState()
-        const source = state.nodes.find(node => node.id === connection.source)
-        const target = state.nodes.find(node => node.id === connection.target)
-        return Boolean(source && target && !manualNodeConnectionDisabledReason(source, target, state))
-    }, [readOnly])
+    const isValidConnection = useCallback(
+        (connection: Pick<Connection, 'source' | 'target'>) => {
+            if (readOnly || !connection.source || connection.source === connection.target) return false
+            const state = useUiStore.getState()
+            const source = state.nodes.find((node) => node.id === connection.source)
+            const target = state.nodes.find((node) => node.id === connection.target)
+            return Boolean(source && target && !manualNodeConnectionDisabledReason(source, target, state))
+        },
+        [readOnly]
+    )
 
-    const handleConnectStart: OnConnectStart = useCallback((_event, params) => {
-        if (canvasMode === 'free' && !readOnly) connectionMotionRef.current?.start(params.nodeId)
-    }, [readOnly, canvasMode])
+    const handleConnectStart: OnConnectStart = useCallback(
+        (_event, params) => {
+            if (canvasMode === 'free' && !readOnly) connectionMotionRef.current?.start(params.nodeId)
+        },
+        [readOnly, canvasMode]
+    )
 
-    const handleConnectEnd: OnConnectEnd = useCallback((event, state) => {
-        connectionMotionRef.current?.stop()
-        if (readOnly) return
-        if (state.isValid || !state.fromNode) return
-        const from = nodes.find(node => node.id === state.fromNode!.id)
-        if (!from) return
-        const fromTarget = state.fromHandle?.type === 'target'
-        const client = pointerFromEvent(event, state)
-        const flow = screenToFlowPosition(client)
-        const hit = nodes.find(node => node.id === state.toNode?.id) ?? findNodeAtCanvasPosition(nodes, groups, flow)
-        if (hit && hit.id !== state.fromNode.id) {
-            const source = fromTarget ? hit : from
-            const target = fromTarget ? from : hit
-            handleConnect({
-                source: source.id,
-                target: target.id,
-                sourceHandle: null,
-                targetHandle: null
-            })
-            setContextMenu(null)
-            return
-        }
-        if (!allowedConnectionKinds(from.data.kind, fromTarget ? 'target' : 'source', canvasMode).length) {
-            message.info(translate('components.canvas.canvas.75b87ba4'))
-            return
-        }
-        const canvasRect = canvasRef.current?.getBoundingClientRect()
-        setFloatingMenu({
-            client,
-            flow,
-            sourceId: state.fromNode.id,
-            connectionRole: fromTarget ? 'target' : 'source',
-            anchorClient: canvasRect
-                ? {x: client.x - canvasRect.left, y: client.y - canvasRect.top}
-                : client,
-            mode: 'add-only'
-        })
-        setContextMenu(null)
-    }, [groups, handleConnect, nodes, readOnly, screenToFlowPosition, canvasMode, translate])
-
-    const importCanvasFile = useCallback((file: File, position: XYPosition) => {
-        const scopeKey = useUiStore.getState().scopeKey
-        const dropKind = resolveCanvasDropFileKind(file)
-        if (readOnly || canvasMode === 'flow' || !dropKind || canvasFileImportBlockedReason(canvasRuntime)) return
-        const key = JSON.stringify([scopeKey, file.name, file.size, file.lastModified, file.type])
-        if (fileImportsRef.current.has(key)) return
-        try {
-            const payload = importCanvasDropFile(file, canvasRuntime
-                ? (target, mediaType) => canvasRuntime.uploadResource(target, mediaType)
-                : undefined)
-            if (!payload) return
-            const {localPreviewUrl, finalizeUpload, ...nodeData} = payload
-            const kind = canvasDropKindToNodeKind(dropKind)
-            const nodeId = addNode(kind, position, {...nodeData, zoneId: defaultZoneByKind(kind)})
-            const runId = beginOperationRun(scopeKey, [nodeId])
-            if (!runId) {
-                if (localPreviewUrl) revokeObjectUrl(localPreviewUrl);
+    const handleConnectEnd: OnConnectEnd = useCallback(
+        (event, state) => {
+            connectionMotionRef.current?.stop()
+            if (readOnly) return
+            if (state.isValid || !state.fromNode) return
+            const from = nodes.find((node) => node.id === state.fromNode!.id)
+            if (!from) return
+            const fromTarget = state.fromHandle?.type === 'target'
+            const client = pointerFromEvent(event, state)
+            const flow = screenToFlowPosition(client)
+            const hit =
+                nodes.find((node) => node.id === state.toNode?.id) ?? findNodeAtCanvasPosition(nodes, groups, flow)
+            if (hit && hit.id !== state.fromNode.id) {
+                const source = fromTarget ? hit : from
+                const target = fromTarget ? from : hit
+                handleConnect({
+                    source: source.id,
+                    target: target.id,
+                    sourceHandle: null,
+                    targetHandle: null
+                })
+                setContextMenu(null)
                 return
             }
-            fileImportsRef.current.add(key)
-            const current = () => isOperationRunCurrent(scopeKey, runId, [nodeId])
-                && useUiStore.getState().nodes.some(node => node.id === nodeId
-                    && node.data.mediaUrl === nodeData.mediaUrl && node.data.documentContent === nodeData.documentContent)
-            void (async () => {
-                let resultReady = false
-                try {
-                    const uploaded = await finalizeUpload()
-                    if (!current()) return
-                    useUiStore.getState().updateNodeData(nodeId, {
-                        ...uploaded, status: 'success', canvasTransient: false,
-                        operationRunId: undefined, errorMessage: undefined, resultSummary: file.name
-                    })
-                    resultReady = true
-                    if (canvasRuntime) await canvasRuntime.saveNow()
-                } catch (error: unknown) {
-                    if (!isOperationRunCurrent(scopeKey, runId, [nodeId]) && !resultReady) return
-                    if (useUiStore.getState().scopeKey !== scopeKey) return
-                    const detail = apiErrorMessage(error, translate('components.canvas.canvas.7a53b930'))
-                    if (!resultReady && current()) useUiStore.getState().updateNodeData(nodeId, {
-                        status: 'failed', mediaUrl: undefined, operationRunId: undefined,
-                        errorMessage: detail, resultSummary: detail
-                    })
-                    message.error(resultReady ? translate('components.canvas.canvas.0e5ccce7', {p0: (detail) ?? ''}) : detail)
-                } finally {
-                    const store = useUiStore.getState()
-                    const target = store.scopeKey === scopeKey ? store.nodes.find(node => node.id === nodeId) : undefined
-                    if (!resultReady && target?.data.operationRunId === runId && target.data.status === 'generating') {
-                        const hasReplacement = !!target.data.documentContent?.trim()
-                            || !!target.data.mediaUrl && target.data.mediaUrl !== localPreviewUrl
-                        store.updateNodeData(nodeId, {
-                            operationRunId: undefined, status: hasReplacement ? 'success' : 'failed',
-                            ...(hasReplacement ? {canvasTransient: false, errorMessage: undefined}
-                                : {mediaUrl: undefined, errorMessage: translate('components.canvas.canvas.daedde09')})
-                        })
-                    }
-                    fileImportsRef.current.delete(key)
+            if (!allowedConnectionKinds(from.data.kind, fromTarget ? 'target' : 'source', canvasMode).length) {
+                message.info(translate('components.canvas.canvas.75b87ba4'))
+                return
+            }
+            const canvasRect = canvasRef.current?.getBoundingClientRect()
+            setFloatingMenu({
+                client,
+                flow,
+                sourceId: state.fromNode.id,
+                connectionRole: fromTarget ? 'target' : 'source',
+                anchorClient: canvasRect ? {x: client.x - canvasRect.left, y: client.y - canvasRect.top} : client,
+                mode: 'add-only'
+            })
+            setContextMenu(null)
+        },
+        [groups, handleConnect, nodes, readOnly, screenToFlowPosition, canvasMode, translate]
+    )
+
+    const importCanvasFile = useCallback(
+        (file: File, position: XYPosition) => {
+            const scopeKey = useUiStore.getState().scopeKey
+            const dropKind = resolveCanvasDropFileKind(file)
+            if (readOnly || canvasMode === 'flow' || !dropKind || canvasFileImportBlockedReason(canvasRuntime)) return
+            const key = JSON.stringify([scopeKey, file.name, file.size, file.lastModified, file.type])
+            if (fileImportsRef.current.has(key)) return
+            try {
+                const payload = importCanvasDropFile(
+                    file,
+                    canvasRuntime ? (target, mediaType) => canvasRuntime.uploadResource(target, mediaType) : undefined
+                )
+                if (!payload) return
+                const {localPreviewUrl, finalizeUpload, ...nodeData} = payload
+                const kind = canvasDropKindToNodeKind(dropKind)
+                const nodeId = addNode(kind, position, {...nodeData, zoneId: defaultZoneByKind(kind)})
+                const runId = beginOperationRun(scopeKey, [nodeId])
+                if (!runId) {
                     if (localPreviewUrl) revokeObjectUrl(localPreviewUrl)
+                    return
                 }
-            })()
-        } catch (error: unknown) {
-            message.error(apiErrorMessage(error, translate('components.canvas.canvas.e71f5159', {p0: (file.name) ?? ''})))
-        }
-    }, [addNode, canvasRuntime, readOnly, canvasMode, translate])
+                fileImportsRef.current.add(key)
+                const current = () =>
+                    isOperationRunCurrent(scopeKey, runId, [nodeId]) &&
+                    useUiStore
+                        .getState()
+                        .nodes.some(
+                            (node) =>
+                                node.id === nodeId &&
+                                node.data.mediaUrl === nodeData.mediaUrl &&
+                                node.data.documentContent === nodeData.documentContent
+                        )
+                void (async () => {
+                    let resultReady = false
+                    try {
+                        const uploaded = await finalizeUpload()
+                        if (!current()) return
+                        useUiStore.getState().updateNodeData(nodeId, {
+                            ...uploaded,
+                            status: 'success',
+                            canvasTransient: false,
+                            operationRunId: undefined,
+                            errorMessage: undefined,
+                            resultSummary: file.name
+                        })
+                        resultReady = true
+                        if (canvasRuntime) await canvasRuntime.saveNow()
+                    } catch (error: unknown) {
+                        if (!isOperationRunCurrent(scopeKey, runId, [nodeId]) && !resultReady) return
+                        if (useUiStore.getState().scopeKey !== scopeKey) return
+                        const detail = apiErrorMessage(error, translate('components.canvas.canvas.7a53b930'))
+                        if (!resultReady && current())
+                            useUiStore.getState().updateNodeData(nodeId, {
+                                status: 'failed',
+                                mediaUrl: undefined,
+                                operationRunId: undefined,
+                                errorMessage: detail,
+                                resultSummary: detail
+                            })
+                        message.error(
+                            resultReady ? translate('components.canvas.canvas.0e5ccce7', {p0: detail ?? ''}) : detail
+                        )
+                    } finally {
+                        const store = useUiStore.getState()
+                        const target =
+                            store.scopeKey === scopeKey ? store.nodes.find((node) => node.id === nodeId) : undefined
+                        if (
+                            !resultReady &&
+                            target?.data.operationRunId === runId &&
+                            target.data.status === 'generating'
+                        ) {
+                            const hasReplacement =
+                                !!target.data.documentContent?.trim() ||
+                                (!!target.data.mediaUrl && target.data.mediaUrl !== localPreviewUrl)
+                            store.updateNodeData(nodeId, {
+                                operationRunId: undefined,
+                                status: hasReplacement ? 'success' : 'failed',
+                                ...(hasReplacement
+                                    ? {canvasTransient: false, errorMessage: undefined}
+                                    : {
+                                          mediaUrl: undefined,
+                                          errorMessage: translate('components.canvas.canvas.daedde09')
+                                      })
+                            })
+                        }
+                        fileImportsRef.current.delete(key)
+                        if (localPreviewUrl) revokeObjectUrl(localPreviewUrl)
+                    }
+                })()
+            } catch (error: unknown) {
+                message.error(
+                    apiErrorMessage(error, translate('components.canvas.canvas.e71f5159', {p0: file.name ?? ''}))
+                )
+            }
+        },
+        [addNode, canvasRuntime, readOnly, canvasMode, translate]
+    )
 
     useEffect(() => {
         const canvas = canvasRef.current
@@ -1152,8 +1306,7 @@ function CanvasInner({
             if (!event.dataTransfer) return
             try {
                 event.dataTransfer.dropEffect = canImport ? 'copy' : 'none'
-            } catch {
-            }
+            } catch {}
         }
         const importDroppedFiles = (event: DragEvent) => {
             if (!isCanvasExternalFileDrag(event.dataTransfer?.types)) return
@@ -1192,97 +1345,131 @@ function CanvasInner({
             return
         }
         const state = useUiStore.getState()
-        const anchor = state.nodes.find(node => node.id === floatingMenu.sourceId)
+        const anchor = state.nodes.find((node) => node.id === floatingMenu.sourceId)
         const endpoint = {data: {kind}}
-        const reason = anchor && (floatingMenu.connectionRole === 'target'
-            ? manualNodeConnectionDisabledReason(endpoint, anchor, state)
-            : manualNodeConnectionDisabledReason(anchor, endpoint, state))
+        const reason =
+            anchor &&
+            (floatingMenu.connectionRole === 'target'
+                ? manualNodeConnectionDisabledReason(endpoint, anchor, state)
+                : manualNodeConnectionDisabledReason(anchor, endpoint, state))
         if (floatingMenu.sourceId && (!anchor || reason)) {
             if (reason) message.warning(reason)
             setFloatingMenu(null)
             return
         }
-        addUserNode(kind, floatingMenu.flow, {
-            title: STUDIO_NODE_META[kind].label,
-            zoneId: defaultZoneByKind(kind)
-        }, floatingMenu.sourceId ? {
-            nodeId: floatingMenu.sourceId,
-            role: floatingMenu.connectionRole ?? 'source',
-            kind: edgeKind
-        } : undefined)
+        addUserNode(
+            kind,
+            floatingMenu.flow,
+            {
+                title: STUDIO_NODE_META[kind].label,
+                zoneId: defaultZoneByKind(kind)
+            },
+            floatingMenu.sourceId
+                ? {
+                      nodeId: floatingMenu.sourceId,
+                      role: floatingMenu.connectionRole ?? 'source',
+                      kind: edgeKind
+                  }
+                : undefined
+        )
         setFloatingMenu(null)
     }
 
-    const openPaneMenu = useCallback((
-        client: XYPosition,
-        mode: 'full' | 'add-only',
-        sourceId?: string,
-        connectionRole: 'source' | 'target' = 'source'
-    ) => {
-        if (readOnly) return
-        const anchor = useUiStore.getState().nodes.find(node => node.id === sourceId)
-        if (sourceId && (!anchor || !allowedConnectionKinds(anchor.data.kind, connectionRole, canvasMode).length)) {
-            if (anchor?.data.kind === 'voice') message.info(translate('components.canvas.canvas.75b87ba4'))
-            return
-        }
-        const rect = canvasRef.current?.getBoundingClientRect()
-        setFloatingMenu({
-            client,
-            flow: screenToFlowPosition(client),
-            sourceId,
-            connectionRole: sourceId ? connectionRole : undefined,
-            anchorClient: sourceId && rect
-                ? {x: client.x - rect.left, y: client.y - rect.top}
-                : undefined,
-            mode
-        })
-        setContextMenu(null)
-    }, [readOnly, screenToFlowPosition, canvasMode, translate])
+    const openPaneMenu = useCallback(
+        (
+            client: XYPosition,
+            mode: 'full' | 'add-only',
+            sourceId?: string,
+            connectionRole: 'source' | 'target' = 'source'
+        ) => {
+            if (readOnly) return
+            const anchor = useUiStore.getState().nodes.find((node) => node.id === sourceId)
+            if (sourceId && (!anchor || !allowedConnectionKinds(anchor.data.kind, connectionRole, canvasMode).length)) {
+                if (anchor?.data.kind === 'voice') message.info(translate('components.canvas.canvas.75b87ba4'))
+                return
+            }
+            const rect = canvasRef.current?.getBoundingClientRect()
+            setFloatingMenu({
+                client,
+                flow: screenToFlowPosition(client),
+                sourceId,
+                connectionRole: sourceId ? connectionRole : undefined,
+                anchorClient: sourceId && rect ? {x: client.x - rect.left, y: client.y - rect.top} : undefined,
+                mode
+            })
+            setContextMenu(null)
+        },
+        [readOnly, screenToFlowPosition, canvasMode, translate]
+    )
 
     useEffect(() => {
         const openConnectedMenu = (event: Event) => {
-            const detail = (event as CustomEvent<{
-                nodeId?: string
-                side?: 'source' | 'target'
-                clientX?: number
-                clientY?: number
-            }>).detail
+            const detail = (
+                event as CustomEvent<{
+                    nodeId?: string
+                    side?: 'source' | 'target'
+                    clientX?: number
+                    clientY?: number
+                }>
+            ).detail
             if (!detail?.nodeId || !detail.side) return
-            openPaneMenu({
-                x: Number(detail.clientX) || 0,
-                y: Number(detail.clientY) || 0
-            }, 'add-only', detail.nodeId, detail.side)
+            openPaneMenu(
+                {
+                    x: Number(detail.clientX) || 0,
+                    y: Number(detail.clientY) || 0
+                },
+                'add-only',
+                detail.nodeId,
+                detail.side
+            )
         }
         window.addEventListener('canvas:open-connected-node-menu', openConnectedMenu)
         return () => window.removeEventListener('canvas:open-connected-node-menu', openConnectedMenu)
     }, [openPaneMenu])
 
-    const handleCanvasDoubleClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-        if (!(event.target instanceof HTMLElement) || !event.target.closest('.react-flow__pane')) return
-        event.preventDefault()
-        if (readOnly) return
-        if (lodActive) {
-            const hit = findNodeAtCanvasPosition(
-                nodes,
-                groups,
-                screenToFlowPosition({x: event.clientX, y: event.clientY})
-            )
-            if (hit) {
-                selectNodes([hit.id])
-                if (canvasMode === 'free') publishCanvasAssistantReferenceSelection(useUiStore.getState().scopeKey, [hit.id])
-                focusNodeInViewport(hit)
-                return
+    const handleCanvasDoubleClick = useCallback(
+        (event: React.MouseEvent<HTMLDivElement>) => {
+            if (!(event.target instanceof HTMLElement) || !event.target.closest('.react-flow__pane')) return
+            event.preventDefault()
+            if (readOnly) return
+            if (lodActive) {
+                const hit = findNodeAtCanvasPosition(
+                    nodes,
+                    groups,
+                    screenToFlowPosition({x: event.clientX, y: event.clientY})
+                )
+                if (hit) {
+                    selectNodes([hit.id])
+                    if (canvasMode === 'free')
+                        publishCanvasAssistantReferenceSelection(useUiStore.getState().scopeKey, [hit.id])
+                    focusNodeInViewport(hit)
+                    return
+                }
             }
-        }
-        if (canvasMode === 'flow') return
-        openPaneMenu({x: event.clientX, y: event.clientY}, 'add-only')
-    }, [focusNodeInViewport, groups, lodActive, nodes, openPaneMenu, readOnly, screenToFlowPosition, selectNodes, canvasMode])
+            if (canvasMode === 'flow') return
+            openPaneMenu({x: event.clientX, y: event.clientY}, 'add-only')
+        },
+        [
+            focusNodeInViewport,
+            groups,
+            lodActive,
+            nodes,
+            openPaneMenu,
+            readOnly,
+            screenToFlowPosition,
+            selectNodes,
+            canvasMode
+        ]
+    )
 
-    const handlePaneContextMenu = useCallback((event: MouseEvent | React.MouseEvent<Element>) => {
-        event.preventDefault()
-        if (readOnly) return
-        openPaneMenu({x: event.clientX, y: event.clientY}, 'full')
-    }, [openPaneMenu, readOnly])
+    const handlePaneContextMenu = useCallback(
+        (event: MouseEvent | React.MouseEvent<Element>) => {
+            event.preventDefault()
+            if (readOnly) return
+            openPaneMenu({x: event.clientX, y: event.clientY}, 'full')
+        },
+        [openPaneMenu, readOnly]
+    )
 
     const handleUploadRequest = useCallback(() => {
         if (readOnly) return
@@ -1294,15 +1481,18 @@ function CanvasInner({
         fileInputRef.current?.click()
     }, [floatingMenu, readOnly, canvasMode, translate])
 
-    const handleUpload = useCallback((file: File | undefined) => {
-        if (!file) return
-        const blocked = canvasFileImportBlockedReason(canvasRuntime)
-        if (blocked) {
-            message.warning(blocked)
-            return
-        }
-        importCanvasFile(file, {...uploadFlowRef.current})
-    }, [canvasRuntime, importCanvasFile])
+    const handleUpload = useCallback(
+        (file: File | undefined) => {
+            if (!file) return
+            const blocked = canvasFileImportBlockedReason(canvasRuntime)
+            if (blocked) {
+                message.warning(blocked)
+                return
+            }
+            importCanvasFile(file, {...uploadFlowRef.current})
+        },
+        [canvasRuntime, importCanvasFile]
+    )
 
     const handleSave = useCallback(async () => {
         if (readOnly) return
@@ -1316,7 +1506,10 @@ function CanvasInner({
         const saved = useUiStore.getState()
         message.open({
             type: saved.saveStatus === 'error' ? 'error' : 'success',
-            content: saved.saveStatus === 'error' ? saved.saveError || translate('components.canvas.canvas.bf2ff699') : translate('components.canvas.canvas.3301b8f9')
+            content:
+                saved.saveStatus === 'error'
+                    ? saved.saveError || translate('components.canvas.canvas.bf2ff699')
+                    : translate('components.canvas.canvas.3301b8f9')
         })
     }, [onSave, readOnly, translate])
 
@@ -1324,263 +1517,326 @@ function CanvasInner({
         if (readOnly) return
         setRightCollapsed(false)
     }, [readOnly, setRightCollapsed])
-    const handleEmptyGuideCanvasMenu = useCallback((client: XYPosition, mode: 'full' | 'add-only') => {
-        if (readOnly) return
-        if (mode === 'add-only' && canvasMode === 'flow') return
-        openPaneMenu(client, mode)
-    }, [openPaneMenu, readOnly, canvasMode])
+    const handleEmptyGuideCanvasMenu = useCallback(
+        (client: XYPosition, mode: 'full' | 'add-only') => {
+            if (readOnly) return
+            if (mode === 'add-only' && canvasMode === 'flow') return
+            openPaneMenu(client, mode)
+        },
+        [openPaneMenu, readOnly, canvasMode]
+    )
 
-    const handleEmptyShortcut = useCallback((action: StudioCanvasEmptyShortcutAction) => {
-        if (readOnly) return
-        if (action.type === 'open-chat' || action.type === 'open-flow-step') {
-            setRightCollapsed(false)
-            if (action.type === 'open-chat' && action.hint) {
-                void flowAgent?.selectMatchingSkill(action.hint)
+    const handleEmptyShortcut = useCallback(
+        (action: StudioCanvasEmptyShortcutAction) => {
+            if (readOnly) return
+            if (action.type === 'open-chat' || action.type === 'open-flow-step') {
+                setRightCollapsed(false)
+                if (action.type === 'open-chat' && action.hint) {
+                    void flowAgent?.selectMatchingSkill(action.hint)
+                }
+                return
             }
-            return
-        }
-        if (action.type === 'apply-template') {
-            const template = resolveStudioCanvasTemplate(STUDIO_TEMPLATES, action.templateId)
-            if (template) applyTemplate(template)
-            return
-        }
-        const rect = canvasRef.current?.getBoundingClientRect()
-        const size = NODE_DEFAULT_DIMENSIONS[action.kind]
-        const zoom = getViewport().zoom || 1
-        const origin = rect
-            ? centerNodeAtPoint(
-                screenToFlowPosition({x: rect.left + rect.width / 2, y: rect.top + rect.height / 2}),
-                size,
-                (NODE_AGENT_DOCK_GAP_PX + NODE_AGENT_DOCK_RESTING_HEIGHT_PX) / zoom
-            )
-            : {x: 120, y: 120}
-        addNode(action.kind, origin, {
-            title: action.title,
-            zoneId: defaultZoneByKind(action.kind),
-            ...(action.imagePurpose ? {imagePurpose: action.imagePurpose} : {})
-        })
-    }, [addNode, applyTemplate, flowAgent, getViewport, readOnly, screenToFlowPosition, setRightCollapsed])
+            if (action.type === 'apply-template') {
+                const template = resolveStudioCanvasTemplate(STUDIO_TEMPLATES, action.templateId)
+                if (template) applyTemplate(template)
+                return
+            }
+            const rect = canvasRef.current?.getBoundingClientRect()
+            const size = NODE_DEFAULT_DIMENSIONS[action.kind]
+            const zoom = getViewport().zoom || 1
+            const origin = rect
+                ? centerNodeAtPoint(
+                      screenToFlowPosition({x: rect.left + rect.width / 2, y: rect.top + rect.height / 2}),
+                      size,
+                      (NODE_AGENT_DOCK_GAP_PX + NODE_AGENT_DOCK_RESTING_HEIGHT_PX) / zoom
+                  )
+                : {x: 120, y: 120}
+            addNode(action.kind, origin, {
+                title: action.title,
+                zoneId: defaultZoneByKind(action.kind),
+                ...(action.imagePurpose ? {imagePurpose: action.imagePurpose} : {})
+            })
+        },
+        [addNode, applyTemplate, flowAgent, getViewport, readOnly, screenToFlowPosition, setRightCollapsed]
+    )
 
     const showFlowEmptyGuide = canvasMode === 'flow' && !flowVisibleNodes.length
     const showFreeEmptyGuide = canvasMode === 'free' && !nodes.length
 
-    const handleNodeContextMenu: NodeMouseHandler<FlowNode> = useCallback((event, node) => {
-        if (readOnly) return
-        if (node.type !== 'node') return
-        event.preventDefault()
-        selectNodes([node.id])
-        setContextMenu({
-            client: {x: event.clientX, y: event.clientY},
-            nodeId: node.id
-        })
-        setFloatingMenu(null)
-    }, [readOnly, selectNodes])
+    const handleNodeContextMenu: NodeMouseHandler<FlowNode> = useCallback(
+        (event, node) => {
+            if (readOnly) return
+            if (node.type !== 'node') return
+            event.preventDefault()
+            selectNodes([node.id])
+            setContextMenu({
+                client: {x: event.clientX, y: event.clientY},
+                nodeId: node.id
+            })
+            setFloatingMenu(null)
+        },
+        [readOnly, selectNodes]
+    )
 
-    const deleteUserNodes = useCallback(async (ids: string[]) => {
-        try {
-            if (canvasRuntime) await canvasRuntime.deleteNodes(ids)
-            else deleteNodes(ids)
-        } catch (error: unknown) {
-            message.error(apiErrorMessage(error, translate('components.canvas.canvas.bf68deef')))
-            throw error
-        }
-    }, [canvasRuntime, deleteNodes, translate])
+    const deleteUserNodes = useCallback(
+        async (ids: string[]) => {
+            try {
+                if (canvasRuntime) await canvasRuntime.deleteNodes(ids)
+                else deleteNodes(ids)
+            } catch (error: unknown) {
+                message.error(apiErrorMessage(error, translate('components.canvas.canvas.bf68deef')))
+                throw error
+            }
+        },
+        [canvasRuntime, deleteNodes, translate]
+    )
 
-    const confirmDelete = useCallback((ids: string[]) => {
-        if (readOnly) return
-        const removableIds = ids.filter((id) => !useUiStore.getState().nodes.find((node) => node.id === id)?.data.flowBinding)
-        if (!removableIds.length) {
-            message.info(translate('components.canvas.canvas.067ffa71'))
-            return
-        }
-        const snapshot = useUiStore.getState()
-        const reason = deleteReason(snapshot.nodes.filter((node) => removableIds.includes(node.id)), snapshot.tasks)
-        if (!reason && snapshot.canvasMode === 'free') {
-            void deleteUserNodes(removableIds).catch(() => undefined)
-            return
-        }
-        Modal.confirm({
-            title: translate('components.canvas.canvas.870a71c1', {p0: (removableIds.length) ?? ''}),
-            content: translate('components.canvas.canvas.553478af', {p0: (reason ?? '') ?? ''}),
-            okText: translate('components.canvas.canvas.274c0925'),
-            cancelText: translate('components.canvas.canvas.000894d0'),
-            okButtonProps: {danger: true},
-            className: 'create-flow-modal',
-            onOk: () => deleteUserNodes(removableIds)
-        })
-    }, [deleteUserNodes, readOnly, translate])
+    const confirmDelete = useCallback(
+        (ids: string[]) => {
+            if (readOnly) return
+            const removableIds = ids.filter(
+                (id) => !useUiStore.getState().nodes.find((node) => node.id === id)?.data.flowBinding
+            )
+            if (!removableIds.length) {
+                message.info(translate('components.canvas.canvas.067ffa71'))
+                return
+            }
+            const snapshot = useUiStore.getState()
+            const reason = deleteReason(
+                snapshot.nodes.filter((node) => removableIds.includes(node.id)),
+                snapshot.tasks
+            )
+            if (!reason && snapshot.canvasMode === 'free') {
+                void deleteUserNodes(removableIds).catch(() => undefined)
+                return
+            }
+            Modal.confirm({
+                title: translate('components.canvas.canvas.870a71c1', {p0: removableIds.length ?? ''}),
+                content: translate('components.canvas.canvas.553478af', {p0: reason ?? ''}),
+                okText: translate('components.canvas.canvas.274c0925'),
+                cancelText: translate('components.canvas.canvas.000894d0'),
+                okButtonProps: {danger: true},
+                className: 'create-flow-modal',
+                onOk: () => deleteUserNodes(removableIds)
+            })
+        },
+        [deleteUserNodes, readOnly, translate]
+    )
 
-    const duplicateCanvasNodes = useCallback((ids: string[]) => {
-        if (canvasRuntime) {
-            void canvasRuntime.copyNodes(ids).catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.canvas.75827e4f'))))
-        } else {
-            duplicateNodes(ids)
-        }
-    }, [canvasRuntime, duplicateNodes, translate])
+    const duplicateCanvasNodes = useCallback(
+        (ids: string[]) => {
+            if (canvasRuntime) {
+                void canvasRuntime
+                    .copyNodes(ids)
+                    .catch((error: unknown) =>
+                        message.error(apiErrorMessage(error, translate('components.canvas.canvas.75827e4f')))
+                    )
+            } else {
+                duplicateNodes(ids)
+            }
+        },
+        [canvasRuntime, duplicateNodes, translate]
+    )
 
     const undoCanvas = useCallback(() => {
         if (canvasRuntime) {
-            void canvasRuntime.undoLast().catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.canvas.b3b3bbf6'))))
+            void canvasRuntime
+                .undoLast()
+                .catch((error: unknown) =>
+                    message.error(apiErrorMessage(error, translate('components.canvas.canvas.b3b3bbf6')))
+                )
         } else {
             undo()
         }
     }, [canvasRuntime, undo, translate])
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (isEditableTarget(event.target)) return
-        const action = resolveCanvasShortcut(event)
-        if (action === 'temporary-pan') {
-            event.preventDefault()
-            setSpacePanning(true)
-            return
-        }
-        if (action === 'dismiss') {
-            closeMenus()
-            if (referencePicker) {
-                cancelReferencePick()
-                return
-            }
-            clearSelection()
-            return
-        }
-        if (readOnly) return
-        const command = event.ctrlKey || event.metaKey
-        if (action === 'undo' || action === 'redo') {
-            event.preventDefault()
-            const wantRedo = action === 'redo'
-            const ui = useUiStore.getState()
-            const maskSession = ui.imageEditSession
-            if (maskSession && (maskSession.mode === 'erase' || maskSession.mode === 'repaint')) {
-                const mask = getMaskOverlay(maskSession.nodeId)
-                if (mask) {
-                    if (wantRedo) mask.redo()
-                    else mask.undo()
-                }
-                return
-            }
-            if (ui.videoEditSession?.mode === 'region') {
-                ui.patchVideoEditSession(wantRedo
-                    ? redoVideoSubtitleSelection(ui.videoEditSession)
-                    : undoVideoSubtitleSelection(ui.videoEditSession))
-                return
-            }
-            if (ui.touchEditSession) {
-                if (!wantRedo) {
-                    const next = undoTouchEditSession(ui.touchEditSession)
-                    ui.patchTouchEditSession(next)
-                }
-                return
-            }
-            if (ui.layerSplitSession) {
-                const next = wantRedo
-                    ? redoLayerSplitSession(ui.layerSplitSession)
-                    : undoLayerSplitSession(ui.layerSplitSession)
-                ui.patchLayerSplitSession(next)
-                return
-            }
-            if (canvasRuntime) {
-                if (wantRedo) message.info(translate('components.canvas.canvas.98935d1b'))
-                else undoCanvas()
-            } else if (wantRedo) redo()
-            else undo()
-            return
-        }
-        if (command && event.key === 'Backspace') {
-            const ui = useUiStore.getState()
-            if (ui.videoEditSession?.mode === 'region') {
+    const handleKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            if (isEditableTarget(event.target)) return
+            const action = resolveCanvasShortcut(event)
+            if (action === 'temporary-pan') {
                 event.preventDefault()
-                ui.patchVideoEditSession(resetVideoSubtitleSelection(ui.videoEditSession))
+                setSpacePanning(true)
                 return
             }
-        }
-        if (action === 'copy') {
-            const copyableIds = selectedNodeIds.filter((id) => !nodes.find((node) => node.id === id)?.data.flowBinding)
-            copiedNodeIdsRef.current = copyableIds
-            setCanPaste(copyableIds.length > 0)
-            return
-        }
-        if (action === 'paste' || action === 'duplicate') {
-            event.preventDefault()
-            duplicateCanvasNodes(action === 'duplicate' ? selectedNodeIds : copiedNodeIdsRef.current)
-            return
-        }
-        if (action === 'delete' && selectedNodeIds.length) {
-            event.preventDefault()
-            confirmDelete(selectedNodeIds)
-            return
-        }
-        if (!expandZoomLocked && (action === 'zoom-in' || action === 'zoom-out')) {
-            event.preventDefault()
-            if (action === 'zoom-in') void zoomIn({duration: 120})
-            else void zoomOut({duration: 120})
-            return
-        }
-        if (action === 'edge-flow' || action === 'edge-reference' || action === 'edge-sequence') {
-            setEdgeKind(action === 'edge-flow' ? 'flow' : action === 'edge-reference' ? 'reference' : 'sequence')
-        }
-    }, [cancelReferencePick, canvasRuntime, clearSelection, closeMenus, confirmDelete, duplicateCanvasNodes, expandZoomLocked, nodes, readOnly, redo, referencePicker, selectedNodeIds, setEdgeKind, undo, undoCanvas, zoomIn, zoomOut, translate])
+            if (action === 'dismiss') {
+                closeMenus()
+                if (referencePicker) {
+                    cancelReferencePick()
+                    return
+                }
+                clearSelection()
+                return
+            }
+            if (readOnly) return
+            const command = event.ctrlKey || event.metaKey
+            if (action === 'undo' || action === 'redo') {
+                event.preventDefault()
+                const wantRedo = action === 'redo'
+                const ui = useUiStore.getState()
+                const maskSession = ui.imageEditSession
+                if (maskSession && (maskSession.mode === 'erase' || maskSession.mode === 'repaint')) {
+                    const mask = getMaskOverlay(maskSession.nodeId)
+                    if (mask) {
+                        if (wantRedo) mask.redo()
+                        else mask.undo()
+                    }
+                    return
+                }
+                if (ui.videoEditSession?.mode === 'region') {
+                    ui.patchVideoEditSession(
+                        wantRedo
+                            ? redoVideoSubtitleSelection(ui.videoEditSession)
+                            : undoVideoSubtitleSelection(ui.videoEditSession)
+                    )
+                    return
+                }
+                if (ui.touchEditSession) {
+                    if (!wantRedo) {
+                        const next = undoTouchEditSession(ui.touchEditSession)
+                        ui.patchTouchEditSession(next)
+                    }
+                    return
+                }
+                if (ui.layerSplitSession) {
+                    const next = wantRedo
+                        ? redoLayerSplitSession(ui.layerSplitSession)
+                        : undoLayerSplitSession(ui.layerSplitSession)
+                    ui.patchLayerSplitSession(next)
+                    return
+                }
+                if (canvasRuntime) {
+                    if (wantRedo) message.info(translate('components.canvas.canvas.98935d1b'))
+                    else undoCanvas()
+                } else if (wantRedo) redo()
+                else undo()
+                return
+            }
+            if (command && event.key === 'Backspace') {
+                const ui = useUiStore.getState()
+                if (ui.videoEditSession?.mode === 'region') {
+                    event.preventDefault()
+                    ui.patchVideoEditSession(resetVideoSubtitleSelection(ui.videoEditSession))
+                    return
+                }
+            }
+            if (action === 'copy') {
+                const copyableIds = selectedNodeIds.filter(
+                    (id) => !nodes.find((node) => node.id === id)?.data.flowBinding
+                )
+                copiedNodeIdsRef.current = copyableIds
+                setCanPaste(copyableIds.length > 0)
+                return
+            }
+            if (action === 'paste' || action === 'duplicate') {
+                event.preventDefault()
+                duplicateCanvasNodes(action === 'duplicate' ? selectedNodeIds : copiedNodeIdsRef.current)
+                return
+            }
+            if (action === 'delete' && selectedNodeIds.length) {
+                event.preventDefault()
+                confirmDelete(selectedNodeIds)
+                return
+            }
+            if (!expandZoomLocked && (action === 'zoom-in' || action === 'zoom-out')) {
+                event.preventDefault()
+                if (action === 'zoom-in') void zoomIn({duration: 120})
+                else void zoomOut({duration: 120})
+                return
+            }
+            if (action === 'edge-flow' || action === 'edge-reference' || action === 'edge-sequence') {
+                setEdgeKind(action === 'edge-flow' ? 'flow' : action === 'edge-reference' ? 'reference' : 'sequence')
+            }
+        },
+        [
+            cancelReferencePick,
+            canvasRuntime,
+            clearSelection,
+            closeMenus,
+            confirmDelete,
+            duplicateCanvasNodes,
+            expandZoomLocked,
+            nodes,
+            readOnly,
+            redo,
+            referencePicker,
+            selectedNodeIds,
+            setEdgeKind,
+            undo,
+            undoCanvas,
+            zoomIn,
+            zoomOut,
+            translate
+        ]
+    )
 
     const contextNode = contextMenu ? nodes.find((node) => node.id === contextMenu.nodeId) : undefined
-    const handleNodesChange = useCallback((changeset: NodeChangeset<FlowNode>) => {
-        const changes = changeset.toArray()
-        if (!changes.length) return
-        const effectiveChanges = readOnly
-            ? changes.filter((change) => change.type === 'select')
-            : changes
-        if (!effectiveChanges.length) return
+    const handleNodesChange = useCallback(
+        (changeset: NodeChangeset<FlowNode>) => {
+            const changes = changeset.toArray()
+            if (!changes.length) return
+            const effectiveChanges = readOnly ? changes.filter((change) => change.type === 'select') : changes
+            if (!effectiveChanges.length) return
 
-        const groupIds = new Set(groups.map((group) => group.id))
-        for (const change of effectiveChanges) {
-            if (change.type !== 'dimensions' || !('id' in change) || !groupIds.has(change.id)) continue
-            if (change.resizing) resizingRef.current = true
-        }
-
-        const measuredHandles = new Map<string, FlowNode['handles']>()
-        if (cullFreeCanvas) {
+            const groupIds = new Set(groups.map((group) => group.id))
             for (const change of effectiveChanges) {
-                if (change.type !== 'dimensions') continue
-                const handles = getInternalNode(change.id)?.internals.handleBounds
-                if (handles) measuredHandles.set(change.id, [...(handles.source ?? []), ...(handles.target ?? [])])
+                if (change.type !== 'dimensions' || !('id' in change) || !groupIds.has(change.id)) continue
+                if (change.resizing) resizingRef.current = true
             }
-        }
-        setVisibleNodes(current => {
-            const next = new NodeChangeset(effectiveChanges).applyTo(current)
-            if (!measuredHandles.size) return next
-            return next.map(node => measuredHandles.has(node.id) ? {
-                ...node,
-                handles: measuredHandles.get(node.id)
-            } : node)
-        })
-        const persistentChanges = filterSmartEditPersistentChanges(
-            effectiveChanges,
-            useUiStore.getState().scopeKey
-        ).filter((change) => change.type !== 'dimensions')
 
-        if (boxSelectingRef.current) {
-            const canvasNodeIds = new Set(nodes.map((node) => node.id))
-            for (const change of effectiveChanges) {
-                if (change.type !== 'select' || !canvasNodeIds.has(change.id)) continue
-                if (change.selected) marqueeSelectedNodeIdsRef.current.add(change.id)
-                else marqueeSelectedNodeIdsRef.current.delete(change.id)
+            const measuredHandles = new Map<string, FlowNode['handles']>()
+            if (cullFreeCanvas) {
+                for (const change of effectiveChanges) {
+                    if (change.type !== 'dimensions') continue
+                    const handles = getInternalNode(change.id)?.internals.handleBounds
+                    if (handles) measuredHandles.set(change.id, [...(handles.source ?? []), ...(handles.target ?? [])])
+                }
             }
-            const nonSelectSemantic = persistentChanges.filter((change) =>
-                change.type !== 'position' &&
-                change.type !== 'select' &&
-                'id' in change &&
-                canvasNodeIds.has(change.id)
+            setVisibleNodes((current) => {
+                const next = new NodeChangeset(effectiveChanges).applyTo(current)
+                if (!measuredHandles.size) return next
+                return next.map((node) =>
+                    measuredHandles.has(node.id)
+                        ? {
+                              ...node,
+                              handles: measuredHandles.get(node.id)
+                          }
+                        : node
+                )
+            })
+            const persistentChanges = filterSmartEditPersistentChanges(
+                effectiveChanges,
+                useUiStore.getState().scopeKey
+            ).filter((change) => change.type !== 'dimensions')
+
+            if (boxSelectingRef.current) {
+                const canvasNodeIds = new Set(nodes.map((node) => node.id))
+                for (const change of effectiveChanges) {
+                    if (change.type !== 'select' || !canvasNodeIds.has(change.id)) continue
+                    if (change.selected) marqueeSelectedNodeIdsRef.current.add(change.id)
+                    else marqueeSelectedNodeIdsRef.current.delete(change.id)
+                }
+                const nonSelectSemantic = persistentChanges.filter(
+                    (change) =>
+                        change.type !== 'position' &&
+                        change.type !== 'select' &&
+                        'id' in change &&
+                        canvasNodeIds.has(change.id)
+                ) as NodeChange<CanvasNode>[]
+                if (nonSelectSemantic.length) onNodesChange(new NodeChangeset(nonSelectSemantic))
+                return
+            }
+
+            const semanticChanges = persistentChanges.filter(
+                (change) => change.type !== 'position' && 'id' in change && nodes.some((node) => node.id === change.id)
             ) as NodeChange<CanvasNode>[]
-            if (nonSelectSemantic.length) onNodesChange(new NodeChangeset(nonSelectSemantic))
-            return
-        }
-
-        const semanticChanges = persistentChanges.filter((change) =>
-            change.type !== 'position' && 'id' in change && nodes.some((node) => node.id === change.id)
-        ) as NodeChange<CanvasNode>[]
-        if (semanticChanges.length) {
-            onNodesChange(new NodeChangeset(semanticChanges))
-            scheduleOverlayUpdate()
-        }
-    }, [cullFreeCanvas, getInternalNode, groups, nodes, onNodesChange, readOnly, scheduleOverlayUpdate])
+            if (semanticChanges.length) {
+                onNodesChange(new NodeChangeset(semanticChanges))
+                scheduleOverlayUpdate()
+            }
+        },
+        [cullFreeCanvas, getInternalNode, groups, nodes, onNodesChange, readOnly, scheduleOverlayUpdate]
+    )
 
     const handleSelectionStart = useCallback(() => {
         boxSelectingRef.current = true
@@ -1596,257 +1852,326 @@ function CanvasInner({
         scheduleOverlayUpdate()
     }, [scheduleOverlayUpdate, selectNodes])
 
-    const prepareAlignmentCandidates = useCallback((draggedFlowNodes: FlowNode[]) => {
-        snappedWorldPositionsRef.current = null
-        setAlignmentGuides((current) => (current == null ? current : null))
-        if (!gridSnapEnabled || draggedFlowNodes.some((node) => node.type !== 'node')) {
-            alignmentCandidatesRef.current = []
-            return
-        }
-        const draggedIds = new Set(draggedFlowNodes.map((node) => node.id))
-        const draggedBusinessNodes = nodes.filter((node) => draggedIds.has(node.id))
-        if (!draggedBusinessNodes.length) {
-            alignmentCandidatesRef.current = []
-            return
-        }
-        alignmentCandidatesRef.current = nodes
-            .filter((node) => !draggedIds.has(node.id))
-            .map((node) => {
-                const size = nodeDimensions(node)
-                return {
-                    id: node.id,
-                    x: node.position.x,
-                    y: node.position.y,
-                    width: size.width,
-                    height: size.height
-                }
-            })
-    }, [gridSnapEnabled, nodes])
-
-    const applyAlignment = useCallback((draggedFlowNodes: FlowNode[]) => {
-        if (!gridSnapEnabled || !draggedFlowNodes.length || !alignmentCandidatesRef.current.length) {
+    const prepareAlignmentCandidates = useCallback(
+        (draggedFlowNodes: FlowNode[]) => {
             snappedWorldPositionsRef.current = null
             setAlignmentGuides((current) => (current == null ? current : null))
-            return draggedFlowNodes
-        }
-        const draggedIds = new Set(draggedFlowNodes.map((node) => node.id))
-        const draggedBusinessNodes = nodes.filter((node) => draggedIds.has(node.id))
-        const worldPositions = toWorldPositions(draggedFlowNodes, groups)
-        const worldById = new Map(worldPositions.map((item) => [item.id, item.position]))
-        const movingBounds = boundsOfRects(draggedBusinessNodes.flatMap((node): AlignmentRect[] => {
-            const position = worldById.get(node.id)
-            if (!position) return []
-            const size = nodeDimensions(node)
-            return [{id: node.id, x: position.x, y: position.y, width: size.width, height: size.height}]
-        }))
-        if (!movingBounds) return draggedFlowNodes
+            if (!gridSnapEnabled || draggedFlowNodes.some((node) => node.type !== 'node')) {
+                alignmentCandidatesRef.current = []
+                return
+            }
+            const draggedIds = new Set(draggedFlowNodes.map((node) => node.id))
+            const draggedBusinessNodes = nodes.filter((node) => draggedIds.has(node.id))
+            if (!draggedBusinessNodes.length) {
+                alignmentCandidatesRef.current = []
+                return
+            }
+            alignmentCandidatesRef.current = nodes
+                .filter((node) => !draggedIds.has(node.id))
+                .map((node) => {
+                    const size = nodeDimensions(node)
+                    return {
+                        id: node.id,
+                        x: node.position.x,
+                        y: node.position.y,
+                        width: size.width,
+                        height: size.height
+                    }
+                })
+        },
+        [gridSnapEnabled, nodes]
+    )
 
-        const currentViewport = getViewport()
-        const match = findAlignment(
-            movingBounds,
-            alignmentCandidatesRef.current,
-            8 / Math.max(currentViewport.zoom, 0.05)
-        )
-        const guides = !match.verticalGuides.length && !match.horizontalGuides.length
-            ? null
-            : {vertical: match.verticalGuides, horizontal: match.horizontalGuides}
-        setAlignmentGuides((current) => sameAlignmentGuides(current, guides) ? current : guides)
+    const applyAlignment = useCallback(
+        (draggedFlowNodes: FlowNode[]) => {
+            if (!gridSnapEnabled || !draggedFlowNodes.length || !alignmentCandidatesRef.current.length) {
+                snappedWorldPositionsRef.current = null
+                setAlignmentGuides((current) => (current == null ? current : null))
+                return draggedFlowNodes
+            }
+            const draggedIds = new Set(draggedFlowNodes.map((node) => node.id))
+            const draggedBusinessNodes = nodes.filter((node) => draggedIds.has(node.id))
+            const worldPositions = toWorldPositions(draggedFlowNodes, groups)
+            const worldById = new Map(worldPositions.map((item) => [item.id, item.position]))
+            const movingBounds = boundsOfRects(
+                draggedBusinessNodes.flatMap((node): AlignmentRect[] => {
+                    const position = worldById.get(node.id)
+                    if (!position) return []
+                    const size = nodeDimensions(node)
+                    return [{id: node.id, x: position.x, y: position.y, width: size.width, height: size.height}]
+                })
+            )
+            if (!movingBounds) return draggedFlowNodes
 
-        const snappedWorldPositions = worldPositions.map((item) => ({
-            id: item.id,
-            position: {x: item.position.x + match.dx, y: item.position.y + match.dy}
-        }))
-        snappedWorldPositionsRef.current = snappedWorldPositions
-        if (!match.dx && !match.dy) return draggedFlowNodes
+            const currentViewport = getViewport()
+            const match = findAlignment(
+                movingBounds,
+                alignmentCandidatesRef.current,
+                8 / Math.max(currentViewport.zoom, 0.05)
+            )
+            const guides =
+                !match.verticalGuides.length && !match.horizontalGuides.length
+                    ? null
+                    : {vertical: match.verticalGuides, horizontal: match.horizontalGuides}
+            setAlignmentGuides((current) => (sameAlignmentGuides(current, guides) ? current : guides))
 
-        const snappedFlowNodes = draggedFlowNodes.map((node) => ({
-            ...node,
-            position: {x: node.position.x + match.dx, y: node.position.y + match.dy}
-        }))
-        const snappedById = new Map(snappedFlowNodes.map((node) => [node.id, node.position]))
-        setVisibleNodes((current) => {
-            let changed = false
-            const next = current.map((node) => {
-                const position = snappedById.get(node.id)
-                if (!position) return node
-                if (node.position.x === position.x && node.position.y === position.y) return node
-                changed = true
-                return {...node, position}
+            const snappedWorldPositions = worldPositions.map((item) => ({
+                id: item.id,
+                position: {x: item.position.x + match.dx, y: item.position.y + match.dy}
+            }))
+            snappedWorldPositionsRef.current = snappedWorldPositions
+            if (!match.dx && !match.dy) return draggedFlowNodes
+
+            const snappedFlowNodes = draggedFlowNodes.map((node) => ({
+                ...node,
+                position: {x: node.position.x + match.dx, y: node.position.y + match.dy}
+            }))
+            const snappedById = new Map(snappedFlowNodes.map((node) => [node.id, node.position]))
+            setVisibleNodes((current) => {
+                let changed = false
+                const next = current.map((node) => {
+                    const position = snappedById.get(node.id)
+                    if (!position) return node
+                    if (node.position.x === position.x && node.position.y === position.y) return node
+                    changed = true
+                    return {...node, position}
+                })
+                return changed ? next : current
             })
-            return changed ? next : current
-        })
-        return snappedFlowNodes
-    }, [getViewport, gridSnapEnabled, groups, nodes])
+            return snappedFlowNodes
+        },
+        [getViewport, gridSnapEnabled, groups, nodes]
+    )
 
     const clearAlignmentGuides = useCallback(() => {
         setAlignmentGuides((current) => (current == null ? current : null))
     }, [])
 
-    const handleNodeDragStart: OnNodeDrag<FlowNode> = useCallback((_, node, draggedNodes) => {
-        draggingRef.current = true
-        prepareAlignmentCandidates(draggedNodes.length ? draggedNodes : [node])
-        canvasRef.current?.classList.add('canvas--dragging-nodes')
-        beginGraphTransaction()
-        const finalDraggedNodes = draggedNodes.length ? draggedNodes : [node]
-        const businessNode = finalDraggedNodes.length === 1
-            ? nodes.find((item) => item.id === finalDraggedNodes[0].id)
-            : undefined
-        if (businessNode?.data.gridStoryboardOrigin) {
-            useGridStoryboardDragStore.getState().beginReturn(businessNode.id)
-        } else {
-            useGridStoryboardDragStore.getState().clear()
-        }
-    }, [beginGraphTransaction, nodes, prepareAlignmentCandidates])
-    const handleNodeDrag: OnNodeDrag<FlowNode> = useCallback((event, node, draggedNodes) => {
-        const returningNodeId = useGridStoryboardDragStore.getState().returningNodeId
-        const returningNode = returningNodeId ? nodes.find((item) => item.id === returningNodeId) : undefined
-        if (returningNode?.data.gridStoryboardOrigin && 'clientX' in event && 'clientY' in event) {
-            const point = screenToFlowPosition({x: event.clientX, y: event.clientY})
-            const target = resolveGridStoryboardReturnTarget(
-                nodes,
-                returningNode.data.gridStoryboardOrigin.gridNodeId,
-                point
-            )
-            useGridStoryboardDragStore.getState().setDropTarget(target)
-            dragOverlayNodesRef.current = draggedNodes.length ? draggedNodes : [node]
+    const handleNodeDragStart: OnNodeDrag<FlowNode> = useCallback(
+        (_, node, draggedNodes) => {
+            draggingRef.current = true
+            prepareAlignmentCandidates(draggedNodes.length ? draggedNodes : [node])
+            canvasRef.current?.classList.add('canvas--dragging-nodes')
+            beginGraphTransaction()
+            const finalDraggedNodes = draggedNodes.length ? draggedNodes : [node]
+            const businessNode =
+                finalDraggedNodes.length === 1 ? nodes.find((item) => item.id === finalDraggedNodes[0].id) : undefined
+            if (businessNode?.data.gridStoryboardOrigin) {
+                useGridStoryboardDragStore.getState().beginReturn(businessNode.id)
+            } else {
+                useGridStoryboardDragStore.getState().clear()
+            }
+        },
+        [beginGraphTransaction, nodes, prepareAlignmentCandidates]
+    )
+    const handleNodeDrag: OnNodeDrag<FlowNode> = useCallback(
+        (event, node, draggedNodes) => {
+            const returningNodeId = useGridStoryboardDragStore.getState().returningNodeId
+            const returningNode = returningNodeId ? nodes.find((item) => item.id === returningNodeId) : undefined
+            if (returningNode?.data.gridStoryboardOrigin && 'clientX' in event && 'clientY' in event) {
+                const point = screenToFlowPosition({x: event.clientX, y: event.clientY})
+                const target = resolveGridStoryboardReturnTarget(
+                    nodes,
+                    returningNode.data.gridStoryboardOrigin.gridNodeId,
+                    point
+                )
+                useGridStoryboardDragStore.getState().setDropTarget(target)
+                dragOverlayNodesRef.current = draggedNodes.length ? draggedNodes : [node]
+                scheduleOverlayUpdate()
+                return
+            }
+            dragOverlayNodesRef.current = applyAlignment(draggedNodes.length ? draggedNodes : [node])
             scheduleOverlayUpdate()
-            return
-        }
-        dragOverlayNodesRef.current = applyAlignment(draggedNodes.length ? draggedNodes : [node])
-        scheduleOverlayUpdate()
-    }, [applyAlignment, nodes, scheduleOverlayUpdate, screenToFlowPosition])
-    const handleNodeDragStop: OnNodeDrag<FlowNode> = useCallback((event, node, draggedNodes) => {
-        draggingRef.current = false
-        const finalDraggedNodes = draggedNodes.length ? draggedNodes : [node]
-        dragOverlayNodesRef.current = finalDraggedNodes
-        canvasRef.current?.classList.remove('canvas--dragging-nodes')
-        clearAlignmentGuides()
-        alignmentCandidatesRef.current = []
-        const returnState = useGridStoryboardDragStore.getState()
-        const returningNode = returnState.returningNodeId
-            ? nodes.find((item) => item.id === returnState.returningNodeId)
-            : undefined
-        const returnPoint = returningNode?.data.gridStoryboardOrigin && 'clientX' in event && 'clientY' in event
-            ? screenToFlowPosition({x: event.clientX, y: event.clientY})
-            : null
-        const originGridNode = returningNode?.data.gridStoryboardOrigin
-            ? nodes.find((item) => item.id === returningNode.data.gridStoryboardOrigin?.gridNodeId)
-            : undefined
-        const returnTarget = returningNode?.data.gridStoryboardOrigin && returnPoint
-            ? resolveGridStoryboardReturnTarget(nodes, returningNode.data.gridStoryboardOrigin.gridNodeId, returnPoint)
-            : null
-        const returnInsideGrid = Boolean(originGridNode && returnPoint && gridStoryboardContainsCanvasPoint(originGridNode, returnPoint))
-        returnState.clear()
-        if (returningNode && returnTarget) {
-            snappedWorldPositionsRef.current = null
-            if (returnTarget.occupied) {
+        },
+        [applyAlignment, nodes, scheduleOverlayUpdate, screenToFlowPosition]
+    )
+    const handleNodeDragStop: OnNodeDrag<FlowNode> = useCallback(
+        (event, node, draggedNodes) => {
+            draggingRef.current = false
+            const finalDraggedNodes = draggedNodes.length ? draggedNodes : [node]
+            dragOverlayNodesRef.current = finalDraggedNodes
+            canvasRef.current?.classList.remove('canvas--dragging-nodes')
+            clearAlignmentGuides()
+            alignmentCandidatesRef.current = []
+            const returnState = useGridStoryboardDragStore.getState()
+            const returningNode = returnState.returningNodeId
+                ? nodes.find((item) => item.id === returnState.returningNodeId)
+                : undefined
+            const returnPoint =
+                returningNode?.data.gridStoryboardOrigin && 'clientX' in event && 'clientY' in event
+                    ? screenToFlowPosition({x: event.clientX, y: event.clientY})
+                    : null
+            const originGridNode = returningNode?.data.gridStoryboardOrigin
+                ? nodes.find((item) => item.id === returningNode.data.gridStoryboardOrigin?.gridNodeId)
+                : undefined
+            const returnTarget =
+                returningNode?.data.gridStoryboardOrigin && returnPoint
+                    ? resolveGridStoryboardReturnTarget(
+                          nodes,
+                          returningNode.data.gridStoryboardOrigin.gridNodeId,
+                          returnPoint
+                      )
+                    : null
+            const returnInsideGrid = Boolean(
+                originGridNode && returnPoint && gridStoryboardContainsCanvasPoint(originGridNode, returnPoint)
+            )
+            returnState.clear()
+            if (returningNode && returnTarget) {
+                snappedWorldPositionsRef.current = null
+                if (returnTarget.occupied) {
+                    commitGraphTransaction()
+                    setVisibleNodes(preparedNodes)
+                    scheduleOverlayUpdate()
+                    message.warning(translate('components.canvas.canvas.2dec88a3'))
+                    return
+                }
+                if (insertNodeIntoGridStoryboard(returningNode.id, returnTarget)) {
+                    scheduleOverlayUpdate()
+                    message.success(translate('components.canvas.canvas.672e5cfb'))
+                    return
+                }
+            }
+            if (returningNode && returnInsideGrid) {
+                snappedWorldPositionsRef.current = null
                 commitGraphTransaction()
                 setVisibleNodes(preparedNodes)
                 scheduleOverlayUpdate()
-                message.warning(translate('components.canvas.canvas.2dec88a3'))
+                message.warning(translate('components.canvas.canvas.78859069'))
                 return
             }
-            if (insertNodeIntoGridStoryboard(returningNode.id, returnTarget)) {
+            if (node.type === 'group') {
+                snappedWorldPositionsRef.current = null
+                moveGroup(node.id, node.position)
                 scheduleOverlayUpdate()
-                message.success(translate('components.canvas.canvas.672e5cfb'))
                 return
             }
-        }
-        if (returningNode && returnInsideGrid) {
+            commitNodePositions(snappedWorldPositionsRef.current ?? toWorldPositions(finalDraggedNodes, groups))
             snappedWorldPositionsRef.current = null
-            commitGraphTransaction()
-            setVisibleNodes(preparedNodes)
             scheduleOverlayUpdate()
-            message.warning(translate('components.canvas.canvas.78859069'))
-            return
-        }
-        if (node.type === 'group') {
+        },
+        [
+            clearAlignmentGuides,
+            commitGraphTransaction,
+            commitNodePositions,
+            groups,
+            insertNodeIntoGridStoryboard,
+            moveGroup,
+            nodes,
+            preparedNodes,
+            scheduleOverlayUpdate,
+            screenToFlowPosition,
+            translate
+        ]
+    )
+    const handleSelectionDragStart: SelectionDragHandler<FlowNode> = useCallback(
+        (_, draggedNodes) => {
+            draggingRef.current = true
+            prepareAlignmentCandidates(draggedNodes)
+            canvasRef.current?.classList.add('canvas--dragging-nodes')
+            beginGraphTransaction()
+        },
+        [beginGraphTransaction, prepareAlignmentCandidates]
+    )
+    const handleSelectionDrag: SelectionDragHandler<FlowNode> = useCallback(
+        (_, draggedNodes) => {
+            dragOverlayNodesRef.current = applyAlignment(draggedNodes)
+            scheduleOverlayUpdate()
+        },
+        [applyAlignment, scheduleOverlayUpdate]
+    )
+    const handleSelectionDragStop: SelectionDragHandler<FlowNode> = useCallback(
+        (_, draggedNodes) => {
+            draggingRef.current = false
+            dragOverlayNodesRef.current = draggedNodes
+            canvasRef.current?.classList.remove('canvas--dragging-nodes')
+            clearAlignmentGuides()
+            alignmentCandidatesRef.current = []
+            commitNodePositions(snappedWorldPositionsRef.current ?? toWorldPositions(draggedNodes, groups))
             snappedWorldPositionsRef.current = null
-            moveGroup(node.id, node.position)
             scheduleOverlayUpdate()
-            return
-        }
-        commitNodePositions(snappedWorldPositionsRef.current ?? toWorldPositions(finalDraggedNodes, groups))
-        snappedWorldPositionsRef.current = null
-        scheduleOverlayUpdate()
-    }, [clearAlignmentGuides, commitGraphTransaction, commitNodePositions, groups, insertNodeIntoGridStoryboard, moveGroup, nodes, preparedNodes, scheduleOverlayUpdate, screenToFlowPosition, translate])
-    const handleSelectionDragStart: SelectionDragHandler<FlowNode> = useCallback((_, draggedNodes) => {
-        draggingRef.current = true
-        prepareAlignmentCandidates(draggedNodes)
-        canvasRef.current?.classList.add('canvas--dragging-nodes')
-        beginGraphTransaction()
-    }, [beginGraphTransaction, prepareAlignmentCandidates])
-    const handleSelectionDrag: SelectionDragHandler<FlowNode> = useCallback((_, draggedNodes) => {
-        dragOverlayNodesRef.current = applyAlignment(draggedNodes)
-        scheduleOverlayUpdate()
-    }, [applyAlignment, scheduleOverlayUpdate])
-    const handleSelectionDragStop: SelectionDragHandler<FlowNode> = useCallback((_, draggedNodes) => {
-        draggingRef.current = false
-        dragOverlayNodesRef.current = draggedNodes
-        canvasRef.current?.classList.remove('canvas--dragging-nodes')
-        clearAlignmentGuides()
-        alignmentCandidatesRef.current = []
-        commitNodePositions(snappedWorldPositionsRef.current ?? toWorldPositions(draggedNodes, groups))
-        snappedWorldPositionsRef.current = null
-        scheduleOverlayUpdate()
-    }, [clearAlignmentGuides, commitNodePositions, groups, scheduleOverlayUpdate])
-    const handleEdgeContextMenu: EdgeMouseHandler<FlowEdge> = useCallback((event, edge) => {
-        event.preventDefault()
-        if (readOnly) return
-        Modal.confirm({
-            title: translate('components.canvas.canvas.7d7dae10'),
-            content: translate('components.canvas.canvas.fa6e33fc'),
-            okText: translate('components.canvas.canvas.274c0925'),
-            cancelText: translate('components.canvas.canvas.000894d0'),
-            className: 'create-flow-modal',
-            onOk: () => deleteEdges([edge.id])
-        })
-    }, [deleteEdges, readOnly, translate])
+        },
+        [clearAlignmentGuides, commitNodePositions, groups, scheduleOverlayUpdate]
+    )
+    const handleEdgeContextMenu: EdgeMouseHandler<FlowEdge> = useCallback(
+        (event, edge) => {
+            event.preventDefault()
+            if (readOnly) return
+            Modal.confirm({
+                title: translate('components.canvas.canvas.7d7dae10'),
+                content: translate('components.canvas.canvas.fa6e33fc'),
+                okText: translate('components.canvas.canvas.274c0925'),
+                cancelText: translate('components.canvas.canvas.000894d0'),
+                className: 'create-flow-modal',
+                onOk: () => deleteEdges([edge.id])
+            })
+        },
+        [deleteEdges, readOnly, translate]
+    )
     const handlePaneClick = useCallback(() => {
         closeMenus()
         setRevealedEmptyActionNodeId(null)
         clearSelection()
         if (canvasMode === 'free') publishCanvasAssistantReferenceSelection(useUiStore.getState().scopeKey, [])
     }, [clearSelection, closeMenus, canvasMode])
-    const setViewportMoving = useCallback((moving: boolean) => {
-        const canvas = canvasRef.current
-        if (canvasMode !== 'free' || !canvas) return
-        canvas.classList.toggle('is-viewport-moving', moving)
-        setMediaViewportMoving(canvas, moving)
-        setEdgeViewportMoving?.(moving)
-    }, [setEdgeViewportMoving, canvasMode])
+    const setViewportMoving = useCallback(
+        (moving: boolean) => {
+            const canvas = canvasRef.current
+            if (canvasMode !== 'free' || !canvas) return
+            canvas.classList.toggle('is-viewport-moving', moving)
+            setMediaViewportMoving(canvas, moving)
+            setEdgeViewportMoving?.(moving)
+        },
+        [setEdgeViewportMoving, canvasMode]
+    )
     const handleMoveStart = useCallback(() => {
         closeMenus()
         setViewportMoving(true)
     }, [closeMenus, setViewportMoving])
-    const handleMoveEnd: OnMoveEnd = useCallback((_, nextViewport) => {
-        if (wheelViewportRef.current) return
-        liveViewportRef.current = nextViewport
-        updateCanvasOverview(nextViewport)
-        setViewportMoving(false)
-        setViewport(nextViewport)
-        lodLayerRef.current?.draw(nextViewport)
-        scheduleOverlayUpdate()
-    }, [scheduleOverlayUpdate, setViewport, setViewportMoving, updateCanvasOverview])
-    const hasTrackedOverlays = Boolean(selectedNodeIds.length || emptyActionNode || imageEditSession
-        || videoEditSession || videoClipSession || touchEditSession || layerSplitSession || layerComposeActive)
-    const handleMove: OnMove = useCallback((_, nextViewport) => {
-        if (wheelViewportRef.current) return
-        liveViewportRef.current = nextViewport
-        lodLayerRef.current?.draw(nextViewport)
-        if (canvasMode === 'flow') {
+    const handleMoveEnd: OnMoveEnd = useCallback(
+        (_, nextViewport) => {
+            if (wheelViewportRef.current) return
+            liveViewportRef.current = nextViewport
             updateCanvasOverview(nextViewport)
-            const nextReactLod = nodeLod(nextViewport.zoom)
-            if (nextReactLod !== reactLodRef.current) {
-                reactLodRef.current = nextReactLod
-                setReactLod(nextReactLod)
+            setViewportMoving(false)
+            setViewport(nextViewport)
+            lodLayerRef.current?.draw(nextViewport)
+            scheduleOverlayUpdate()
+        },
+        [scheduleOverlayUpdate, setViewport, setViewportMoving, updateCanvasOverview]
+    )
+    const hasTrackedOverlays = Boolean(
+        selectedNodeIds.length ||
+        emptyActionNode ||
+        imageEditSession ||
+        videoEditSession ||
+        videoClipSession ||
+        touchEditSession ||
+        layerSplitSession ||
+        layerComposeActive
+    )
+    const handleMove: OnMove = useCallback(
+        (_, nextViewport) => {
+            if (wheelViewportRef.current) return
+            liveViewportRef.current = nextViewport
+            lodLayerRef.current?.draw(nextViewport)
+            if (canvasMode === 'flow') {
+                updateCanvasOverview(nextViewport)
+                const nextReactLod = nodeLod(nextViewport.zoom)
+                if (nextReactLod !== reactLodRef.current) {
+                    reactLodRef.current = nextReactLod
+                    setReactLod(nextReactLod)
+                }
             }
-        }
-        if (hasTrackedOverlays) scheduleOverlayUpdate()
-    }, [hasTrackedOverlays, scheduleOverlayUpdate, canvasMode, updateCanvasOverview])
-    const setWheelZoomIntent = useCallback((pressed: boolean) => {
-        setEdgeViewportMoving?.(pressed)
-    }, [setEdgeViewportMoving])
+            if (hasTrackedOverlays) scheduleOverlayUpdate()
+        },
+        [hasTrackedOverlays, scheduleOverlayUpdate, canvasMode, updateCanvasOverview]
+    )
+    const setWheelZoomIntent = useCallback(
+        (pressed: boolean) => {
+            setEdgeViewportMoving?.(pressed)
+        },
+        [setEdgeViewportMoving]
+    )
     const startWheelZoom = useCallback(() => {
         handleMoveStart()
         wheelViewportRef.current = getViewport()
@@ -1855,17 +2180,25 @@ function CanvasInner({
         wheelViewportRef.current = next
         dotGridRef.current?.previewViewport(next)
     }, [])
-    const commitWheelZoom = useCallback((next: Viewport) => {
-        liveViewportRef.current = next
-        setViewport(next)
-        setViewportMoving(false)
-        scheduleOverlayUpdate()
-    }, [scheduleOverlayUpdate, setViewport, setViewportMoving])
+    const commitWheelZoom = useCallback(
+        (next: Viewport) => {
+            liveViewportRef.current = next
+            setViewport(next)
+            setViewportMoving(false)
+            scheduleOverlayUpdate()
+        },
+        [scheduleOverlayUpdate, setViewport, setViewportMoving]
+    )
     const canStartWheelZoom = useCallback(() => {
         const options = optionsStore.getState()
         const connection = connectionStore.getState().connection
-        return Boolean(options.panZoom && !options.userSelectionActive && !connection.inProgress
-            && !draggingRef.current && !resizingRef.current)
+        return Boolean(
+            options.panZoom &&
+            !options.userSelectionActive &&
+            !connection.inProgress &&
+            !draggingRef.current &&
+            !resizingRef.current
+        )
     }, [connectionStore, optionsStore])
     const cancelWheelZoom = useCallback(() => {
         wheelViewportRef.current = null
@@ -1874,8 +2207,16 @@ function CanvasInner({
     }, [scheduleOverlayUpdate, setViewportMoving])
     useCanvasWheelZoom({
         canvas: canvasRef,
-        enabled: canvasMode === 'free' && !expandZoomLocked && !referencePicker
-            && !imageEditSession && !videoEditSession && !videoClipSession && !touchEditSession && !layerSplitSession && !layerComposeActive,
+        enabled:
+            canvasMode === 'free' &&
+            !expandZoomLocked &&
+            !referencePicker &&
+            !imageEditSession &&
+            !videoEditSession &&
+            !videoClipSession &&
+            !touchEditSession &&
+            !layerSplitSession &&
+            !layerComposeActive,
         getViewport,
         setViewport: setFlowViewport,
         canStart: canStartWheelZoom,
@@ -1886,87 +2227,120 @@ function CanvasInner({
         onCancel: cancelWheelZoom
     })
 
-    const handleNodeClick: NodeMouseHandler<FlowNode> = useCallback((event, node) => {
-        if (readOnly) {
-            selectNodes([node.id]);
-            return
-        }
-        closeMenus()
-        setRevealedEmptyActionNodeId(
-            node.type === 'node' && isNodeEmptyActionTarget(node.data, isNodeConnected(edges, node.id)) ? node.id : null
-        )
-        if (referencePicker && node.type === 'node') {
-            event.preventDefault()
-            const target = nodes.find((item) => item.id === referencePicker.targetNodeId)
-            const candidate = nodes.find((item) => item.id === node.id)
-            if (!target || !candidate) return
-            const disabledReason = referencePickDisabledReason(target, candidate)
-                || connectedVideoDisabledReason(candidate, target, useUiStore.getState())
-            if (disabledReason) {
-                message.info(disabledReason)
+    const handleNodeClick: NodeMouseHandler<FlowNode> = useCallback(
+        (event, node) => {
+            if (readOnly) {
+                selectNodes([node.id])
                 return
             }
-            completeReferencePick(node.id)
-            return
-        }
-        if (node.type === 'group') {
+            closeMenus()
+            setRevealedEmptyActionNodeId(
+                node.type === 'node' && isNodeEmptyActionTarget(node.data, isNodeConnected(edges, node.id))
+                    ? node.id
+                    : null
+            )
+            if (referencePicker && node.type === 'node') {
+                event.preventDefault()
+                const target = nodes.find((item) => item.id === referencePicker.targetNodeId)
+                const candidate = nodes.find((item) => item.id === node.id)
+                if (!target || !candidate) return
+                const disabledReason =
+                    referencePickDisabledReason(target, candidate) ||
+                    connectedVideoDisabledReason(candidate, target, useUiStore.getState())
+                if (disabledReason) {
+                    message.info(disabledReason)
+                    return
+                }
+                completeReferencePick(node.id)
+                return
+            }
+            if (node.type === 'group') {
+                event.preventDefault()
+                const group = groups.find((item) => item.id === node.id)
+                if (group) selectNodes(group.childIds)
+                return
+            }
+            const nextSelectedIds = canvasAssistantPointerSelection(selectedNodeIds, node.id, event.shiftKey)
+            if (canvasMode === 'free' && node.type === 'node')
+                publishCanvasAssistantReferenceSelection(useUiStore.getState().scopeKey, nextSelectedIds)
+            selectNodes(nextSelectedIds)
+        },
+        [
+            closeMenus,
+            completeReferencePick,
+            edges,
+            groups,
+            nodes,
+            readOnly,
+            referencePicker,
+            selectNodes,
+            selectedNodeIds,
+            canvasMode
+        ]
+    )
+    const handleNodeDoubleClick: NodeMouseHandler<FlowNode> = useCallback(
+        (event, node) => {
+            if (node.type !== 'node') return
             event.preventDefault()
-            const group = groups.find((item) => item.id === node.id)
-            if (group) selectNodes(group.childIds)
-            return
-        }
-        const nextSelectedIds = canvasAssistantPointerSelection(selectedNodeIds, node.id, event.shiftKey)
-        if (canvasMode === 'free' && node.type === 'node') publishCanvasAssistantReferenceSelection(useUiStore.getState().scopeKey, nextSelectedIds)
-        selectNodes(nextSelectedIds)
-    }, [closeMenus, completeReferencePick, edges, groups, nodes, readOnly, referencePicker, selectNodes, selectedNodeIds, canvasMode])
-    const handleNodeDoubleClick: NodeMouseHandler<FlowNode> = useCallback((event, node) => {
-        if (node.type !== 'node') return
-        event.preventDefault()
-        event.stopPropagation()
-        closeMenus()
-        selectNodes([node.id])
-        focusNodeInViewport(node)
-        if (!readOnly && node.data.kind === 'text' && node.data.textEditingEnabled) {
-            window.requestAnimationFrame(() => requestTextEditorFocus(node.id))
-        }
-    }, [closeMenus, focusNodeInViewport, readOnly, selectNodes])
-    const handleNodeMouseEnter: NodeMouseHandler<FlowNode> = useCallback((_, node) => {
-        setHoveredNodeId(node.type === 'node' ? node.id : null)
-        if (emptyActionsLeaveTimerRef.current !== null) {
-            window.clearTimeout(emptyActionsLeaveTimerRef.current)
-            emptyActionsLeaveTimerRef.current = null
-        }
-        setHoveredEmptyActionNodeId(
-            node.type === 'node' && isNodeEmptyActionTarget(node.data, isNodeConnected(edges, node.id)) ? node.id : null
-        )
-    }, [edges])
+            event.stopPropagation()
+            closeMenus()
+            selectNodes([node.id])
+            focusNodeInViewport(node)
+            if (!readOnly && node.data.kind === 'text' && node.data.textEditingEnabled) {
+                window.requestAnimationFrame(() => requestTextEditorFocus(node.id))
+            }
+        },
+        [closeMenus, focusNodeInViewport, readOnly, selectNodes]
+    )
+    const handleNodeMouseEnter: NodeMouseHandler<FlowNode> = useCallback(
+        (_, node) => {
+            setHoveredNodeId(node.type === 'node' ? node.id : null)
+            if (emptyActionsLeaveTimerRef.current !== null) {
+                window.clearTimeout(emptyActionsLeaveTimerRef.current)
+                emptyActionsLeaveTimerRef.current = null
+            }
+            setHoveredEmptyActionNodeId(
+                node.type === 'node' && isNodeEmptyActionTarget(node.data, isNodeConnected(edges, node.id))
+                    ? node.id
+                    : null
+            )
+        },
+        [edges]
+    )
     const isPointerOverEmptyActionsTarget = useCallback((nodeId: string) => {
         const {x, y} = emptyActionsPointerRef.current
         if (emptyNextStepsRef.current?.containsPoint(x, y)) return true
         const hit = document.elementFromPoint(x, y)
         if (!(hit instanceof Element)) return false
         if (hit.closest('.node-empty-next-steps')) return true
-        const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-            ? CSS.escape(nodeId)
-            : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        const safeId =
+            typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                ? CSS.escape(nodeId)
+                : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
         return Boolean(hit.closest(`.react-flow__node[data-id="${safeId}"]`))
     }, [])
-    const scheduleReleaseEmptyActions = useCallback((nodeId: string | null) => {
-        if (emptyActionsLeaveTimerRef.current !== null) window.clearTimeout(emptyActionsLeaveTimerRef.current)
-        emptyActionsLeaveTimerRef.current = window.setTimeout(() => {
-            emptyActionsLeaveTimerRef.current = null
-            if (nodeId && isPointerOverEmptyActionsTarget(nodeId)) return
-            setHoveredEmptyActionNodeId((current) => {
-                if (nodeId && current !== nodeId) return current
-                return null
-            })
-        }, 160)
-    }, [isPointerOverEmptyActionsTarget])
-    const handleNodeMouseLeave: NodeMouseHandler<FlowNode> = useCallback((event, node) => {
-        emptyActionsPointerRef.current = {x: event.clientX, y: event.clientY}
-        setHoveredNodeId((current) => current === node.id ? null : current)
-        scheduleReleaseEmptyActions(node.id)
-    }, [scheduleReleaseEmptyActions])
+    const scheduleReleaseEmptyActions = useCallback(
+        (nodeId: string | null) => {
+            if (emptyActionsLeaveTimerRef.current !== null) window.clearTimeout(emptyActionsLeaveTimerRef.current)
+            emptyActionsLeaveTimerRef.current = window.setTimeout(() => {
+                emptyActionsLeaveTimerRef.current = null
+                if (nodeId && isPointerOverEmptyActionsTarget(nodeId)) return
+                setHoveredEmptyActionNodeId((current) => {
+                    if (nodeId && current !== nodeId) return current
+                    return null
+                })
+            }, 160)
+        },
+        [isPointerOverEmptyActionsTarget]
+    )
+    const handleNodeMouseLeave: NodeMouseHandler<FlowNode> = useCallback(
+        (event, node) => {
+            emptyActionsPointerRef.current = {x: event.clientX, y: event.clientY}
+            setHoveredNodeId((current) => (current === node.id ? null : current))
+            scheduleReleaseEmptyActions(node.id)
+        },
+        [scheduleReleaseEmptyActions]
+    )
     const keepEmptyActionsOpen = useCallback(() => {
         if (emptyActionsLeaveTimerRef.current === null) return
         window.clearTimeout(emptyActionsLeaveTimerRef.current)
@@ -1986,51 +2360,75 @@ function CanvasInner({
         window.addEventListener('pointermove', trackPointer, {passive: true})
         return () => window.removeEventListener('pointermove', trackPointer)
     }, [hoveredEmptyActionNodeId, isPointerOverEmptyActionsTarget, keepEmptyActionsOpen, scheduleReleaseEmptyActions])
-    const copyNodeForPaste = useCallback((nodeId: string) => {
-        const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
-        if (node?.data.flowBinding) {
-            message.info(translate('components.canvas.canvas.44b30347'))
+    const copyNodeForPaste = useCallback(
+        (nodeId: string) => {
+            const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
+            if (node?.data.flowBinding) {
+                message.info(translate('components.canvas.canvas.44b30347'))
+                closeMenus()
+                return
+            }
+            copiedNodeIdsRef.current = [nodeId]
+            setCanPaste(true)
             closeMenus()
-            return
-        }
-        copiedNodeIdsRef.current = [nodeId]
-        setCanPaste(true)
-        closeMenus()
-        message.success(translate('components.canvas.canvas.e549e739'))
-    }, [closeMenus, translate])
-    const copyNodeToSystemClipboard = useCallback(async (node: CanvasNode) => {
-        if (node.data.flowBinding) {
-            message.info(translate('components.canvas.canvas.0dd4dc08'))
-            closeMenus()
-            return
-        }
-        try {
-            if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
-            await navigator.clipboard.writeText(JSON.stringify({
-                type: 'node',
-                kind: node.data.kind,
-                title: node.data.title,
-                prompt: node.data.prompt,
-                documentContent: node.data.documentContent,
-                mediaUrl: node.data.mediaUrl
-            }, null, 2))
-            message.success(translate('components.canvas.canvas.8ebdf98b'))
-        } catch {
-            message.error(translate('components.canvas.canvas.17fa1cfe'))
-        } finally {
-            closeMenus()
-        }
-    }, [closeMenus, translate])
+            message.success(translate('components.canvas.canvas.e549e739'))
+        },
+        [closeMenus, translate]
+    )
+    const copyNodeToSystemClipboard = useCallback(
+        async (node: CanvasNode) => {
+            if (node.data.flowBinding) {
+                message.info(translate('components.canvas.canvas.0dd4dc08'))
+                closeMenus()
+                return
+            }
+            try {
+                if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+                await navigator.clipboard.writeText(
+                    JSON.stringify(
+                        {
+                            type: 'node',
+                            kind: node.data.kind,
+                            title: node.data.title,
+                            prompt: node.data.prompt,
+                            documentContent: node.data.documentContent,
+                            mediaUrl: node.data.mediaUrl
+                        },
+                        null,
+                        2
+                    )
+                )
+                message.success(translate('components.canvas.canvas.8ebdf98b'))
+            } catch {
+                message.error(translate('components.canvas.canvas.17fa1cfe'))
+            } finally {
+                closeMenus()
+            }
+        },
+        [closeMenus, translate]
+    )
     const currentViewport = getViewport()
-    const showOverview = canvasMode === 'flow' && lodActive && !referencePicker && !imageEditSession && !videoEditSession && !videoClipSession
-        && !touchEditSession && !layerSplitSession && !layerComposeActive
+    const showOverview =
+        canvasMode === 'flow' &&
+        lodActive &&
+        !referencePicker &&
+        !imageEditSession &&
+        !videoEditSession &&
+        !videoClipSession &&
+        !touchEditSession &&
+        !layerSplitSession &&
+        !layerComposeActive
     const canvas = (
         <div
             ref={canvasRef}
             data-guide="canvas"
             className={`canvas${canvasMode === 'free' ? ' canvas--free' : ''}${expandZoomLocked ? ' is-zoom-locked' : ''}`}
             role="region"
-            aria-label={canvasMode === 'flow' ? translate('components.canvas.canvas.6e415cce') : translate('components.canvas.canvas.59de1f2a')}
+            aria-label={
+                canvasMode === 'flow'
+                    ? translate('components.canvas.canvas.6e415cce')
+                    : translate('components.canvas.canvas.59de1f2a')
+            }
             tabIndex={0}
             onKeyDown={handleKeyDown}
             onKeyUp={(event) => {
@@ -2039,20 +2437,31 @@ function CanvasInner({
             onBlur={() => setSpacePanning(false)}
             onDoubleClick={readOnly ? undefined : handleCanvasDoubleClick}
         >
-            {!readOnly ? <CanvasToolbar/> : null}
-            {canvasMode === 'flow' && <CanvasControls readOnly={readOnly}/>}
-            {!readOnly && <CanvasLabels/>}
+            {!readOnly ? <CanvasToolbar /> : null}
+            {canvasMode === 'flow' && <CanvasControls readOnly={readOnly} />}
+            {!readOnly && <CanvasLabels />}
             {referencePicker ? (
                 <div className="reference-picker-banner" role="status">
-          <span>
-            <StudioChromeIcon name="reference" fallback={<SelectOutlined/>}/>
-              {referencePicker.targetKind === 'frame_breakdown' ? translate('components.canvas.canvas.6c195e9e') : translate('components.canvas.canvas.7bccfeca')}
-          </span>
-                    <button type="button"
-                            onClick={cancelReferencePick}>{translate('components.canvas.canvas.9ea53084')}</button>
-                    <button type="button"
-                            aria-label={referencePicker.targetKind === 'frame_breakdown' ? translate('components.canvas.canvas.d220a41b') : translate('components.canvas.canvas.054f4236')}
-                            onClick={cancelReferencePick}><CloseOutlined/></button>
+                    <span>
+                        <StudioChromeIcon name="reference" fallback={<SelectOutlined />} />
+                        {referencePicker.targetKind === 'frame_breakdown'
+                            ? translate('components.canvas.canvas.6c195e9e')
+                            : translate('components.canvas.canvas.7bccfeca')}
+                    </span>
+                    <button type="button" onClick={cancelReferencePick}>
+                        {translate('components.canvas.canvas.9ea53084')}
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={
+                            referencePicker.targetKind === 'frame_breakdown'
+                                ? translate('components.canvas.canvas.d220a41b')
+                                : translate('components.canvas.canvas.054f4236')
+                        }
+                        onClick={cancelReferencePick}
+                    >
+                        <CloseOutlined />
+                    </button>
                 </div>
             ) : null}
             <ReactFlow<FlowNode, FlowEdge>
@@ -2115,7 +2524,9 @@ function CanvasInner({
                 forceColorMode={isDarkMode ? 'dark' : 'light'}
                 proOptions={proOptions}
             >
-                {canvasMode === 'free' ? <FreeDotGrid ref={dotGridRef} animate={!readOnly}/> : (
+                {canvasMode === 'free' ? (
+                    <FreeDotGrid ref={dotGridRef} animate={!readOnly} />
+                ) : (
                     <Background
                         color="var(--ant-color-border-secondary)"
                         gap={24}
@@ -2173,16 +2584,18 @@ function CanvasInner({
                     onCanvasMenu={readOnly ? undefined : handleEmptyGuideCanvasMenu}
                 />
             ) : null}
-            {!readOnly ? <input
-                ref={fileInputRef}
-                hidden
-                type="file"
-                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/*,.txt,.md,.markdown"
-                onChange={(event) => {
-                    handleUpload(event.target.files?.[0])
-                    event.target.value = ''
-                }}
-            /> : null}
+            {!readOnly ? (
+                <input
+                    ref={fileInputRef}
+                    hidden
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/*,.txt,.md,.markdown"
+                    onChange={(event) => {
+                        handleUpload(event.target.files?.[0])
+                        event.target.value = ''
+                    }}
+                />
+            ) : null}
 
             {!readOnly && floatingMenu ? (
                 <PaneContextMenu
@@ -2224,15 +2637,15 @@ function CanvasInner({
                     variant={isGridStoryboardNode(contextNode.data) ? 'grid_storyboard' : 'default'}
                     onCopy={() => copyNodeForPaste(contextNode.id)}
                     onDuplicate={() => {
-                        closeMenus();
+                        closeMenus()
                         duplicateCanvasNodes([contextNode.id])
                     }}
                     onPaste={() => {
-                        closeMenus();
+                        closeMenus()
                         duplicateCanvasNodes(copiedNodeIdsRef.current)
                     }}
                     onDelete={() => {
-                        closeMenus();
+                        closeMenus()
                         confirmDelete([contextNode.id])
                     }}
                     onCopyToClipboard={() => void copyNodeToSystemClipboard(contextNode)}
@@ -2259,44 +2672,56 @@ function CanvasInner({
 
             {composerChrome.map(({key, exiting}) => (
                 <OverlayActiveContext.Provider key={key} value={!exiting}>
-                    <NodeAgentDock nodeId={key} exiting={exiting} revealBelow={revealAgentDockBelow}
-                                   ref={exiting ? null : agentDockRef}/>
+                    <NodeAgentDock
+                        nodeId={key}
+                        exiting={exiting}
+                        revealBelow={revealAgentDockBelow}
+                        ref={exiting ? null : agentDockRef}
+                    />
                 </OverlayActiveContext.Provider>
             ))}
             {mediaChrome.map(({key, exiting}) => (
                 <OverlayActiveContext.Provider key={key} value={!exiting}>
-                    <NodeMediaToolbar nodeId={key} exiting={exiting} ref={exiting ? null : mediaToolbarRef}
-                                      onBoundsChange={exiting ? undefined : reserveMediaToolbarBounds}/>
+                    <NodeMediaToolbar
+                        nodeId={key}
+                        exiting={exiting}
+                        ref={exiting ? null : mediaToolbarRef}
+                        onBoundsChange={exiting ? undefined : reserveMediaToolbarBounds}
+                    />
                 </OverlayActiveContext.Provider>
             ))}
             {textChrome.map(({key, exiting}) => (
-                <TextEditingToolbar key={key} nodeId={key} exiting={exiting}
-                                    ref={exiting ? null : textEditingToolbarRef}/>
+                <TextEditingToolbar
+                    key={key}
+                    nodeId={key}
+                    exiting={exiting}
+                    ref={exiting ? null : textEditingToolbarRef}
+                />
             ))}
             {!readOnly && selectionChrome === 'gridStoryboard' ? (
-                <GridStoryboardToolbar ref={gridStoryboardToolbarRef}/>
+                <GridStoryboardToolbar ref={gridStoryboardToolbarRef} />
             ) : null}
             {!readOnly && imageEditSession ? (
-                <ImageEditDock key={editorSessionKey(imageEditSession)} ref={imageEditDockRef}/>
+                <ImageEditDock key={editorSessionKey(imageEditSession)} ref={imageEditDockRef} />
             ) : null}
             {!readOnly && videoEditSession ? (
-                <VideoEditDock key={editorSessionKey(videoEditSession)} ref={videoEditDockRef}/>
+                <VideoEditDock key={editorSessionKey(videoEditSession)} ref={videoEditDockRef} />
             ) : null}
             {!readOnly && videoClipSession ? (
-                <VideoClipDock key={editorSessionKey(videoClipSession)} ref={videoClipDockRef}/>
+                <VideoClipDock key={editorSessionKey(videoClipSession)} ref={videoClipDockRef} />
             ) : null}
             {!readOnly && touchEditSession ? (
-                <TouchEditDock key={editorSessionKey(touchEditSession)} ref={touchEditDockRef}/>
+                <TouchEditDock key={editorSessionKey(touchEditSession)} ref={touchEditDockRef} />
             ) : null}
             {!readOnly && layerSplitSession ? (
-                <LayerSplitChrome key={editorSessionKey(layerSplitSession)} ref={layerSplitChromeRef}/>
+                <LayerSplitChrome key={editorSessionKey(layerSplitSession)} ref={layerSplitChromeRef} />
             ) : null}
-            {!readOnly && layerComposeActive ? (
-                <LayerComposeChrome ref={layerComposeChromeRef}/>
-            ) : null}
-            {!readOnly ? <EditorSourceGuard/> : null}
-            {canvasMode === 'free' && !readOnly && !expandZoomLocked
-            && (selectionChrome === 'multiSelect' || selectionChrome === 'group') ? (
+            {!readOnly && layerComposeActive ? <LayerComposeChrome ref={layerComposeChromeRef} /> : null}
+            {!readOnly ? <EditorSourceGuard /> : null}
+            {canvasMode === 'free' &&
+            !readOnly &&
+            !expandZoomLocked &&
+            (selectionChrome === 'multiSelect' || selectionChrome === 'group') ? (
                 <SelectionConnection
                     key={JSON.stringify(selectedNodeIds)}
                     ref={selectionConnectionRef}
@@ -2307,13 +2732,8 @@ function CanvasInner({
                     onDragEnd={stopSelectionConnectionMotion}
                 />
             ) : null}
-            {!readOnly && selectionChrome === 'multiSelect' ? (
-                <SelectionToolbar ref={selectionToolbarRef}/>
-            ) : null}
-            {!readOnly ? (
-                <GroupToolbar ref={groupToolbarRef} visible={selectionChrome === 'group'}/>
-            ) : null}
-
+            {!readOnly && selectionChrome === 'multiSelect' ? <SelectionToolbar ref={selectionToolbarRef} /> : null}
+            {!readOnly ? <GroupToolbar ref={groupToolbarRef} visible={selectionChrome === 'group'} /> : null}
         </div>
     )
 
@@ -2323,16 +2743,16 @@ function CanvasInner({
         <div className="free-canvas-layout">
             {canvas}
             <div className="free-canvas-layout__dock">
-                <CanvasControls readOnly={readOnly}/>
+                <CanvasControls readOnly={readOnly} />
             </div>
         </div>
     )
 }
 
 export function Canvas({
-                           onSave,
-                           readOnly = false
-                       }: {
+    onSave,
+    readOnly = false
+}: {
     onSave?: () => void | Promise<void> | undefined
     readOnly?: boolean
 }) {
@@ -2340,17 +2760,14 @@ export function Canvas({
     return (
         <ReactFlowProvider>
             <EdgeAnimationProvider>
-                <CanvasInner onSave={onSave} readOnly={readOnly}/>
+                <CanvasInner onSave={onSave} readOnly={readOnly} />
             </EdgeAnimationProvider>
-            {!readOnly ? <CanvasLayerSplitRecovery/> : null}
+            {!readOnly ? <CanvasLayerSplitRecovery /> : null}
         </ReactFlowProvider>
     )
 }
 
-function pointerFromEvent(
-    event: MouseEvent | TouchEvent,
-    state: FinalConnectionState
-): XYPosition {
+function pointerFromEvent(event: MouseEvent | TouchEvent, state: FinalConnectionState): XYPosition {
     if ('changedTouches' in event && event.changedTouches[0]) {
         return {x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY}
     }
@@ -2363,20 +2780,19 @@ function isEditableTarget(target: EventTarget | null): boolean {
     return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
 }
 
-function toWorldPositions(
-    flowNodes: FlowNode[],
-    groups: Group[]
-): Array<{ id: string; position: XYPosition }> {
+function toWorldPositions(flowNodes: FlowNode[], groups: Group[]): Array<{id: string; position: XYPosition}> {
     const groupById = new Map(groups.map((group) => [group.id, group]))
     return flowNodes.flatMap((node) => {
         if (node.type !== 'node') return []
         const group = node.parentId ? groupById.get(node.parentId) : undefined
-        return [{
-            id: node.id,
-            position: group
-                ? {x: group.position.x + node.position.x, y: group.position.y + node.position.y}
-                : node.position
-        }]
+        return [
+            {
+                id: node.id,
+                position: group
+                    ? {x: group.position.x + node.position.x, y: group.position.y + node.position.y}
+                    : node.position
+            }
+        ]
     })
 }
 
@@ -2399,15 +2815,17 @@ function rectFromDom(rect: DOMRect): {
 }
 
 function sameAlignmentGuides(
-    current: { vertical: number[]; horizontal: number[] } | null,
-    next: { vertical: number[]; horizontal: number[] } | null
+    current: {vertical: number[]; horizontal: number[]} | null,
+    next: {vertical: number[]; horizontal: number[]} | null
 ): boolean {
     if (current === next) return true
     if (!current || !next) return false
-    return current.vertical.length === next.vertical.length &&
+    return (
+        current.vertical.length === next.vertical.length &&
         current.horizontal.length === next.horizontal.length &&
         current.vertical.every((guide, index) => guide === next.vertical[index]) &&
         current.horizontal.every((guide, index) => guide === next.horizontal[index])
+    )
 }
 
 export function prepareVisibleEdges(
@@ -2422,15 +2840,12 @@ export function prepareVisibleEdges(
         .filter((edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target))
         .map((edge) => {
             const kind = edge.data?.kind ?? 'flow'
-            const color = useFreeCanvasEdgeTheme
-                ? 'var(--ant-color-border)'
-                : canvasEdgeColor(kind)
+            const color = useFreeCanvasEdgeTheme ? 'var(--ant-color-border)' : canvasEdgeColor(kind)
             const related = focusedIds.has(edge.source) || focusedIds.has(edge.target)
             const muted = focusedIds.size > 0 && !related
             const energized = Boolean(edge.animated) || related
-            const markerEnd = typeof edge.markerEnd === 'object' && edge.markerEnd
-                ? {...edge.markerEnd, color}
-                : edge.markerEnd
+            const markerEnd =
+                typeof edge.markerEnd === 'object' && edge.markerEnd ? {...edge.markerEnd, color} : edge.markerEnd
             return {
                 ...edge,
                 type: 'energy',
@@ -2441,7 +2856,9 @@ export function prepareVisibleEdges(
                     related ? 'edge--related' : '',
                     energized ? 'edge--energy' : '',
                     muted ? 'edge--muted' : ''
-                ].filter(Boolean).join(' '),
+                ]
+                    .filter(Boolean)
+                    .join(' '),
                 data: {
                     ...edge.data,
                     kind: edge.data?.kind ?? 'flow',

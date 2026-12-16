@@ -21,9 +21,7 @@ import {createId} from './graph'
 export const DEFAULT_DIRECTOR_TIMELINE_DURATION = 10
 const KEYFRAME_TIME_TOLERANCE = 0.001
 
-export function createDefaultDirectorTimeline(
-    duration = DEFAULT_DIRECTOR_TIMELINE_DURATION
-): DirectorTimeline {
+export function createDefaultDirectorTimeline(duration = DEFAULT_DIRECTOR_TIMELINE_DURATION): DirectorTimeline {
     return {
         duration,
         currentTime: 0,
@@ -39,7 +37,7 @@ export function createDirectorKeyframeId(prefix = 'kf'): string {
     return createId(prefix)
 }
 
-export function sortDirectorKeyframes<K extends { time: number }>(keyframes: K[]): K[] {
+export function sortDirectorKeyframes<K extends {time: number}>(keyframes: K[]): K[] {
     return [...keyframes].sort((left, right) => left.time - right.time)
 }
 
@@ -86,11 +84,7 @@ const _qb = new Quaternion()
 const _qr = new Quaternion()
 const _tmpEuler = new Euler()
 
-function slerpRotation(
-    a: DirectorTransformTuple,
-    b: DirectorTransformTuple,
-    t: number
-): DirectorTransformTuple {
+function slerpRotation(a: DirectorTransformTuple, b: DirectorTransformTuple, t: number): DirectorTransformTuple {
     if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]) return [a[0], a[1], a[2]]
     _qa.setFromEuler(_tmpEuler.set(a[0], a[1], a[2]))
     _qb.setFromEuler(_tmpEuler.set(b[0], b[1], b[2]))
@@ -120,7 +114,7 @@ function lerpCameraValue(
         position: lerpTuple(a.position, b.position, t),
         target: lerpTuple(a.target, b.target, t),
         fov: lerp(a.fov, b.fov, t),
-        roll: lerp(a.roll ?? 0, b.roll ?? 0, t),
+        roll: lerp(a.roll ?? 0, b.roll ?? 0, t)
     }
 }
 
@@ -178,9 +172,7 @@ export function keyframeValueToTransform(value: DirectorKeyframeTransformValue):
     }
 }
 
-function legacyKeyframesToTracks(
-    keyframes: DirectorTimelineKeyframe[]
-): DirectorObjectTimelineTrack[] {
+function legacyKeyframesToTracks(keyframes: DirectorTimelineKeyframe[]): DirectorObjectTimelineTrack[] {
     const byObject = new Map<string, DirectorObjectTimelineKeyframe[]>()
     for (const keyframe of keyframes) {
         const list = byObject.get(keyframe.objectId) ?? []
@@ -202,16 +194,18 @@ function normalizePoseTracks(
     duration: number
 ): DirectorPoseTimelineTrack[] {
     if (!Array.isArray(input?.poseTracks) || !input.poseTracks.length) return []
-    return input.poseTracks.map((track) => ({
-        objectId: track.objectId,
-        keyframes: sortDirectorKeyframes(
-            (track.keyframes ?? []).map((keyframe) => ({
-                id: keyframe.id,
-                time: clampTime(keyframe.time, duration),
-                value: cloneDirectorPoseValue(keyframe.value ?? {})
-            }))
-        )
-    })).filter((track) => track.keyframes.length > 0)
+    return input.poseTracks
+        .map((track) => ({
+            objectId: track.objectId,
+            keyframes: sortDirectorKeyframes(
+                (track.keyframes ?? []).map((keyframe) => ({
+                    id: keyframe.id,
+                    time: clampTime(keyframe.time, duration),
+                    value: cloneDirectorPoseValue(keyframe.value ?? {})
+                }))
+            )
+        }))
+        .filter((track) => track.keyframes.length > 0)
 }
 
 export function normalizeDirectorTimeline(input?: DirectorTimeline | null): DirectorTimeline {
@@ -221,40 +215,45 @@ export function normalizeDirectorTimeline(input?: DirectorTimeline | null): Dire
     const hasTracks = Array.isArray(input.tracks) && input.tracks.length > 0
     const hasLegacy = Array.isArray(input.keyframes) && input.keyframes.length > 0
     const tracks = hasTracks
-        ? input.tracks.map((track) => ({
-            objectId: track.objectId,
-            keyframes: sortDirectorKeyframes(
-                (track.keyframes ?? []).map((keyframe) => ({
-                    id: keyframe.id,
-                    time: clampTime(keyframe.time, duration),
-                    value: {
-                        position: [...keyframe.value.position] as DirectorTransformTuple,
-                        rotation: [...keyframe.value.rotation] as DirectorTransformTuple,
-                        scale: [...keyframe.value.scale] as DirectorTransformTuple
-                    }
-                }))
-            )
-        })).filter((track) => track.keyframes.length > 0)
+        ? input.tracks
+              .map((track) => ({
+                  objectId: track.objectId,
+                  keyframes: sortDirectorKeyframes(
+                      (track.keyframes ?? []).map((keyframe) => ({
+                          id: keyframe.id,
+                          time: clampTime(keyframe.time, duration),
+                          value: {
+                              position: [...keyframe.value.position] as DirectorTransformTuple,
+                              rotation: [...keyframe.value.rotation] as DirectorTransformTuple,
+                              scale: [...keyframe.value.scale] as DirectorTransformTuple
+                          }
+                      }))
+                  )
+              }))
+              .filter((track) => track.keyframes.length > 0)
         : hasLegacy
-            ? legacyKeyframesToTracks(input.keyframes ?? [])
+          ? legacyKeyframesToTracks(input.keyframes ?? [])
+          : []
+    const cameraTracks =
+        Array.isArray(input.cameraTracks) && input.cameraTracks.length > 0
+            ? input.cameraTracks
+                  .map((track) => ({
+                      cameraId: track.cameraId,
+                      keyframes: sortDirectorKeyframes(
+                          (track.keyframes ?? []).map((keyframe) => ({
+                              id: keyframe.id,
+                              time: clampTime(keyframe.time, duration),
+                              value: {
+                                  position: [...keyframe.value.position] as DirectorTransformTuple,
+                                  target: [...keyframe.value.target] as DirectorTransformTuple,
+                                  fov: keyframe.value.fov,
+                                  roll: keyframe.value.roll ?? 0
+                              }
+                          }))
+                      )
+                  }))
+                  .filter((track) => track.keyframes.length > 0)
             : []
-    const cameraTracks = Array.isArray(input.cameraTracks) && input.cameraTracks.length > 0
-        ? input.cameraTracks.map((track) => ({
-            cameraId: track.cameraId,
-            keyframes: sortDirectorKeyframes(
-                (track.keyframes ?? []).map((keyframe) => ({
-                    id: keyframe.id,
-                    time: clampTime(keyframe.time, duration),
-                    value: {
-                        position: [...keyframe.value.position] as DirectorTransformTuple,
-                        target: [...keyframe.value.target] as DirectorTransformTuple,
-                        fov: keyframe.value.fov,
-                        roll: keyframe.value.roll ?? 0,
-                    }
-                }))
-            )
-        })).filter((track) => track.keyframes.length > 0)
-        : []
     return {
         duration,
         currentTime,
@@ -263,7 +262,9 @@ export function normalizeDirectorTimeline(input?: DirectorTimeline | null): Dire
             : {}),
         tracks,
         cameraTracks,
-        ...(Array.isArray(input.actionClips) ? {actionClips: normalizeDirectorActionClips(input.actionClips, duration)} : {}),
+        ...(Array.isArray(input.actionClips)
+            ? {actionClips: normalizeDirectorActionClips(input.actionClips, duration)}
+            : {}),
         pathClips: normalizeDirectorPathClips(input.pathClips, duration),
         fps: 30,
         poseTracks: normalizePoseTracks(input, duration)
@@ -285,22 +286,31 @@ export function countDirectorTimelineKeyframes(timeline: DirectorTimeline): numb
     const objectCount = timeline.tracks.reduce((sum, track) => sum + track.keyframes.length, 0)
     const cameraCount = timeline.cameraTracks.reduce((sum, track) => sum + track.keyframes.length, 0)
     const poseCount = (timeline.poseTracks ?? []).reduce((sum, track) => sum + track.keyframes.length, 0)
-    return objectCount + cameraCount + poseCount + (timeline.pathClips ?? []).reduce((sum, clip) => sum + clip.waypoints.length, 0)
+    return (
+        objectCount +
+        cameraCount +
+        poseCount +
+        (timeline.pathClips ?? []).reduce((sum, clip) => sum + clip.waypoints.length, 0)
+    )
 }
 
 export function setDirectorTimelineDuration(timeline: DirectorTimeline, duration: number): DirectorTimeline {
     const nextDuration = Math.max(0.1, duration)
-    const clampFrames = <K extends { time: number }>(keyframes: K[]) =>
-        sortDirectorKeyframes(keyframes.map((keyframe) => ({
-            ...keyframe,
-            time: clampTime(keyframe.time, nextDuration)
-        })))
+    const clampFrames = <K extends {time: number}>(keyframes: K[]) =>
+        sortDirectorKeyframes(
+            keyframes.map((keyframe) => ({
+                ...keyframe,
+                time: clampTime(keyframe.time, nextDuration)
+            }))
+        )
     const normalized = normalizeDirectorTimeline(timeline)
     return {
         ...normalized,
         duration: nextDuration,
         pathClips: normalizeDirectorPathClips(normalized.pathClips, nextDuration),
-        ...(normalized.actionClips ? {actionClips: normalizeDirectorActionClips(normalized.actionClips, nextDuration)} : {}),
+        ...(normalized.actionClips
+            ? {actionClips: normalizeDirectorActionClips(normalized.actionClips, nextDuration)}
+            : {}),
         currentTime: clampTime(normalized.currentTime, nextDuration),
         tracks: normalized.tracks.map((track) => ({...track, keyframes: clampFrames(track.keyframes)})),
         cameraTracks: normalized.cameraTracks.map((track) => ({...track, keyframes: clampFrames(track.keyframes)})),
@@ -381,11 +391,11 @@ export function updateDirectorObjectKeyframeValue(
         tracks: base.tracks.map((track) =>
             track.objectId === objectId
                 ? {
-                    ...track,
-                    keyframes: track.keyframes.map((item) =>
-                        item.id === keyframeId ? {...item, value: structuredClone(value)} : item
-                    )
-                }
+                      ...track,
+                      keyframes: track.keyframes.map((item) =>
+                          item.id === keyframeId ? {...item, value: structuredClone(value)} : item
+                      )
+                  }
                 : track
         )
     }
@@ -464,11 +474,11 @@ export function updateDirectorCameraKeyframeValue(
         cameraTracks: base.cameraTracks.map((track) =>
             track.cameraId === cameraId
                 ? {
-                    ...track,
-                    keyframes: track.keyframes.map((item) =>
-                        item.id === keyframeId ? {...item, value: structuredClone(value)} : item
-                    )
-                }
+                      ...track,
+                      keyframes: track.keyframes.map((item) =>
+                          item.id === keyframeId ? {...item, value: structuredClone(value)} : item
+                      )
+                  }
                 : track
         )
     }
@@ -547,11 +557,11 @@ export function updateDirectorPoseKeyframeValue(
         poseTracks: base.poseTracks.map((track) =>
             track.objectId === objectId
                 ? {
-                    ...track,
-                    keyframes: track.keyframes.map((item) =>
-                        item.id === keyframeId ? {...item, value: cloneDirectorPoseValue(value)} : item
-                    )
-                }
+                      ...track,
+                      keyframes: track.keyframes.map((item) =>
+                          item.id === keyframeId ? {...item, value: cloneDirectorPoseValue(value)} : item
+                      )
+                  }
                 : track
         )
     }
@@ -577,9 +587,11 @@ export function removeDirectorTimelineTracksForObjects(
     const base = normalizeDirectorTimeline(timeline)
     return {
         ...base,
-        pathClips: (base.pathClips ?? []).filter(c => !idSet.has(c.targetId) && !idSet.has(c.follow?.targetObjectId ?? "")),
-        ...(base.actionClips ? {actionClips: base.actionClips.filter(clip => !idSet.has(clip.actorId))} : {}),
-        laneIds: base.laneIds?.filter(id => !idSet.has(id.slice(id.indexOf(':') + 1))),
+        pathClips: (base.pathClips ?? []).filter(
+            (c) => !idSet.has(c.targetId) && !idSet.has(c.follow?.targetObjectId ?? '')
+        ),
+        ...(base.actionClips ? {actionClips: base.actionClips.filter((clip) => !idSet.has(clip.actorId))} : {}),
+        laneIds: base.laneIds?.filter((id) => !idSet.has(id.slice(id.indexOf(':') + 1))),
         tracks: base.tracks.filter((track) => !idSet.has(track.objectId)),
         cameraTracks: base.cameraTracks.filter((track) => !idSet.has(track.cameraId)),
         poseTracks: base.poseTracks.filter((track) => !idSet.has(track.objectId))
@@ -629,7 +641,7 @@ export function applyDirectorTimelineAt(scene: DirectorSceneData, currentTime: n
                 position: [...cameraValue.position] as DirectorTransformTuple,
                 target: [...cameraValue.target] as DirectorTransformTuple,
                 fov: cameraValue.fov,
-                roll: cameraValue.roll ?? 0,
+                roll: cameraValue.roll ?? 0
             }
         }
     }
@@ -645,29 +657,36 @@ export function applyDirectorTimelineAt(scene: DirectorSceneData, currentTime: n
                     position: [...cameraValue.position] as DirectorTransformTuple,
                     target: [...cameraValue.target] as DirectorTransformTuple,
                     fov: cameraValue.fov,
-                    roll: cameraValue.roll ?? 0,
+                    roll: cameraValue.roll ?? 0
                 }
             }
         })
     }
 
-    return applyDirectorPaths({
-        ...scene,
-        objects: scene.objects.map((object) => {
-            const track = trackMap.get(object.id)
-            const poseTrack = poseTrackMap.get(object.id)
-            const transform = track ? evaluateDirectorTrackAtTime(track, safeTime) : null
-            const pose = poseTrack ? evaluateDirectorPoseTrackAtTime(poseTrack, safeTime) : null
-            const evaluated = !transform && !pose ? object : {
-                ...object,
-                ...(transform ? {transform: keyframeValueToTransform(transform)} : {}),
-                ...(pose ? {pose: cloneDirectorPoseValue(pose)} : {})
-            }
-            return evaluateDirectorActorActions(evaluated, timeline.actionClips ?? [], safeTime, object.pose, pose)
-        }),
-        camera: nextCamera,
-        cameraBookmarks: nextBookmarks,
-        timeline: {...timeline, currentTime: safeTime},
-        updatedAt: new Date().toISOString()
-    }, {...scene, timeline}, safeTime)
+    return applyDirectorPaths(
+        {
+            ...scene,
+            objects: scene.objects.map((object) => {
+                const track = trackMap.get(object.id)
+                const poseTrack = poseTrackMap.get(object.id)
+                const transform = track ? evaluateDirectorTrackAtTime(track, safeTime) : null
+                const pose = poseTrack ? evaluateDirectorPoseTrackAtTime(poseTrack, safeTime) : null
+                const evaluated =
+                    !transform && !pose
+                        ? object
+                        : {
+                              ...object,
+                              ...(transform ? {transform: keyframeValueToTransform(transform)} : {}),
+                              ...(pose ? {pose: cloneDirectorPoseValue(pose)} : {})
+                          }
+                return evaluateDirectorActorActions(evaluated, timeline.actionClips ?? [], safeTime, object.pose, pose)
+            }),
+            camera: nextCamera,
+            cameraBookmarks: nextBookmarks,
+            timeline: {...timeline, currentTime: safeTime},
+            updatedAt: new Date().toISOString()
+        },
+        {...scene, timeline},
+        safeTime
+    )
 }

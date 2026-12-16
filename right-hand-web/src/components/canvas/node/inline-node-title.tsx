@@ -6,14 +6,14 @@ import {type MouseEvent, useEffect, useRef, useState} from 'react'
 import {CanvasTooltip} from '../chrome/canvas-tooltip'
 
 export function InlineNodeTitle({
-                                    title,
-                                    displayTitle = title,
-                                    editable = false,
-                                    disabledReason,
-                                    className = '',
-                                    onActivate,
-                                    onCommit
-                                }: {
+    title,
+    displayTitle = title,
+    editable = false,
+    disabledReason,
+    className = '',
+    onActivate,
+    onCommit
+}: {
     title: string
     displayTitle?: string
     editable?: boolean
@@ -51,61 +51,75 @@ export function InlineNodeTitle({
 
     return (
         <span className={`inline-node-title${editing ? ' is-editing' : ''}${className ? ` ${className}` : ''}`}>
-      {editing && editable ? (
-          <input
-              ref={inputRef}
-              className="inline-node-title__input nodrag nowheel"
-              value={draft}
-              maxLength={100}
-              aria-label={translate('components.canvas.node.inline.node.title.4b3d8643')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => event.stopPropagation()}
-              onChange={(event) => setDraft(event.target.value)}
-              onBlur={commit}
-              onKeyDown={(event) => {
-                  event.stopPropagation()
-                  if (event.key === 'Enter') event.currentTarget.blur()
-                  if (event.key === 'Escape') {
-                      setDraft(title)
-                      setEditing(false)
-                  }
-              }}
-          />
-      ) : (
-          <>
-              {displayTitle ? (
-                  <CanvasTooltip
-                      title={disabledReason ?? (editable ? translate('components.canvas.node.inline.node.title.efb42eda', {p0: (title) ?? ''}) : title)}>
-                      <button
-                          type="button"
-                          className="inline-node-title__display nodrag"
-                          aria-label={onActivate ? translate('components.canvas.node.inline.node.title.5df4b061', {p0: (title) ?? ''}) : title}
-                          onClick={(event) => {
-                              event.stopPropagation()
-                              if (onActivate) onActivate()
-                              else if (editable) startEditing(event)
-                          }}
-                          onDoubleClick={startEditing}
-                      >
-                          <strong>{displayTitle}</strong>
-                      </button>
-                  </CanvasTooltip>
-              ) : null}
-              {editable ? (
-                  <CanvasTooltip title={translate('components.canvas.node.inline.node.title.a686f76c')}>
-                      <button
-                          type="button"
-                          className="inline-node-title__edit nodrag"
-                          aria-label={translate('components.canvas.node.inline.node.title.536761e8', {p0: (title) ?? ''})}
-                          onClick={startEditing}
-                          onPointerDown={(event) => event.stopPropagation()}
-                      >
-                          <FormOutlined/>
-                      </button>
-                  </CanvasTooltip>
-              ) : null}
-          </>
-      )}
-    </span>
+            {editing && editable ? (
+                <input
+                    ref={inputRef}
+                    className="inline-node-title__input nodrag nowheel"
+                    value={draft}
+                    maxLength={100}
+                    aria-label={translate('components.canvas.node.inline.node.title.4b3d8643')}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onBlur={commit}
+                    onKeyDown={(event) => {
+                        event.stopPropagation()
+                        if (event.key === 'Enter') event.currentTarget.blur()
+                        if (event.key === 'Escape') {
+                            setDraft(title)
+                            setEditing(false)
+                        }
+                    }}
+                />
+            ) : (
+                <>
+                    {displayTitle ? (
+                        <CanvasTooltip
+                            title={
+                                disabledReason ??
+                                (editable
+                                    ? translate('components.canvas.node.inline.node.title.efb42eda', {p0: title ?? ''})
+                                    : title)
+                            }
+                        >
+                            <button
+                                type="button"
+                                className="inline-node-title__display nodrag"
+                                aria-label={
+                                    onActivate
+                                        ? translate('components.canvas.node.inline.node.title.5df4b061', {
+                                              p0: title ?? ''
+                                          })
+                                        : title
+                                }
+                                onClick={(event) => {
+                                    event.stopPropagation()
+                                    if (onActivate) onActivate()
+                                    else if (editable) startEditing(event)
+                                }}
+                                onDoubleClick={startEditing}
+                            >
+                                <strong>{displayTitle}</strong>
+                            </button>
+                        </CanvasTooltip>
+                    ) : null}
+                    {editable ? (
+                        <CanvasTooltip title={translate('components.canvas.node.inline.node.title.a686f76c')}>
+                            <button
+                                type="button"
+                                className="inline-node-title__edit nodrag"
+                                aria-label={translate('components.canvas.node.inline.node.title.536761e8', {
+                                    p0: title ?? ''
+                                })}
+                                onClick={startEditing}
+                                onPointerDown={(event) => event.stopPropagation()}
+                            >
+                                <FormOutlined />
+                            </button>
+                        </CanvasTooltip>
+                    ) : null}
+                </>
+            )}
+        </span>
     )
 }

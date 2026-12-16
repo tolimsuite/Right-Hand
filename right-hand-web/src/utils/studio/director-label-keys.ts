@@ -65,7 +65,7 @@ const DIRECTOR_CAMERA_PRESET_LABEL_KEYS_INTERNAL = [
     'components.studio.director.director.label.keys.f291521a',
     'components.studio.director.director.label.keys.14b9b98f',
     'components.studio.director.director.label.keys.456713ea',
-    'components.studio.director.director.label.keys.b5cd2e7a',
+    'components.studio.director.director.label.keys.b5cd2e7a'
 ] as const
 
 export const DIRECTOR_CAMERA_PRESET_LABEL_KEYS: Record<string, string> = Object.fromEntries(
@@ -80,7 +80,7 @@ const DIRECTOR_ACTOR_PRESET_LABEL_KEYS = [
     'components.studio.director.director.sidebar.07958701',
     'components.studio.director.director.sidebar.d3f38ea8',
     'components.studio.director.director.sidebar.54f0640a',
-    'components.studio.director.director.sidebar.54ff2c2f',
+    'components.studio.director.director.sidebar.54ff2c2f'
 ] as const
 
 export const DIRECTOR_ACTOR_PRESET_TEMPLATES = DIRECTOR_ACTOR_PRESET_LABEL_KEYS.map((labelKey) => ({

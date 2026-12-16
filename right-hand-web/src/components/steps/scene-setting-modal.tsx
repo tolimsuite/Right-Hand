@@ -54,18 +54,18 @@ function buildFullDisplayName(prefix: string, suffixTrimmed: string): string {
 const maxHistorySize = 50
 
 export function SceneSettingModal({
-                                      open,
-                                      sceneName,
-                                      initialContent = '',
-                                      settingVariant = 'scene',
-                                      promptOnly = false,
-                                      editable = true,
-                                      readOnlyTip: readOnlyTipProp,
-                                      onOpenChange,
-                                      onSyncTitle,
-                                      onSave,
-                                      onSaveAndUpdate
-                                  }: Props) {
+    open,
+    sceneName,
+    initialContent = '',
+    settingVariant = 'scene',
+    promptOnly = false,
+    editable = true,
+    readOnlyTip: readOnlyTipProp,
+    onOpenChange,
+    onSyncTitle,
+    onSave,
+    onSaveAndUpdate
+}: Props) {
     const translate = useTranslation()
     const locale = useLocale()
     const readOnlyTip = readOnlyTipProp ?? translate('components.steps.scene.setting.modal.4e884b21')
@@ -73,8 +73,13 @@ export function SceneSettingModal({
 
     const titleInputPlaceholder = (() => {
         const v = settingVariant
-        const label = v === 'scene' ? translate('components.steps.scene.setting.modal.9b3f6f21') : v === 'character' ? translate('components.steps.scene.setting.modal.f07d3c17') : translate('components.steps.scene.setting.modal.fc405cb4')
-        return translate('components.steps.scene.setting.modal.f2725bb5', {p0: (label) ?? ''})
+        const label =
+            v === 'scene'
+                ? translate('components.steps.scene.setting.modal.9b3f6f21')
+                : v === 'character'
+                  ? translate('components.steps.scene.setting.modal.f07d3c17')
+                  : translate('components.steps.scene.setting.modal.fc405cb4')
+        return translate('components.steps.scene.setting.modal.f2725bb5', {p0: label ?? ''})
     })()
 
     const editingNameSuffixRef = useRef('')
@@ -84,8 +89,7 @@ export function SceneSettingModal({
         setEditingNameSuffixState(v)
     }
 
-    const resolvedFullAssetName = () =>
-        buildFullDisplayName(titlePrefix, (editingNameSuffixRef.current || '').trim())
+    const resolvedFullAssetName = () => buildFullDisplayName(titlePrefix, (editingNameSuffixRef.current || '').trim())
 
     const titleSuffixDisplay = getLegacyAssetTitleSuffix((sceneName || '').trim(), settingVariant)
 
@@ -121,16 +125,14 @@ export function SceneSettingModal({
 
     const showSceneDualSave = settingVariant === 'scene'
 
-    const primarySyncLabel =
-        promptOnly
-            ? translate('components.steps.scene.setting.modal.d6292d66')
-            : settingVariant === 'character'
-                ? translate('components.steps.scene.setting.modal.1d1c3c9a')
-                : translate('components.steps.scene.setting.modal.8a90e0f0')
+    const primarySyncLabel = promptOnly
+        ? translate('components.steps.scene.setting.modal.d6292d66')
+        : settingVariant === 'character'
+          ? translate('components.steps.scene.setting.modal.1d1c3c9a')
+          : translate('components.steps.scene.setting.modal.8a90e0f0')
 
     const usesStructuredSettingLock =
-        !promptOnly &&
-        (settingVariant === 'character' || settingVariant === 'scene' || settingVariant === 'prop')
+        !promptOnly && (settingVariant === 'character' || settingVariant === 'scene' || settingVariant === 'prop')
 
     const settingWarmTip = (() => {
         if (promptOnly) return ''
@@ -188,7 +190,6 @@ export function SceneSettingModal({
                 historyIndexRef.current = 0
             }
         }
-
     }, [initialContent])
 
     useEffect(() => {
@@ -382,14 +383,17 @@ export function SceneSettingModal({
                                     startTitleEdit()
                                 }}
                             >
-                {titleSuffixDisplay || translate('components.steps.scene.setting.modal.0177fcda')}
-              </span>
+                                {titleSuffixDisplay || translate('components.steps.scene.setting.modal.0177fcda')}
+                            </span>
                         )}
                     </div>
-                    <button type="button" className="setting-modal-close"
-                            aria-label={translate('components.steps.scene.setting.modal.5d549bfd')}
-                            onClick={handleCancel}>
-                        <CloseOutlined/>
+                    <button
+                        type="button"
+                        className="setting-modal-close"
+                        aria-label={translate('components.steps.scene.setting.modal.5d549bfd')}
+                        onClick={handleCancel}
+                    >
+                        <CloseOutlined />
                     </button>
                 </header>
 
@@ -397,33 +401,53 @@ export function SceneSettingModal({
                     <div className="modal-content">
                         <div className="toolbar">
                             <div className="toolbar-left">
-                                <button className="toolbar-btn" onClick={handleUndo} disabled={!editable || !canUndo}
-                                        title={translate('components.steps.scene.setting.modal.041da4d4')}>
-                                    <UndoOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    onClick={handleUndo}
+                                    disabled={!editable || !canUndo}
+                                    title={translate('components.steps.scene.setting.modal.041da4d4')}
+                                >
+                                    <UndoOutlined />
                                     <span>{translate('components.steps.scene.setting.modal.041da4d4')}</span>
                                 </button>
-                                <button className="toolbar-btn" onClick={handleRedo} disabled={!editable || !canRedo}
-                                        title={translate('components.steps.scene.setting.modal.57d02f90')}>
-                                    <RedoOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    onClick={handleRedo}
+                                    disabled={!editable || !canRedo}
+                                    title={translate('components.steps.scene.setting.modal.57d02f90')}
+                                >
+                                    <RedoOutlined />
                                     <span>{translate('components.steps.scene.setting.modal.57d02f90')}</span>
                                 </button>
-                                <button className="toolbar-btn" onClick={handleCopy}
-                                        title={translate('components.steps.scene.setting.modal.16fafb4f')}>
-                                    <CopyOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    onClick={handleCopy}
+                                    title={translate('components.steps.scene.setting.modal.16fafb4f')}
+                                >
+                                    <CopyOutlined />
                                     <span>{translate('components.steps.scene.setting.modal.16fafb4f')}</span>
                                 </button>
-                                <button className="toolbar-btn" onClick={handleClear} disabled={!editable}
-                                        title={translate('components.steps.scene.setting.modal.289268fd')}>
-                                    <DeleteOutlined/>
+                                <button
+                                    className="toolbar-btn"
+                                    onClick={handleClear}
+                                    disabled={!editable}
+                                    title={translate('components.steps.scene.setting.modal.289268fd')}
+                                >
+                                    <DeleteOutlined />
                                     <span>{translate('components.steps.scene.setting.modal.289268fd')}</span>
                                 </button>
                             </div>
                             <div className="toolbar-right">
-                                <Button icon={<FileAddOutlined/>} disabled={!editable}
-                                        onClick={() => setShowImportModal(true)}>
-                                    {translate('components.steps.scene.setting.modal.9763634a')}</Button>
-                                <Button icon={<HistoryOutlined/>} onClick={() => setShowHistoryPanel(true)}>
-                                    {translate('components.steps.scene.setting.modal.ffc1ec94')}</Button>
+                                <Button
+                                    icon={<FileAddOutlined />}
+                                    disabled={!editable}
+                                    onClick={() => setShowImportModal(true)}
+                                >
+                                    {translate('components.steps.scene.setting.modal.9763634a')}
+                                </Button>
+                                <Button icon={<HistoryOutlined />} onClick={() => setShowHistoryPanel(true)}>
+                                    {translate('components.steps.scene.setting.modal.ffc1ec94')}
+                                </Button>
                             </div>
                         </div>
 
@@ -449,51 +473,55 @@ export function SceneSettingModal({
 
                     <div className="modal-footer">
                         <Button onClick={handleCancel}>
-                            <div
-                                className="text-gradient">{translate('components.steps.scene.setting.modal.000894d0')}</div>
+                            <div className="text-gradient">
+                                {translate('components.steps.scene.setting.modal.000894d0')}
+                            </div>
                         </Button>
                         {showSceneDualSave ? (
                             editable ? (
                                 <Button onClick={handleSaveOnly}>
-                                    <div
-                                        className="text-gradient">{translate('components.steps.scene.setting.modal.33537e9f')}</div>
+                                    <div className="text-gradient">
+                                        {translate('components.steps.scene.setting.modal.33537e9f')}
+                                    </div>
                                 </Button>
                             ) : (
                                 <Tooltip title={readOnlyTip}>
-                  <span className="setting-save-disabled-tooltip">
-                    <Button disabled>
-                      <div className="text-gradient">{translate('components.steps.scene.setting.modal.33537e9f')}</div>
-                    </Button>
-                  </span>
+                                    <span className="setting-save-disabled-tooltip">
+                                        <Button disabled>
+                                            <div className="text-gradient">
+                                                {translate('components.steps.scene.setting.modal.33537e9f')}
+                                            </div>
+                                        </Button>
+                                    </span>
                                 </Tooltip>
                             )
                         ) : null}
                         {showSceneDualSave ? (
                             editable ? (
                                 <Button type="primary" onClick={handleSaveAndUpdate}>
-                                    {translate('components.steps.scene.setting.modal.5eb12e47')}</Button>
-                            ) : (
-                                <Tooltip title={readOnlyTip}>
-                  <span className="setting-save-disabled-tooltip">
-                    <Button type="primary" disabled>
-                      {translate('components.steps.scene.setting.modal.5eb12e47')}</Button>
-                  </span>
-                                </Tooltip>
-                            )
-                        ) : (
-                            editable ? (
-                                <Button type="primary" onClick={handleSaveOnly}>
-                                    {primarySyncLabel}
+                                    {translate('components.steps.scene.setting.modal.5eb12e47')}
                                 </Button>
                             ) : (
                                 <Tooltip title={readOnlyTip}>
-                  <span className="setting-save-disabled-tooltip">
-                    <Button type="primary" disabled>
-                      {primarySyncLabel}
-                    </Button>
-                  </span>
+                                    <span className="setting-save-disabled-tooltip">
+                                        <Button type="primary" disabled>
+                                            {translate('components.steps.scene.setting.modal.5eb12e47')}
+                                        </Button>
+                                    </span>
                                 </Tooltip>
                             )
+                        ) : editable ? (
+                            <Button type="primary" onClick={handleSaveOnly}>
+                                {primarySyncLabel}
+                            </Button>
+                        ) : (
+                            <Tooltip title={readOnlyTip}>
+                                <span className="setting-save-disabled-tooltip">
+                                    <Button type="primary" disabled>
+                                        {primarySyncLabel}
+                                    </Button>
+                                </span>
+                            </Tooltip>
                         )}
                     </div>
                 </div>
@@ -510,14 +538,14 @@ export function SceneSettingModal({
                 styles={{mask: {pointerEvents: showHistoryPanel ? 'auto' : 'none'}}}
                 title={
                     <div className="drawer-title">
-                        <HistoryOutlined/>
+                        <HistoryOutlined />
                         <span>{translate('components.steps.scene.setting.modal.ffc1ec94')}</span>
                     </div>
                 }
             >
                 {historyVersions.length === 0 ? (
                     <div className="empty-history">
-                        <FileTextOutlined className="empty-icon"/>
+                        <FileTextOutlined className="empty-icon" />
                         <p>{translate('components.steps.scene.setting.modal.ad79e7f9')}</p>
                     </div>
                 ) : (
@@ -529,8 +557,11 @@ export function SceneSettingModal({
                                 onClick={() => selectHistoryVersion(version)}
                             >
                                 <div className="history-header">
-                                    <span
-                                        className="history-title">{translate('components.steps.scene.setting.modal.9c54b4a5', {p0: (historyVersions.length - index)})}</span>
+                                    <span className="history-title">
+                                        {translate('components.steps.scene.setting.modal.9c54b4a5', {
+                                            p0: historyVersions.length - index
+                                        })}
+                                    </span>
                                     <span className="history-time">{formatTime(version.createdAt)}</span>
                                 </div>
                                 <div className="history-preview">{getPreview(version.content)}</div>
@@ -543,7 +574,8 @@ export function SceneSettingModal({
                                             restoreVersion(version)
                                         }}
                                     >
-                                        {translate('components.steps.scene.setting.modal.a961402b')}</Button>
+                                        {translate('components.steps.scene.setting.modal.a961402b')}
+                                    </Button>
                                     <Button
                                         size="small"
                                         type="link"
@@ -553,7 +585,8 @@ export function SceneSettingModal({
                                             deleteVersion(version.id)
                                         }}
                                     >
-                                        {translate('components.steps.scene.setting.modal.274c0925')}</Button>
+                                        {translate('components.steps.scene.setting.modal.274c0925')}
+                                    </Button>
                                 </div>
                             </div>
                         ))}

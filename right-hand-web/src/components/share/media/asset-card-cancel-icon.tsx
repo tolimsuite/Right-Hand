@@ -131,24 +131,15 @@ export function AssetCardCancelIcon({label, onClick}: AssetCardCancelIconProps) 
             onClick={handleClick}
             onKeyDown={handleKeyDown}
         >
-      <img
-          src={assetUrl(cancelIcon)}
-          alt=""
-          className="asset-card-cancel-icon__img"
-          width={16}
-          height={16}
-      />
+            <img src={assetUrl(cancelIcon)} alt="" className="asset-card-cancel-icon__img" width={16} height={16} />
             {hintPhase !== 'hidden' && typeof document !== 'undefined'
                 ? createPortal(
-                    <span
-                        className={`asset-card-cancel-hint ${HINT_FADE_CLASS[hintPhase]}`}
-                        style={hintStyle}
-                    >
-              {label}
-            </span>,
-                    document.body
-                )
+                      <span className={`asset-card-cancel-hint ${HINT_FADE_CLASS[hintPhase]}`} style={hintStyle}>
+                          {label}
+                      </span>,
+                      document.body
+                  )
                 : null}
-    </span>
+        </span>
     )
 }

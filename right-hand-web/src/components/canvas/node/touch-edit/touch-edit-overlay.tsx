@@ -19,7 +19,7 @@ import {
 } from '@/utils/studio/touch-edit-geometry'
 import {pushTouchEditHistory} from '@/utils/studio/touch-edit-session-model'
 
-function rectStyle(rect: { x: number; y: number; w: number; h: number }) {
+function rectStyle(rect: {x: number; y: number; w: number; h: number}) {
     return {
         left: `${rect.x * 100}%`,
         top: `${rect.y * 100}%`,
@@ -29,10 +29,10 @@ function rectStyle(rect: { x: number; y: number; w: number; h: number }) {
 }
 
 function RegionBox({
-                       region,
-                       isDraft,
-                       onPointerDownMove
-                   }: {
+    region,
+    isDraft,
+    onPointerDownMove
+}: {
     region: TouchEditRegion
     isDraft?: boolean
     onPointerDownMove?: (event: ReactPointerEvent<HTMLDivElement>) => void
@@ -42,7 +42,7 @@ function RegionBox({
         <>
             {region.fromRect ? (
                 <>
-                    <div className="touch-edit-overlay__box is-ghost" style={rectStyle(region.fromRect)}/>
+                    <div className="touch-edit-overlay__box is-ghost" style={rectStyle(region.fromRect)} />
                     <svg className="touch-edit-overlay__link" viewBox="0 0 1 1" preserveAspectRatio="none">
                         <line
                             x1={region.fromRect.x}
@@ -72,10 +72,10 @@ function RegionBox({
                 style={rectStyle(region.rect)}
                 onPointerDown={onPointerDownMove}
             >
-                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--tl"/>
-                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--tr"/>
-                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--bl"/>
-                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--br"/>
+                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--tl" />
+                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--tr" />
+                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--bl" />
+                <span className="touch-edit-overlay__handle touch-edit-overlay__handle--br" />
             </div>
             {region.brushPath && region.brushPath.length > 1 ? (
                 <svg className="touch-edit-overlay__link" viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -90,23 +90,17 @@ function RegionBox({
     )
 }
 
-export function TouchEditOverlay({
-                                     nodeId,
-                                     imageUrl
-                                 }: {
-    nodeId: string
-    imageUrl: string
-}) {
+export function TouchEditOverlay({nodeId, imageUrl}: {nodeId: string; imageUrl: string}) {
     const translate = useTranslation()
     const rootRef = useRef<HTMLDivElement>(null)
     const session = useUiStore((state) => state.touchEditSession)
     const runtime = useCanvasProjectRuntime()
     const patchTouchEditSession = useUiStore((state) => state.patchTouchEditSession)
-    const [strokePath, setStrokePath] = useState<{ x: number; y: number }[] | null>(null)
+    const [strokePath, setStrokePath] = useState<{x: number; y: number}[] | null>(null)
     const dragRef = useRef<{
         mode: 'marquee' | 'brush' | 'move'
-        start: { x: number; y: number }
-        originRect?: { x: number; y: number; w: number; h: number }
+        start: {x: number; y: number}
+        originRect?: {x: number; y: number; w: number; h: number}
     } | null>(null)
 
     const toNorm = useCallback((clientX: number, clientY: number) => {
@@ -115,18 +109,21 @@ export function TouchEditOverlay({
         return clientPointToNormalized(clientX, clientY, el.getBoundingClientRect())
     }, [])
 
-    const finishDraft = useCallback((region: TouchEditRegion) => {
-        const current = useUiStore.getState().touchEditSession
-        if (!current || current.nodeId !== nodeId) return
-        const next = pushTouchEditHistory(current)
-        patchTouchEditSession({
-            ...next,
-            draft: region,
-            menuPhase: 'action',
-            activeRegionId: region.id,
-            draftInstruction: ''
-        })
-    }, [nodeId, patchTouchEditSession])
+    const finishDraft = useCallback(
+        (region: TouchEditRegion) => {
+            const current = useUiStore.getState().touchEditSession
+            if (!current || current.nodeId !== nodeId) return
+            const next = pushTouchEditHistory(current)
+            patchTouchEditSession({
+                ...next,
+                draft: region,
+                menuPhase: 'action',
+                activeRegionId: region.id,
+                draftInstruction: ''
+            })
+        },
+        [nodeId, patchTouchEditSession]
+    )
 
     const onPointerDown = async (event: ReactPointerEvent<HTMLDivElement>) => {
         if (!session || session.nodeId !== nodeId) return
@@ -157,16 +154,21 @@ export function TouchEditOverlay({
             }
             finishDraft(base)
             try {
-                if (!runtime?.project) throw new Error(translate('components.canvas.node.touch.edit.touch.edit.overlay.396c9df5'))
+                if (!runtime?.project)
+                    throw new Error(translate('components.canvas.node.touch.edit.touch.edit.overlay.396c9df5'))
                 const source = useUiStore.getState().nodes.find((item) => item.id === nodeId)
                 if (!source || source.data.mediaUrl !== imageUrl) return
                 const resource = await runtime.resolveResourceReference(nodeToComposerRef(source))
                 const candidates = await detectCanvasVideoSubject(
-                    String(runtime.project.workspace.workspaceId), String(resource.resourceId)
+                    String(runtime.project.workspace.workspaceId),
+                    String(resource.resourceId)
                 )
-                const matches = candidates.filter((candidate) =>
-                    point.x >= candidate.rect.x && point.x <= candidate.rect.x + candidate.rect.w
-                    && point.y >= candidate.rect.y && point.y <= candidate.rect.y + candidate.rect.h
+                const matches = candidates.filter(
+                    (candidate) =>
+                        point.x >= candidate.rect.x &&
+                        point.x <= candidate.rect.x + candidate.rect.w &&
+                        point.y >= candidate.rect.y &&
+                        point.y <= candidate.rect.y + candidate.rect.h
                 )
                 const match = matches.sort((a, b) => a.rect.w * a.rect.h - b.rect.w * b.rect.h)[0]
                 const latest = useUiStore.getState().touchEditSession
@@ -176,7 +178,9 @@ export function TouchEditOverlay({
                         draft: {
                             ...latest.draft,
                             ...(match ? {rect: clampRectToImage(match.rect)} : {}),
-                            detectLabel: match?.label || translate('components.canvas.node.touch.edit.touch.edit.overlay.dcdc60be')
+                            detectLabel:
+                                match?.label ||
+                                translate('components.canvas.node.touch.edit.touch.edit.overlay.dcdc60be')
                         }
                     })
                 }
@@ -298,10 +302,13 @@ export function TouchEditOverlay({
             onPointerMove={onPointerMove}
             onPointerUp={(event) => void onPointerUp(event)}
         >
-            {showHint ? <div
-                className="touch-edit-overlay__hint">{translate('components.canvas.node.touch.edit.touch.edit.overlay.bf90924e')}</div> : null}
+            {showHint ? (
+                <div className="touch-edit-overlay__hint">
+                    {translate('components.canvas.node.touch.edit.touch.edit.overlay.bf90924e')}
+                </div>
+            ) : null}
             {session.edits.map((item) => (
-                <RegionBox key={item.id} region={item}/>
+                <RegionBox key={item.id} region={item} />
             ))}
             {session.draft ? (
                 <RegionBox
@@ -310,15 +317,15 @@ export function TouchEditOverlay({
                     onPointerDownMove={
                         session.draft.fromRect && session.menuPhase === 'action'
                             ? (event) => {
-                                event.stopPropagation()
-                                const point = toNorm(event.clientX, event.clientY)
-                                event.currentTarget.setPointerCapture(event.pointerId)
-                                dragRef.current = {
-                                    mode: 'move',
-                                    start: point,
-                                    originRect: {...session.draft!.rect}
-                                }
-                            }
+                                  event.stopPropagation()
+                                  const point = toNorm(event.clientX, event.clientY)
+                                  event.currentTarget.setPointerCapture(event.pointerId)
+                                  dragRef.current = {
+                                      mode: 'move',
+                                      start: point,
+                                      originRect: {...session.draft!.rect}
+                                  }
+                              }
                             : undefined
                     }
                 />

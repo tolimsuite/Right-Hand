@@ -14,16 +14,20 @@ interface StoryScriptAgentModelPickerProps {
 }
 
 export function StoryScriptAgentModelPicker({
-                                                models,
-                                                selectedModelCode,
-                                                disabled = false,
-                                                onSelect
-                                            }: StoryScriptAgentModelPickerProps) {
+    models,
+    selectedModelCode,
+    disabled = false,
+    onSelect
+}: StoryScriptAgentModelPickerProps) {
     const translate = useTranslation()
     const [open, setOpen] = useState(false)
     const availableModels = models.filter((model) => String(model.modelCode || '').trim())
     const selectedModel = availableModels.find((model) => model.modelCode === selectedModelCode)
-    const selectedLabel = selectedModel?.modelName || selectedModel?.modelCode || selectedModelCode || translate('components.steps.story.script.agent.story.script.agent.model.picker.47eb1006')
+    const selectedLabel =
+        selectedModel?.modelName ||
+        selectedModel?.modelCode ||
+        selectedModelCode ||
+        translate('components.steps.story.script.agent.story.script.agent.model.picker.47eb1006')
 
     useEffect(() => {
         if (!open) return undefined
@@ -41,14 +45,16 @@ export function StoryScriptAgentModelPicker({
         <button
             type="button"
             className={`story-agent-model-picker__trigger${open ? ' is-open' : ''}`}
-            aria-label={translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', {p0: (selectedLabel) ?? ''})}
+            aria-label={translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', {
+                p0: selectedLabel ?? ''
+            })}
             aria-haspopup="listbox"
             aria-expanded={open}
             disabled={disabled || availableModels.length === 0}
         >
-            <RobotOutlined aria-hidden/>
+            <RobotOutlined aria-hidden />
             <span>{selectedLabel}</span>
-            <DownOutlined className="story-agent-model-picker__arrow" aria-hidden/>
+            <DownOutlined className="story-agent-model-picker__arrow" aria-hidden />
         </button>
     )
 
@@ -69,9 +75,16 @@ export function StoryScriptAgentModelPicker({
                 content: {padding: 0}
             }}
             content={
-                <div className="story-agent-model-picker__panel" role="listbox"
-                     aria-label={translate('components.steps.story.script.agent.story.script.agent.model.picker.47eb1006')}>
-                    <header>{translate('components.steps.story.script.agent.story.script.agent.model.picker.17775bee')}</header>
+                <div
+                    className="story-agent-model-picker__panel"
+                    role="listbox"
+                    aria-label={translate(
+                        'components.steps.story.script.agent.story.script.agent.model.picker.47eb1006'
+                    )}
+                >
+                    <header>
+                        {translate('components.steps.story.script.agent.story.script.agent.model.picker.17775bee')}
+                    </header>
                     <div className="story-agent-model-picker__list">
                         {availableModels.map((model) => {
                             const active = model.modelCode === selectedModelCode
@@ -88,15 +101,16 @@ export function StoryScriptAgentModelPicker({
                                         setOpen(false)
                                     }}
                                 >
-                  <span className="story-agent-model-picker__logo">
-                    {logoUrl ? <img src={logoUrl} alt=""/> : <RobotOutlined aria-hidden/>}
-                  </span>
+                                    <span className="story-agent-model-picker__logo">
+                                        {logoUrl ? <img src={logoUrl} alt="" /> : <RobotOutlined aria-hidden />}
+                                    </span>
                                     <span className="story-agent-model-picker__meta">
-                    <strong>{model.modelName || model.modelCode}</strong>
-                    <small>{model.providerName || model.modelCode}</small>
-                  </span>
-                                    {active ?
-                                        <CheckOutlined className="story-agent-model-picker__check" aria-hidden/> : null}
+                                        <strong>{model.modelName || model.modelCode}</strong>
+                                        <small>{model.providerName || model.modelCode}</small>
+                                    </span>
+                                    {active ? (
+                                        <CheckOutlined className="story-agent-model-picker__check" aria-hidden />
+                                    ) : null}
                                 </button>
                             )
                         })}
@@ -105,8 +119,15 @@ export function StoryScriptAgentModelPicker({
             }
         >
             <Tooltip
-                title={open ? undefined : translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', {p0: (selectedLabel) ?? ''})}
-                placement="top">
+                title={
+                    open
+                        ? undefined
+                        : translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', {
+                              p0: selectedLabel ?? ''
+                          })
+                }
+                placement="top"
+            >
                 {trigger}
             </Tooltip>
         </Popover>

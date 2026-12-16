@@ -24,7 +24,12 @@ export function sseTaskProgressPatch(
     input: SseTaskProgressInput
 ): Pick<Task, 'stage'> & Partial<Pick<Task, 'progress'>> {
     const waiting = formatTaskWaitReason(input.eta)
-    if (waiting && !['SUCCEEDED', 'SUCCESS', 'COMPLETED', 'FAILED', 'PARTIAL_FAILED', 'CANCELLED', 'CANCELED'].includes(String(input.status || '').toUpperCase()))
+    if (
+        waiting &&
+        !['SUCCEEDED', 'SUCCESS', 'COMPLETED', 'FAILED', 'PARTIAL_FAILED', 'CANCELLED', 'CANCELED'].includes(
+            String(input.status || '').toUpperCase()
+        )
+    )
         return {stage: waiting, progress: undefined}
     const display = withTaskSseDisplayTiming(input)
     const stage =

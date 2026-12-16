@@ -37,7 +37,7 @@ export function createStoryboardVideoBatchRestore(
         scriptPanels: StoryboardPanel[],
         videoPanels: StoryboardVideoPanel[],
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void,
-        options?: { discoverServerTasks?: boolean }
+        options?: {discoverServerTasks?: boolean}
     ): Promise<void> {
         if (typeof window === 'undefined') return
 
@@ -145,8 +145,7 @@ export function createStoryboardVideoBatchRestore(
                             (!detail && getStore().isGeneratingStoryboardVideo) ||
                             (Boolean(detail) && getStore().isGeneratingStoryboardVideo)
                     } catch {
-                        storeVideoTaskTrusted =
-                            getStore().isGeneratingStoryboardVideo || listOngoingVideoId == null
+                        storeVideoTaskTrusted = getStore().isGeneratingStoryboardVideo || listOngoingVideoId == null
                     }
                 }
 
@@ -158,8 +157,7 @@ export function createStoryboardVideoBatchRestore(
                         storePromptTaskTrusted =
                             Boolean(detail) || getStore().isGeneratingStoryboardVideo || hasPersistedBatchState
                     } catch {
-                        storePromptTaskTrusted =
-                            getStore().isGeneratingStoryboardVideo || hasPersistedBatchState
+                        storePromptTaskTrusted = getStore().isGeneratingStoryboardVideo || hasPersistedBatchState
                     }
                 }
                 if (gen !== state.resumeFollowGeneration) return
@@ -217,9 +215,7 @@ export function createStoryboardVideoBatchRestore(
                     safeOnPanelsUpdate(working)
                     const batchTargetIds = core.getActiveBatchTargetIds()
                     const restorePairs =
-                        batchTargetIds.length > 0
-                            ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                            : pairs
+                        batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
                     const videoFollowOutcome = await videoFollow.followOngoingVideoGenerateTask(
                         ongoingVideoId,
                         restorePairs,
@@ -249,8 +245,7 @@ export function createStoryboardVideoBatchRestore(
                     return
                 }
 
-                const ongoingPromptId: number | null =
-                    followTarget?.kind === 'prompt' ? followTarget.taskId : null
+                const ongoingPromptId: number | null = followTarget?.kind === 'prompt' ? followTarget.taskId : null
 
                 if (ongoingPromptId != null) {
                     return restoreStoryboardVideoPromptTarget({
@@ -325,9 +320,7 @@ export function createStoryboardVideoBatchRestore(
                     safeOnPanelsUpdate(working)
                     const batchTargetIds = core.getActiveBatchTargetIds()
                     const restorePairs =
-                        batchTargetIds.length > 0
-                            ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                            : pairs
+                        batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
                     const videoFollowOutcome = await videoFollow.followOngoingVideoGenerateTask(
                         ongoingVideoId,
                         restorePairs,

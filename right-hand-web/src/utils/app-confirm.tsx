@@ -24,7 +24,7 @@ export function inferAppConfirmVariant(config: ModalFuncProps): AppConfirmIconVa
 }
 
 export function createAppConfirmIcon(variant?: AppConfirmIconVariant) {
-    return <AppConfirmIcon variant={variant ?? 'info'}/>
+    return <AppConfirmIcon variant={variant ?? 'info'} />
 }
 
 export function withAppConfirmDefaults(config: AppConfirmOptions): ModalFuncProps {
@@ -44,21 +44,15 @@ export function appConfirm(config: AppConfirmOptions) {
 }
 
 export function appInfo(config: AppConfirmOptions) {
-    return Modal.info(
-        withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'info'})
-    )
+    return Modal.info(withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'info'}))
 }
 
 export function appWarning(config: AppConfirmOptions) {
-    return Modal.warning(
-        withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'warning'})
-    )
+    return Modal.warning(withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'warning'}))
 }
 
 export function appError(config: AppConfirmOptions) {
-    return Modal.error(
-        withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'danger'})
-    )
+    return Modal.error(withAppConfirmDefaults({...config, confirmVariant: config.confirmVariant ?? 'danger'}))
 }
 
 let modalPatchInstalled = false
@@ -73,17 +67,12 @@ export function installAppConfirmModalPatch(): void {
     const originalError = Modal.error
 
     Object.assign(Modal, {
-        confirm: (config: ModalFuncProps) =>
-            originalConfirm(withAppConfirmDefaults(config as AppConfirmOptions)),
+        confirm: (config: ModalFuncProps) => originalConfirm(withAppConfirmDefaults(config as AppConfirmOptions)),
         info: (config: ModalFuncProps) =>
             originalInfo(withAppConfirmDefaults({...config, confirmVariant: 'info'} as AppConfirmOptions)),
         warning: (config: ModalFuncProps) =>
-            originalWarning(
-                withAppConfirmDefaults({...config, confirmVariant: 'warning'} as AppConfirmOptions)
-            ),
+            originalWarning(withAppConfirmDefaults({...config, confirmVariant: 'warning'} as AppConfirmOptions)),
         error: (config: ModalFuncProps) =>
-            originalError(
-                withAppConfirmDefaults({...config, confirmVariant: 'danger'} as AppConfirmOptions)
-            )
+            originalError(withAppConfirmDefaults({...config, confirmVariant: 'danger'} as AppConfirmOptions))
     })
 }

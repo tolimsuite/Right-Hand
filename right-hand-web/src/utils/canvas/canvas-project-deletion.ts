@@ -4,24 +4,34 @@ import {canvasProjectDelete, canvasWorkspaceActiveTasks} from '@/utils/business/
 import {userTaskCancel} from '@/utils/business/task'
 
 function taskLabel(task: CanvasTaskProjection): string {
-    if (task.sourceType === 'RUNTIME_RUN') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.35a20af5')
+    if (task.sourceType === 'RUNTIME_RUN')
+        return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.35a20af5')
     const status = String(task.status || '').toUpperCase()
-    if (status === 'QUEUED') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.f2462bd7')
-    if (status === 'PENDING') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.e8349087')
+    if (status === 'QUEUED')
+        return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.f2462bd7')
+    if (status === 'PENDING')
+        return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.e8349087')
     return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.70bd6a1c')
 }
 
 export async function deleteCanvasProjectAfterCancellingQueuedTasks(
     projectId: CanvasId,
     workspaceId: CanvasId
-): Promise<{ cancelledTaskCount: number }> {
+): Promise<{cancelledTaskCount: number}> {
     const active = await canvasWorkspaceActiveTasks(workspaceId)
-    const blocked = active.items.find((task) => task.sourceType === 'RUNTIME_RUN'
-        || String(task.status || '').toUpperCase() !== 'QUEUED'
-        || task.taskId == null
-        || task.canCancel !== true)
+    const blocked = active.items.find(
+        (task) =>
+            task.sourceType === 'RUNTIME_RUN' ||
+            String(task.status || '').toUpperCase() !== 'QUEUED' ||
+            task.taskId == null ||
+            task.canCancel !== true
+    )
     if (blocked) {
-        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.36fae247', {p0: (taskLabel(blocked)) ?? ''}))
+        throw new Error(
+            translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.36fae247', {
+                p0: taskLabel(blocked) ?? ''
+            })
+        )
     }
 
     for (const task of active.items) {

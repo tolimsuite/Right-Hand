@@ -30,7 +30,10 @@ export function referenceImageToDefaultPromptAsset(
 ): InjectedDefaultRefAsset | null {
     const url = String(ref.url || ref.thumbnail || '').trim()
     if (!url) return null
-    const name = normalizePromptAssetPlaceholderName(ref.title || ref.name, translateGlobal('components.supporting.utils.storyboard.prompt.default.ref.inject.69249bbd'))
+    const name = normalizePromptAssetPlaceholderName(
+        ref.title || ref.name,
+        translateGlobal('components.supporting.utils.storyboard.prompt.default.ref.inject.69249bbd')
+    )
     const idx = Math.max(1, Math.floor(Number(imageIndex) || 1))
     const id = String(ref.id ?? '').trim()
     return {
@@ -46,7 +49,7 @@ export function referenceImageToDefaultPromptAsset(
 export function prependDefaultReferenceImageToPlainPrompt(
     plain: string,
     ref: DefaultReferenceImageLike | null | undefined
-): { plain: string; asset: InjectedDefaultRefAsset | null; injected: boolean } {
+): {plain: string; asset: InjectedDefaultRefAsset | null; injected: boolean} {
     const text = String(plain || '').trim()
     if (!text || promptPlainHasAssetPlaceholders(text) || !ref) {
         return {plain: text, asset: null, injected: false}

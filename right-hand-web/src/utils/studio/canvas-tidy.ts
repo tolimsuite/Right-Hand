@@ -5,7 +5,7 @@ import {isFlowStoryboardStillNode} from '@/utils/studio/flow-storyboard-media'
 import {packNodesWithoutOverlap} from '@/utils/studio/node-placement'
 import {nodeDimensions} from '@/utils/studio/node-lod'
 
-const STEP_LAYOUT: Record<FlowStep, { x: number; width: number }> = {
+const STEP_LAYOUT: Record<FlowStep, {x: number; width: number}> = {
     'global-setting': {x: 0, width: 330},
     'story-script': {x: 370, width: 330},
     'scene-character': {x: 740, width: 620},
@@ -29,7 +29,7 @@ const ASSET_TYPE_ORDER: Record<string, number> = {
     prop: 2
 }
 
-function stepGridPosition(step: FlowStep, index: number): { x: number; y: number } {
+function stepGridPosition(step: FlowStep, index: number): {x: number; y: number} {
     const layout = STEP_LAYOUT[step]
     const columns = layout.width > 400 ? 2 : 1
     const column = index % columns
@@ -41,10 +41,10 @@ function stepGridPosition(step: FlowStep, index: number): { x: number; y: number
 }
 
 function storyboardLanePosition(index: number): {
-    script: { x: number; y: number }
-    image: { x: number; y: number }
-    video: { x: number; y: number }
-    dubbing: { x: number; y: number }
+    script: {x: number; y: number}
+    image: {x: number; y: number}
+    video: {x: number; y: number}
+    dubbing: {x: number; y: number}
 } {
     const y = TOP + (index + 1) * ROW_HEIGHT
     return {
@@ -66,10 +66,7 @@ function compareStoryboardIds(a: string, b: string): number {
     return a.localeCompare(b, i18n.locale)
 }
 
-function applyPositions(
-    nodes: CanvasNode[],
-    positions: Map<string, { x: number; y: number }>
-): CanvasNode[] {
+function applyPositions(nodes: CanvasNode[], positions: Map<string, {x: number; y: number}>): CanvasNode[] {
     let changed = false
     const next = nodes.map((node) => {
         const position = positions.get(node.id)
@@ -94,7 +91,7 @@ function compareAssetNodes(a: CanvasNode, b: CanvasNode): number {
 }
 
 function tidyFlowCanvasNodes(nodes: CanvasNode[]): CanvasNode[] {
-    const positions = new Map<string, { x: number; y: number }>()
+    const positions = new Map<string, {x: number; y: number}>()
     const boundItems = nodes.filter((node) => node.data.flowBinding?.role === 'item')
 
     const script = boundItems.find((node) => node.data.flowBinding?.entityType === 'story_script')
@@ -107,12 +104,17 @@ function tidyFlowCanvasNodes(nodes: CanvasNode[]): CanvasNode[] {
         positions.set(node.id, stepGridPosition('scene-character', index))
     })
 
-    const storyboardIds = [...new Set(
-        boundItems
-            .filter((node) => node.data.flowBinding?.entityType === 'storyboard' && !isFlowStoryboardStillNode(node.data))
-            .map(storyboardIdOf)
-            .filter(Boolean)
-    )].sort(compareStoryboardIds)
+    const storyboardIds = [
+        ...new Set(
+            boundItems
+                .filter(
+                    (node) =>
+                        node.data.flowBinding?.entityType === 'storyboard' && !isFlowStoryboardStillNode(node.data)
+                )
+                .map(storyboardIdOf)
+                .filter(Boolean)
+        )
+    ].sort(compareStoryboardIds)
 
     storyboardIds.forEach((storyboardId, index) => {
         const lane = storyboardLanePosition(index)
@@ -180,8 +182,11 @@ function tidyFreeCanvasNodes(nodes: CanvasNode[], edges: FlowEdge[]): CanvasNode
     if (businessNodes.length <= 1) return nodes
 
     const nodeById = new Map(businessNodes.map((node) => [node.id, node]))
-    const layers = assignFreeCanvasLayers(businessNodes.map((node) => node.id), edges)
-    const positions = new Map<string, { x: number; y: number }>()
+    const layers = assignFreeCanvasLayers(
+        businessNodes.map((node) => node.id),
+        edges
+    )
+    const positions = new Map<string, {x: number; y: number}>()
 
     let cursorX = FREE_ORIGIN.x
     for (const layer of layers) {
@@ -204,17 +209,12 @@ function tidyFreeCanvasNodes(nodes: CanvasNode[], edges: FlowEdge[]): CanvasNode
     if (positioned === nodes) return nodes
     const packed = packNodesWithoutOverlap(positioned)
     const moved = packed.some(
-        (node, index) =>
-            node.position.x !== nodes[index].position.x || node.position.y !== nodes[index].position.y
+        (node, index) => node.position.x !== nodes[index].position.x || node.position.y !== nodes[index].position.y
     )
     return moved ? packed : nodes
 }
 
-export function tidyCanvasNodes(
-    nodes: CanvasNode[],
-    edges: FlowEdge[],
-    canvasMode: Mode
-): CanvasNode[] {
+export function tidyCanvasNodes(nodes: CanvasNode[], edges: FlowEdge[], canvasMode: Mode): CanvasNode[] {
     if (!nodes.length) return nodes
     if (canvasMode === 'flow') {
         const visibleCount = filterFlowCanvasVisibleNodes(nodes).length

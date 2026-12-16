@@ -9,10 +9,7 @@ interface VideoModalLifecycleOptions {
     onVideoGenSettled: EventListener
 }
 
-export function syncVideoModalOpenLifecycle(
-    ctx: VideoModalCtx,
-    options: VideoModalLifecycleOptions
-): number | null {
+export function syncVideoModalOpenLifecycle(ctx: VideoModalCtx, options: VideoModalLifecycleOptions): number | null {
     const {open, sceneIndex, onGlobalTasksUpdated, onVideoGenSettled} = options
 
     if (open) {

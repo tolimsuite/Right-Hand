@@ -8,14 +8,14 @@ interface CreateFlowSkeletonProps {
 }
 
 export function CreateFlowSkeleton({
-                                       displayStepCount,
-                                       isSeriesFlowChrome,
-                                       isSeriesScriptUpload,
-                                       isSeriesEpisodeList
-                                   }: CreateFlowSkeletonProps) {
+    displayStepCount,
+    isSeriesFlowChrome,
+    isSeriesScriptUpload,
+    isSeriesEpisodeList
+}: CreateFlowSkeletonProps) {
     return (
         <div className="main-layout">
-            <HomeNewSidebar skeleton/>
+            <HomeNewSidebar skeleton />
             <div className="create-main">
                 {!isSeriesFlowChrome ? (
                     <div className="create-workflow create-workflow--skeleton">
@@ -25,8 +25,8 @@ export function CreateFlowSkeleton({
                                     key={index}
                                     className="flow-step-pill flow-step-pill--strip flow-step-pill--skeleton"
                                 >
-                                    <div className="skeleton-icon"/>
-                                    <div className="skeleton-line skeleton-line-flow-title"/>
+                                    <div className="skeleton-icon" />
+                                    <div className="skeleton-line skeleton-line-flow-title" />
                                 </div>
                             ))}
                         </div>
@@ -34,18 +34,18 @@ export function CreateFlowSkeleton({
                 ) : null}
                 <div className="preview-panel">
                     <div className="preview-header">
-                        <div className="skeleton-title skeleton-title-lg"/>
+                        <div className="skeleton-title skeleton-title-lg" />
                         {!isSeriesFlowChrome ? (
                             <div className="preview-actions">
-                                <div className="skeleton-btn"/>
-                                <div className="skeleton-btn skeleton-btn-primary"/>
+                                <div className="skeleton-btn" />
+                                <div className="skeleton-btn skeleton-btn-primary" />
                             </div>
                         ) : null}
                     </div>
                     <div
                         className={`preview-content${isSeriesScriptUpload ? ' step-series-script-upload' : ''}${isSeriesEpisodeList ? ' step-series-episode-list' : ''}`}
                     >
-                        <div className="skeleton-block"/>
+                        <div className="skeleton-block" />
                     </div>
                 </div>
             </div>

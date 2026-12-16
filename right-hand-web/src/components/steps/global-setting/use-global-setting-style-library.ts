@@ -135,9 +135,7 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
     const selectedStyleImageLoading = Boolean(
         options.modelValue.selectedStyle &&
         !loadedSelectedStyle &&
-        (!stylesLoaded ||
-            selectedStyleImageHydrating ||
-            (styleHasMore && !styleLoadError))
+        (!stylesLoaded || selectedStyleImageHydrating || (styleHasMore && !styleLoadError))
     )
     const selectedStyleThumbnail = useMemo(() => {
         const loaded = loadedSelectedStyle
@@ -207,8 +205,7 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
 
         const rootRect = root.getBoundingClientRect()
         const cardRect = card.getBoundingClientRect()
-        const centeredTop =
-            root.scrollTop + cardRect.top - rootRect.top - (root.clientHeight - cardRect.height) / 2
+        const centeredTop = root.scrollTop + cardRect.top - rootRect.top - (root.clientHeight - cardRect.height) / 2
         root.scrollTo({top: Math.max(0, centeredTop), behavior: 'smooth'})
 
         setLocatedStyleId(styleId)
@@ -254,7 +251,11 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
 
         if (requestId !== locateRequestIdRef.current) return
         if (!target) {
-            message.warning(getFlagsNow().loadError ? translate('components.steps.global.setting.use.global.setting.style.library.5f8948fd') : translate('components.steps.global.setting.use.global.setting.style.library.8c5a9659'))
+            message.warning(
+                getFlagsNow().loadError
+                    ? translate('components.steps.global.setting.use.global.setting.style.library.5f8948fd')
+                    : translate('components.steps.global.setting.use.global.setting.style.library.8c5a9659')
+            )
             return
         }
 
@@ -304,19 +305,14 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
     }
 
     function isCurrentStyle(
-        style: Pick<
-            StyleLibraryCard,
-            'id' | 'assetId' | 'sourceFlag' | 'name' | 'assetName' | 'promptText'
-        >
+        style: Pick<StyleLibraryCard, 'id' | 'assetId' | 'sourceFlag' | 'name' | 'assetName' | 'promptText'>
     ): boolean {
         const current = modelValueRef.current.selectedStyle
         if (!current) return false
         if (resolveProjectStyleReference(current)) {
             return isSameProjectStyleSelection(current, style)
         }
-        const legacyMatches = getMergedStyleListNow().filter((item) =>
-            isSameProjectStyleSelection(current, item)
-        )
+        const legacyMatches = getMergedStyleListNow().filter((item) => isSameProjectStyleSelection(current, item))
         return legacyMatches.length === 1 && legacyMatches[0]?.id === style.id
     }
 
@@ -371,9 +367,7 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
                         thumbnail: first.thumbnail,
                         ...(first.assetId != null ? {assetId: first.assetId} : {}),
                         ...(first.sourceFlag ? {sourceFlag: first.sourceFlag} : {}),
-                        ...(first.assetName != null && first.assetName !== ''
-                            ? {assetName: first.assetName}
-                            : {}),
+                        ...(first.assetName != null && first.assetName !== '' ? {assetName: first.assetName} : {}),
                         ...(first.promptText != null ? {promptText: first.promptText} : {})
                     }
                 })

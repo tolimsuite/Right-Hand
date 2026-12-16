@@ -17,13 +17,13 @@ export interface PromptAssetRefPickerProps {
 }
 
 export function PromptAssetRefPicker({
-                                         open,
-                                         assets,
-                                         selectedAssetId,
-                                         anchorRect = null,
-                                         onClose,
-                                         onSelect
-                                     }: PromptAssetRefPickerProps) {
+    open,
+    assets,
+    selectedAssetId,
+    anchorRect = null,
+    onClose,
+    onSelect
+}: PromptAssetRefPickerProps) {
     const translate = useTranslation()
     if (!open || typeof document === 'undefined') return null
 
@@ -40,7 +40,7 @@ export function PromptAssetRefPicker({
 
     return createPortal(
         <>
-            <div className="prompt-asset-ref-picker-mask" onClick={onClose}/>
+            <div className="prompt-asset-ref-picker-mask" onClick={onClose} />
             <div
                 className="prompt-asset-ref-picker"
                 style={panelStyle}
@@ -70,19 +70,23 @@ export function PromptAssetRefPicker({
                                 preload="metadata"
                             />
                         ) : item.url ? (
-                            <img className="prompt-asset-ref-picker__thumb" src={item.url} alt={item.name}/>
+                            <img className="prompt-asset-ref-picker__thumb" src={item.url} alt={item.name} />
                         ) : (
-                            <span className="prompt-asset-ref-picker__thumb prompt-asset-ref-picker__thumb--empty"/>
+                            <span className="prompt-asset-ref-picker__thumb prompt-asset-ref-picker__thumb--empty" />
                         )}
                         <span className="prompt-asset-ref-picker__name">{item.label}</span>
                         {item.assetId === selectedAssetId ? (
-                            <CheckCircleFilled className="prompt-asset-ref-picker__check"/>
+                            <CheckCircleFilled className="prompt-asset-ref-picker__check" />
                         ) : null}
                     </button>
                 ))}
                 {!assets.length ? (
                     <div className="prompt-asset-ref-picker__empty">
-                        {assetsAreAudio ? translate('components.share.picker.prompt.asset.ref.picker.207f3b6d') : assetsAreVideo ? translate('components.share.picker.prompt.asset.ref.picker.0e8cd309') : translate('components.share.picker.prompt.asset.ref.picker.6cffa7d7')}
+                        {assetsAreAudio
+                            ? translate('components.share.picker.prompt.asset.ref.picker.207f3b6d')
+                            : assetsAreVideo
+                              ? translate('components.share.picker.prompt.asset.ref.picker.0e8cd309')
+                              : translate('components.share.picker.prompt.asset.ref.picker.6cffa7d7')}
                     </div>
                 ) : null}
             </div>

@@ -31,18 +31,12 @@ import {CanvasTooltip} from '../chrome/canvas-tooltip'
 import {StudioChromeIcon} from '@/components/studio/theme/studio-chrome-icon'
 
 const DIMENSION_ICONS: Record<string, ReactNode> = {
-    storyboard: <AppstoreOutlined/>,
-    motion: <ThunderboltOutlined/>,
-    music: <SoundOutlined/>
+    storyboard: <AppstoreOutlined />,
+    motion: <ThunderboltOutlined />,
+    music: <SoundOutlined />
 }
 
-export function FrameBreakdownNode({
-                                       nodeId,
-                                       data
-                                   }: {
-    nodeId: string
-    data: NodeData
-}) {
+export function FrameBreakdownNode({nodeId, data}: {nodeId: string; data: NodeData}) {
     const translate = useTranslation()
     const canvasRuntime = useCanvasProjectRuntime()
     const inputRef = useRef<HTMLInputElement>(null)
@@ -55,38 +49,44 @@ export function FrameBreakdownNode({
         const sourceNodeId = state.nodes.find((node) => node.id === nodeId)?.data.frameBreakdown?.sourceNodeId
         return sourceNodeId ? state.nodes.find((node) => node.id === sourceNodeId) : undefined
     })
-    const hasCanvasVideos = useUiStore((state) => state.nodes.some(
-        (candidate) => isFrameBreakdownVideoCandidate(nodeId, candidate)
-    ))
+    const hasCanvasVideos = useUiStore((state) =>
+        state.nodes.some((candidate) => isFrameBreakdownVideoCandidate(nodeId, candidate))
+    )
     const beginReferencePick = useUiStore((state) => state.beginReferencePick)
     const setFrameBreakdownSource = useUiStore((state) => state.setFrameBreakdownSource)
     const updateNodeData = useUiStore((state) => state.updateNodeData)
     const readOnly = Boolean(canvasRuntime && !canvasRuntime.canEdit)
     const dimensions = normalizeFrameBreakdownDimensions(nodeData.frameBreakdown?.dimensions)
     const mediaUrl = pendingPreviewUrl || sourceNode?.data.mediaUrl || nodeData.mediaUrl || ''
-    const sourceTitle = sourceNode?.data.title || nodeData.frameBreakdown?.sourceTitle || translate('components.canvas.node.frame.breakdown.node.da5277e8')
+    const sourceTitle =
+        sourceNode?.data.title ||
+        nodeData.frameBreakdown?.sourceTitle ||
+        translate('components.canvas.node.frame.breakdown.node.da5277e8')
     const uploading = uploadProgress !== null
 
-    const menuItems = useMemo<CanvasDropdownItem[]>(() => [
-        {
-            key: 'upload',
-            label: translate('components.canvas.node.frame.breakdown.node.dbead6dc'),
-            icon: <CloudUploadOutlined/>,
-            disabled: readOnly || uploading,
-            disabledHint: readOnly ? translate('components.canvas.node.frame.breakdown.node.5de30c41') : undefined
-        },
-        {
-            key: 'canvas',
-            label: translate('components.canvas.node.frame.breakdown.node.1c8da507'),
-            icon: <StudioChromeIcon name="reference" fallback={<SelectOutlined/>}/>,
-            disabled: readOnly || !hasCanvasVideos || uploading,
-            disabledHint: readOnly
-                ? translate('components.canvas.node.frame.breakdown.node.5de30c41')
-                : !hasCanvasVideos
-                    ? translate('components.canvas.node.frame.breakdown.node.8705ef0c')
-                    : undefined
-        }
-    ], [hasCanvasVideos, readOnly, uploading, translate])
+    const menuItems = useMemo<CanvasDropdownItem[]>(
+        () => [
+            {
+                key: 'upload',
+                label: translate('components.canvas.node.frame.breakdown.node.dbead6dc'),
+                icon: <CloudUploadOutlined />,
+                disabled: readOnly || uploading,
+                disabledHint: readOnly ? translate('components.canvas.node.frame.breakdown.node.5de30c41') : undefined
+            },
+            {
+                key: 'canvas',
+                label: translate('components.canvas.node.frame.breakdown.node.1c8da507'),
+                icon: <StudioChromeIcon name="reference" fallback={<SelectOutlined />} />,
+                disabled: readOnly || !hasCanvasVideos || uploading,
+                disabledHint: readOnly
+                    ? translate('components.canvas.node.frame.breakdown.node.5de30c41')
+                    : !hasCanvasVideos
+                      ? translate('components.canvas.node.frame.breakdown.node.8705ef0c')
+                      : undefined
+            }
+        ],
+        [hasCanvasVideos, readOnly, uploading, translate]
+    )
 
     const selectSourceAction = (key: string) => {
         if (key === 'upload') {
@@ -121,12 +121,10 @@ export function FrameBreakdownNode({
         setPendingPreviewUrl(previewUrl)
         setUploadProgress(0)
         try {
-            const resource = canvasRuntime
-                ? await canvasRuntime.uploadResource(file, 'VIDEO')
-                : null
-            const remoteUrl = resource?.resourceUrl || (
-                canvasRuntime ? null : await uploadVideoToOssWithToast(file, setUploadProgress)
-            )
+            const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'VIDEO') : null
+            const remoteUrl =
+                resource?.resourceUrl ||
+                (canvasRuntime ? null : await uploadVideoToOssWithToast(file, setUploadProgress))
             if (!remoteUrl) throw new Error(translate('components.canvas.node.frame.breakdown.node.73ae9bea'))
             const resourceId = resource?.resourceId ? String(resource.resourceId) : undefined
             setFrameBreakdownSource(nodeId, {
@@ -137,8 +135,10 @@ export function FrameBreakdownNode({
             })
             message.success(translate('components.canvas.node.frame.breakdown.node.16b9f276'))
         } catch (error: unknown) {
-            const detail = error as { msg?: string; message?: string }
-            message.error(detail.msg || detail.message || translate('components.canvas.node.frame.breakdown.node.2da8f3f1'))
+            const detail = error as {msg?: string; message?: string}
+            message.error(
+                detail.msg || detail.message || translate('components.canvas.node.frame.breakdown.node.2da8f3f1')
+            )
         } finally {
             revokeObjectUrl(previewUrl)
             setPendingPreviewUrl(null)
@@ -148,13 +148,21 @@ export function FrameBreakdownNode({
 
     const toggleDimension = (dimension: (typeof FRAME_BREAKDOWN_DIMENSIONS)[number]['id']) => {
         const nextDimensions = toggleFrameBreakdownDimension(dimensions, dimension)
-        if (nextDimensions.length === dimensions.length && nextDimensions.every((item, index) => item === dimensions[index])) return
-        updateNodeData(nodeId, {
-            frameBreakdown: {
-                ...nodeData.frameBreakdown,
-                dimensions: nextDimensions
-            }
-        }, true)
+        if (
+            nextDimensions.length === dimensions.length &&
+            nextDimensions.every((item, index) => item === dimensions[index])
+        )
+            return
+        updateNodeData(
+            nodeId,
+            {
+                frameBreakdown: {
+                    ...nodeData.frameBreakdown,
+                    dimensions: nextDimensions
+                }
+            },
+            true
+        )
     }
 
     const playPreview = () => {
@@ -168,26 +176,34 @@ export function FrameBreakdownNode({
         video.pause()
         try {
             video.currentTime = 0
-        } catch {
-        }
+        } catch {}
     }
 
     return (
-        <section className="frame-breakdown nowheel"
-                 aria-label={translate('components.canvas.node.frame.breakdown.node.9eea1c7d')}>
+        <section
+            className="frame-breakdown nowheel"
+            aria-label={translate('components.canvas.node.frame.breakdown.node.9eea1c7d')}
+        >
             <header className="frame-breakdown__header">
-                <span className="frame-breakdown__mark"><VideoCameraAddOutlined/></span>
+                <span className="frame-breakdown__mark">
+                    <VideoCameraAddOutlined />
+                </span>
                 <div>
                     <strong>{translate('components.canvas.node.frame.breakdown.node.dbe2873e')}</strong>
                     <small>{translate('components.canvas.node.frame.breakdown.node.0491c4a7')}</small>
                 </div>
-                <span
-                    className="frame-breakdown__badge">{translate('components.canvas.node.frame.breakdown.node.4148c87f')}</span>
+                <span className="frame-breakdown__badge">
+                    {translate('components.canvas.node.frame.breakdown.node.4148c87f')}
+                </span>
             </header>
 
             <div className="frame-breakdown__section-label">
                 <span>{translate('components.canvas.node.frame.breakdown.node.725005ce')}</span>
-                {mediaUrl ? <CanvasTooltip title={sourceTitle}><small>{sourceTitle}</small></CanvasTooltip> : null}
+                {mediaUrl ? (
+                    <CanvasTooltip title={sourceTitle}>
+                        <small>{sourceTitle}</small>
+                    </CanvasTooltip>
+                ) : null}
             </div>
 
             {mediaUrl ? (
@@ -203,10 +219,13 @@ export function FrameBreakdownNode({
                         loop
                         playsInline
                         preload="metadata"
-                        aria-label={translate('components.canvas.node.frame.breakdown.node.9fcebed8', {p0: (sourceTitle) ?? ''})}
+                        aria-label={translate('components.canvas.node.frame.breakdown.node.9fcebed8', {
+                            p0: sourceTitle ?? ''
+                        })}
                     />
-                    <span
-                        className="frame-breakdown__play-hint"><PlayCircleOutlined/> {translate('components.canvas.node.frame.breakdown.node.d0f066a8')}</span>
+                    <span className="frame-breakdown__play-hint">
+                        <PlayCircleOutlined /> {translate('components.canvas.node.frame.breakdown.node.d0f066a8')}
+                    </span>
                     {sourceMenu(
                         <button
                             type="button"
@@ -214,30 +233,40 @@ export function FrameBreakdownNode({
                             aria-label={translate('components.canvas.node.frame.breakdown.node.252274db')}
                             disabled={readOnly || uploading}
                         >
-                            {uploading ? <LoadingOutlined spin/> : <SwapOutlined/>}
+                            {uploading ? <LoadingOutlined spin /> : <SwapOutlined />}
                         </button>
                     )}
                     {uploading ? (
-                        <span className="frame-breakdown__upload-progress" role="progressbar" aria-valuemin={0}
-                              aria-valuemax={100} aria-valuenow={uploadProgress ?? 0}>
-              <i style={{width: `${Math.max(3, uploadProgress ?? 0)}%`}}/>
-            </span>
+                        <span
+                            className="frame-breakdown__upload-progress"
+                            role="progressbar"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={uploadProgress ?? 0}
+                        >
+                            <i style={{width: `${Math.max(3, uploadProgress ?? 0)}%`}} />
+                        </span>
                     ) : null}
                 </div>
-            ) : sourceMenu(
-                <button type="button" className="frame-breakdown__empty nodrag" disabled={readOnly}>
-                    <VideoCameraAddOutlined/>
-                    <strong>{translate('components.canvas.node.frame.breakdown.node.691aad60')}</strong>
-                    <span>{translate('components.canvas.node.frame.breakdown.node.e85d0309')}</span>
-                </button>
+            ) : (
+                sourceMenu(
+                    <button type="button" className="frame-breakdown__empty nodrag" disabled={readOnly}>
+                        <VideoCameraAddOutlined />
+                        <strong>{translate('components.canvas.node.frame.breakdown.node.691aad60')}</strong>
+                        <span>{translate('components.canvas.node.frame.breakdown.node.e85d0309')}</span>
+                    </button>
+                )
             )}
 
             <div className="frame-breakdown__section-label frame-breakdown__section-label--dimensions">
                 <span>{translate('components.canvas.node.frame.breakdown.node.279eeb79')}</span>
                 <small>{translate('components.canvas.node.frame.breakdown.node.4c03167e')}</small>
             </div>
-            <div className="frame-breakdown__dimensions" role="group"
-                 aria-label={translate('components.canvas.node.frame.breakdown.node.279eeb79')}>
+            <div
+                className="frame-breakdown__dimensions"
+                role="group"
+                aria-label={translate('components.canvas.node.frame.breakdown.node.279eeb79')}
+            >
                 {FRAME_BREAKDOWN_DIMENSIONS.map((item) => {
                     const active = dimensions.includes(item.id)
                     return (
@@ -263,8 +292,12 @@ export function FrameBreakdownNode({
                 disabled={!mediaUrl || uploading || readOnly}
                 onClick={() => message.info(translate('components.canvas.node.frame.breakdown.node.8d9b92a3'))}
             >
-                <PlayCircleOutlined/>
-                <span>{mediaUrl ? translate('components.canvas.node.frame.breakdown.node.b7d9275a') : translate('components.canvas.node.frame.breakdown.node.1ad2d724')}</span>
+                <PlayCircleOutlined />
+                <span>
+                    {mediaUrl
+                        ? translate('components.canvas.node.frame.breakdown.node.b7d9275a')
+                        : translate('components.canvas.node.frame.breakdown.node.1ad2d724')}
+                </span>
             </button>
 
             <input

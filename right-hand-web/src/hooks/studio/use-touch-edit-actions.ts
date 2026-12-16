@@ -82,7 +82,8 @@ export function useTouchEditActions(nodeId: string) {
                 if (!operationRunId) return false
                 const inputNodeIds = [nodeId]
                 const inputSnapshotHash = createOperationInputHash(scopeKey, inputNodeIds)
-                const live = () => isOperationRunCurrent(scopeKey, operationRunId, [nodeId]) &&
+                const live = () =>
+                    isOperationRunCurrent(scopeKey, operationRunId, [nodeId]) &&
                     isOperationInputCurrent(scopeKey, inputSnapshotHash, inputNodeIds)
                 let keepRunForRecovery = false
                 useUiStore.getState().updateNodeData(nodeId, {
@@ -104,7 +105,9 @@ export function useTouchEditActions(nodeId: string) {
                             mediaUrl: safeSyncUrl,
                             operationRunId: undefined,
                             mediaKind: 'image',
-                            resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'),
+                            resultSummary: translate(
+                                'components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'
+                            ),
                             errorMessage: undefined
                         })
                         useUiStore.getState().closeTouchEditSession(session)
@@ -118,18 +121,23 @@ export function useTouchEditActions(nodeId: string) {
                     }
 
                     localTaskId = `touch-${taskId}`
-                    const task = createTask(translate('components.supporting.hooks.studio.use.touch.edit.actions.e1d93601', {p0: (node.data.title) ?? ''}), {
-                        nodeId,
-                        targetNodeIds: [nodeId],
-                        runId: operationRunId,
-                        remoteTaskId: taskId,
-                        resultKind: 'touch_edit',
-                        inputSnapshotHash,
-                        inputNodeIds,
-                        stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.a1888caf'),
-                        progress: 0,
-                        status: 'running'
-                    })
+                    const task = createTask(
+                        translate('components.supporting.hooks.studio.use.touch.edit.actions.e1d93601', {
+                            p0: node.data.title ?? ''
+                        }),
+                        {
+                            nodeId,
+                            targetNodeIds: [nodeId],
+                            runId: operationRunId,
+                            remoteTaskId: taskId,
+                            resultKind: 'touch_edit',
+                            inputSnapshotHash,
+                            inputNodeIds,
+                            stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.a1888caf'),
+                            progress: 0,
+                            status: 'running'
+                        }
+                    )
                     useUiStore.getState().upsertTask({
                         ...task,
                         id: localTaskId,
@@ -144,7 +152,9 @@ export function useTouchEditActions(nodeId: string) {
                     if (terminal.kind === 'superseded') {
                         useUiStore.getState().updateNodeData(nodeId, {
                             status: 'generating',
-                            resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.b2ec53b7')
+                            resultSummary: translate(
+                                'components.supporting.hooks.studio.use.touch.edit.actions.b2ec53b7'
+                            )
                         })
                         useUiStore.getState().patchTask(localTaskId, {
                             status: 'waiting',
@@ -156,7 +166,10 @@ export function useTouchEditActions(nodeId: string) {
                     if (!live()) return false
 
                     let imageUrl = ''
-                    if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
+                    if (
+                        terminal.kind === 'sse' &&
+                        (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')
+                    ) {
                         imageUrl = pickImageUrl(terminal.event.data)
                     }
                     if (!imageUrl) {
@@ -171,7 +184,12 @@ export function useTouchEditActions(nodeId: string) {
                             return false
                         }
                         if (st === 'FAILED') {
-                            throw new Error(String(detail?.errorMessage || translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b')))
+                            throw new Error(
+                                String(
+                                    detail?.errorMessage ||
+                                        translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b')
+                                )
+                            )
                         }
                         imageUrl = pickImageUrl(detail?.resultData)
                     }
@@ -197,15 +215,18 @@ export function useTouchEditActions(nodeId: string) {
                     message.success(translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'))
                     return true
                 } catch (error: unknown) {
-                    const errMsg = String((error as { msg?: string; message?: string })?.msg
-                        || (error as Error)?.message
-                        || translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b'))
+                    const errMsg = String(
+                        (error as {msg?: string; message?: string})?.msg ||
+                            (error as Error)?.message ||
+                            translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b')
+                    )
                     openRechargeModalFromInsufficientBalance(errMsg)
-                    if (live()) useUiStore.getState().updateNodeData(nodeId, {
-                        status: 'failed',
-                        errorMessage: errMsg,
-                        resultSummary: undefined
-                    })
+                    if (live())
+                        useUiStore.getState().updateNodeData(nodeId, {
+                            status: 'failed',
+                            errorMessage: errMsg,
+                            resultSummary: undefined
+                        })
                     if (localTaskId) {
                         useUiStore.getState().patchTask(localTaskId, {
                             status: 'failed',
@@ -216,7 +237,9 @@ export function useTouchEditActions(nodeId: string) {
                     message.error(errMsg)
                     return false
                 } finally {
-                    const task = localTaskId ? useUiStore.getState().tasks.find((item) => item.id === localTaskId) : null
+                    const task = localTaskId
+                        ? useUiStore.getState().tasks.find((item) => item.id === localTaskId)
+                        : null
                     if (task?.status === 'running' && useUiStore.getState().scopeKey === scopeKey && !live()) {
                         useUiStore.getState().patchTask(localTaskId, {
                             status: 'succeeded',

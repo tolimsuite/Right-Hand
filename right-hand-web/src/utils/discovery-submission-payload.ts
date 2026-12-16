@@ -29,17 +29,12 @@ function hasText(value: string | null | undefined): boolean {
 }
 
 export function validateDiscoverySubmissionMedia(
-    fields: Pick<
-        DiscoverySubmissionFields,
-        'coverUrl' | 'mediaUrl' | 'mediaWidth' | 'mediaHeight'
-    >
+    fields: Pick<DiscoverySubmissionFields, 'coverUrl' | 'mediaUrl' | 'mediaWidth' | 'mediaHeight'>
 ): DiscoverySubmissionMediaValidation {
     const hasCover = hasText(fields.coverUrl)
     const hasVideo = hasText(fields.mediaUrl)
     if (!hasCover && !hasVideo) {
-        const mediaRequiredError = translateGlobal(
-            'components.supporting.utils.discovery.submission.payload.36e5cc7f'
-        )
+        const mediaRequiredError = translateGlobal('components.supporting.utils.discovery.submission.payload.36e5cc7f')
         return {
             valid: false,
             coverError: mediaRequiredError,
@@ -93,8 +88,8 @@ export function resolveDiscoverySubmissionAspectRatio(
     }
 
     const actual = width / height
-    const canonical = CANONICAL_ASPECT_RATIOS.find(([, expected]) =>
-        Math.abs(actual - expected) / expected <= ASPECT_RATIO_TOLERANCE
+    const canonical = CANONICAL_ASPECT_RATIOS.find(
+        ([, expected]) => Math.abs(actual - expected) / expected <= ASPECT_RATIO_TOLERANCE
     )
     if (canonical) return canonical[0]
 
@@ -102,9 +97,7 @@ export function resolveDiscoverySubmissionAspectRatio(
     return `${width / divisor}:${height / divisor}`
 }
 
-export function buildNewDiscoverySubmission(
-    fields: DiscoverySubmissionFields
-): UserDiscoverySubmitRequest {
+export function buildNewDiscoverySubmission(fields: DiscoverySubmissionFields): UserDiscoverySubmitRequest {
     return {
         mediaType: resolveDiscoverySubmissionMediaType(fields),
         ...fields,

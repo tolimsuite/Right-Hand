@@ -30,8 +30,7 @@ export function dismissInvitePromo(userId: string): void {
     if (!ss) return
     try {
         ss.setItem(storageKey(userId), '1')
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearInvitePromoDismiss(userId?: string | null): void {
@@ -47,6 +46,5 @@ export function clearInvitePromoDismiss(userId?: string | null): void {
             const key = ss.key(i)
             if (key?.startsWith(prefix)) ss.removeItem(key)
         }
-    } catch {
-    }
+    } catch {}
 }

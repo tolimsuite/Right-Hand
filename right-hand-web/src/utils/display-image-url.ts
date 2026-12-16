@@ -9,11 +9,7 @@ function appendQuery(url: string, query: string): string {
 }
 
 function supportsAliyunOssProcess(url: string): boolean {
-    return (
-        /\.aliyuncs\.com/i.test(url) ||
-        /cdn\.continueai\.cn/i.test(url) ||
-        /\/(right-hand|ai_pet|oss)\//i.test(url)
-    )
+    return /\.aliyuncs\.com/i.test(url) || /cdn\.continueai\.cn/i.test(url) || /\/(right-hand|ai_pet|oss)\//i.test(url)
 }
 
 function supportsQiniuImageView(url: string): boolean {
@@ -23,7 +19,7 @@ function supportsQiniuImageView(url: string): boolean {
 export function buildRetinaDisplayImageUrl(
     url: string,
     displayCssWidthPx: number,
-    options?: { quality?: number; maxDpr?: number }
+    options?: {quality?: number; maxDpr?: number}
 ): string {
     const raw = String(url || '').trim()
     if (!raw || !displayCssWidthPx) return raw
@@ -31,17 +27,12 @@ export function buildRetinaDisplayImageUrl(
     if (/x-oss-process=|imageView2\/|imageMogr2\//i.test(raw)) return raw
 
     const compact = getViewportCompactScale()
-    const dpr = (typeof window !== 'undefined')
-        ? Math.min(options?.maxDpr ?? 3, window.devicePixelRatio || 1)
-        : 2
+    const dpr = typeof window !== 'undefined' ? Math.min(options?.maxDpr ?? 3, window.devicePixelRatio || 1) : 2
     const targetW = Math.max(1, Math.round((displayCssWidthPx / compact) * dpr))
     const quality = options?.quality ?? 92
 
     if (supportsAliyunOssProcess(raw)) {
-        return appendQuery(
-            raw,
-            `x-oss-process=image/resize,w_${targetW}/quality,q_${quality}/format,webp`
-        )
+        return appendQuery(raw, `x-oss-process=image/resize,w_${targetW}/quality,q_${quality}/format,webp`)
     }
 
     if (supportsQiniuImageView(raw)) {

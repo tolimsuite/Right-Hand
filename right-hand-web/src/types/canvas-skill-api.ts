@@ -59,6 +59,6 @@ export interface CanvasSkillVersion {
 export interface CanvasSkillValidation {
     valid: boolean
     draftDigest?: string
-    errors?: Array<{ field: string; message: string }>
-    warnings?: Array<{ field: string; message: string }>
+    errors?: Array<{field: string; message: string}>
+    warnings?: Array<{field: string; message: string}>
 }

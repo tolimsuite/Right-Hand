@@ -7,10 +7,10 @@ export interface CreateFlowStepClickState {
 }
 
 export function resolveCreateFlowStepClickAction({
-                                                     targetIndex,
-                                                     currentRouteIndex,
-                                                     unlockedStepIndex
-                                                 }: CreateFlowStepClickState): CreateFlowStepClickAction {
+    targetIndex,
+    currentRouteIndex,
+    unlockedStepIndex
+}: CreateFlowStepClickState): CreateFlowStepClickAction {
     if (targetIndex < 0 || targetIndex === currentRouteIndex) return 'stay'
     const directNavigationLimit = Math.max(currentRouteIndex, unlockedStepIndex)
     return targetIndex <= directNavigationLimit ? 'navigate' : 'advance'
@@ -24,8 +24,5 @@ export function isCreateFlowStepPillDisabled(
 ): boolean {
     if (state.stepSubmitting) return true
     if (!state.stepStatusLoading) return false
-    return !(
-        state.targetIndex < state.currentRouteIndex &&
-        resolveCreateFlowStepClickAction(state) === 'navigate'
-    )
+    return !(state.targetIndex < state.currentRouteIndex && resolveCreateFlowStepClickAction(state) === 'navigate')
 }

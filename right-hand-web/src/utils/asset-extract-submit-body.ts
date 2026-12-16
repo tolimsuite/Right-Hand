@@ -29,11 +29,7 @@ export async function buildAssetExtractSubmitBody(
         if (modelCode) manualModelOverrides[type] = modelCode
     }
 
-    const configured = await buildParallelExtractSubmitPayload(
-        context.projectId,
-        extractTypes,
-        manualModelOverrides
-    )
+    const configured = await buildParallelExtractSubmitPayload(context.projectId, extractTypes, manualModelOverrides)
     return {
         projectId: context.projectId,
         episodeId: context.episodeId,

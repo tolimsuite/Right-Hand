@@ -68,7 +68,7 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
         viewportHoveringRef.current = v
         setViewportHoveringState(v)
     }
-    const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null)
+    const [hoverPos, setHoverPos] = useState<{x: number; y: number} | null>(null)
 
     const scaleRef = useRef(1)
     const [scale, setScaleState] = useState(1)
@@ -98,7 +98,7 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
     const dragStartYRef = useRef(0)
     const naturalSizeRef = useRef({w: 0, h: 0})
     const [naturalSize, setNaturalSizeState] = useState({w: 0, h: 0})
-    const setNaturalSize = (v: { w: number; h: number }) => {
+    const setNaturalSize = (v: {w: number; h: number}) => {
         naturalSizeRef.current = v
         setNaturalSizeState(v)
     }
@@ -177,12 +177,10 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
             }
         })
         return () => cancelAnimationFrame(raf)
-
     }, [open])
 
     useEffect(() => {
         setNaturalSize({w: 0, h: 0})
-
     }, [imageUrl])
 
     const showHoverTooltip = viewportHovering && !dragging
@@ -198,7 +196,6 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
         }
         el.addEventListener('wheel', onWheel, {passive: false})
         return () => el.removeEventListener('wheel', onWheel)
-
     }, [open])
 
     function handleMouseDown(event: ReactMouseEvent) {
@@ -354,11 +351,11 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
             const res = await userTouchEditPointDetect({image: imageUrl, prompt})
             const label = String(
                 res?.name ||
-                res?.label ||
-                res?.objectName ||
-                res?.data?.name ||
-                res?.data?.label ||
-                translate('components.steps.touch.edit.modal.736db38f', {p0: (nextOrder) ?? ''})
+                    res?.label ||
+                    res?.objectName ||
+                    res?.data?.name ||
+                    res?.data?.label ||
+                    translate('components.steps.touch.edit.modal.736db38f', {p0: nextOrder ?? ''})
             )
             const idx = marksRef.current.findIndex((m) => m.id === id)
             if (idx >= 0) {
@@ -371,11 +368,11 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
                 marksRef.current[idx] = {
                     ...marksRef.current[idx]!,
                     loading: false,
-                    name: translate('components.steps.touch.edit.modal.736db38f', {p0: (nextOrder) ?? ''})
+                    name: translate('components.steps.touch.edit.modal.736db38f', {p0: nextOrder ?? ''})
                 }
                 syncMarks()
             }
-            const err = e as { msg?: string; message?: string }
+            const err = e as {msg?: string; message?: string}
             message.warning(err?.msg || err?.message || translate('components.steps.touch.edit.modal.1793c862'))
         }
     }
@@ -423,15 +420,11 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
 
                             {showHoverTooltip && hoverPos ? (
                                 <div className="touch-edit__tip" style={overlayStyle(hoverPos.x, hoverPos.y)}>
-                                    {translate('components.steps.touch.edit.modal.b7c6901b')}</div>
+                                    {translate('components.steps.touch.edit.modal.b7c6901b')}
+                                </div>
                             ) : null}
                         </div>
-                        <img
-                            src={closeIconUrl}
-                            alt=""
-                            className="close-icon"
-                            onClick={() => onOpenChange(false)}
-                        />
+                        <img src={closeIconUrl} alt="" className="close-icon" onClick={() => onOpenChange(false)} />
                     </div>
 
                     <aside className="touch-edit__side">
@@ -453,38 +446,44 @@ export function TouchEditModal({open, imageUrl, onOpenChange}: Props) {
                                     </div>
                                     <div className="touch-edit__tag-order">{tag.order}</div>
                                     {tag.loading ? (
-                                        <div className="touch-edit__tag-loading"/>
+                                        <div className="touch-edit__tag-loading" />
                                     ) : (
                                         <div className="touch-edit__tag-name">{tag.name}</div>
                                     )}
 
                                     {hoverTagId === tag.id
                                         ? createPortal(
-                                            <div
-                                                className="touch-edit__hover-preview"
-                                                style={{
-                                                    left: `${hoverPreviewPos.left}px`,
-                                                    top: `${hoverPreviewPos.top}px`
-                                                }}
-                                            >
-                                                <div
-                                                    className="touch-edit__hover-preview-img"
-                                                    style={previewBgStyle(tag.x, tag.y, previewZoom, 180, hoverPreviewZoomed)}
-                                                />
-                                            </div>,
-                                            document.body
-                                        )
+                                              <div
+                                                  className="touch-edit__hover-preview"
+                                                  style={{
+                                                      left: `${hoverPreviewPos.left}px`,
+                                                      top: `${hoverPreviewPos.top}px`
+                                                  }}
+                                              >
+                                                  <div
+                                                      className="touch-edit__hover-preview-img"
+                                                      style={previewBgStyle(
+                                                          tag.x,
+                                                          tag.y,
+                                                          previewZoom,
+                                                          180,
+                                                          hoverPreviewZoomed
+                                                      )}
+                                                  />
+                                              </div>,
+                                              document.body
+                                          )
                                         : null}
                                 </div>
                             ))}
                         </div>
                         <div className="touch-edit__input-wrap">
-              <textarea
-                  value={instructionText}
-                  onChange={(e) => setInstructionText(e.target.value)}
-                  className="touch-edit__input"
-                  placeholder={translate('components.steps.touch.edit.modal.28df22bd')}
-              />
+                            <textarea
+                                value={instructionText}
+                                onChange={(e) => setInstructionText(e.target.value)}
+                                className="touch-edit__input"
+                                placeholder={translate('components.steps.touch.edit.modal.28df22bd')}
+                            />
                         </div>
                         <button type="button" className="touch-edit__submit-btn">
                             <span>{translate('components.steps.touch.edit.modal.9faa4329')}</span>

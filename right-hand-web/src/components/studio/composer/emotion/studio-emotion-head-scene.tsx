@@ -5,12 +5,11 @@ import {EMOTION_HEAD_MODEL_URL} from '@/assets/studio/emotion'
 import {useEffect, useRef, useState} from 'react'
 import {studioEmotionExpression} from '@/utils/studio/emotion-expression'
 
-export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; arousal: number }) {
+export function StudioEmotionHeadScene({affinity, arousal}: {affinity: number; arousal: number}) {
     const translate = useTranslation()
     const host = useRef<HTMLDivElement>(null)
     const target = useRef({affinity, arousal})
-    const redraw = useRef<() => void>(() => {
-    })
+    const redraw = useRef<() => void>(() => {})
     const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
     const [attempt, setAttempt] = useState(0)
     useEffect(() => {
@@ -21,8 +20,7 @@ export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; 
         const element = host.current
         if (!element) return
         let disposed = false
-        let release = () => {
-        }
+        let release = () => {}
         setStatus('loading')
         void (async () => {
             const [THREE, {GLTFLoader}, {RoomEnvironment}] = await Promise.all([
@@ -84,7 +82,7 @@ export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; 
                 renderer.render(scene, camera)
                 if (
                     Math.abs(target.current.affinity - current.affinity) +
-                    Math.abs(target.current.arousal - current.arousal) >
+                        Math.abs(target.current.arousal - current.arousal) >
                     0.001
                 ) {
                     frame = requestAnimationFrame(render)
@@ -116,8 +114,7 @@ export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; 
                 released = true
                 cancelAnimationFrame(frame)
                 observer.disconnect()
-                redraw.current = () => {
-                }
+                redraw.current = () => {}
                 renderer.domElement.removeEventListener('webglcontextlost', lost)
                 geometries.forEach((g) => g.dispose())
                 materials.forEach((m) => m.dispose())
@@ -168,7 +165,9 @@ export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; 
                 if (mesh.isMesh && mesh.visible)
                     box.union(
                         new THREE.Box3()
-                            .setFromBufferAttribute(mesh.geometry.attributes.position as import('three').BufferAttribute)
+                            .setFromBufferAttribute(
+                                mesh.geometry.attributes.position as import('three').BufferAttribute
+                            )
                             .applyMatrix4(mesh.matrixWorld)
                     )
             })
@@ -194,18 +193,24 @@ export function StudioEmotionHeadScene({affinity, arousal}: { affinity: number; 
         }
     }, [attempt])
     return (
-        <div className="studio-emotion-head" role="group"
-             aria-label={translate('components.studio.composer.emotion.studio.emotion.head.scene.f8f9984d')}>
-            <div ref={host} className="studio-emotion-head__scene"/>
+        <div
+            className="studio-emotion-head"
+            role="group"
+            aria-label={translate('components.studio.composer.emotion.studio.emotion.head.scene.f8f9984d')}
+        >
+            <div ref={host} className="studio-emotion-head__scene" />
             {status !== 'ready' && (
                 <div className="studio-emotion-head__status" role="status">
                     {status === 'loading' ? (
                         translate('components.studio.composer.emotion.studio.emotion.head.scene.b1e127ef')
                     ) : (
                         <>
-                            <span>{translate('components.studio.composer.emotion.studio.emotion.head.scene.5d09e78a')}</span>
+                            <span>
+                                {translate('components.studio.composer.emotion.studio.emotion.head.scene.5d09e78a')}
+                            </span>
                             <button type="button" onClick={() => setAttempt((v) => v + 1)}>
-                                {translate('components.studio.composer.emotion.studio.emotion.head.scene.ca03b1cf')}</button>
+                                {translate('components.studio.composer.emotion.studio.emotion.head.scene.ca03b1cf')}
+                            </button>
                         </>
                     )}
                 </div>

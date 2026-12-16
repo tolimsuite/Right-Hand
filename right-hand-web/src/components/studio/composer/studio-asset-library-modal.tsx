@@ -12,13 +12,13 @@ import type {
     CanvasNode as StudioCanvasNode,
     ComposerRef as StudioComposerRef,
     SavedAsset as StudioSavedAsset
-} from "@/types"
-import {createTrackedObjectUrl} from "@/utils/object-url"
+} from '@/types'
+import {createTrackedObjectUrl} from '@/utils/object-url'
 import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-runtime-context'
 
 type LibraryTab = 'image' | 'audio' | 'video' | 'frame' | 'likeness' | 'personalVoice'
 
-const LIBRARY_TAB_ITEMS: Array<{ value: LibraryTab; labelKey: string }> = [
+const LIBRARY_TAB_ITEMS: Array<{value: LibraryTab; labelKey: string}> = [
     {value: 'image', labelKey: 'components.studio.composer.studio.asset.library.modal.1f7ddfb7'},
     {value: 'video', labelKey: 'components.studio.composer.studio.asset.library.modal.f0387568'},
     {value: 'audio', labelKey: 'components.studio.composer.studio.asset.library.modal.00b02dc2'},
@@ -28,16 +28,16 @@ const LIBRARY_TAB_ITEMS: Array<{ value: LibraryTab; labelKey: string }> = [
 ]
 
 export function StudioAssetLibraryModal({
-                                            open,
-                                            onOpenChange,
-                                            nodes,
-                                            assets,
-                                            projectId,
-                                            episodeId,
-                                            onSelect,
-                                            variant = 'free',
-                                            allowedTabs
-                                        }: {
+    open,
+    onOpenChange,
+    nodes,
+    assets,
+    projectId,
+    episodeId,
+    onSelect,
+    variant = 'free',
+    allowedTabs
+}: {
     open: boolean
     onOpenChange: (open: boolean) => void
     nodes: StudioCanvasNode[]
@@ -54,9 +54,11 @@ export function StudioAssetLibraryModal({
     const [captureOpen, setCaptureOpen] = useState(false)
     const [savedOnly, setSavedOnly] = useState(false)
     const fileRef = useRef<HTMLInputElement>(null)
-    const tabItems = LIBRARY_TAB_ITEMS.filter(item => item.value === 'personalVoice'
-        ? Boolean(canvasRuntime) && (!allowedTabs?.length || allowedTabs.includes('audio'))
-        : !allowedTabs?.length || allowedTabs.includes(item.value)).map(item => ({
+    const tabItems = LIBRARY_TAB_ITEMS.filter((item) =>
+        item.value === 'personalVoice'
+            ? Boolean(canvasRuntime) && (!allowedTabs?.length || allowedTabs.includes('audio'))
+            : !allowedTabs?.length || allowedTabs.includes(item.value)
+    ).map((item) => ({
         value: item.value,
         label: translate(item.labelKey)
     }))
@@ -64,15 +66,17 @@ export function StudioAssetLibraryModal({
     const mediaKind = tab === 'audio' ? 'audio' : tab === 'video' ? 'video' : 'image'
     const candidates = useMemo(() => {
         const savedCandidates = assets.filter((asset) => asset.mediaKind === mediaKind || asset.kind === mediaKind)
-        const nodeCandidates = nodes.filter((node) => node.data.mediaUrl && node.data.mediaKind === mediaKind).map((node) => ({
-            id: node.id,
-            title: node.data.title,
-            mediaUrl: node.data.mediaUrl!,
-            mediaKind: node.data.mediaKind,
-            kind: node.data.kind,
-            sourceNodeId: node.id,
-            createdAt: node.data.createdAt
-        }))
+        const nodeCandidates = nodes
+            .filter((node) => node.data.mediaUrl && node.data.mediaKind === mediaKind)
+            .map((node) => ({
+                id: node.id,
+                title: node.data.title,
+                mediaUrl: node.data.mediaUrl!,
+                mediaKind: node.data.mediaKind,
+                kind: node.data.kind,
+                sourceNodeId: node.id,
+                createdAt: node.data.createdAt
+            }))
         const all = savedOnly ? savedCandidates : [...savedCandidates, ...nodeCandidates]
         return [...new Map(all.map((item) => [`${item.sourceNodeId}:${item.mediaUrl}`, item])).values()]
     }, [assets, mediaKind, nodes, savedOnly])
@@ -87,9 +91,13 @@ export function StudioAssetLibraryModal({
                 open={open}
                 title={
                     <span className="studio-asset-library-modal__title">
-            <strong>{translate('components.studio.composer.studio.asset.library.modal.c76e52b5')}</strong>
-            <small>{variant === 'flow' ? translate('components.studio.composer.studio.asset.library.modal.61224314') : translate('components.studio.composer.studio.asset.library.modal.6eacbbe4')}</small>
-          </span>
+                        <strong>{translate('components.studio.composer.studio.asset.library.modal.c76e52b5')}</strong>
+                        <small>
+                            {variant === 'flow'
+                                ? translate('components.studio.composer.studio.asset.library.modal.61224314')
+                                : translate('components.studio.composer.studio.asset.library.modal.6eacbbe4')}
+                        </small>
+                    </span>
                 }
                 footer={null}
                 width="min(960px, calc(100vw - 32px))"
@@ -118,7 +126,10 @@ export function StudioAssetLibraryModal({
                         void (async () => {
                             try {
                                 const resource = canvasRuntime
-                                    ? await canvasRuntime.uploadResource(file, mediaKind === 'audio' ? 'AUDIO' : mediaKind === 'video' ? 'VIDEO' : 'IMAGE')
+                                    ? await canvasRuntime.uploadResource(
+                                          file,
+                                          mediaKind === 'audio' ? 'AUDIO' : mediaKind === 'video' ? 'VIDEO' : 'IMAGE'
+                                      )
                                     : null
                                 addRef({
                                     id: `upload:${file.name}:${file.lastModified}`,
@@ -129,62 +140,94 @@ export function StudioAssetLibraryModal({
                                     previewUrl: resource?.resourceUrl || createTrackedObjectUrl(file)
                                 })
                             } catch (error: unknown) {
-                                message.error((error as Error)?.message || translate('components.studio.composer.studio.asset.library.modal.34e94dbe'))
+                                message.error(
+                                    (error as Error)?.message ||
+                                        translate('components.studio.composer.studio.asset.library.modal.34e94dbe')
+                                )
                             }
                         })()
                     }}
                 />
                 <div className="studio-asset-library-modal__content">
-                    {tab === 'personalVoice' ? (open && <PersonalVoiceLibrary onSelect={voice => addRef({
-                        id: 'personal-audio:' + voice.id,
-                        kind: 'asset',
-                        personalAudioAssetId: String(voice.id),
-                        mediaKind: 'audio',
-                        title: voice.assetTitle,
-                        previewUrl: voice.audioUrl
-                    })}/>) : tab === 'likeness' && !candidates.length ? (
-                        <div
-                            className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.71f8ac8a')}</div>
+                    {tab === 'personalVoice' ? (
+                        open && (
+                            <PersonalVoiceLibrary
+                                onSelect={(voice) =>
+                                    addRef({
+                                        id: 'personal-audio:' + voice.id,
+                                        kind: 'asset',
+                                        personalAudioAssetId: String(voice.id),
+                                        mediaKind: 'audio',
+                                        title: voice.assetTitle,
+                                        previewUrl: voice.audioUrl
+                                    })
+                                }
+                            />
+                        )
+                    ) : tab === 'likeness' && !candidates.length ? (
+                        <div className="studio-asset-library-modal__empty">
+                            {translate('components.studio.composer.studio.asset.library.modal.71f8ac8a')}
+                        </div>
                     ) : tab === 'frame' ? (
-                        <div
-                            className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.e8a996bc')}</div>
+                        <div className="studio-asset-library-modal__empty">
+                            {translate('components.studio.composer.studio.asset.library.modal.e8a996bc')}
+                        </div>
                     ) : candidates.length ? (
                         <div className="studio-asset-library-modal__grid">
                             {candidates.map((item) => (
-                                <button key={`${item.sourceNodeId}:${item.id}`} type="button" onClick={() => {
-                                    const canvasSource = canvasRuntime && nodes.some((node) => node.id === item.sourceNodeId)
-                                    addRef({
-                                        id: canvasSource ? `node:${item.sourceNodeId}` : `asset:${item.id}`,
-                                        kind: canvasSource ? 'node' : 'asset',
-                                        ...(canvasSource ? {nodeId: item.sourceNodeId} : {assetId: item.id}),
-                                        title: item.title,
-                                        mediaKind,
-                                        previewUrl: item.mediaUrl
-                                    })
-                                }}>
-                                    {mediaKind === 'image'
-                                        ? <img src={item.mediaUrl} alt=""/>
-                                        : mediaKind === 'video'
-                                            ? <video src={item.mediaUrl} muted preload="metadata"/>
-                                            : <i>♫</i>}
+                                <button
+                                    key={`${item.sourceNodeId}:${item.id}`}
+                                    type="button"
+                                    onClick={() => {
+                                        const canvasSource =
+                                            canvasRuntime && nodes.some((node) => node.id === item.sourceNodeId)
+                                        addRef({
+                                            id: canvasSource ? `node:${item.sourceNodeId}` : `asset:${item.id}`,
+                                            kind: canvasSource ? 'node' : 'asset',
+                                            ...(canvasSource ? {nodeId: item.sourceNodeId} : {assetId: item.id}),
+                                            title: item.title,
+                                            mediaKind,
+                                            previewUrl: item.mediaUrl
+                                        })
+                                    }}
+                                >
+                                    {mediaKind === 'image' ? (
+                                        <img src={item.mediaUrl} alt="" />
+                                    ) : mediaKind === 'video' ? (
+                                        <video src={item.mediaUrl} muted preload="metadata" />
+                                    ) : (
+                                        <i>♫</i>
+                                    )}
                                     <span>{item.title}</span>
                                 </button>
                             ))}
                         </div>
-                    ) : <div
-                        className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.4f09da93')}</div>}
-                </div>
-                {tab !== 'personalVoice' && <footer className="studio-asset-library-modal__actions">
-                    <Button className={savedOnly ? 'is-active' : ''} icon={<FolderOpenOutlined/>}
-                            onClick={() => setSavedOnly((value) => !value)}>{translate('components.studio.composer.studio.asset.library.modal.fbdc20a7')}</Button>
-                    {tab === 'frame' ? (
-                        <Button icon={<PictureOutlined/>}
-                                onClick={() => setCaptureOpen(true)}>{translate('components.studio.composer.studio.asset.library.modal.dbab68e2')}</Button>
                     ) : (
-                        <Button icon={<CloudUploadOutlined/>}
-                                onClick={() => fileRef.current?.click()}>{translate('components.studio.composer.studio.asset.library.modal.d4c70a95')}</Button>
+                        <div className="studio-asset-library-modal__empty">
+                            {translate('components.studio.composer.studio.asset.library.modal.4f09da93')}
+                        </div>
                     )}
-                </footer>}
+                </div>
+                {tab !== 'personalVoice' && (
+                    <footer className="studio-asset-library-modal__actions">
+                        <Button
+                            className={savedOnly ? 'is-active' : ''}
+                            icon={<FolderOpenOutlined />}
+                            onClick={() => setSavedOnly((value) => !value)}
+                        >
+                            {translate('components.studio.composer.studio.asset.library.modal.fbdc20a7')}
+                        </Button>
+                        {tab === 'frame' ? (
+                            <Button icon={<PictureOutlined />} onClick={() => setCaptureOpen(true)}>
+                                {translate('components.studio.composer.studio.asset.library.modal.dbab68e2')}
+                            </Button>
+                        ) : (
+                            <Button icon={<CloudUploadOutlined />} onClick={() => fileRef.current?.click()}>
+                                {translate('components.studio.composer.studio.asset.library.modal.d4c70a95')}
+                            </Button>
+                        )}
+                    </footer>
+                )}
             </Modal>
             <CaptureVideoFrameModal
                 open={captureOpen}

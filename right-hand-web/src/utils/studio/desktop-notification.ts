@@ -34,7 +34,13 @@ function clipNoticeText(value: string, max: number): string {
 function generationKindLabel(kind: GenerationNoticeTask['kind']): string {
     if (kind === 'director_space') return translateGlobal('components.utils.studio.desktop.notification.83ccd3e1')
     if (kind === 'previz_scene') return translateGlobal('components.utils.studio.desktop.notification.129bdcad')
-    return kind === 'text' ? translateGlobal('components.utils.studio.desktop.notification.2a405997') : kind === 'video' ? translateGlobal('components.utils.studio.desktop.notification.f0387568') : kind === 'audio' ? translateGlobal('components.utils.studio.desktop.notification.4ff8df03') : translateGlobal('components.utils.studio.desktop.notification.1f7ddfb7')
+    return kind === 'text'
+        ? translateGlobal('components.utils.studio.desktop.notification.2a405997')
+        : kind === 'video'
+          ? translateGlobal('components.utils.studio.desktop.notification.f0387568')
+          : kind === 'audio'
+            ? translateGlobal('components.utils.studio.desktop.notification.4ff8df03')
+            : translateGlobal('components.utils.studio.desktop.notification.1f7ddfb7')
 }
 
 export function generationCompleteNotice(task: GenerationNoticeTask): {
@@ -43,9 +49,18 @@ export function generationCompleteNotice(task: GenerationNoticeTask): {
     toastTitle: string
 } {
     const label = generationKindLabel(task.kind)
-    const toastTitle = task.operation === 'upscale' ? translateGlobal('components.utils.studio.desktop.notification.f610555b') : translateGlobal('components.utils.studio.desktop.notification.25c481fd', {p0: (label) ?? ''})
+    const toastTitle =
+        task.operation === 'upscale'
+            ? translateGlobal('components.utils.studio.desktop.notification.f610555b')
+            : translateGlobal('components.utils.studio.desktop.notification.25c481fd', {p0: label ?? ''})
     const spatial = task.kind === 'director_space' || task.kind === 'previz_scene'
-    const project = clipNoticeText(task.projectName || '', 20) || (task.kind === 'director_space' ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a') : task.kind === 'previz_scene' ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a') : translateGlobal('components.utils.studio.desktop.notification.b27936bf'))
+    const project =
+        clipNoticeText(task.projectName || '', 20) ||
+        (task.kind === 'director_space'
+            ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a')
+            : task.kind === 'previz_scene'
+              ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a')
+              : translateGlobal('components.utils.studio.desktop.notification.b27936bf'))
     const nodeTitle = clipNoticeText(task.nodeTitle || '', 24)
     const named = nodeTitle
         ? translateGlobal('components.utils.studio.desktop.notification.b963d0d3', {p0: nodeTitle})
@@ -54,14 +69,16 @@ export function generationCompleteNotice(task: GenerationNoticeTask): {
     const headline = `${project} · ${label}${spatial ? '' : translateGlobal('components.utils.studio.desktop.notification.89061bf1')}${named}`
     return {
         title: translateGlobal('components.utils.studio.desktop.notification.5b6b3e3b', {p0: toastTitle}),
-        body: prompt ? `${headline}\n${prompt}` : translateGlobal('components.utils.studio.desktop.notification.604bfdfb', {p0: (headline) ?? ''}),
+        body: prompt
+            ? `${headline}\n${prompt}`
+            : translateGlobal('components.utils.studio.desktop.notification.604bfdfb', {p0: headline ?? ''}),
         toastTitle
     }
 }
 
 export function isNotifiableGenerationSuccess(
     kind: UserGenerationKind,
-    latest?: { textContent?: string | null } | null
+    latest?: {textContent?: string | null} | null
 ): boolean {
     if (!latest) return false
     if (kind === 'text' && !String(latest.textContent ?? '').trim()) return false
@@ -102,7 +119,7 @@ export async function requestDesktopNotificationPermission(): Promise<DesktopNot
 
 export function notifyGenerationComplete(
     task: GenerationNoticeTask,
-    page?: Partial<Pick<DesktopNotificationPageState, 'visible' | 'focused'>> & { origin?: string }
+    page?: Partial<Pick<DesktopNotificationPageState, 'visible' | 'focused'>> & {origin?: string}
 ): boolean {
     const state: DesktopNotificationPageState = {
         permission: readPermission(),
@@ -122,8 +139,7 @@ export function notifyGenerationComplete(
         notification.onclick = () => {
             try {
                 window.focus()
-            } catch {
-            }
+            } catch {}
             notification.close()
         }
         return true

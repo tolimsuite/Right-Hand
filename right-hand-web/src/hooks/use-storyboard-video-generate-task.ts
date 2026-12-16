@@ -34,8 +34,8 @@ export type StoryboardVideoGenerateProgress = TaskSseProgressInput & {
 }
 
 export type StoryboardVideoGenerateResult =
-    | { ok: true; taskId: number; partial?: boolean; data?: unknown }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    | {ok: true; taskId: number; partial?: boolean; data?: unknown}
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 function terminalDataFromTaskDetail(resultData: unknown): unknown {
     if (resultData == null) return null
@@ -53,7 +53,7 @@ function terminalDataFromTaskDetail(resultData: unknown): unknown {
 
 function okTerminalResult(
     taskId: number,
-    options?: { partial?: boolean; data?: unknown }
+    options?: {partial?: boolean; data?: unknown}
 ): StoryboardVideoGenerateResult {
     const parsed = parseTaskPartialFailedData(options?.data) ?? options?.data ?? null
     return {
@@ -88,11 +88,11 @@ export async function followStoryboardVideoGenerateTask(payload: {
         const cachedDetail = await userTaskDetailCached(taskId)
         const initialProgress: TaskSseProgressInput | null = cachedDetail?.eta
             ? {
-                taskId,
-                status: cachedDetail.status,
-                progress: cachedDetail.eta.displayProgress,
-                eta: cachedDetail.eta
-            }
+                  taskId,
+                  status: cachedDetail.status,
+                  progress: cachedDetail.eta.displayProgress,
+                  eta: cachedDetail.eta
+              }
             : null
         if (cachedDetail) {
             const st = normalizeTaskStatus(cachedDetail.status)
@@ -105,11 +105,16 @@ export async function followStoryboardVideoGenerateTask(payload: {
             if (st === 'CANCELLED') {
                 return {
                     ok: false,
-                    errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3')
+                    errorMessage: translateGlobal(
+                        'components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3'
+                    )
                 }
             }
             if (st === 'FAILED') {
-                const msg = String(cachedDetail.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
+                const msg = String(
+                    cachedDetail.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
+                )
                 openRechargeModalFromInsufficientBalance(msg)
                 return {ok: false, errorMessage: msg}
             }
@@ -148,11 +153,15 @@ export async function followStoryboardVideoGenerateTask(payload: {
             if (resolved.kind === 'cancelled') {
                 return {
                     ok: false,
-                    errorMessage: resolved.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3')
+                    errorMessage:
+                        resolved.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3')
                 }
             }
             if (resolved.kind === 'failed') {
-                const msg = resolved.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
+                const msg =
+                    resolved.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
                 openRechargeModalFromInsufficientBalance(msg)
                 return {ok: false, errorMessage: msg}
             }
@@ -183,7 +192,12 @@ export async function followStoryboardVideoGenerateTask(payload: {
         }
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
+            const msg =
+                r.errorMessage ||
+                String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
+                )
             handleSseErrorRecharge(r.errorData, msg)
             return {ok: false, errorMessage: msg}
         }
@@ -191,24 +205,38 @@ export async function followStoryboardVideoGenerateTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3')
+                errorMessage:
+                    r.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3')
             }
         }
 
         if (st === 'FAILED') {
-            const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
+            const msg = String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
+            )
             openRechargeModalFromInsufficientBalance(msg)
             return {ok: false, errorMessage: msg}
         }
 
         return {
             ok: false,
-            errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d580a57f'))
+            errorMessage: String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d580a57f')
+            )
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.7819ea59'))
-        const name = String((e as { name?: string })?.name || '')
-        if (name === 'AbortError' || matchesLocalizedPattern(msg, 'components.utils.match.video_generate_task.aborted', 'i')) {
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.7819ea59')
+        )
+        const name = String((e as {name?: string})?.name || '')
+        if (
+            name === 'AbortError' ||
+            matchesLocalizedPattern(msg, 'components.utils.match.video_generate_task.aborted', 'i')
+        ) {
             return {
                 ok: false,
                 deferred: true,
@@ -223,7 +251,7 @@ export async function followStoryboardVideoGenerateTask(payload: {
 async function submitAndFollowStoryboardVideoTask(payload: {
     submit: () => Promise<StoryboardVideoGenerateData>
     onProgress?: (p: StoryboardVideoGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     notifyGlobalTasks?: boolean
     progressMessage: string
     submitErrorMessage: string
@@ -234,7 +262,7 @@ async function submitAndFollowStoryboardVideoTask(payload: {
     try {
         submitted = await submit()
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         const msg = String(err?.msg || err?.message || submitErrorMessage)
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
@@ -244,11 +272,12 @@ async function submitAndFollowStoryboardVideoTask(payload: {
     const acceptedItems = items.filter((item) => item.accepted)
     const rejectedItems = items.filter((item) => !item.accepted)
     if (items.length > 0 && acceptedItems.length === 0) {
-        const reason = rejectedItems
-            .map((item) => item.reason)
-            .filter(Boolean)
-            .join(translateGlobal('components.shared.9b091a81'))
-            || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.38a7a2a9')
+        const reason =
+            rejectedItems
+                .map((item) => item.reason)
+                .filter(Boolean)
+                .join(translateGlobal('components.shared.9b091a81')) ||
+            translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.38a7a2a9')
         return {ok: false, errorMessage: reason}
     }
 
@@ -260,7 +289,8 @@ async function submitAndFollowStoryboardVideoTask(payload: {
             .join(translateGlobal('components.shared.9b091a81'))
         return {
             ok: false,
-            errorMessage: reason || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d8affc76')
+            errorMessage:
+                reason || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d8affc76')
         }
     }
 
@@ -293,7 +323,7 @@ async function submitAndFollowStoryboardVideoTask(payload: {
 export async function runStoryboardImageVideoGenerateTask(payload: {
     body: StoryboardVideoImageGenerateRequest
     onProgress?: (p: StoryboardVideoGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     notifyGlobalTasks?: boolean
 }): Promise<StoryboardVideoGenerateResult> {
     return submitAndFollowStoryboardVideoTask({
@@ -309,7 +339,7 @@ export async function runStoryboardImageVideoGenerateTask(payload: {
 export async function runStoryboardMultiVideoGenerateTask(payload: {
     body: StoryboardVideoGenerateRequest
     onProgress?: (p: StoryboardVideoGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     notifyGlobalTasks?: boolean
 }): Promise<StoryboardVideoGenerateResult> {
     return submitAndFollowStoryboardVideoTask({
@@ -325,7 +355,7 @@ export async function runStoryboardMultiVideoGenerateTask(payload: {
 export async function runStoryboardEdgeVideoGenerateTask(payload: {
     body: StoryboardVideoEdgeGenerateRequest
     onProgress?: (p: StoryboardVideoGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     notifyGlobalTasks?: boolean
 }): Promise<StoryboardVideoGenerateResult> {
     return submitAndFollowStoryboardVideoTask({
@@ -341,7 +371,7 @@ export async function runStoryboardEdgeVideoGenerateTask(payload: {
 export async function runStoryboardGridVideoGenerateTask(payload: {
     body: StoryboardVideoGridGenerateRequest
     onProgress?: (p: StoryboardVideoGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     notifyGlobalTasks?: boolean
 }): Promise<StoryboardVideoGenerateResult> {
     return submitAndFollowStoryboardVideoTask({

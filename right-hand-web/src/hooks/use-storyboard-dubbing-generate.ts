@@ -52,14 +52,14 @@ export type StoryboardDubbingGenerateProgress = {
 
 export type StoryboardDubbingGenerateResult =
     | {
-    ok: true
-    composeBatchId: string
-    audioRecordId: number
-    videoUrl: string
-    taskId?: number
-    lipSyncVideoRecordId?: number
-}
-    | { ok: false; errorMessage: string; deferred?: boolean }
+          ok: true
+          composeBatchId: string
+          audioRecordId: number
+          videoUrl: string
+          taskId?: number
+          lipSyncVideoRecordId?: number
+      }
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export type StoryboardDubbingComposeJob = {
     composeBatchId: string
@@ -106,9 +106,7 @@ export async function fetchComposeDubbingResultOnce(payload: {
         categoryCode: 'dubbing',
         id: audioRecordId
     })
-    const status = resolveDubbingDetailStatus(
-        (detail.content as Record<string, unknown> | null | undefined) ?? null
-    )
+    const status = resolveDubbingDetailStatus((detail.content as Record<string, unknown> | null | undefined) ?? null)
     if (status === 'FAILED') {
         throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
     }
@@ -140,14 +138,15 @@ async function pollComposeStatusUntilTerminal(payload: {
             composeStatus: st,
             message,
             stepTitle: message,
-            ...(st === 'SUCCEEDED' && status.videoUrl
-                ? {videoUrl: String(status.videoUrl).trim()}
-                : {})
+            ...(st === 'SUCCEEDED' && status.videoUrl ? {videoUrl: String(status.videoUrl).trim()} : {})
         })
 
         if (st === 'SUCCEEDED') return status
         if (st === 'FAILED') {
-            const msg = String(status.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
+            const msg = String(
+                status.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e')
+            )
             openRechargeModalFromInsufficientBalance(msg)
             throw new Error(msg)
         }
@@ -159,10 +158,7 @@ async function pollComposeStatusUntilTerminal(payload: {
     throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.09b1243d'))
 }
 
-function buildComposeVoiceoverParam(
-    params: StoryboardDubbingGenerateParams,
-    ttsText: string
-): VoiceoverParam {
+function buildComposeVoiceoverParam(params: StoryboardDubbingGenerateParams, ttsText: string): VoiceoverParam {
     const voiceLibraryId = Number(params.voiceLibraryId)
     if (Number.isFinite(voiceLibraryId) && voiceLibraryId > 0) {
         return {
@@ -184,9 +180,7 @@ function buildComposeVoiceoverParam(
     throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.769d2712'))
 }
 
-export function buildLipSyncRequest(
-    params: StoryboardDubbingGenerateParams
-): StoryboardLipSyncRequest {
+export function buildLipSyncRequest(params: StoryboardDubbingGenerateParams): StoryboardLipSyncRequest {
     const storyboardId = Number(params.storyboardId)
     if (!Number.isFinite(storyboardId) || storyboardId <= 0) {
         throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.8a2b9d83'))
@@ -215,14 +209,15 @@ export function buildLipSyncRequest(
 }
 
 export type SubmitStoryboardDubbingResult =
-    | { mode: 'compose'; composeBatchId: string; audioRecordId: number }
-    | { mode: 'lipSync'; taskId: number }
-    | { mode: 'mock' }
+    | {mode: 'compose'; composeBatchId: string; audioRecordId: number}
+    | {mode: 'lipSync'; taskId: number}
+    | {mode: 'mock'}
 
 async function submitLipSync(params: StoryboardDubbingGenerateParams): Promise<SubmitStoryboardDubbingResult> {
     const accepted = await userStoryboardLipSync(buildLipSyncRequest(params))
     const taskId = Number(accepted?.taskId)
-    if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.ea958f00'))
+    if (!Number.isFinite(taskId) || taskId <= 0)
+        throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.ea958f00'))
     return {mode: 'lipSync', taskId}
 }
 
@@ -256,8 +251,7 @@ export async function submitStoryboardDubbingGenerateTask(
                 projectId = projectId ?? ctx.projectId
                 episodeId = episodeId ?? ctx.episodeId
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (params.lipSync) return submitLipSync(params)
@@ -336,7 +330,10 @@ export async function followStoryboardDubbingComposeJob(payload: {
 
         return {ok: true, composeBatchId, audioRecordId, videoUrl}
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -346,11 +343,7 @@ export async function runStoryboardDubbingGenerateTask(opts: {
     params: StoryboardDubbingGenerateParams
     resumeComposeJob?: StoryboardDubbingComposeJob
     onProgress?: (p: StoryboardDubbingGenerateProgress) => void
-    onSubmitted?: (p: {
-        composeBatchId: string
-        audioRecordId: number
-        taskId?: number
-    }) => void
+    onSubmitted?: (p: {composeBatchId: string; audioRecordId: number; taskId?: number}) => void
 }): Promise<StoryboardDubbingGenerateResult> {
     const {params, resumeComposeJob, onProgress, onSubmitted} = opts
 
@@ -360,7 +353,9 @@ export async function runStoryboardDubbingGenerateTask(opts: {
             if (!Number.isFinite(taskId) || taskId <= 0) {
                 return {
                     ok: false,
-                    errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.eb31ec5a')
+                    errorMessage: translateGlobal(
+                        'components.supporting.hooks.use.storyboard.dubbing.generate.eb31ec5a'
+                    )
                 }
             }
             return followStoryboardLipSyncOnlyJob({
@@ -426,8 +421,12 @@ export async function runStoryboardDubbingGenerateTask(opts: {
             onProgress
         })
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.60b48ec2'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.60b48ec2')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -435,7 +434,7 @@ export async function runStoryboardDubbingGenerateTask(opts: {
 
 export async function requestStoryboardDubbingGenerate(
     params: StoryboardDubbingGenerateParams
-): Promise<{ videoUrl: string }> {
+): Promise<{videoUrl: string}> {
     const result = await runStoryboardDubbingGenerateTask({params})
     if (result.ok === false) throw new Error(result.errorMessage)
     return {videoUrl: result.videoUrl}

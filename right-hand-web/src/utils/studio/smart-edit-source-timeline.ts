@@ -12,23 +12,28 @@ import {
 } from './smart-edit'
 
 export type SmartEditAppendSource = {
-    id: string;
-    kind: 'video' | 'voice';
-    url: string;
-    durationSeconds: number;
+    id: string
+    kind: 'video' | 'voice'
+    url: string
+    durationSeconds: number
     resourceId?: string
 }
 
 export function needsSmartEditSourceTimeline(edit: SmartEditState): boolean {
-    return !edit.timelineInitialized && !edit.jobId && SMART_EDIT_LANES.every((lane) => edit.timeline[lane].length === 0)
+    return (
+        !edit.timelineInitialized && !edit.jobId && SMART_EDIT_LANES.every((lane) => edit.timeline[lane].length === 0)
+    )
 }
 
 export function hasValidSmartEditClip(edit: SmartEditState, sourceId: string): boolean {
     return smartEditMediaClips(edit.timeline).some((clip) => clip.sourceNodeId === sourceId && !clip.invalid)
 }
 
-export function appendSmartEditSources(edit: SmartEditState, sources: SmartEditAppendSource[]): {
-    state: SmartEditState;
+export function appendSmartEditSources(
+    edit: SmartEditState,
+    sources: SmartEditAppendSource[]
+): {
+    state: SmartEditState
     skippedForLimit: string[]
 } {
     let state = edit
@@ -46,9 +51,15 @@ export function appendSmartEditSources(edit: SmartEditState, sources: SmartEditA
             range: {startSeconds: 0, endSeconds: source.durationSeconds},
             volume: 1
         }
-        const next = applySmartEditCommand(state, source.kind === 'video'
-            ? {type: 'addVideoClip', clip: {...clip, track: 'video', transitionOut: {type: 'cut', durationSeconds: 0}}}
-            : {type: 'addAudioClip', clip})
+        const next = applySmartEditCommand(
+            state,
+            source.kind === 'video'
+                ? {
+                      type: 'addVideoClip',
+                      clip: {...clip, track: 'video', transitionOut: {type: 'cut', durationSeconds: 0}}
+                  }
+                : {type: 'addAudioClip', clip}
+        )
         if (next === state) continue
         if (smartEditDistinctSourceCount(next.timeline) <= SMART_EDIT_SOURCE_LIMIT) state = next
         else skippedForLimit.push(source.id)
@@ -57,10 +68,13 @@ export function appendSmartEditSources(edit: SmartEditState, sources: SmartEditA
 }
 
 export async function prepareSmartEditSourceTimeline(
-    sources: CanvasNode[], signal: AbortSignal, readDuration = readSmartEditMediaDuration
+    sources: CanvasNode[],
+    signal: AbortSignal,
+    readDuration = readSmartEditMediaDuration
 ) {
     const media = sources.filter((source) => source.data.kind === 'video' || source.data.kind === 'voice')
-    if (media.length > SMART_EDIT_SOURCE_LIMIT) throw new Error(translateGlobal('components.utils.studio.smart.edit.source.timeline.891a8212'))
+    if (media.length > SMART_EDIT_SOURCE_LIMIT)
+        throw new Error(translateGlobal('components.utils.studio.smart.edit.source.timeline.891a8212'))
     const ready: SmartEditAppendSource[] = []
     for (const node of media) {
         signal.throwIfAborted()

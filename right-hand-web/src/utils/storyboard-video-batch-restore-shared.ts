@@ -21,8 +21,7 @@ import {
     type StoryboardVideoPromptFollowResult
 } from '@/utils/storyboard-video-batch-panel-shared'
 
-const STORYBOARD_VIDEO_BATCH_TARGET_IDS_SESSION_KEY =
-    'create-flow:storyboard-video-batch-target-storyboard-ids'
+const STORYBOARD_VIDEO_BATCH_TARGET_IDS_SESSION_KEY = 'create-flow:storyboard-video-batch-target-storyboard-ids'
 
 export function normalizeStoryboardVideoBatchTargetIds(raw: unknown): number[] {
     const source = Array.isArray(raw) ? raw : []
@@ -43,10 +42,7 @@ function readVideoBatchTargetIdsSession(creationStore: CreationStoreState): numb
     }
 }
 
-export function writeVideoBatchTargetIdsSession(
-    creationStore: CreationStoreState,
-    storyboardIds: number[]
-): void {
+export function writeVideoBatchTargetIdsSession(creationStore: CreationStoreState, storyboardIds: number[]): void {
     const ids = normalizeStoryboardVideoBatchTargetIds(storyboardIds)
     if (!ids.length) {
         removeScopedSessionItem(
@@ -63,16 +59,10 @@ export function writeVideoBatchTargetIdsSession(
 }
 
 export function clearVideoBatchTargetIdsSession(creationStore: CreationStoreState): void {
-    removeScopedSessionItem(
-        STORYBOARD_VIDEO_BATCH_TARGET_IDS_SESSION_KEY,
-        modalGenSessionScopeFromStore(creationStore)
-    )
+    removeScopedSessionItem(STORYBOARD_VIDEO_BATCH_TARGET_IDS_SESSION_KEY, modalGenSessionScopeFromStore(creationStore))
 }
 
-export function getActiveVideoBatchTargetIds(
-    creationStore: CreationStoreState,
-    route?: RouteLikeLocation
-): number[] {
+export function getActiveVideoBatchTargetIds(creationStore: CreationStoreState, route?: RouteLikeLocation): number[] {
     const persisted = creationStore.storyboardVideoBatchTargetStoryboardIds
     if (persisted.length) return persisted
 
@@ -97,9 +87,7 @@ export function getActiveVideoBatchTargetIds(
 
     const fromBlob = new Set<number>()
     for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(creationStore, route)) {
-        for (const [sidRaw, st] of Object.entries(
-            blob.storyboardPanelVideoGenStatusByStoryboardId ?? {}
-        )) {
+        for (const [sidRaw, st] of Object.entries(blob.storyboardPanelVideoGenStatusByStoryboardId ?? {})) {
             if (st !== 'generating') continue
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) fromBlob.add(sid)
@@ -129,7 +117,7 @@ export function applyStoryboardVideoImmediatePanelLoadingRestore(
     route: RouteLikeLocation,
     scriptPanels: StoryboardPanel[],
     videoPanels: StoryboardVideoPanel[],
-    options?: { skipScopeHydrate?: boolean }
+    options?: {skipScopeHydrate?: boolean}
 ): void {
     if (!options?.skipScopeHydrate) {
         applyCreationStoreScopeLiveGenFromRoute(creationStoreAtEntry, route)
@@ -153,9 +141,7 @@ export function applyStoryboardVideoImmediatePanelLoadingRestore(
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) pendingModalSids.add(sid)
         }
-        for (const [sidRaw, st] of Object.entries(
-            blob.storyboardPanelVideoGenStatusByStoryboardId ?? {}
-        )) {
+        for (const [sidRaw, st] of Object.entries(blob.storyboardPanelVideoGenStatusByStoryboardId ?? {})) {
             if (st !== 'generating') continue
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) generatingSids.add(sid)
@@ -203,18 +189,11 @@ export function applyStoryboardVideoImmediatePanelLoadingRestore(
             creationStore.storyboardVideoBatchTargetStoryboardIds.length > 0 ||
             batchTargetIds.length > 0)
     ) {
-        const storyboardIds = collectStoryboardVideoPairs(resolvedScriptPanels, videoPanels).map(
-            (p) => p.storyboardId
-        )
+        const storyboardIds = collectStoryboardVideoPairs(resolvedScriptPanels, videoPanels).map((p) => p.storyboardId)
         const targets =
             batchTargetIds.length > 0
                 ? batchTargetIds
-                : resolveBatchVideoTargetsForRestore(
-                    resolvedScriptPanels,
-                    videoPanels,
-                    storyboardIds,
-                    false
-                )
+                : resolveBatchVideoTargetsForRestore(resolvedScriptPanels, videoPanels, storyboardIds, false)
         const targetSet = new Set(targets)
         for (const sid of targets) {
             if (pendingModalSids.has(sid)) continue
@@ -246,15 +225,13 @@ export function setStoryboardVideoStepFormPanels(next: {
             ...(next.script !== undefined
                 ? {storyboardScript: {...s.formData.storyboardScript, panels: next.script}}
                 : {}),
-            ...(next.video !== undefined
-                ? {storyboardVideo: {...s.formData.storyboardVideo, panels: next.video}}
-                : {})
+            ...(next.video !== undefined ? {storyboardVideo: {...s.formData.storyboardVideo, panels: next.video}} : {})
         }
     }))
 }
 
 export interface StoryboardVideoBatchState {
-    activePromptTaskId: { value: number | null }
+    activePromptTaskId: {value: number | null}
     promptStreamCloser: (() => void) | null
     stopRequested: boolean
     manualPromptAgentModelPick: boolean
@@ -272,6 +249,6 @@ export interface StoryboardVideoBatchState {
         taskId: number
         promise: Promise<StoryboardVideoGenerateFollowResult>
     } | null
-    cachedProjectTaskList: { projectId: number; at: number; rows: UserTaskRow[] } | null
+    cachedProjectTaskList: {projectId: number; at: number; rows: UserTaskRow[]} | null
     followIdleBarrier: AsyncIdleBarrier
 }

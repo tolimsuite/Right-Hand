@@ -28,17 +28,14 @@ export function useStudioFlowPublishExport(pageReady: boolean) {
     })
 
     const handleSubmit = useCallback(
-        async (opts?: {
-            alsoPublish?: boolean
-            coverUrl?: string
-            projectDesc?: string
-        }) => runFlowSubmit(
-            {
-                getCanSubmit: () => hasExportedVideoInStore(),
-                navigateToWorks: () => router.push('/works')
-            },
-            opts
-        ),
+        async (opts?: {alsoPublish?: boolean; coverUrl?: string; projectDesc?: string}) =>
+            runFlowSubmit(
+                {
+                    getCanSubmit: () => hasExportedVideoInStore(),
+                    navigateToWorks: () => router.push('/works')
+                },
+                opts
+            ),
         [router]
     )
 

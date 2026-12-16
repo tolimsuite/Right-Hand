@@ -11,9 +11,14 @@ export function retiredFlowCanvasHref(query: URLSearchParams): string | null {
     const publicPreview = isPublicProjectPreviewQuery(query)
     if (query.get('studioMode') !== 'flow' && !publicPreview) return null
     const rawStep = query.get('previewStep')
-    const step: CreationStep = CREATE_FLOW_STEP_ORDER.includes(rawStep as CreationStep) ? rawStep as CreationStep : 'global-setting'
+    const step: CreationStep = CREATE_FLOW_STEP_ORDER.includes(rawStep as CreationStep)
+        ? (rawStep as CreationStep)
+        : 'global-setting'
     const rawEpisode = query.get('episodeId')
-    const episode = rawEpisode != null && /^\d+$/.test(rawEpisode) && Number.isSafeInteger(Number(rawEpisode)) ? Number(rawEpisode) : null
+    const episode =
+        rawEpisode != null && /^\d+$/.test(rawEpisode) && Number.isSafeInteger(Number(rawEpisode))
+            ? Number(rawEpisode)
+            : null
     if (publicPreview) {
         const projectId = parsePublicProjectPreviewId(query.get('previewProjectId'))!
         const url = buildPublicProjectPreviewFlowHref(projectId, step)

@@ -40,8 +40,7 @@ function writeCachedConfig(data: AuthPublicConfigData, clientTimeAtSync: number)
             [API_CRYPTO_CLIENT_TIME_CACHE_FIELD]: clientTimeAtSync
         }
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cached))
-    } catch {
-    }
+    } catch {}
 }
 
 function syncCryptoFromConfig(data: CachedAuthPublicConfigData | null, clientTimeAtSync?: number) {
@@ -119,9 +118,7 @@ export function useAuthPublicConfig() {
     const {config, loading, loaded} = usePublicConfigStore()
 
     const captcha = config?.captcha
-    const captchaEnabled = Boolean(
-        captcha?.enabled && captcha.imagesReady !== false && captcha.applicationOk !== false
-    )
+    const captchaEnabled = Boolean(captcha?.enabled && captcha.imagesReady !== false && captcha.applicationOk !== false)
 
     const registerBonus = config?.promotion?.registerBonus
     let registerBonusAmountText = ''
@@ -129,9 +126,7 @@ export function useAuthPublicConfig() {
         const raw = registerBonus.amount
         const amount = typeof raw === 'number' ? raw : Number(raw)
         if (Number.isFinite(amount) && amount > 0) {
-            registerBonusAmountText = Number.isInteger(amount)
-                ? String(amount)
-                : String(parseFloat(amount.toFixed(2)))
+            registerBonusAmountText = Number.isInteger(amount) ? String(amount) : String(parseFloat(amount.toFixed(2)))
         }
     }
 
@@ -140,9 +135,7 @@ export function useAuthPublicConfig() {
     const alipayEnabled = config?.payment?.alipayEnabled === true
     const wxpayEnabled = config?.payment?.wxpayEnabled === true
 
-    const wechatNotifyRules = Array.isArray(config?.wechatNotify?.rules)
-        ? config!.wechatNotify!.rules
-        : []
+    const wechatNotifyRules = Array.isArray(config?.wechatNotify?.rules) ? config!.wechatNotify!.rules : []
 
     const voicePreviewChars = config?.voicePreview?.estimatedMaxChars
 
@@ -170,7 +163,9 @@ export function useAuthPublicConfig() {
         contactPhone: trimConfigText(config?.basic?.contact_phone),
         registerBonusAmountText,
         registerBonusBadgeText: registerBonusAmountText
-            ? translate('components.supporting.hooks.use.auth.public.config.e0edf31a', {p0: (registerBonusAmountText) ?? ''})
+            ? translate('components.supporting.hooks.use.auth.public.config.e0edf31a', {
+                  p0: registerBonusAmountText ?? ''
+              })
             : translate('components.supporting.hooks.use.auth.public.config.331f0294'),
         invitePromotionEnabled: config?.promotion?.invite?.enabled === true,
         inviteRebateRatioText: Number.isFinite(inviteRebateRatio) ? String(inviteRebateRatio) : '10',
@@ -184,10 +179,7 @@ export function useAuthPublicConfig() {
         alipayEnabled,
         wxpayEnabled,
         anyPaymentEnabled: alipayEnabled || wxpayEnabled,
-        defaultPayType: (alipayEnabled ? 'alipay' : wxpayEnabled ? 'wxpay' : null) as
-            | 'alipay'
-            | 'wxpay'
-            | null,
+        defaultPayType: (alipayEnabled ? 'alipay' : wxpayEnabled ? 'wxpay' : null) as 'alipay' | 'wxpay' | null,
         loadPublicConfig,
         getSendCodeIntervalSeconds: (channel: CodeChannel) => {
             const sec = getCodePolicy(config, channel)?.sendIntervalSeconds

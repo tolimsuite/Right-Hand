@@ -41,13 +41,15 @@ function writeIntent(key: string, value?: HostRoomIntent) {
 
 function serialize<T>(key: string, run: () => Promise<T>): Promise<T> {
     const pending = flights.get(key) ?? Promise.resolve()
-    const next = pending.catch(() => {
-    }).then(async () => {
-        if (navigator.locks) return await navigator.locks.request(key, run)
-        return run()
-    }).finally(() => {
-        if (flights.get(key) === next) flights.delete(key)
-    })
+    const next = pending
+        .catch(() => {})
+        .then(async () => {
+            if (navigator.locks) return await navigator.locks.request(key, run)
+            return run()
+        })
+        .finally(() => {
+            if (flights.get(key) === next) flights.delete(key)
+        })
     flights.set(key, next)
     return next
 }
@@ -77,7 +79,7 @@ export function directorHostRooms(actorId: string, token: string | null) {
         let sessionId = intent.sessionId
         if (!sessionId) {
             for (const delay of [0, 300, 1000]) {
-                if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+                if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
                 if (!isCurrent() || !sameLogin()) return
                 try {
                     sessionId = (await create(intent)).sessionId
@@ -91,7 +93,11 @@ export function directorHostRooms(actorId: string, token: string | null) {
                     if (error.code !== 'SESSION_UNAVAILABLE') throw error
                 }
             }
-            if (!sessionId) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-host-room.6a4de2e8'), 'SESSION_RECOVERING')
+            if (!sessionId)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-host-room.6a4de2e8'),
+                    'SESSION_RECOVERING'
+                )
             writeIntent(key, {...intent, sessionId})
         }
         if (!sameLogin()) return
@@ -100,7 +106,13 @@ export function directorHostRooms(actorId: string, token: string | null) {
     }
 
     return {
-        open(scope: DirectorScope, sceneId: string, cameraId: string, isCurrent: () => boolean, prepare: () => Promise<void>) {
+        open(
+            scope: DirectorScope,
+            sceneId: string,
+            cameraId: string,
+            isCurrent: () => boolean,
+            prepare: () => Promise<void>
+        ) {
             return serialize(key, async () => {
                 if (!isCurrent() || !sameLogin()) return null
                 const previous = readIntent(key)
@@ -110,8 +122,7 @@ export function directorHostRooms(actorId: string, token: string | null) {
                 let legacy: string | null = null
                 try {
                     legacy = sessionStorage.getItem(legacyKey)
-                } catch {
-                }
+                } catch {}
                 if (legacy && /^[a-zA-Z0-9_-]{1,64}$/.test(legacy) && previous?.requestId !== legacy) {
                     const legacyIntent = {scope, sceneId, cameraId, requestId: legacy}
                     writeIntent(key, legacyIntent)
@@ -119,8 +130,7 @@ export function directorHostRooms(actorId: string, token: string | null) {
                 }
                 try {
                     sessionStorage.removeItem(legacyKey)
-                } catch {
-                }
+                } catch {}
                 if (!isCurrent() || !sameLogin()) return null
                 await prepare()
                 if (!isCurrent() || !sameLogin()) return null
@@ -130,8 +140,14 @@ export function directorHostRooms(actorId: string, token: string | null) {
                 try {
                     room = await create(intent)
                 } catch (error) {
-                    if (error instanceof DirectorCameraError && error.status && error.status >= 400 && error.status < 500
-                        && error.code !== 'AUTH_CHANGED') forget(intent)
+                    if (
+                        error instanceof DirectorCameraError &&
+                        error.status &&
+                        error.status >= 400 &&
+                        error.status < 500 &&
+                        error.code !== 'AUTH_CHANGED'
+                    )
+                        forget(intent)
                     throw error
                 }
                 const opened = {...intent, sessionId: room.sessionId}

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type {DirectorCamera} from "@/types"
+import type {DirectorCamera} from '@/types'
 
 const DIRECTOR_FOCUS_PADDING = 1.18
 const DIRECTOR_FOCUS_MIN_DISTANCE = 1.25
@@ -13,11 +13,11 @@ interface DirectorFrontFocusOptions {
 }
 
 export function resolveDirectorFrontFocusCamera({
-                                                    bounds,
-                                                    worldQuaternion,
-                                                    fov,
-                                                    aspect
-                                                }: DirectorFrontFocusOptions): DirectorCamera | null {
+    bounds,
+    worldQuaternion,
+    fov,
+    aspect
+}: DirectorFrontFocusOptions): DirectorCamera | null {
     if (bounds.isEmpty()) return null
 
     const center = bounds.getCenter(new THREE.Vector3())
@@ -52,10 +52,7 @@ export function resolveDirectorFrontFocusCamera({
         halfHeight / Math.max(Math.tan(verticalFov / 2), 1e-6),
         halfWidth / Math.max(Math.tan(horizontalFov / 2), 1e-6)
     )
-    const distance = Math.max(
-        DIRECTOR_FOCUS_MIN_DISTANCE,
-        halfDepth + fitDistance * DIRECTOR_FOCUS_PADDING
-    )
+    const distance = Math.max(DIRECTOR_FOCUS_MIN_DISTANCE, halfDepth + fitDistance * DIRECTOR_FOCUS_PADDING)
     const position = center.clone().addScaledVector(front, distance)
 
     return {
@@ -66,11 +63,11 @@ export function resolveDirectorFrontFocusCamera({
 }
 
 export function resolveDirectorCameraRigFocusCamera({
-                                                        bounds,
-                                                        worldQuaternion,
-                                                        fov,
-                                                        aspect,
-                                                    }: DirectorFrontFocusOptions): DirectorCamera | null {
+    bounds,
+    worldQuaternion,
+    fov,
+    aspect
+}: DirectorFrontFocusOptions): DirectorCamera | null {
     if (bounds.isEmpty()) return null
 
     const center = bounds.getCenter(new THREE.Vector3())
@@ -80,14 +77,12 @@ export function resolveDirectorCameraRigFocusCamera({
     const verticalFov = THREE.MathUtils.degToRad(safeFov)
     const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * safeAspect)
     const limitingHalfAngle = Math.max(0.1, Math.min(verticalFov, horizontalFov) / 2)
-    const distance = Math.max(2.4, radius * 1.32 / Math.sin(limitingHalfAngle))
-    const viewDirection = new THREE.Vector3(0.62, 0.38, -1.55)
-        .normalize()
-        .applyQuaternion(worldQuaternion)
+    const distance = Math.max(2.4, (radius * 1.32) / Math.sin(limitingHalfAngle))
+    const viewDirection = new THREE.Vector3(0.62, 0.38, -1.55).normalize().applyQuaternion(worldQuaternion)
 
     return {
         position: center.clone().addScaledVector(viewDirection, distance).toArray() as [number, number, number],
         target: center.toArray() as [number, number, number],
-        fov: safeFov,
+        fov: safeFov
     }
 }

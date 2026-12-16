@@ -39,18 +39,18 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
 
     function cleanStoryboardScriptTabLabel(raw: string, fallbackIndex: number): string {
         const t = String(raw || '').trim()
-        const cleaned = stripLegacyStoryboardGenerating(
-            stripLegacyStoryboardVideoPrefix(t)
-        ).trim()
-        return cleaned || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.bd6083f2', {p0: (fallbackIndex + 1)})
+        const cleaned = stripLegacyStoryboardGenerating(stripLegacyStoryboardVideoPrefix(t)).trim()
+        return (
+            cleaned ||
+            translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.bd6083f2', {
+                p0: fallbackIndex + 1
+            })
+        )
     }
 
     function referenceStepTabName(): string {
         const sp = ctx.resolveScriptPanelForSceneIndex(ctx.currentSceneIndex.get())
-        return cleanStoryboardScriptTabLabel(
-            sp?.title || ctx.scriptRowLabel(),
-            ctx.currentSceneIndex.get()
-        )
+        return cleanStoryboardScriptTabLabel(sp?.title || ctx.scriptRowLabel(), ctx.currentSceneIndex.get())
     }
 
     function currentPanelStoryboardImages(): any[] {
@@ -60,7 +60,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
         return ctx.localStoryboardImagesForScene(idx)
     }
 
-    function storyboardScriptAssetGroups(): { label: string; images: any[] }[] {
+    function storyboardScriptAssetGroups(): {label: string; images: any[]}[] {
         return ctx
             .scriptPanels()
             .map((panel, idx) => {
@@ -70,14 +70,20 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
                         ...img,
                         id: img.id || `sb-ref-${idx}-${j}-${img.url || img.thumbnail || j}`
                     }))
-                const shortName = stripLegacyStoryboardScriptPrefix(
-                    cleanStoryboardScriptTabLabel(panel.title, idx)
-                )
+                const shortName = stripLegacyStoryboardScriptPrefix(cleanStoryboardScriptTabLabel(panel.title, idx))
                 return {
-                    label: translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.28b0016f', {
-                        p0: (idx + 1),
-                        p1: (shortName || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.e62776b1')) ?? ''
-                    }),
+                    label: translateGlobal(
+                        'components.steps.edit.storyboard.video.video.modal.reference.core.28b0016f',
+                        {
+                            p0: idx + 1,
+                            p1:
+                                (shortName ||
+                                    translateGlobal(
+                                        'components.steps.edit.storyboard.video.video.modal.reference.core.e62776b1'
+                                    )) ??
+                                ''
+                        }
+                    ),
                     images
                 }
             })
@@ -102,7 +108,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
         name?: string
         isSelected?: boolean
         _fromServer?: boolean
-        _serverRow?: { id?: number }
+        _serverRow?: {id?: number}
     }) {
         const url = String(cover?.url || cover?.thumbnail || '').trim()
         if (!url) return null
@@ -111,8 +117,14 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
             id: rawId != null && String(rawId).trim() ? String(rawId) : `storyboard-cover-${Date.now()}`,
             url,
             thumbnail: String(cover?.thumbnail || cover?.url || url),
-            title: cover?.title || cover?.name || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
-            name: cover?.name || cover?.title || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
+            title:
+                cover?.title ||
+                cover?.name ||
+                translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
+            name:
+                cover?.name ||
+                cover?.title ||
+                translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
             ...(cover?._fromServer ? {_fromServer: true, _serverRow: cover._serverRow} : {}),
             ...(cover?.isSelected != null ? {isSelected: cover.isSelected} : {})
         }
@@ -147,15 +159,15 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
 
     function validateImageToVideoReferenceImages(images: string[]): boolean {
         if (images.length > MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT) {
-            message.warning(translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.00e39c36'))
+            message.warning(
+                translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.00e39c36')
+            )
             return false
         }
         return true
     }
 
-    function normalizeImageToVideoReferenceItems<T extends { url?: string; thumbnail?: string }>(
-        items: T[]
-    ): T[] {
+    function normalizeImageToVideoReferenceItems<T extends {url?: string; thumbnail?: string}>(items: T[]): T[] {
         if (items.length <= MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT) return items
         message.warning(translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.5cb5e738'))
         return items.slice(0, MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT)
@@ -177,9 +189,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
 
         if (mode === 'imageToVideo') return
 
-        const buckets = splitResolvedPromptAssetsToReferenceBuckets(withUrl, (item) =>
-            inferMultiParamAssetType(item)
-        )
+        const buckets = splitResolvedPromptAssetsToReferenceBuckets(withUrl, (item) => inferMultiParamAssetType(item))
         ctx.sceneImages.set(mergeReferenceImageItems(ctx.sceneImages.get(), buckets.scene))
         ctx.characterImages.set(mergeReferenceImageItems(ctx.characterImages.get(), buckets.character))
         ctx.propImages.set(mergeReferenceImageItems(ctx.propImages.get(), buckets.prop))
@@ -238,6 +248,6 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
         setReferenceImage,
         storyboardScriptAssetGroups,
         syncResolvedPromptAssetsToImportReferences,
-        validateImageToVideoReferenceImages,
+        validateImageToVideoReferenceImages
     }
 }

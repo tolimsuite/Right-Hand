@@ -15,10 +15,10 @@ export type StudioEmptyPresetId =
     | 'characters-to-storyboard'
 
 export type StudioNodeEmptyNextStepAction =
-    | { type: 'enter-text-rich-edit' }
-    | { type: 'apply-preset'; presetId: StudioEmptyPresetId }
-    | { type: 'upload-then-link-img2img' }
-    | { type: 'open-storyboard-workflow' }
+    | {type: 'enter-text-rich-edit'}
+    | {type: 'apply-preset'; presetId: StudioEmptyPresetId}
+    | {type: 'upload-then-link-img2img'}
+    | {type: 'open-storyboard-workflow'}
 
 export interface StudioNodeEmptyNextStep {
     id: string
@@ -26,11 +26,16 @@ export interface StudioNodeEmptyNextStep {
     action: StudioNodeEmptyNextStepAction
 }
 
-const NEXT_STEP_SPECS: Partial<Record<NodeKind, ReadonlyArray<{
-    id: string
-    labelKey: string
-    action: StudioNodeEmptyNextStepAction
-}>>> = {
+const NEXT_STEP_SPECS: Partial<
+    Record<
+        NodeKind,
+        ReadonlyArray<{
+            id: string
+            labelKey: string
+            action: StudioNodeEmptyNextStepAction
+        }>
+    >
+> = {
     text: [
         {
             id: 'write',

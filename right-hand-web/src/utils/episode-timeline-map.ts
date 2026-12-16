@@ -43,12 +43,10 @@ function displayCueText(cue: TimedSubtitleCue): string {
     const body = String(cue.text || '').trim()
     if (!body) return ''
     const speaker = String(cue.speaker || '').trim()
-    return speaker
-        ? translateGlobal('components.shared.2be21bf4', {p0: speaker, p1: body})
-        : body
+    return speaker ? translateGlobal('components.shared.2be21bf4', {p0: speaker, p1: body}) : body
 }
 
-function parseDisplayCueText(text: string): { speaker: string | null; body: string } {
+function parseDisplayCueText(text: string): {speaker: string | null; body: string} {
     const raw = String(text || '').trim()
     const m = raw.match(/^([^：:\r\n]{1,40})[：:](.+)$/)
     if (!m) return {speaker: null, body: raw}
@@ -56,9 +54,7 @@ function parseDisplayCueText(text: string): { speaker: string | null; body: stri
 }
 
 function subtitleTextFromItems(items: PreviewSubtitleItem[], fallback?: string | null): string | null {
-    const lines = items
-        .map((item) => String(item.text || '').trim())
-        .filter(Boolean)
+    const lines = items.map((item) => String(item.text || '').trim()).filter(Boolean)
     if (lines.length) return Array.from(new Set(lines)).join('\n')
     const oldText = String(fallback || '').trim()
     return oldText || null
@@ -73,8 +69,7 @@ function shouldPersistSubtitleItemsAsCues(items: PreviewSubtitleItem[], clip: Pr
     if (items.length > 1) return true
     const item = items[0]!
     if (item.cue) return true
-    return Math.abs(item.start - clip.start) > 0.01
-        || Math.abs(item.duration - clip.duration) > 0.01
+    return Math.abs(item.start - clip.start) > 0.01 || Math.abs(item.duration - clip.duration) > 0.01
 }
 
 function buildTimedSubtitleCues(items: PreviewSubtitleItem[], clip: PreviewVideoClip): TimedSubtitleCue[] {
@@ -85,10 +80,7 @@ function buildTimedSubtitleCues(items: PreviewSubtitleItem[], clip: PreviewVideo
     for (const item of [...items].sort((a, b) => a.start - b.start)) {
         const parsed = parseDisplayCueText(item.text)
         const relativeStart = Math.max(0, Number(item.start) - clipStart)
-        const relativeEnd = Math.min(
-            clipDuration,
-            relativeStart + Math.max(0, Number(item.duration) || 0)
-        )
+        const relativeEnd = Math.min(clipDuration, relativeStart + Math.max(0, Number(item.duration) || 0))
         if (!parsed.body || relativeEnd <= relativeStart) continue
         cues.push({
             startSeconds: roundSeconds(relativeStart),
@@ -180,7 +172,9 @@ export function mapServerTimelineToUi(timeline: TimelineData | null | undefined)
         videoClips.push({
             id,
             kind: 'video',
-            name: translateGlobal('components.supporting.utils.episode.timeline.map.46227906', {p0: (num(seg.sortOrder, index + 1)) ?? ''}),
+            name: translateGlobal('components.supporting.utils.episode.timeline.map.46227906', {
+                p0: num(seg.sortOrder, index + 1) ?? ''
+            }),
             url,
             start: cursor,
             duration,
@@ -199,7 +193,9 @@ export function mapServerTimelineToUi(timeline: TimelineData | null | undefined)
             voiceItems.push({
                 id: `voice-${id}`,
                 kind: 'voice',
-                name: voice.voiceName || translateGlobal('components.supporting.utils.episode.timeline.map.36efc534', {p0: index + 1}),
+                name:
+                    voice.voiceName ||
+                    translateGlobal('components.supporting.utils.episode.timeline.map.36efc534', {p0: index + 1}),
                 url: voiceUrl,
                 videoClipId: id,
                 start: cursor,
@@ -355,15 +351,13 @@ export function mapUiTimelineToServer(
         })
 
     const segments: TimelineSegment[] = ordered.map((clip, index) => {
-        const storyboardId =
-            clip.storyboardId ?? parseStoryboardIdFromClipId(clip.id)
+        const storyboardId = clip.storyboardId ?? parseStoryboardIdFromClipId(clip.id)
         const prev = findPrevSegment(opts.previous, storyboardId, index)
         const voice = voiceByClip.get(clip.id)
         const subs = (subtitlesByClip.get(clip.id) || []).sort((a, b) => a.start - b.start)
         const sub = subs[0]
         const presetVol = ui.videoVolumePreset?.[clip.id]
-        const videoVol =
-            presetVol != null ? volumeUiToServer(presetVol) : volumeUiToServer(1)
+        const videoVol = presetVol != null ? volumeUiToServer(presetVol) : volumeUiToServer(1)
 
         const video: TimelineSegment['video'] = {
             genRecordId: clip.genRecordId ?? prev?.video?.genRecordId ?? null,
@@ -375,61 +369,56 @@ export function mapUiTimelineToServer(
 
         const voiceItem: TimelineSegment['voice'] = voice
             ? {
-                audioRecordId: voice.audioRecordId ?? prev?.voice?.audioRecordId ?? null,
-                url: String(voice.url || '').trim() || null,
-                durationSeconds: Math.max(
-                    0,
-                    num(
-                        voice.sourceDuration && voice.sourceDuration > 0
-                            ? voice.sourceDuration
-                            : voice.duration
-                    )
-                ),
-                volume: volumeUiToServer(voice.volume),
-                muted: volumeUiToServer(voice.volume) <= 0,
-                ttsText: voice.ttsText ?? prev?.voice?.ttsText ?? null,
-                voiceLibraryId: voice.voiceLibraryId ?? prev?.voice?.voiceLibraryId ?? null,
-                voiceModelId: voice.voiceModelId ?? prev?.voice?.voiceModelId ?? null,
-                timbreCode: voice.timbreCode ?? prev?.voice?.timbreCode ?? null,
-                voiceName: voice.voiceName ?? prev?.voice?.voiceName ?? null,
-                emotion: prev?.voice?.emotion ?? null,
-                speed: prev?.voice?.speed ?? null,
-                pitch: prev?.voice?.pitch ?? null
-            }
+                  audioRecordId: voice.audioRecordId ?? prev?.voice?.audioRecordId ?? null,
+                  url: String(voice.url || '').trim() || null,
+                  durationSeconds: Math.max(
+                      0,
+                      num(voice.sourceDuration && voice.sourceDuration > 0 ? voice.sourceDuration : voice.duration)
+                  ),
+                  volume: volumeUiToServer(voice.volume),
+                  muted: volumeUiToServer(voice.volume) <= 0,
+                  ttsText: voice.ttsText ?? prev?.voice?.ttsText ?? null,
+                  voiceLibraryId: voice.voiceLibraryId ?? prev?.voice?.voiceLibraryId ?? null,
+                  voiceModelId: voice.voiceModelId ?? prev?.voice?.voiceModelId ?? null,
+                  timbreCode: voice.timbreCode ?? prev?.voice?.timbreCode ?? null,
+                  voiceName: voice.voiceName ?? prev?.voice?.voiceName ?? null,
+                  emotion: prev?.voice?.emotion ?? null,
+                  speed: prev?.voice?.speed ?? null,
+                  pitch: prev?.voice?.pitch ?? null
+              }
             : emptyVoice()
 
         const cues = buildTimedSubtitleCues(subs, clip)
         const metaSub = subs.find((item) => item.sourceMediaFingerprint || item.recognitionStatus || item.cue)
-        const keepRecognitionCheckpoint =
-            cues.length > 0 || metaSub?.recognitionStatus === 'TEXT_FALLBACK'
+        const keepRecognitionCheckpoint = cues.length > 0 || metaSub?.recognitionStatus === 'TEXT_FALLBACK'
         const subtitleItem: TimelineSegment['subtitle'] = sub
             ? {
-                text: subtitleTextFromItems(subs, prev?.subtitle?.text),
-                fontSize: Math.max(12, Math.min(120, num(sub.fontSize, 40))),
-                fontColor: sub.fontColor || '#FFFFFF',
-                fontFamily: prev?.subtitle?.fontFamily ?? null,
-                position: prev?.subtitle?.position || 'bottom',
-                show: subs.some((item) => item.show !== false),
-                cues: cues.length ? cues : null,
-                sourceMediaFingerprint: keepRecognitionCheckpoint
-                    ? (metaSub?.sourceMediaFingerprint ?? prev?.subtitle?.sourceMediaFingerprint ?? null)
-                    : null,
-                sourceDialogueFingerprint: keepRecognitionCheckpoint
-                    ? (metaSub?.sourceDialogueFingerprint ?? prev?.subtitle?.sourceDialogueFingerprint ?? null)
-                    : null,
-                recognitionStatus: keepRecognitionCheckpoint
-                    ? (metaSub?.recognitionStatus ?? prev?.subtitle?.recognitionStatus ?? null)
-                    : null,
-                recognitionProvider: keepRecognitionCheckpoint
-                    ? (metaSub?.recognitionProvider ?? prev?.subtitle?.recognitionProvider ?? null)
-                    : null,
-                recognitionUpdatedAt: keepRecognitionCheckpoint
-                    ? (metaSub?.recognitionUpdatedAt ?? prev?.subtitle?.recognitionUpdatedAt ?? null)
-                    : null,
-                recognitionError: keepRecognitionCheckpoint
-                    ? (metaSub?.recognitionError ?? prev?.subtitle?.recognitionError ?? null)
-                    : null
-            }
+                  text: subtitleTextFromItems(subs, prev?.subtitle?.text),
+                  fontSize: Math.max(12, Math.min(120, num(sub.fontSize, 40))),
+                  fontColor: sub.fontColor || '#FFFFFF',
+                  fontFamily: prev?.subtitle?.fontFamily ?? null,
+                  position: prev?.subtitle?.position || 'bottom',
+                  show: subs.some((item) => item.show !== false),
+                  cues: cues.length ? cues : null,
+                  sourceMediaFingerprint: keepRecognitionCheckpoint
+                      ? (metaSub?.sourceMediaFingerprint ?? prev?.subtitle?.sourceMediaFingerprint ?? null)
+                      : null,
+                  sourceDialogueFingerprint: keepRecognitionCheckpoint
+                      ? (metaSub?.sourceDialogueFingerprint ?? prev?.subtitle?.sourceDialogueFingerprint ?? null)
+                      : null,
+                  recognitionStatus: keepRecognitionCheckpoint
+                      ? (metaSub?.recognitionStatus ?? prev?.subtitle?.recognitionStatus ?? null)
+                      : null,
+                  recognitionProvider: keepRecognitionCheckpoint
+                      ? (metaSub?.recognitionProvider ?? prev?.subtitle?.recognitionProvider ?? null)
+                      : null,
+                  recognitionUpdatedAt: keepRecognitionCheckpoint
+                      ? (metaSub?.recognitionUpdatedAt ?? prev?.subtitle?.recognitionUpdatedAt ?? null)
+                      : null,
+                  recognitionError: keepRecognitionCheckpoint
+                      ? (metaSub?.recognitionError ?? prev?.subtitle?.recognitionError ?? null)
+                      : null
+              }
             : emptySubtitle()
 
         return {
@@ -444,18 +433,15 @@ export function mapUiTimelineToServer(
     const music = ui.musicItems.find((m) => persistableMediaUrl(m.url))
     const bgm: TimelineBgm = music
         ? {
-            url: persistableMediaUrl(music.url),
-            name: music.name || null,
-            volume: volumeUiToServer(music.volume, 30),
-            loop: music.loop !== false,
-            fade: true
-        }
+              url: persistableMediaUrl(music.url),
+              name: music.name || null,
+              volume: volumeUiToServer(music.volume, 30),
+              loop: music.loop !== false,
+              fade: true
+          }
         : emptyBgm()
 
-    const totalDurationSeconds = segments.reduce(
-        (sum, s) => sum + num(s.video?.durationSeconds),
-        0
-    )
+    const totalDurationSeconds = segments.reduce((sum, s) => sum + num(s.video?.durationSeconds), 0)
 
     return {
         version: opts.previous?.version ?? 1,

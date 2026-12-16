@@ -110,8 +110,7 @@ export function normalizeTaskEta(raw: unknown): TaskEtaProgress | undefined {
         runningCount: number('runningCount'),
         queuedCount: number('queuedCount'),
         delayed: typeof o.delayed === 'boolean' ? o.delayed : undefined,
-        predictionVersion:
-            typeof o.predictionVersion === 'string' ? o.predictionVersion : undefined,
+        predictionVersion: typeof o.predictionVersion === 'string' ? o.predictionVersion : undefined,
         waitReasonCode: typeof o.waitReasonCode === 'string' ? o.waitReasonCode : undefined
     }
 }
@@ -133,10 +132,7 @@ export function normalizeCountProgress(raw: unknown): CountProgressSnapshot {
     }
 }
 
-export function parseTaskSseProgressPayload(
-    raw: unknown,
-    expectedTaskId?: number
-): TaskSseProgressInput | null {
+export function parseTaskSseProgressPayload(raw: unknown, expectedTaskId?: number): TaskSseProgressInput | null {
     if (raw == null) return null
 
     let obj: Record<string, unknown>
@@ -214,12 +210,7 @@ export function parseTaskSseProgressPayload(
         position: position != null && position > 0 ? position : undefined,
         ahead: ahead != null && ahead >= 0 ? ahead : undefined,
         queueTotal: queueTotal != null && queueTotal >= 0 ? queueTotal : undefined,
-        blockedBy:
-            obj.blockedBy === null
-                ? null
-                : typeof obj.blockedBy === 'string'
-                    ? obj.blockedBy
-                    : undefined,
+        blockedBy: obj.blockedBy === null ? null : typeof obj.blockedBy === 'string' ? obj.blockedBy : undefined,
         storyboardId: storyboardId != null && storyboardId > 0 ? storyboardId : undefined,
         audioRecordId: audioRecordId != null && audioRecordId > 0 ? audioRecordId : undefined,
         audioUrl: audioUrl || undefined,
@@ -246,19 +237,15 @@ export function resolveCountProgressFromSse(
     cur: Pick<CountProgressSnapshot, 'completed' | 'total'>
 ): Pick<CountProgressSnapshot, 'completed' | 'total'> | null {
     const processed = p.processedCount ?? p.currentCount
-    const totalFromCount =
-        typeof p.totalCount === 'number' && p.totalCount > 0 ? p.totalCount : null
-    const processedFromCount =
-        typeof processed === 'number' && processed >= 0 ? processed : null
+    const totalFromCount = typeof p.totalCount === 'number' && p.totalCount > 0 ? p.totalCount : null
+    const processedFromCount = typeof processed === 'number' && processed >= 0 ? processed : null
 
     if (totalFromCount != null && processedFromCount != null) {
         return {completed: processedFromCount, total: totalFromCount}
     }
 
-    const totalFromSteps =
-        typeof p.stepTotal === 'number' && p.stepTotal > 0 ? p.stepTotal : null
-    const completedFromSteps =
-        typeof p.stepIndex === 'number' && p.stepIndex >= 0 ? p.stepIndex : null
+    const totalFromSteps = typeof p.stepTotal === 'number' && p.stepTotal > 0 ? p.stepTotal : null
+    const completedFromSteps = typeof p.stepIndex === 'number' && p.stepIndex >= 0 ? p.stepIndex : null
 
     if (totalFromSteps != null && completedFromSteps != null) {
         return {completed: completedFromSteps, total: totalFromSteps}
@@ -279,19 +266,12 @@ function resolveSuccessFailFromSse(
     cur: Pick<CountProgressSnapshot, 'successCount' | 'failCount'>
 ): Pick<CountProgressSnapshot, 'successCount' | 'failCount'> {
     return {
-        successCount:
-            typeof p.successCount === 'number' && p.successCount >= 0
-                ? p.successCount
-                : cur.successCount,
-        failCount:
-            typeof p.failCount === 'number' && p.failCount >= 0 ? p.failCount : cur.failCount
+        successCount: typeof p.successCount === 'number' && p.successCount >= 0 ? p.successCount : cur.successCount,
+        failCount: typeof p.failCount === 'number' && p.failCount >= 0 ? p.failCount : cur.failCount
     }
 }
 
-export function mergeCountProgressFromSse(
-    cur: CountProgressSnapshot,
-    p: TaskSseProgressInput
-): CountProgressSnapshot {
+export function mergeCountProgressFromSse(cur: CountProgressSnapshot, p: TaskSseProgressInput): CountProgressSnapshot {
     const counts = resolveCountProgressFromSse(p, cur)
     const textFields = pickSseTextFields(p)
     const successFail = resolveSuccessFailFromSse(p, cur)
@@ -307,28 +287,27 @@ export function mergeCountProgressFromSse(
     }
 }
 
-function resolveRemainingSeconds(
-    eta: TaskEtaProgress,
-    percentile: 'P50' | 'P90',
-    now: number
-): number | undefined {
+function resolveRemainingSeconds(eta: TaskEtaProgress, percentile: 'P50' | 'P90', now: number): number | undefined {
     const finish = percentile === 'P50' ? eta.estimatedFinishAtP50 : eta.estimatedFinishAtP90
     if (typeof finish === 'number' && Number.isFinite(finish)) {
         return Math.max(0, Math.ceil((finish - now) / 1000))
     }
-    const original =
-        percentile === 'P50' ? eta.remainingSecondsP50 : eta.remainingSecondsP90
+    const original = percentile === 'P50' ? eta.remainingSecondsP50 : eta.remainingSecondsP90
     if (typeof original !== 'number' || !Number.isFinite(original)) return undefined
-    const elapsed =
-        typeof eta.calculatedAt === 'number' ? Math.max(0, (now - eta.calculatedAt) / 1000) : 0
+    const elapsed = typeof eta.calculatedAt === 'number' ? Math.max(0, (now - eta.calculatedAt) / 1000) : 0
     return Math.max(0, Math.ceil(original - elapsed))
 }
 
 function formatEtaMinutes(seconds: number): string {
     if (seconds < 60) return translateGlobal('components.supporting.utils.task.sse.progress.text.3e4a5fec')
-    if (seconds < 3600) return translateGlobal('components.supporting.utils.task.sse.progress.text.ab8edfb7', {p0: (Math.max(1, Math.ceil(seconds / 60))) ?? ''})
+    if (seconds < 3600)
+        return translateGlobal('components.supporting.utils.task.sse.progress.text.ab8edfb7', {
+            p0: Math.max(1, Math.ceil(seconds / 60)) ?? ''
+        })
     const hours = seconds / 3600
-    return translateGlobal('components.supporting.utils.task.sse.progress.text.62fb92f9', {p0: (hours < 10 ? hours.toFixed(1) : Math.ceil(hours)) ?? ''})
+    return translateGlobal('components.supporting.utils.task.sse.progress.text.62fb92f9', {
+        p0: (hours < 10 ? hours.toFixed(1) : Math.ceil(hours)) ?? ''
+    })
 }
 
 function formatDurationUpdateTime(updateTime: string | undefined): string {
@@ -337,10 +316,12 @@ function formatDurationUpdateTime(updateTime: string | undefined): string {
     if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[ T]|$)/u.test(value)) return ''
     if (/^\d{10,13}$/u.test(value)) return ''
     if (!matchesLocalizedPattern(value, 'components.utils.match.task_sse_progress.duration_or_clock', 'iu')) return ''
-    return matchesLocalizedPattern(value, 'components.utils.match.task_sse_progress.eta_prefix', 'iu') ? value : translateGlobal('components.supporting.utils.task.sse.progress.text.4ece4ea9', {p0: (value) ?? ''})
+    return matchesLocalizedPattern(value, 'components.utils.match.task_sse_progress.eta_prefix', 'iu')
+        ? value
+        : translateGlobal('components.supporting.utils.task.sse.progress.text.4ece4ea9', {p0: value ?? ''})
 }
 
-export function formatTaskWaitReason(eta: { waitReasonCode?: string | null } | null | undefined): string {
+export function formatTaskWaitReason(eta: {waitReasonCode?: string | null} | null | undefined): string {
     switch (eta?.waitReasonCode) {
         case 'SUBMISSION_RESULT_UNKNOWN':
             return translateGlobal('components.supporting.utils.task.sse.progress.text.55c01dad')
@@ -353,10 +334,7 @@ export function formatTaskWaitReason(eta: { waitReasonCode?: string | null } | n
     }
 }
 
-function formatTaskEtaParts(
-    eta: TaskEtaProgress | undefined,
-    now: number
-): {text: string; hasTiming: boolean} {
+function formatTaskEtaParts(eta: TaskEtaProgress | undefined, now: number): {text: string; hasTiming: boolean} {
     if (!eta) return {text: '', hasTiming: false}
     if (eta.phase === 'COMPLETED') {
         return {text: translateGlobal('components.supporting.utils.task.sse.progress.text.14c3268a'), hasTiming: false}
@@ -369,33 +347,39 @@ function formatTaskEtaParts(
     const p50 = resolveRemainingSeconds(eta, 'P50', now)
     const p90 = resolveRemainingSeconds(eta, 'P90', now)
     const delayed =
-        eta.delayed === true ||
-        (typeof eta.estimatedFinishAtP90 === 'number' && eta.estimatedFinishAtP90 <= now)
+        eta.delayed === true || (typeof eta.estimatedFinishAtP90 === 'number' && eta.estimatedFinishAtP90 <= now)
     const percent =
-        typeof eta.displayProgress === 'number'
-            ? `${Math.min(95, Math.max(0, Math.round(eta.displayProgress)))}%`
-            : ''
+        typeof eta.displayProgress === 'number' ? `${Math.min(95, Math.max(0, Math.round(eta.displayProgress)))}%` : ''
     let remaining = ''
     let hasTiming = false
     if (p50 === 0 && p90 === 0) {
         hasTiming = true
-        remaining = delayed ? translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a') : translateGlobal('components.supporting.utils.task.sse.progress.text.1facf4d0')
+        remaining = delayed
+            ? translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a')
+            : translateGlobal('components.supporting.utils.task.sse.progress.text.1facf4d0')
     } else if (p50 != null && p90 != null) {
         hasTiming = true
         const p50Text = formatEtaMinutes(p50)
         const p90Text = formatEtaMinutes(Math.max(p50, p90))
-        remaining = p50Text === p90Text ? translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', {p0: (p50Text) ?? ''}) : translateGlobal('components.supporting.utils.task.sse.progress.text.2ce3db1f', {
-            p0: (p50Text) ?? '',
-            p1: (p90Text) ?? ''
-        })
+        remaining =
+            p50Text === p90Text
+                ? translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', {p0: p50Text ?? ''})
+                : translateGlobal('components.supporting.utils.task.sse.progress.text.2ce3db1f', {
+                      p0: p50Text ?? '',
+                      p1: p90Text ?? ''
+                  })
     } else if (p50 != null) {
         hasTiming = true
-        remaining = translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', {p0: (formatEtaMinutes(p50)) ?? ''})
+        remaining = translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', {
+            p0: formatEtaMinutes(p50) ?? ''
+        })
     }
     const delayedLabel = translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a')
     if (delayed && remaining !== delayedLabel) {
         hasTiming = true
-        remaining = remaining ? translateGlobal('components.supporting.utils.task.sse.progress.text.e2728327', {p0: (remaining) ?? ''}) : translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a')
+        remaining = remaining
+            ? translateGlobal('components.supporting.utils.task.sse.progress.text.e2728327', {p0: remaining ?? ''})
+            : translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a')
     }
     return {text: [remaining, percent].filter(Boolean).join(' · '), hasTiming}
 }
@@ -435,7 +419,12 @@ function timingMarkerFragments(): string[] {
         translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', {p0: ''}),
         translateGlobal('components.supporting.utils.task.sse.progress.text.2ce3db1f', {p0: '', p1: ''})
     ]
-        .map((text) => text.split('{')[0]!.replace(/[\s.]+$/, '').trim())
+        .map((text) =>
+            text
+                .split('{')[0]!
+                .replace(/[\s.]+$/, '')
+                .trim()
+        )
         .filter(Boolean)
 }
 
@@ -443,15 +432,10 @@ function appendTimingText(text: string, timingText: string): string {
     if (!timingText || text.includes(timingText) || timingMarkerFragments().some((marker) => text.includes(marker))) {
         return text
     }
-    return text
-        ? `${text}${translateGlobal('components.shared.9b091a81')}${timingText}`
-        : timingText
+    return text ? `${text}${translateGlobal('components.shared.9b091a81')}${timingText}` : timingText
 }
 
-export function withTaskSseDisplayTiming(
-    p: TaskSseProgressInput,
-    now = Date.now()
-): TaskSseProgressInput {
+export function withTaskSseDisplayTiming(p: TaskSseProgressInput, now = Date.now()): TaskSseProgressInput {
     const timingText = formatTaskSseTimingText(p, now)
     if (!timingText) return p
     const message = appendTimingText(String(p.message || p.stepTitle || '').trim(), timingText)
@@ -463,11 +447,16 @@ export function advanceTaskEtaProgress(
     now = Date.now()
 ): TaskEtaProgress | undefined {
     if (!eta || eta.phase === 'COMPLETED') return eta
-    if (formatTaskWaitReason(eta)) return {
-        ...eta, displayProgress: undefined,
-        remainingSecondsP50: undefined, remainingSecondsP90: undefined, estimatedStartAt: undefined,
-        estimatedFinishAtP50: undefined, estimatedFinishAtP90: undefined
-    }
+    if (formatTaskWaitReason(eta))
+        return {
+            ...eta,
+            displayProgress: undefined,
+            remainingSecondsP50: undefined,
+            remainingSecondsP90: undefined,
+            estimatedStartAt: undefined,
+            estimatedFinishAtP50: undefined,
+            estimatedFinishAtP90: undefined
+        }
     if (eta.displayProgress === 100) return eta
     const startAt = eta.calculatedAt
     const finishAt = eta.estimatedFinishAtP90
@@ -547,11 +536,12 @@ export function formatTaskSseLiveTextWithCounts(
     if (progressText) return appendSseTimingText(`${fallbackPrefix} ${progressText}…`, p)
     if (p.total != null && p.total > 0) {
         const failHint =
-            typeof p.failCount === 'number' && p.failCount > 0 ? translateGlobal('components.supporting.utils.task.sse.progress.text.bed0df88', {p0: (p.failCount) ?? ''}) : ''
-        return appendSseTimingText(
-            `${fallbackPrefix} ${p.completed ?? 0}/${p.total}${failHint}…`,
-            p
-        )
+            typeof p.failCount === 'number' && p.failCount > 0
+                ? translateGlobal('components.supporting.utils.task.sse.progress.text.bed0df88', {
+                      p0: p.failCount ?? ''
+                  })
+                : ''
+        return appendSseTimingText(`${fallbackPrefix} ${p.completed ?? 0}/${p.total}${failHint}…`, p)
     }
     return appendSseTimingText(`${fallbackPrefix}…`, p)
 }

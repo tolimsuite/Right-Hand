@@ -1,17 +1,9 @@
 import {translate as translateGlobal} from '@/locales'
 import type {NodeData} from '@/types'
 
-export type StoryboardCompositionCategory =
-    | 'narrative'
-    | 'texture'
-    | 'space'
-    | 'setting'
+export type StoryboardCompositionCategory = 'narrative' | 'texture' | 'space' | 'setting'
 
-export type StoryboardCompositionRoute =
-    | 'setting_edit'
-    | 'multi_view'
-    | 'nine_grid'
-    | 'edit'
+export type StoryboardCompositionRoute = 'setting_edit' | 'multi_view' | 'nine_grid' | 'edit'
 
 export interface StoryboardCompositionItem {
     id: string
@@ -27,10 +19,7 @@ export interface StoryboardCompositionItem {
     benchPreset?: 'three_view' | 'multi_camera' | 'quad_grid'
 }
 
-export const STORYBOARD_COMPOSITION_CATEGORY_LABEL: Record<
-    StoryboardCompositionCategory,
-    string
-> = {
+export const STORYBOARD_COMPOSITION_CATEGORY_LABEL: Record<StoryboardCompositionCategory, string> = {
     get narrative() {
         return translateGlobal('components.utils.studio.storyboard.composition.481026b6')
     },
@@ -70,11 +59,13 @@ function localizedStoryboardComposition(
         get promptTemplate() {
             return translateGlobal(promptTemplateKey)
         },
-        ...(subtitleKey ? {
-            get subtitle() {
-                return translateGlobal(subtitleKey)
-            }
-        } : {})
+        ...(subtitleKey
+            ? {
+                  get subtitle() {
+                      return translateGlobal(subtitleKey)
+                  }
+              }
+            : {})
     }
 }
 
@@ -275,16 +266,14 @@ const HEADER_ORDER = [
     'frame_minus_5s'
 ] as const
 
-export function getStoryboardComposition(
-    id: string | undefined | null
-): StoryboardCompositionItem | undefined {
+export function getStoryboardComposition(id: string | undefined | null): StoryboardCompositionItem | undefined {
     if (!id) return undefined
     return BY_ID.get(id)
 }
 
 export function listStoryboardCompositionHeaderItems(): StoryboardCompositionItem[] {
-    return HEADER_ORDER.map((id) => BY_ID.get(id)).filter(
-        (item): item is StoryboardCompositionItem => Boolean(item?.showInHeader)
+    return HEADER_ORDER.map((id) => BY_ID.get(id)).filter((item): item is StoryboardCompositionItem =>
+        Boolean(item?.showInHeader)
     )
 }
 
@@ -304,24 +293,17 @@ export function groupStoryboardCompositionsByCategory(): Record<
     return groups
 }
 
-export function buildStoryboardCompositionPrompt(
-    item: StoryboardCompositionItem,
-    userText: string
-): string {
+export function buildStoryboardCompositionPrompt(item: StoryboardCompositionItem, userText: string): string {
     const extra = userText.trim()
     if (!extra) return item.promptTemplate
     return translateGlobal('components.utils.studio.storyboard.composition.ce2fc2c8', {
-        p0: (item.promptTemplate) ?? '',
-        p1: (extra) ?? ''
+        p0: item.promptTemplate ?? '',
+        p1: extra ?? ''
     })
 }
 
-export function buildStoryboardCompositionNodePatch(
-    item: StoryboardCompositionItem
-): Partial<NodeData> {
-    const generationOptions = item.benchPreset
-        ? {benchPreset: item.benchPreset}
-        : undefined
+export function buildStoryboardCompositionNodePatch(item: StoryboardCompositionItem): Partial<NodeData> {
+    const generationOptions = item.benchPreset ? {benchPreset: item.benchPreset} : undefined
     return {
         storyboardCompositionId: item.id,
         imagePurpose: item.imagePurpose,
@@ -329,9 +311,7 @@ export function buildStoryboardCompositionNodePatch(
     }
 }
 
-export function buildStoryboardCompositionDerivedUpdate(
-    item: StoryboardCompositionItem
-): Partial<NodeData> {
+export function buildStoryboardCompositionDerivedUpdate(item: StoryboardCompositionItem): Partial<NodeData> {
     return {
         ...buildStoryboardCompositionNodePatch(item),
         prompt: '',
@@ -341,9 +321,7 @@ export function buildStoryboardCompositionDerivedUpdate(
     }
 }
 
-export function resolveStoryboardCompositionReferenceUrl(
-    node: Pick<NodeData, 'mediaUrl' | 'composerRefs'>
-): string {
+export function resolveStoryboardCompositionReferenceUrl(node: Pick<NodeData, 'mediaUrl' | 'composerRefs'>): string {
     const fromMedia = String(node.mediaUrl || '').trim()
     if (fromMedia) return fromMedia
     for (const ref of node.composerRefs ?? []) {

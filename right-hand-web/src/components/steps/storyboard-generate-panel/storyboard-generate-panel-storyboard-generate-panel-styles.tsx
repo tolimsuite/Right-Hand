@@ -191,4 +191,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/storyboard-generate-panel/storyboard-generate-panel-storyboard-generate-panel-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/storyboard-generate-panel/storyboard-generate-panel-storyboard-generate-panel-styles',
+    OwnStyles
+)

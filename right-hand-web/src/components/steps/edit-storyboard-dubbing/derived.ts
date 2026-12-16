@@ -70,18 +70,15 @@ export function getGeneratingCardTitle(ctx: DubbingModalCtx): string {
     const m = S.generatingMetaByIndex.get()[S.currentSceneIndex.get()]
     if (!m) return translateGlobal('components.steps.edit.storyboard.dubbing.derived.24f05b54')
     return translateGlobal('components.steps.edit.storyboard.dubbing.derived.541724d0', {
-        p0: (m.voice) ?? '',
-        p1: (m.emotion) ?? '',
-        p2: (m.timeLabel) ?? ''
+        p0: m.voice ?? '',
+        p1: m.emotion ?? '',
+        p2: m.timeLabel ?? ''
     })
 }
 
 export function getLoadingCardTitle(ctx: DubbingModalCtx): string {
     const S = ctx.state
-    if (
-        isCurrentSceneBatchGenerating(ctx) &&
-        !S.generatingMetaByIndex.get()[S.currentSceneIndex.get()]
-    ) {
+    if (isCurrentSceneBatchGenerating(ctx) && !S.generatingMetaByIndex.get()[S.currentSceneIndex.get()]) {
         return translateGlobal('components.steps.edit.storyboard.dubbing.derived.44f85760')
     }
     return getGeneratingCardTitle(ctx)
@@ -155,10 +152,7 @@ export function resolveComposeRecordIdFromGenItem(
     return Number.isFinite(rid) && rid > 0 ? rid : null
 }
 
-export function resolveActiveComposeRecordId(
-    ctx: DubbingModalCtx,
-    sceneIdx: number
-): number | null {
+export function resolveActiveComposeRecordId(ctx: DubbingModalCtx, sceneIdx: number): number | null {
     const S = ctx.state
     const serverList = S.serverVideoRecordsByIndex.get()[sceneIdx] || []
     const active = serverList.find(
@@ -191,10 +185,7 @@ export function resolveActiveComposeRecordId(
     )
 }
 
-export function resolveNavEntryUrl(
-    ctx: DubbingModalCtx,
-    nav: DubbingNavEntry | null | undefined
-): string {
+export function resolveNavEntryUrl(ctx: DubbingModalCtx, nav: DubbingNavEntry | null | undefined): string {
     if (!nav) return ''
     if (nav.url) return String(nav.url).trim()
     if (nav.key === navKeySource) return String(getCurrentVideoUrl(ctx) || '').trim()
@@ -211,9 +202,7 @@ export function isNavLipSyncMain(ctx: DubbingModalCtx, navKey: string): boolean 
     const navEntry = entries.find((e) => e.key === navKey)
     const mainUrl =
         resolveNavEntryUrl(ctx, mainEntry) ||
-        String(
-            ctx.props().dubbingPanels[ctx.state.currentSceneIndex.get()]?.dubbingLipSyncVideoUrl || ''
-        ).trim()
+        String(ctx.props().dubbingPanels[ctx.state.currentSceneIndex.get()]?.dubbingLipSyncVideoUrl || '').trim()
     const navUrl = resolveNavEntryUrl(ctx, navEntry)
     return !!(mainUrl && navUrl && mainUrl === navUrl)
 }

@@ -41,21 +41,20 @@ function toCssSize(size: number | string | undefined, fallback: string) {
 }
 
 export function LiquidOrb({
-                              className = '',
-                              mode = 'idle',
-                              size = 68,
-                              theme = 'dark',
-                              interactive = false,
-                              webgl = true,
-                              autoCycle = true,
-                              ariaHidden,
-                              ariaLabel,
-                              activationFeedback = true,
-                              onActivate
-                          }: LiquidOrbProps) {
+    className = '',
+    mode = 'idle',
+    size = 68,
+    theme = 'dark',
+    interactive = false,
+    webgl = true,
+    autoCycle = true,
+    ariaHidden,
+    ariaLabel,
+    activationFeedback = true,
+    onActivate
+}: LiquidOrbProps) {
     const translate = useTranslation()
-    const resolvedAriaLabel =
-        ariaLabel ?? translate('components.share.liquid.orb.liquid.orb.7d869c4b')
+    const resolvedAriaLabel = ariaLabel ?? translate('components.share.liquid.orb.liquid.orb.7d869c4b')
     const hostRef = useRef<HTMLElement>(null)
     const runtimeRef = useRef<{
         goThinking: () => void
@@ -177,8 +176,18 @@ export function LiquidOrb({
             const surface = snapshot.surface
             uniforms.uTime.value = elapsed
             uniforms.uWavePhase.value = surface.wavePhase
-            uniforms.uSurfaceA.value.set(surface.sharedResolved, surface.waveLayerOpacity, surface.dotsResolved, surface.dotsAppear)
-            uniforms.uSurfaceB.value.set(surface.effectScale, surface.press, 0.92 * Math.max(0, Math.min(1, surface.sharedResolved)), 0)
+            uniforms.uSurfaceA.value.set(
+                surface.sharedResolved,
+                surface.waveLayerOpacity,
+                surface.dotsResolved,
+                surface.dotsAppear
+            )
+            uniforms.uSurfaceB.value.set(
+                surface.effectScale,
+                surface.press,
+                0.92 * Math.max(0, Math.min(1, surface.sharedResolved)),
+                0
+            )
             uniforms.uBands.value.set(0.42 * snapshot.bands.low, 0.42 * snapshot.bands.mid, 0.42 * snapshot.bands.high)
             for (let i = 0; i < 6; i += 1) uniforms.uProgress.value[i] = snapshot.progress[i]
             renderer.render(scene, camera)
@@ -221,12 +230,13 @@ export function LiquidOrb({
             syncSize()
             startLoop()
         })
-        const intersectionObserver = typeof IntersectionObserver === 'undefined'
-            ? null
-            : new IntersectionObserver((entries) => {
-                if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0)) startLoop()
-                else stopLoop()
-            })
+        const intersectionObserver =
+            typeof IntersectionObserver === 'undefined'
+                ? null
+                : new IntersectionObserver((entries) => {
+                      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0)) startLoop()
+                      else stopLoop()
+                  })
 
         resizeObserver.observe(host)
         intersectionObserver?.observe(host)
@@ -288,11 +298,13 @@ export function LiquidOrb({
         fallbackOnly ? 'is-fallback-only' : 'is-webgl-ready',
         interactive ? 'is-interactive' : '',
         className
-    ].filter(Boolean).join(' ')
+    ]
+        .filter(Boolean)
+        .join(' ')
     const content = (
         <>
-            <span className="liquid-orb__halo" aria-hidden="true"/>
-            <span className="liquid-orb__fallback" aria-hidden="true"/>
+            <span className="liquid-orb__halo" aria-hidden="true" />
+            <span className="liquid-orb__fallback" aria-hidden="true" />
         </>
     )
 
@@ -328,8 +340,8 @@ export function LiquidOrb({
             style={style}
             aria-hidden={hiddenFromTree ? true : undefined}
         >
-      {content}
-    </span>
+            {content}
+        </span>
     )
 }
 

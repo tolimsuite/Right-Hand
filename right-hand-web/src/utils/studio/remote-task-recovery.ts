@@ -50,11 +50,12 @@ function firstUrl(records: UnknownRecord[], keys: string[]): string {
 }
 
 function mediaResultUrl(records: UnknownRecord[], kind: 'image' | 'video' | 'audio'): string {
-    const specificKeys = kind === 'video'
-        ? ['videoUrl', 'video_url', 'silentVideoUrl', 'outputVideoUrl']
-        : kind === 'audio'
-            ? ['audioUrl', 'audio_url', 'vocalUrl', 'backgroundAudioUrl', 'outputAudioUrl']
-            : ['imageUrl', 'image_url', 'outputImageUrl']
+    const specificKeys =
+        kind === 'video'
+            ? ['videoUrl', 'video_url', 'silentVideoUrl', 'outputVideoUrl']
+            : kind === 'audio'
+              ? ['audioUrl', 'audio_url', 'vocalUrl', 'backgroundAudioUrl', 'outputAudioUrl']
+              : ['imageUrl', 'image_url', 'outputImageUrl']
     const specific = firstUrl(records, specificKeys)
     if (specific) return specific
     const typed = records.filter((record) => {
@@ -63,12 +64,16 @@ function mediaResultUrl(records: UnknownRecord[], kind: 'image' | 'video' | 'aud
     })
     const typedUrl = firstUrl(typed, ['mediaUrl', 'fileUrl', 'outputUrl', 'url'])
     if (typedUrl) return typedUrl
-    const genericUrls = [...new Set(records.flatMap((record) =>
-        ['mediaUrl', 'fileUrl', 'outputUrl', 'url']
-            .map((key) => record[key])
-            .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
-            .map((value) => value.trim())
-    ))]
+    const genericUrls = [
+        ...new Set(
+            records.flatMap((record) =>
+                ['mediaUrl', 'fileUrl', 'outputUrl', 'url']
+                    .map((key) => record[key])
+                    .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
+                    .map((value) => value.trim())
+            )
+        )
+    ]
     return genericUrls.length === 1 ? genericUrls[0] : ''
 }
 
@@ -78,7 +83,10 @@ function mediaResultRecordId(records: UnknownRecord[], kind: 'image' | 'video' |
         const role = String(record.role ?? record.mediaType ?? record.type ?? '').toLowerCase()
         return role.includes(kind) || (kind === 'audio' && (role.includes('vocal') || role.includes('background')))
     })
-    const candidates = [...records.map((record) => record[specificKey]), ...typed.map((record) => record.recordId ?? record.id)]
+    const candidates = [
+        ...records.map((record) => record[specificKey]),
+        ...typed.map((record) => record.recordId ?? record.id)
+    ]
     if (kind === 'image') candidates.push(...records.map((record) => record.imageId))
     const value = candidates.find((candidate) => Number.isSafeInteger(Number(candidate)) && Number(candidate) > 0)
     return value == null ? null : Number(value)
@@ -95,12 +103,16 @@ function matchesInputSnapshot(task: Task): boolean {
 }
 
 function clearUnresolvedTarget(node: CanvasNode, summary: string) {
-    useUiStore.getState().updateNodeData(node.id, {
-        status: node.data.mediaUrl ? 'success' : 'empty',
-        operationRunId: undefined,
-        audioRunId: undefined,
-        resultSummary: summary
-    }, false)
+    useUiStore.getState().updateNodeData(
+        node.id,
+        {
+            status: node.data.mediaUrl ? 'success' : 'empty',
+            operationRunId: undefined,
+            audioRunId: undefined,
+            resultSummary: summary
+        },
+        false
+    )
 }
 
 function applyLayerSplitResult(task: Task, payload: unknown): boolean {
@@ -112,12 +124,19 @@ function applyLayerSplitResult(task: Task, payload: unknown): boolean {
     const candidate = records.find((item) => typeof item.backgroundUrl === 'string' && Array.isArray(item.layers))
     if (!candidate) return false
     const sourceNodeId = resultNode.data.imageToolOptions?.sourceNodeId
-    if (!sourceNodeId || !store.nodes.some((node) =>
-        node.id === sourceNodeId && (!task.runId || node.data.operationRunId === task.runId)
-    )) return false
+    if (
+        !sourceNodeId ||
+        !store.nodes.some(
+            (node) => node.id === sourceNodeId && (!task.runId || node.data.operationRunId === task.runId)
+        )
+    )
+        return false
     const data = candidate as unknown as LayerSplitData
     if (!data.backgroundUrl || !data.layers?.length) return false
-    if (remoteMediaUrlProblem(data.backgroundUrl) || data.layers.some((layer) => remoteMediaUrlProblem(layer.mediaUrl))) {
+    if (
+        remoteMediaUrlProblem(data.backgroundUrl) ||
+        data.layers.some((layer) => remoteMediaUrlProblem(layer.mediaUrl))
+    ) {
         return false
     }
     const {sourcePatch, resultPatch} = applyLayerSplitSuccess({sourceNodeId, resultNodeId: resultNode.id, data})
@@ -130,43 +149,63 @@ function applyMediaResult(task: Task, payload: unknown): boolean {
     const store = useUiStore.getState()
     if (!matchesInputSnapshot(task)) return false
     const targetIds = [...new Set([...(task.targetNodeIds ?? []), ...(task.nodeId ? [task.nodeId] : [])])]
-    const targets = targetIds.map((id) => store.nodes.find((node) => node.id === id)).filter((node): node is CanvasNode => Boolean(node))
+    const targets = targetIds
+        .map((id) => store.nodes.find((node) => node.id === id))
+        .filter((node): node is CanvasNode => Boolean(node))
     const records = walkRecords(payload)
     let applied = false
     for (const node of targets) {
         if (!matchesPendingRun(node, task)) continue
         const role = node.data.mediaDerivation?.outputRole
-        const mediaKind = role ?? node.data.mediaKind ?? (task.resultKind === 'audio' ? 'audio' : task.resultKind === 'video' ? 'video' : 'image')
+        const mediaKind =
+            role ??
+            node.data.mediaKind ??
+            (task.resultKind === 'audio' ? 'audio' : task.resultKind === 'video' ? 'video' : 'image')
         const resultMediaKind = mediaKind === 'video' ? 'video' : mediaKind === 'audio' ? 'audio' : 'image'
         if (resultMediaKind === 'image') {
-            const items = records.flatMap((record) => typeof record.imageUrl === 'string' ? [{
-                imageUrl: record.imageUrl,
-                recordId: Number(record.recordId ?? record.imageId) || undefined
-            }] : [])
-            if (items.length && applyImageResults(
-                node.id,
-                items,
-                translateGlobal('components.utils.studio.remote-task-recovery.9df898d7')
-            )) {
-                applied = true;
+            const items = records.flatMap((record) =>
+                typeof record.imageUrl === 'string'
+                    ? [
+                          {
+                              imageUrl: record.imageUrl,
+                              recordId: Number(record.recordId ?? record.imageId) || undefined
+                          }
+                      ]
+                    : []
+            )
+            if (
+                items.length &&
+                applyImageResults(
+                    node.id,
+                    items,
+                    translateGlobal('components.utils.studio.remote-task-recovery.9df898d7')
+                )
+            ) {
+                applied = true
                 continue
             }
         }
         const url = mediaResultUrl(records, resultMediaKind)
         if (!url || remoteMediaUrlProblem(url)) continue
         const recordIdValue = mediaResultRecordId(records, resultMediaKind)
-        store.updateNodeData(node.id, {
-            status: 'success',
-            mediaKind,
-            mediaUrl: url,
-            operationRunId: undefined,
-            audioRunId: undefined,
-            errorMessage: undefined,
-            resultSummary: translateGlobal('components.utils.studio.remote-task-recovery.9df898d7'),
-            ...(recordIdValue ? resultMediaKind === 'image'
-                ? {genRecordId: recordIdValue}
-                : {recordId: recordIdValue} : {})
-        }, false)
+        store.updateNodeData(
+            node.id,
+            {
+                status: 'success',
+                mediaKind,
+                mediaUrl: url,
+                operationRunId: undefined,
+                audioRunId: undefined,
+                errorMessage: undefined,
+                resultSummary: translateGlobal('components.utils.studio.remote-task-recovery.9df898d7'),
+                ...(recordIdValue
+                    ? resultMediaKind === 'image'
+                        ? {genRecordId: recordIdValue}
+                        : {recordId: recordIdValue}
+                    : {})
+            },
+            false
+        )
         applied = true
     }
     return applied
@@ -174,9 +213,7 @@ function applyMediaResult(task: Task, payload: unknown): boolean {
 
 export function applyRecoveredTaskResult(task: Task, payload: unknown): boolean {
     if (task.resultKind === 'director_space') return false
-    return task.resultKind === 'layer_split'
-        ? applyLayerSplitResult(task, payload)
-        : applyMediaResult(task, payload)
+    return task.resultKind === 'layer_split' ? applyLayerSplitResult(task, payload) : applyMediaResult(task, payload)
 }
 
 export async function recoverRemoteTask(task: Task): Promise<void> {
@@ -208,7 +245,10 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
             }
         })
         if (!liveTask() || terminal.kind === 'superseded') return
-        if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
+        if (
+            terminal.kind === 'sse' &&
+            (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')
+        ) {
             eventPayload = terminal.event.data
         }
         outcome = await resolveUserTaskTerminalOutcome(remoteTaskId, {force: true})
@@ -223,9 +263,10 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
         return
     }
     if (outcome.kind === 'failed' || outcome.kind === 'partial_failed') {
-        const errorMessage = outcome.kind === 'failed'
-            ? outcome.errorMessage
-            : translateGlobal('components.utils.studio.remote-task-recovery.88c5402f')
+        const errorMessage =
+            outcome.kind === 'failed'
+                ? outcome.errorMessage
+                : translateGlobal('components.utils.studio.remote-task-recovery.88c5402f')
         store.patchTask(task.id, {
             status: 'failed',
             stage: translateGlobal('components.utils.studio.remote-task-recovery.552fb75b'),
@@ -248,7 +289,7 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
         }
         return
     }
-    const detail = outcome.detail ?? await fetchUserTaskDetailOnce(remoteTaskId)
+    const detail = outcome.detail ?? (await fetchUserTaskDetailOnce(remoteTaskId))
     const applied = applyRecoveredTaskResult(task, eventPayload ?? detail?.resultData)
     store.patchTask(task.id, {
         status: 'succeeded',

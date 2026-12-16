@@ -13,8 +13,18 @@ export interface AssistantRealtimeReadiness {
 }
 
 export function assistantRealtimeReadiness(input: AssistantRealtimeReadiness): 'START' | 'KEEP' | 'STOP' {
-    if (!Number.isSafeInteger(input.references) || input.references <= 0 || input.disposed || input.revoked
-        || !input.snapshotSessionId || input.selectedSessionId !== input.snapshotSessionId
-        || input.eventStream !== true || !input.moduleAvailable || !input.websocketAvailable || !input.identityCurrent) return 'STOP'
+    if (
+        !Number.isSafeInteger(input.references) ||
+        input.references <= 0 ||
+        input.disposed ||
+        input.revoked ||
+        !input.snapshotSessionId ||
+        input.selectedSessionId !== input.snapshotSessionId ||
+        input.eventStream !== true ||
+        !input.moduleAvailable ||
+        !input.websocketAvailable ||
+        !input.identityCurrent
+    )
+        return 'STOP'
     return input.subscriptionExists && input.subscriptionSessionId === input.snapshotSessionId ? 'KEEP' : 'START'
 }

@@ -31,17 +31,10 @@ export interface EditSceneImageModalProps {
     rpsAssetIdsByIndex?: Record<number, number | null>
     rpsFormIdsByIndex?: Record<number, number[]>
     formParentAssetType?: 'character' | 'prop' | null
-    manualSettingEditBlockedTooltip?:
-        | string
-        | null
-        | ((sceneIndex: number) => string | null | undefined)
+    manualSettingEditBlockedTooltip?: string | null | ((sceneIndex: number) => string | null | undefined)
     editorScopeKey?: string
     canAutoGenerateImage?: (sceneIndex: number) => boolean
-    onAutoRegenerateImage?: (
-        sceneIndex: number,
-        imageIndex: number,
-        image: unknown
-    ) => void | Promise<void>
+    onAutoRegenerateImage?: (sceneIndex: number, imageIndex: number, image: unknown) => void | Promise<void>
     resolveAutoRegenerateBillingRequest?: (
         sceneIndex: number,
         imageIndex: number,
@@ -56,21 +49,11 @@ export type ResolvedEditSceneImageModalProps = EditSceneImageModalProps & {
     rpsAssetId: number | null
     rpsFormIds: number[]
     formParentAssetType: 'character' | 'prop' | null
-    manualSettingEditBlockedTooltip:
-        | string
-        | null
-        | ((sceneIndex: number) => string | null | undefined)
+    manualSettingEditBlockedTooltip: string | null | ((sceneIndex: number) => string | null | undefined)
     editorScopeKey: string
 }
 
-export type CanvasToolbarKey =
-    | 'drawing'
-    | 'regenerate'
-    | 'chat'
-    | 'hd'
-    | 'camera'
-    | 'add'
-    | 'fourGrid'
+export type CanvasToolbarKey = 'drawing' | 'regenerate' | 'chat' | 'hd' | 'camera' | 'add' | 'fourGrid'
 
 export type SceneModalTaskOwner = {
     editorScopeKey: string
@@ -78,13 +61,13 @@ export type SceneModalTaskOwner = {
     liveGenScopeKey: string
 }
 
-export type DialogueSourceImage = { url: string; title?: string }
+export type DialogueSourceImage = {url: string; title?: string}
 
-export type ModalScopeSnapshot = { editorScopeKey: string; assetId: number | null }
+export type ModalScopeSnapshot = {editorScopeKey: string; assetId: number | null}
 
 export type GenericModalTaskFollowResult =
-    | { ok: true; completeData?: unknown; eventType?: 'complete' | 'partial_failed' }
-    | { ok: false; errorMessage: string; completeData?: unknown; deferred?: boolean }
+    | {ok: true; completeData?: unknown; eventType?: 'complete' | 'partial_failed'}
+    | {ok: false; errorMessage: string; completeData?: unknown; deferred?: boolean}
 
 export type SceneModalTaskDetail = UserTaskDetailData
 export type SceneModalTaskDetailLoader = (taskId: number) => Promise<SceneModalTaskDetail>
@@ -105,26 +88,26 @@ export interface EditSceneImageModalBaseCtx {
 
     currentSceneIndex: Mirrored<number>
     currentImageIndex: Mirrored<number>
-    viewMode: { current: 'list' | 'card' }
+    viewMode: {current: 'list' | 'card'}
     editingImageTitleIndex: Mirrored<number | null>
     editingImageTitle: Mirrored<string>
     dialogueSourceImages: Mirrored<DialogueSourceImage[]>
     dialogueInstructionHtml: Mirrored<string>
     showDialogueImportModal: Mirrored<boolean>
     localSceneImages: Mirrored<any[]>
-    lockLocalSceneImagesFromRps: { current: boolean }
+    lockLocalSceneImagesFromRps: {current: boolean}
     showSceneSettingModal: Mirrored<boolean>
     sceneSettingContent: Mirrored<string>
     showAssetLibraryModal: Mirrored<boolean>
     showMultiAngleModal: Mirrored<boolean>
-    multiAngleTargetIndex: { current: number | null }
+    multiAngleTargetIndex: {current: number | null}
     multiAngleImageUrl: Mirrored<string>
     addingSceneImageAtKey: Mirrored<string>
     cancellingAddAtKey: Mirrored<string>
     isSelectingSceneImage: Mirrored<boolean>
     selectedSceneImageIndex: Mirrored<number | null>
-    addingAfterIndex: { current: number | null }
-    pendingImage: { current: any | null }
+    addingAfterIndex: {current: number | null}
+    pendingImage: {current: any | null}
     addedImageIds: Mirrored<Set<string>>
     showTouchEditModal: Mirrored<boolean>
     touchEditImageUrl: Mirrored<string>
@@ -132,7 +115,7 @@ export interface EditSceneImageModalBaseCtx {
     upscaleTargetKey: Mirrored<string>
     upscaleProgressText: Mirrored<string>
     upscaleFailedMessage: Mirrored<string>
-    upscaleContext: { current: SceneModalUpscaleContext | null }
+    upscaleContext: {current: SceneModalUpscaleContext | null}
     canvasOverlayTaskKind: Mirrored<SceneModalSseTaskKind | null>
     isSceneSplitting: Mirrored<boolean>
     sceneSplitTargetKey: Mirrored<string>
@@ -140,13 +123,13 @@ export interface EditSceneImageModalBaseCtx {
     leftPanelLoading: Mirrored<boolean>
     rightPanelLoading: Mirrored<boolean>
     tabSwitchSkeleton: ModalTabSkeletonController
-    resumeSceneModalFollowGen: { current: number }
-    sceneModalTabActivationGen: { current: number }
-    initFormImageListSeq: { current: number }
-    lastInitFormImageListKey: { current: string }
+    resumeSceneModalFollowGen: {current: number}
+    sceneModalTabActivationGen: {current: number}
+    initFormImageListSeq: {current: number}
+    lastInitFormImageListKey: {current: string}
     sceneTabBarRef: RefObject<HorizontalScrollTabBarHandle | null>
     mainContentRef: RefObject<HTMLElement | null>
-    imageRefs: { current: Array<HTMLElement | null> }
+    imageRefs: {current: Array<HTMLElement | null>}
     sceneModalFormImageClaimOwner: ReturnType<typeof createFormImageTaskClaimOwner>
 
     scrollActiveSceneTabIntoView: () => void
@@ -169,7 +152,7 @@ export interface EditSceneImageModalBaseCtx {
     currentSceneImages: () => any[]
     currentImg: () => any | null
     applyCurrentFormImageEditPrefill: () => void
-    preserveDialogueComposer: { current: boolean }
+    preserveDialogueComposer: {current: boolean}
     releaseDialogueComposerPreserve: () => void
     switchScene: (index: number) => void
     switchImage: (index: number) => Promise<void>
@@ -186,15 +169,8 @@ export interface SceneModalTaskStateApi {
         sessionScope: ModalGenSessionScope | null
     }
     canClearSceneModalTaskUi: (owner: SceneModalTaskOwner) => boolean
-    clearSceneModalTaskStateIfOwned: (
-        owner: SceneModalTaskOwner,
-        options?: { sceneIdx?: number }
-    ) => boolean
-    claimFormImagesForModal: (
-        taskId: number,
-        taskType: unknown,
-        completeData: unknown
-    ) => Promise<unknown>
+    clearSceneModalTaskStateIfOwned: (owner: SceneModalTaskOwner, options?: {sceneIdx?: number}) => boolean
+    claimFormImagesForModal: (taskId: number, taskType: unknown, completeData: unknown) => Promise<unknown>
     suspendSceneModalFollowsExceptEditorScope: (keepEditorScopeKey: string) => void
     showUpscaleFailedOverlay: () => boolean
     isCanvasTaskOverlayActive: (sceneIdx: number, imgIdx: number) => boolean
@@ -212,10 +188,7 @@ export interface SceneModalTaskStateApi {
     syncExternalGeneratingForModalScope: (sceneIdx: number) => void
     slotHasLoadedImagesForModal: (sceneIdx: number) => boolean
     markExternalGeneratingCompleteForModalScope: (sceneIdx: number) => void
-    clearStaleSceneModalGeneratingState: (
-        sceneIdx: number,
-        isCurrent?: () => boolean
-    ) => Promise<void>
+    clearStaleSceneModalGeneratingState: (sceneIdx: number, isCurrent?: () => boolean) => Promise<void>
     clearExternalGeneratingForModalScope: (sceneIdx: number) => void
     collectModalFormIdsForSceneIndex: (sceneIdx: number) => number[]
     isEditorScopeGeneratingExternally: (sceneIdx: number) => boolean
@@ -265,7 +238,7 @@ export interface SceneModalTaskStateApi {
     isHistoryItemGenerating: (imageIndex: number) => boolean
     syncSceneModalSseProgress: (
         snap: SceneModalSseTaskSnapshot,
-        p: { message?: string; stepTitle?: string },
+        p: {message?: string; stepTitle?: string},
         liveGenScopeKey?: string
     ) => void
     primeSceneModalLoadingUi: (sceneIdx: number) => void
@@ -275,18 +248,12 @@ export interface SceneModalTaskStateApi {
 export interface SceneModalTaskRestoreApi {
     restoreSceneModalSseIfNeeded: (
         sceneIdx: number,
-        options?: { loadingStateReady?: boolean; isCurrent?: () => boolean }
+        options?: {loadingStateReady?: boolean; isCurrent?: () => boolean}
     ) => Promise<void>
-    activateSceneModalTab: (
-        sceneIdx: number,
-        options?: { forceImageRefresh?: boolean }
-    ) => Promise<void>
-    runSceneModalSseFollow: (
-        snap: SceneModalSseTaskSnapshot,
-        opts?: { silentComplete?: boolean }
-    ) => Promise<void>
+    activateSceneModalTab: (sceneIdx: number, options?: {forceImageRefresh?: boolean}) => Promise<void>
+    runSceneModalSseFollow: (snap: SceneModalSseTaskSnapshot, opts?: {silentComplete?: boolean}) => Promise<void>
     applySettingCardGenerateSuccess: (
-        result: { imageUrl: string; imageId: number | null },
+        result: {imageUrl: string; imageId: number | null},
         opts?: {
             silentComplete?: boolean
             skipClaim?: boolean
@@ -306,16 +273,8 @@ export interface SceneModalGenerateApi {
     showSceneSplitToolbarLoading: () => boolean
     handleSceneSplitFourGrid: (index: number) => Promise<void>
     handleDialogueImage: (index: number) => void
-    handleSettingCardSelect: (payload: {
-        agentCode?: string
-        modelCode?: string
-        imageIndex: number
-    }) => Promise<void>
-    handleUpscaleModelSelect: (payload: {
-        modelCode: string
-        resolution: string
-        imageIndex: number
-    }) => Promise<void>
+    handleSettingCardSelect: (payload: {agentCode?: string; modelCode?: string; imageIndex: number}) => Promise<void>
+    handleUpscaleModelSelect: (payload: {modelCode: string; resolution: string; imageIndex: number}) => Promise<void>
     handleMultiAngle: (index: number) => void
     handleMultiAngleGenerate: (payload: MultiAngleGeneratePayload) => Promise<void>
 }

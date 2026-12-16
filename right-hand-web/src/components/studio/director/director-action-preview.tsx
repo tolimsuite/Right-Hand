@@ -3,9 +3,9 @@ import {useTranslation} from '@/locales'
 import {useEffect, useRef, useState} from 'react'
 import * as THREE from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
-import type {DirectorActorActionClip} from "@/types"
-import {createDirectorActor} from "@/utils/studio/director-scene"
-import {sampleDirectorActorAction} from "@/utils/studio/director-actor-actions"
+import type {DirectorActorActionClip} from '@/types'
+import {createDirectorActor} from '@/utils/studio/director-scene'
+import {sampleDirectorActorAction} from '@/utils/studio/director-actor-actions'
 import {
     applyDirectorMannequinPose,
     DirectorMannequinRuntimeCache,
@@ -13,12 +13,15 @@ import {
 } from './director-mannequin-runtime'
 import {disposeDirectorObjectTree} from './director-runtime-resources'
 
-export function DirectorActionPreview({clip}: { clip: DirectorActorActionClip }) {
+export function DirectorActionPreview({clip}: {clip: DirectorActorActionClip}) {
     const translate = useTranslation()
-    const dirty = useRef(true), restart = useRef(true)
-    const host = useRef<HTMLDivElement>(null), live = useRef(clip), [error, setError] = useState('')
+    const dirty = useRef(true),
+        restart = useRef(true)
+    const host = useRef<HTMLDivElement>(null),
+        live = useRef(clip),
+        [error, setError] = useState('')
     useEffect(() => {
-        live.current = clip;
+        live.current = clip
         dirty.current = true
     }, [clip])
     useEffect(() => {
@@ -96,16 +99,23 @@ export function DirectorActionPreview({clip}: { clip: DirectorActorActionClip })
             const dt = Math.min((now - last) / 1000, 0.05)
             last = now
             if (restart.current) {
-                elapsed = 0;
+                elapsed = 0
                 restart.current = false
             }
             elapsed = (elapsed + dt * current.speed) % Math.max(1 / 30, current.end - current.start)
-            if (model) applyDirectorMannequinPose(model, sampleDirectorActorAction({
-                ...current,
-                speed: 1
-            }, current.start + elapsed))
+            if (model)
+                applyDirectorMannequinPose(
+                    model,
+                    sampleDirectorActorAction(
+                        {
+                            ...current,
+                            speed: 1
+                        },
+                        current.start + elapsed
+                    )
+                )
             controls.update()
-            if ((now - lastDraw >= 1000 / 30) || dirty.current) {
+            if (now - lastDraw >= 1000 / 30 || dirty.current) {
                 renderer.render(scene, camera)
                 lastDraw = now
                 dirty.current = false
@@ -125,8 +135,12 @@ export function DirectorActionPreview({clip}: { clip: DirectorActorActionClip })
         }
     }, [])
     return (
-        <div ref={host} className="director-motion-preview" role="img"
-             aria-label={translate('components.studio.director.director.action.preview.18ccdcd7')}>
+        <div
+            ref={host}
+            className="director-motion-preview"
+            role="img"
+            aria-label={translate('components.studio.director.director.action.preview.18ccdcd7')}
+        >
             {error ? <p role="alert">{error}</p> : null}
         </div>
     )

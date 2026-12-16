@@ -18,39 +18,33 @@ import {resolveAgentReasoningPreview} from '@/utils/agent-reasoning-preview'
 import {useAgentThinkingElapsed} from '@/hooks/use-agent-thinking-elapsed'
 import './agent-thinking-styles'
 
-function StepIcon({
-                      kind,
-                      spinning = false
-                  }: {
-    kind: AgentThinkingStepKind
-    spinning?: boolean
-}) {
+function StepIcon({kind, spinning = false}: {kind: AgentThinkingStepKind; spinning?: boolean}) {
     if (spinning || kind === 'organize') {
-        return <LoadingOutlined spin aria-hidden/>
+        return <LoadingOutlined spin aria-hidden />
     }
     switch (kind) {
         case 'read_document':
-            return <FileSearchOutlined aria-hidden/>
+            return <FileSearchOutlined aria-hidden />
         case 'read_skill':
-            return <AppstoreOutlined aria-hidden/>
+            return <AppstoreOutlined aria-hidden />
         case 'brainstorm':
-            return <BulbOutlined aria-hidden/>
+            return <BulbOutlined aria-hidden />
         case 'read_file':
-            return <SearchOutlined aria-hidden/>
+            return <SearchOutlined aria-hidden />
         case 'edit_file':
-            return <EditOutlined aria-hidden/>
+            return <EditOutlined aria-hidden />
         case 'analyze':
-            return <SearchOutlined aria-hidden/>
+            return <SearchOutlined aria-hidden />
         default:
-            return <CheckOutlined aria-hidden/>
+            return <CheckOutlined aria-hidden />
     }
 }
 
 function ThinkingStepRow({
-                             step,
-                             durationSeconds,
-                             shimmer = false
-                         }: {
+    step,
+    durationSeconds,
+    shimmer = false
+}: {
     step: AgentThinkingStep
     durationSeconds?: number
     shimmer?: boolean
@@ -58,9 +52,9 @@ function ThinkingStepRow({
     useTranslation()
     return (
         <div className={`agent-thinking-step is-${step.status}`}>
-      <span className="agent-thinking-step__icon">
-        <StepIcon kind={step.kind} spinning={step.status === 'active' && step.kind === 'organize'}/>
-      </span>
+            <span className="agent-thinking-step__icon">
+                <StepIcon kind={step.kind} spinning={step.status === 'active' && step.kind === 'organize'} />
+            </span>
             <span className={`agent-thinking-step__label${shimmer ? ' is-shimmer' : ''}`}>{step.label}</span>
             {step.status === 'active' && durationSeconds != null ? (
                 <span className="agent-thinking-step__duration">{durationSeconds}s</span>
@@ -76,13 +70,7 @@ export interface AgentThinkingProcessProps extends AgentThinkingTraceInput {
     collapsibleLive?: boolean
 }
 
-function ThinkingReasoningViewport({
-                                       reasoning,
-                                       live
-                                   }: {
-    reasoning?: string | null
-    live: boolean
-}) {
+function ThinkingReasoningViewport({reasoning, live}: {reasoning?: string | null; live: boolean}) {
     useTranslation()
     const viewportRef = useRef<HTMLDivElement | null>(null)
     const preview = resolveAgentReasoningPreview(String(reasoning || ''), live)
@@ -103,19 +91,17 @@ function ThinkingReasoningViewport({
             className={`agent-thinking-process__reasoning-viewport${live ? ' is-live' : ' is-complete'}`}
             aria-live={live ? 'polite' : undefined}
         >
-            <div className={`agent-thinking-process__reasoning${live ? ' is-live' : ''}`}>
-                {text}
-            </div>
+            <div className={`agent-thinking-process__reasoning${live ? ' is-live' : ''}`}>{text}</div>
         </div>
     )
 }
 
 function ThinkingProcessBody({
-                                 trace,
-                                 elapsedSeconds,
-                                 reasoning,
-                                 live
-                             }: {
+    trace,
+    elapsedSeconds,
+    reasoning,
+    live
+}: {
     trace: ReturnType<typeof resolveAgentThinkingTrace>
     elapsedSeconds: number
     reasoning?: string | null
@@ -131,42 +117,46 @@ function ThinkingProcessBody({
         <div className="agent-thinking-process__body">
             {trace.operationCount > 0 ? (
                 <p className="agent-thinking-process__summary">
-                    {live ? translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', {p0: (doneSteps.length) ?? ''}) : translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', {p0: (trace.operationCount) ?? ''})}
+                    {live
+                        ? translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', {
+                              p0: doneSteps.length ?? ''
+                          })
+                        : translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', {
+                              p0: trace.operationCount ?? ''
+                          })}
                 </p>
             ) : null}
             {(live ? doneSteps : trace.steps).map((step) => (
-                <ThinkingStepRow
-                    key={step.id}
-                    step={live ? step : {...step, status: 'done'}}
-                />
+                <ThinkingStepRow key={step.id} step={live ? step : {...step, status: 'done'}} />
             ))}
             {live && activeStep && activeStep.kind !== 'organize' ? (
-                <ThinkingStepRow step={activeStep} durationSeconds={elapsedSeconds} shimmer/>
+                <ThinkingStepRow step={activeStep} durationSeconds={elapsedSeconds} shimmer />
             ) : null}
             {showOrganizing || (live && !trace.steps.length && !hasReasoning) ? (
                 <div className="agent-thinking-process__organizing">
-          <span className="agent-thinking-step__icon">
-            <LoadingOutlined spin aria-hidden/>
-          </span>
-                    <span
-                        className="agent-thinking-step__label is-shimmer">{translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}</span>
+                    <span className="agent-thinking-step__icon">
+                        <LoadingOutlined spin aria-hidden />
+                    </span>
+                    <span className="agent-thinking-step__label is-shimmer">
+                        {translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}
+                    </span>
                     <span className="agent-thinking-step__duration">{elapsedSeconds}s</span>
                 </div>
             ) : null}
-            <ThinkingReasoningViewport reasoning={reasoning} live={live}/>
+            <ThinkingReasoningViewport reasoning={reasoning} live={live} />
         </div>
     )
 }
 
 export function AgentThinkingProcess({
-                                         steps,
-                                         reasoning,
-                                         live,
-                                         startedAt,
-                                         completedAt,
-                                         className = '',
-                                         collapsibleLive = false
-                                     }: AgentThinkingProcessProps) {
+    steps,
+    reasoning,
+    live,
+    startedAt,
+    completedAt,
+    className = '',
+    collapsibleLive = false
+}: AgentThinkingProcessProps) {
     const translate = useTranslation()
     const [expanded, setExpanded] = useState(live)
     const elapsedSeconds = useAgentThinkingElapsed(startedAt, live, completedAt)
@@ -195,22 +185,23 @@ export function AgentThinkingProcess({
         return (
             <div className={`agent-thinking-process is-live${className ? ` ${className}` : ''}`}>
                 {doneSteps.map((step) => (
-                    <ThinkingStepRow key={step.id} step={step}/>
+                    <ThinkingStepRow key={step.id} step={step} />
                 ))}
                 {activeStep && activeStep.kind !== 'organize' ? (
-                    <ThinkingStepRow step={activeStep} durationSeconds={elapsedSeconds} shimmer/>
+                    <ThinkingStepRow step={activeStep} durationSeconds={elapsedSeconds} shimmer />
                 ) : null}
                 {showOrganizing || (!trace.steps.length && !hasReasoning) ? (
                     <div className="agent-thinking-process__organizing">
-            <span className="agent-thinking-step__icon">
-              <LoadingOutlined spin aria-hidden/>
-            </span>
-                        <span
-                            className="agent-thinking-step__label is-shimmer">{translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}</span>
+                        <span className="agent-thinking-step__icon">
+                            <LoadingOutlined spin aria-hidden />
+                        </span>
+                        <span className="agent-thinking-step__label is-shimmer">
+                            {translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}
+                        </span>
                         <span className="agent-thinking-step__duration">{elapsedSeconds}s</span>
                     </div>
                 ) : null}
-                <ThinkingReasoningViewport reasoning={reasoning} live/>
+                <ThinkingReasoningViewport reasoning={reasoning} live />
             </div>
         )
     }
@@ -224,15 +215,18 @@ export function AgentThinkingProcess({
             onToggle={(event) => setExpanded(event.currentTarget.open)}
         >
             <summary>
-                <span>{live ? translate('components.share.agent.conversation.agent.thinking.process.2910b910', {p0: (totalSeconds) ?? ''}) : translate('components.share.agent.conversation.agent.thinking.process.34e673ed', {p0: (totalSeconds) ?? ''})}</span>
-                <DownOutlined className="agent-thinking-process__chevron" aria-hidden/>
+                <span>
+                    {live
+                        ? translate('components.share.agent.conversation.agent.thinking.process.2910b910', {
+                              p0: totalSeconds ?? ''
+                          })
+                        : translate('components.share.agent.conversation.agent.thinking.process.34e673ed', {
+                              p0: totalSeconds ?? ''
+                          })}
+                </span>
+                <DownOutlined className="agent-thinking-process__chevron" aria-hidden />
             </summary>
-            <ThinkingProcessBody
-                trace={trace}
-                elapsedSeconds={elapsedSeconds}
-                reasoning={reasoning}
-                live={live}
-            />
+            <ThinkingProcessBody trace={trace} elapsedSeconds={elapsedSeconds} reasoning={reasoning} live={live} />
         </details>
     )
 }

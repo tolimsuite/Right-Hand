@@ -1,10 +1,6 @@
 import type {TouchEditRect as StudioTouchEditRect} from '@/types'
 
-export async function cropTouchEditThumbnail(
-    imageUrl: string,
-    rect: StudioTouchEditRect,
-    size = 48
-): Promise<string> {
+export async function cropTouchEditThumbnail(imageUrl: string, rect: StudioTouchEditRect, size = 48): Promise<string> {
     if (!imageUrl || rect.w <= 0 || rect.h <= 0) return ''
     return new Promise((resolve) => {
         const img = new Image()

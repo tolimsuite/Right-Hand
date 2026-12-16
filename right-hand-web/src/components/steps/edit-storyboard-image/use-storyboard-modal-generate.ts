@@ -39,9 +39,7 @@ export interface StoryboardModalGenerateApi {
     restoreStoryboardImageGenerateIfNeeded: (sceneIdx: number) => Promise<void>
 }
 
-export function useStoryboardModalGenerate(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalGenerateApi {
+export function useStoryboardModalGenerate(ctx: EditStoryboardImageModalCtx): StoryboardModalGenerateApi {
     const locale = useLocale()
     const {
         handleStartGenerate,
@@ -73,8 +71,7 @@ export function useStoryboardModalGenerate(
         let rows: StoryboardRecordRow[] = []
         try {
             rows = await ctx.fetchImageRecordsForStoryboard(storyboardId)
-        } catch {
-        }
+        } catch {}
 
         if (gen !== ctx.resumeStoryboardImageFollowGen.current) return
 
@@ -87,9 +84,7 @@ export function useStoryboardModalGenerate(
 
         const taskIdFromRecord = findPendingStoryboardRecordTaskId(rows)
         const recordIdFromRecord = findPendingStoryboardRecordId(rows)
-        const sessionTaskId = ctx.isModalStoryboardGenerateSession(session)
-            ? (session?.taskId ?? null)
-            : null
+        const sessionTaskId = ctx.isModalStoryboardGenerateSession(session) ? (session?.taskId ?? null) : null
         const taskId = persisted?.taskId ?? sessionTaskId ?? taskIdFromRecord ?? null
 
         if (!taskId) {
@@ -130,7 +125,7 @@ export function useStoryboardModalGenerate(
         storyboardId?: number
         recordId?: number | null
         recordIds?: number[]
-        items?: Array<{ recordId?: number; imageId?: number; storyboardId?: number }>
+        items?: Array<{recordId?: number; imageId?: number; storyboardId?: number}>
     }) {
         const taskId = Number(detail?.taskId)
         if (!Number.isFinite(taskId) || taskId <= 0) return
@@ -160,19 +155,16 @@ export function useStoryboardModalGenerate(
         if (!ctx.hasModalImageGenPendingState(storyboardId)) return
 
         ctx.clearModalStoryboardImageLoadingUi(storyboardId, sceneIdx)
-        const items = detail.items?.filter(item => !item.storyboardId || Number(item.storyboardId) === storyboardId)
-        await ctx.refreshSceneRecordsAfterTask(storyboardId,
-            items?.length ? {items} : detail)
+        const items = detail.items?.filter((item) => !item.storyboardId || Number(item.storyboardId) === storyboardId)
+        await ctx.refreshSceneRecordsAfterTask(storyboardId, items?.length ? {items} : detail)
     }
 
     function resolveStoryboardIdForImageGenTask(taskId: number): number | null {
         const tid = Number(taskId)
         if (!Number.isFinite(tid) || tid <= 0) return null
         for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(ctx.store(), ctx.route())) {
-            for (const [sidRaw, snap] of Object.entries(
-                blob.storyboardImageGenTasksByStoryboardId || {}
-            )) {
-                if (Number((snap as { taskId?: number }).taskId) === tid) {
+            for (const [sidRaw, snap] of Object.entries(blob.storyboardImageGenTasksByStoryboardId || {})) {
+                if (Number((snap as {taskId?: number}).taskId) === tid) {
                     const sid = Number(sidRaw)
                     if (Number.isFinite(sid) && sid > 0) return sid
                 }
@@ -246,14 +238,8 @@ export function useStoryboardModalGenerate(
             void applyTerminalRef.current(detail)
         }
 
-        window.addEventListener(
-            STORYBOARD_IMAGE_GEN_SSE_COMPLETE_EVENT,
-            handleStoryboardImageGenSseCompleteEvent
-        )
-        window.addEventListener(
-            STORYBOARD_IMAGE_GEN_SSE_TERMINAL_EVENT,
-            handleStoryboardImageGenSseTerminalEvent
-        )
+        window.addEventListener(STORYBOARD_IMAGE_GEN_SSE_COMPLETE_EVENT, handleStoryboardImageGenSseCompleteEvent)
+        window.addEventListener(STORYBOARD_IMAGE_GEN_SSE_TERMINAL_EVENT, handleStoryboardImageGenSseTerminalEvent)
         return () => {
             window.removeEventListener(
                 STORYBOARD_IMAGE_GEN_SSE_COMPLETE_EVENT,

@@ -74,7 +74,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
     }): boolean {
         const liveGenScopeKey = opts.liveGenScopeKey || currentModalLiveGenScopeKey()
         const attemptKey = buildModalFollowLockKey(liveGenScopeKey, opts.editorScopeKey)
-        const attemptCount = attemptKey ? sceneModalDeferredRestoreAttempts.get(attemptKey) ?? 0 : 0
+        const attemptCount = attemptKey ? (sceneModalDeferredRestoreAttempts.get(attemptKey) ?? 0) : 0
         const decision = resolveDeferredModalFollowHandling({
             errorMessage: opts.errorMessage,
             restoreAttemptCount: attemptCount
@@ -116,10 +116,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
         text: string
     }) {
         const expectedTaskId = Number(opts.taskId)
-        const currentTask = ctx.store().getSceneModalSseTask(
-            opts.editorScopeKey,
-            opts.liveGenScopeKey
-        )
+        const currentTask = ctx.store().getSceneModalSseTask(opts.editorScopeKey, opts.liveGenScopeKey)
         if (Number.isFinite(expectedTaskId) && expectedTaskId > 0) {
             if (Number(currentTask?.taskId) !== expectedTaskId) return
         } else if (currentTask) {
@@ -170,8 +167,8 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
                 ...(extra?.stepTitle
                     ? {stepTitle: extra.stepTitle}
                     : prev?.stepTitle
-                        ? {stepTitle: prev.stepTitle}
-                        : {})
+                      ? {stepTitle: prev.stepTitle}
+                      : {})
             },
             liveGenScopeKey
         )
@@ -208,7 +205,9 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
         if (ctx.upscaleTargetKey.get() === ctx.buildCanvasOverlayKey(sceneIdx, imgIdx)) {
             ctx.upscaleUiPhase.set('idle')
             ctx.upscaleTargetKey.set('')
-            ctx.upscaleProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.task.state.0970b0f4'))
+            ctx.upscaleProgressText.set(
+                translate('components.steps.edit.scene.image.use.scene.modal.task.state.0970b0f4')
+            )
             ctx.canvasOverlayTaskKind.set(null)
         }
     }
@@ -333,7 +332,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
 
     function syncSceneModalSseProgress(
         snap: SceneModalSseTaskSnapshot,
-        p: { message?: string; stepTitle?: string },
+        p: {message?: string; stepTitle?: string},
         liveGenScopeKey: string = currentModalLiveGenScopeKey()
     ) {
         if (!snap.editorScopeKey) return
@@ -357,14 +356,9 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
         const persisted = resolvePersistedSceneModalSseTask(editorScopeKey)
         const session = readSessionForScene(sceneIdx)
         const external = isEditorScopeGeneratingExternally(sceneIdx)
-        const hasSessionTask = !!(session?.taskId)
+        const hasSessionTask = !!session?.taskId
 
-        if (
-            !persisted &&
-            !external &&
-            !hasSessionTask &&
-            !hasModalFollowLock(editorScopeKey)
-        ) {
+        if (!persisted && !external && !hasSessionTask && !hasModalFollowLock(editorScopeKey)) {
             return
         }
 

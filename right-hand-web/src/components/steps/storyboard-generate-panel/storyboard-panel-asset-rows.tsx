@@ -29,21 +29,21 @@ interface AssetRowsProps {
 }
 
 export function StoryboardPanelAssetRows({
-                                             mode,
-                                             showStoryboardVideoAssets,
-                                             nineGridEnabled,
-                                             referenceImage,
-                                             sceneImages,
-                                             characterImages,
-                                             propImages,
-                                             otherImages,
-                                             onNineGridEnabledChange,
-                                             onStoryboardVideoReferenceClick,
-                                             onClearReference,
-                                             onOpenSelectModal,
-                                             onPreviewAssetImage,
-                                             onRemoveOtherImage
-                                         }: AssetRowsProps) {
+    mode,
+    showStoryboardVideoAssets,
+    nineGridEnabled,
+    referenceImage,
+    sceneImages,
+    characterImages,
+    propImages,
+    otherImages,
+    onNineGridEnabledChange,
+    onStoryboardVideoReferenceClick,
+    onClearReference,
+    onOpenSelectModal,
+    onPreviewAssetImage,
+    onRemoveOtherImage
+}: AssetRowsProps) {
     const translate = useTranslation()
     const sceneRowRef = useRef<HTMLDivElement | null>(null)
     const characterRowRef = useRef<HTMLDivElement | null>(null)
@@ -71,7 +71,7 @@ export function StoryboardPanelAssetRows({
             <div className="asset-panel">
                 <div className="asset-row asset-row-switch">
                     <div className="asset-label">
-                        <span className="asset-dot"/>
+                        <span className="asset-dot" />
                         {translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.6edce571')}
                     </div>
                     <Switch
@@ -93,8 +93,12 @@ export function StoryboardPanelAssetRows({
                                 />
                             ) : (
                                 <div className="asset-reference-placeholder">
-                                    <img src={dialogAddIcon} alt=""/>
-                                    <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.3a7b7e08')}</span>
+                                    <img src={dialogAddIcon} alt="" />
+                                    <span>
+                                        {translate(
+                                            'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.3a7b7e08'
+                                        )}
+                                    </span>
                                 </div>
                             )}
                             {hasReference ? (
@@ -105,7 +109,7 @@ export function StoryboardPanelAssetRows({
                                         onClearReference?.()
                                     }}
                                 >
-                                    <CloseOutlined/>
+                                    <CloseOutlined />
                                 </div>
                             ) : null}
                         </div>
@@ -132,7 +136,7 @@ export function StoryboardPanelAssetRows({
                             className="asset-arrow asset-arrow-left"
                             onClick={() => scrollRow(rowKey, -1)}
                         >
-                            <LeftOutlined/>
+                            <LeftOutlined />
                         </button>
                     ) : null}
                     <div ref={rowRef} className="asset-horizontal">
@@ -159,7 +163,7 @@ export function StoryboardPanelAssetRows({
                             onClick={() => onOpenSelectModal?.(rowKey)}
                         >
                             <div className="asset-icon">
-                                <img src={dialogAddIcon} alt=""/>
+                                <img src={dialogAddIcon} alt="" />
                             </div>
                             <span>{importText}</span>
                         </button>
@@ -170,7 +174,7 @@ export function StoryboardPanelAssetRows({
                             className="asset-arrow asset-arrow-right"
                             onClick={() => scrollRow(rowKey, 1)}
                         >
-                            <RightOutlined/>
+                            <RightOutlined />
                         </button>
                     ) : null}
                 </div>
@@ -180,19 +184,42 @@ export function StoryboardPanelAssetRows({
 
     return (
         <div className="asset-panel">
-            {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.9b3f6f21'), sceneImages, 'scene', sceneRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f0b8b843'))}
-            {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f07d3c17'), characterImages, 'character', characterRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.32869c19'))}
-            {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.fc405cb4'), propImages, 'prop', propRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f88568e2'))}
+            {renderScrollRow(
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.9b3f6f21'),
+                sceneImages,
+                'scene',
+                sceneRowRef,
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f0b8b843')
+            )}
+            {renderScrollRow(
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f07d3c17'),
+                characterImages,
+                'character',
+                characterRowRef,
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.32869c19')
+            )}
+            {renderScrollRow(
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.fc405cb4'),
+                propImages,
+                'prop',
+                propRowRef,
+                translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f88568e2')
+            )}
             <div className="asset-row asset-row-other">
-                <div
-                    className="asset-label">{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.aa90484c')}</div>
+                <div className="asset-label">
+                    {translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.aa90484c')}
+                </div>
                 <div className="asset-other-content">
                     <div className="asset-grid asset-grid-other-top">
                         <button type="button" className="asset-card small" onClick={() => onOpenSelectModal?.('pose')}>
                             <div className="asset-icon">
-                                <img src={dialogAddIcon} alt=""/>
+                                <img src={dialogAddIcon} alt="" />
                             </div>
-                            <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.01e7b4cc')}</span>
+                            <span>
+                                {translate(
+                                    'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.01e7b4cc'
+                                )}
+                            </span>
                         </button>
                         <button
                             type="button"
@@ -200,22 +227,37 @@ export function StoryboardPanelAssetRows({
                             onClick={() => onOpenSelectModal?.('expression')}
                         >
                             <div className="asset-icon">
-                                <img src={dialogAddIcon} alt=""/>
+                                <img src={dialogAddIcon} alt="" />
                             </div>
-                            <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.e02bd0d9')}</span>
+                            <span>
+                                {translate(
+                                    'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.e02bd0d9'
+                                )}
+                            </span>
                         </button>
-                        <button type="button" className="asset-card small"
-                                onClick={() => onOpenSelectModal?.('effect')}>
+                        <button
+                            type="button"
+                            className="asset-card small"
+                            onClick={() => onOpenSelectModal?.('effect')}
+                        >
                             <div className="asset-icon">
-                                <img src={dialogAddIcon} alt=""/>
+                                <img src={dialogAddIcon} alt="" />
                             </div>
-                            <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.4b674b2c')}</span>
+                            <span>
+                                {translate(
+                                    'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.4b674b2c'
+                                )}
+                            </span>
                         </button>
                         <button type="button" className="asset-card small" onClick={() => onOpenSelectModal?.('draft')}>
                             <div className="asset-icon">
-                                <img src={dialogAddIcon} alt=""/>
+                                <img src={dialogAddIcon} alt="" />
                             </div>
-                            <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.52c4de1c')}</span>
+                            <span>
+                                {translate(
+                                    'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.52c4de1c'
+                                )}
+                            </span>
                         </button>
                     </div>
                     {otherImages.length > 0 ? (
@@ -235,12 +277,19 @@ export function StoryboardPanelAssetRows({
                                                 revealDirection="fade"
                                             />
                                         ) : null}
-                                        <span
-                                            className="asset-thumb-name">{img.title || img.name || translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.2fc12261')}</span>
+                                        <span className="asset-thumb-name">
+                                            {img.title ||
+                                                img.name ||
+                                                translate(
+                                                    'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.2fc12261'
+                                                )}
+                                        </span>
                                         <button
                                             type="button"
                                             className="asset-thumb-remove"
-                                            title={translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.cde7cc12')}
+                                            title={translate(
+                                                'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.cde7cc12'
+                                            )}
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 onRemoveOtherImage?.(idx)
@@ -256,7 +305,11 @@ export function StoryboardPanelAssetRows({
                                     onClick={() => onOpenSelectModal?.('other')}
                                 >
                                     <div className="asset-icon">+</div>
-                                    <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.6e7b24bb')}</span>
+                                    <span>
+                                        {translate(
+                                            'components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.6e7b24bb'
+                                        )}
+                                    </span>
                                 </button>
                             </div>
                         </div>

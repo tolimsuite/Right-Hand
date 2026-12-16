@@ -1,14 +1,14 @@
 import {translate as translateGlobal} from '@/locales'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {Group, Mesh, type Object3D, Texture} from 'three'
-import type {DirectorObject, DirectorSceneData, DirectorSpaceGenResult} from "@/types"
+import type {DirectorObject, DirectorSceneData, DirectorSpaceGenResult} from '@/types'
 import {DEFAULT_DIRECTOR_SCENE} from '@/utils/studio/catalog'
-import type {CanvasModelBundle} from "@/types/canvas-api"
+import type {CanvasModelBundle} from '@/types/canvas-api'
 import {loadCanvasModelBundle} from '@/utils/canvas/canvas-model-bundle'
 
 export function resolveDirectorSuggestedCamera(
     scene: DirectorSceneData,
-    suggested: DirectorSpaceGenResult['suggestedCamera'],
+    suggested: DirectorSpaceGenResult['suggestedCamera']
 ) {
     const defaults = DEFAULT_DIRECTOR_SCENE.camera
     const untouched =
@@ -32,7 +32,8 @@ export function resolveDirectorSuggestedCamera(
 
 export function parseDirectorSpaceResult(input: unknown): DirectorSpaceGenResult {
     const value = typeof input === 'string' ? JSON.parse(input) : input
-    if (!value || typeof value !== 'object') throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.68671d9c'))
+    if (!value || typeof value !== 'object')
+        throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.68671d9c'))
     const r = value as DirectorSpaceGenResult
     if (
         !r.scenePackageMediaId ||
@@ -48,21 +49,25 @@ export function parseDirectorSpaceResult(input: unknown): DirectorSpaceGenResult
 
 export async function loadDirectorPackage(url: string, bundle?: CanvasModelBundle): Promise<Group> {
     if (bundle) return loadCanvasModelBundle(bundle)
-    if (!/^https:\/\//.test(url)) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ac9e3fb8'))
+    if (!/^https:\/\//.test(url))
+        throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ac9e3fb8'))
     const response = await fetch(url, {signal: AbortSignal.timeout(120000)})
-    if (!response.ok) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ddaa488a'))
+    if (!response.ok)
+        throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ddaa488a'))
     const limit = 200 * 1024 * 1024
-    if (Number(response.headers.get('content-length')) > limit) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
+    if (Number(response.headers.get('content-length')) > limit)
+        throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
     const reader = response.body?.getReader()
     if (!reader) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ddaa488a'))
     const chunks: Uint8Array<ArrayBuffer>[] = []
     let size = 0
     try {
-        for (; ;) {
+        for (;;) {
             const {done, value} = await reader.read()
             if (done) break
             size += value.byteLength
-            if (size > limit) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
+            if (size > limit)
+                throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
             chunks.push(new Uint8Array(value))
         }
     } finally {
@@ -71,7 +76,8 @@ export async function loadDirectorPackage(url: string, bundle?: CanvasModelBundl
     const bytes = await new Blob(chunks).arrayBuffer()
     const loader = new GLTFLoader()
     loader.manager.setURLModifier((resource) => {
-        if (!resource.startsWith('blob:') && !resource.startsWith('data:')) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.fa67a249'))
+        if (!resource.startsWith('blob:') && !resource.startsWith('data:'))
+            throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.fa67a249'))
         return resource
     })
     return (await loader.parseAsync(bytes, '')).scene
@@ -85,7 +91,7 @@ export function findDirectorPart(root: Object3D, path: string): Object3D | undef
         .reduce<Object3D | undefined>(
             (parent, name, index) =>
                 index === 0 && name === root.name ? root : parent?.children.find((c) => c.name === name),
-            root,
+            root
         )
 }
 
@@ -101,10 +107,11 @@ export function cloneDirectorScenery(source: Object3D, object: DirectorObject, x
             child.geometry = child.geometry.clone()
             const copy = (material: import('three').Material) => {
                 const value = material.clone()
-                for (const [key, texture] of Object.entries(value)) if (texture instanceof Texture) (value as unknown as Record<string, unknown>)[key] = texture.clone()
+                for (const [key, texture] of Object.entries(value))
+                    if (texture instanceof Texture) (value as unknown as Record<string, unknown>)[key] = texture.clone()
                 if (xray) {
-                    value.transparent = true;
-                    value.opacity = Math.min(value.opacity, 0.35);
+                    value.transparent = true
+                    value.opacity = Math.min(value.opacity, 0.35)
                     value.depthWrite = false
                 }
                 return value

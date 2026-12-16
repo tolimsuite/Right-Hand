@@ -37,7 +37,7 @@ function scriptDetailDedupeKey(body: ScriptDetailByProjectRequest): string {
 
 export async function userScriptDetailByProject(
     body: ScriptDetailByProjectRequest,
-    options: { force?: boolean } = {}
+    options: {force?: boolean} = {}
 ): Promise<ScriptDetailRow | null> {
     const key = scriptDetailDedupeKey(body)
     const running = scriptDetailInflight.get(key)
@@ -48,8 +48,11 @@ export async function userScriptDetailByProject(
             const res = await request.post<ApiEnvelope<ScriptDetailRow>>('/api/user/script/detailByProject', body)
             return unwrap(res)
         } catch (e: unknown) {
-            const err = e as { code?: number; msg?: string }
-            if (err?.code === 500 && includesLocalizedText(err?.msg, 'components.supporting.utils.business.script.not_found')) {
+            const err = e as {code?: number; msg?: string}
+            if (
+                err?.code === 500 &&
+                includesLocalizedText(err?.msg, 'components.supporting.utils.business.script.not_found')
+            ) {
                 return null
             }
             throw e
@@ -71,11 +74,9 @@ export async function userScriptAutoSave(body: ScriptSaveRequest): Promise<Scrip
 
 export async function userScriptList(body: ScriptListRequest): Promise<ScriptListResult> {
     const {pageNum = 1, pageSize = 20, ...query} = body
-    const res = await request.post<ApiListEnvelopeData<ScriptDetailRow>>(
-        '/api/user/script/list',
-        query,
-        {params: {pageNum, pageSize}}
-    )
+    const res = await request.post<ApiListEnvelopeData<ScriptDetailRow>>('/api/user/script/list', query, {
+        params: {pageNum, pageSize}
+    })
     return extractPaginatedResponse<ScriptDetailRow>(res, pageNum, pageSize)
 }
 
@@ -97,13 +98,8 @@ export async function userScriptUpload(body: ScriptUploadRequest): Promise<Scrip
     return unwrap(res)
 }
 
-export async function userScriptSplitPreview(
-    body: ScriptSplitPreviewRequest
-): Promise<ScriptSplitPreviewVO> {
-    const res = await request.post<ApiEnvelope<ScriptSplitPreviewVO>>(
-        '/api/user/script/split/preview',
-        body
-    )
+export async function userScriptSplitPreview(body: ScriptSplitPreviewRequest): Promise<ScriptSplitPreviewVO> {
+    const res = await request.post<ApiEnvelope<ScriptSplitPreviewVO>>('/api/user/script/split/preview', body)
     const data = unwrap(res)
     return {
         firstEpisodeNo: data?.firstEpisodeNo,
@@ -114,13 +110,8 @@ export async function userScriptSplitPreview(
     }
 }
 
-export async function userScriptSplitConfirm(
-    body: ScriptSplitPreviewRequest
-): Promise<ScriptSplitConfirmVO> {
-    const res = await request.post<ApiEnvelope<ScriptSplitConfirmVO>>(
-        '/api/user/script/split/confirm',
-        body
-    )
+export async function userScriptSplitConfirm(body: ScriptSplitPreviewRequest): Promise<ScriptSplitConfirmVO> {
+    const res = await request.post<ApiEnvelope<ScriptSplitConfirmVO>>('/api/user/script/split/confirm', body)
     const data = unwrap(res)
     return {
         totalEpisodes: Number(data?.totalEpisodes) || 0,

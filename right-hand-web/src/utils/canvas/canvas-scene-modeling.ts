@@ -5,12 +5,12 @@ import type {DirectorSceneData} from '@/types'
 import {PREVIZ_DIRECTOR_VIEW_ID} from '@/utils/previz/native-cameras'
 import {materializePrevizDirectorView} from '@/utils/previz/scene-projection'
 
-type Asset = Pick<PrevizAsset, 'id' | 'name' | 'kind' | 'mime'> & { resourceId: string }
+type Asset = Pick<PrevizAsset, 'id' | 'name' | 'kind' | 'mime'> & {resourceId: string}
 type Graph = Omit<PrevizScene, 'assets' | 'directorLayer' | 'nodes'> & {
     assets: Asset[]
-    nodes: (Omit<PrevizNode, 'parentId' | 'directorBinding'> & { parentId?: string })[]
+    nodes: (Omit<PrevizNode, 'parentId' | 'directorBinding'> & {parentId?: string})[]
 }
-type Annotation = Omit<PrevizAnnotation, 'image'> & { resourceId: string }
+type Annotation = Omit<PrevizAnnotation, 'image'> & {resourceId: string}
 type Version = Omit<PrevizVersion, 'scene'> & {
     scene: Graph
     directorSnapshot?: Record<string, unknown>
@@ -24,28 +24,32 @@ export interface CanvasSceneModeling {
     annotations: Annotation[]
     thumbnailResourceId?: string
     directorBindings?: ThreePrevizModeling['directorBindings']
-    adoption?: { workspace: string; source?: string | null; document?: string; editor?: string; steps: string[] }
+    adoption?: {workspace: string; source?: string | null; document?: string; editor?: string; steps: string[]}
 }
 
 export async function prepareSceneModeling(
     modeling: ThreePrevizModeling,
     source: DirectorSceneData,
     register: (url: string, kind: PrevizAsset['kind']) => Promise<string>,
-    snapshot: (scene: DirectorSceneData) => Promise<Record<string, unknown>>,
+    snapshot: (scene: DirectorSceneData) => Promise<Record<string, unknown>>
 ): Promise<CanvasSceneModeling> {
     const {project, directorBindings} = modeling
     const graph = async (value: PrevizScene, director?: DirectorSceneData): Promise<Graph> => {
-        const {directorLayer: _projection, assets, ...authored} = materializePrevizDirectorView(
-            value, director?.directorCamera ?? director?.camera
-        )
+        const {
+            directorLayer: _projection,
+            assets,
+            ...authored
+        } = materializePrevizDirectorView(value, director?.directorCamera ?? director?.camera)
         const registered: Asset[] = []
         for (const {id, name, kind, mime, dataUrl} of assets) {
             registered.push({id, name, kind, mime, resourceId: await register(dataUrl, kind)})
         }
         return {
-            ...authored, assets: registered,
+            ...authored,
+            assets: registered,
             nodes: authored.nodes.map(({directorBinding: _binding, parentId, ...node}) =>
-                parentId ? {...node, parentId} : node),
+                parentId ? {...node, parentId} : node
+            )
         }
     }
     const scene = await graph(project.scene, source)
@@ -53,8 +57,9 @@ export async function prepareSceneModeling(
     for (const version of project.versions) {
         const layer = version.scene.directorLayer
         versions.push({
-            ...version, scene: await graph(version.scene, layer?.scene),
-            ...(layer ? {directorSnapshot: await snapshot(layer.scene), directorBindings: layer.bindings} : {}),
+            ...version,
+            scene: await graph(version.scene, layer?.scene),
+            ...(layer ? {directorSnapshot: await snapshot(layer.scene), directorBindings: layer.bindings} : {})
         })
     }
     const annotations: Annotation[] = []
@@ -62,17 +67,23 @@ export async function prepareSceneModeling(
         annotations.push({...annotation, resourceId: await register(image, 'IMAGE')})
     }
     return {
-        schemaVersion: 1, scene, versions, annotations, directorBindings,
-        ...(project.remoteWorkspaceId ? {
-            adoption: {
-                workspace: project.remoteWorkspaceId,
-                source: project.remoteSourceVersion ?? undefined,
-                document: project.remoteDocumentVersion,
-                editor: project.editorVersion ?? undefined,
-                steps: project.adoptedBuildSteps ?? [],
-            }
-        } : {}),
-        ...(project.thumbnail ? {thumbnailResourceId: await register(project.thumbnail, 'IMAGE')} : {}),
+        schemaVersion: 1,
+        scene,
+        versions,
+        annotations,
+        directorBindings,
+        ...(project.remoteWorkspaceId
+            ? {
+                  adoption: {
+                      workspace: project.remoteWorkspaceId,
+                      source: project.remoteSourceVersion ?? undefined,
+                      document: project.remoteDocumentVersion,
+                      editor: project.editorVersion ?? undefined,
+                      steps: project.adoptedBuildSteps ?? []
+                  }
+              }
+            : {}),
+        ...(project.thumbnail ? {thumbnailResourceId: await register(project.thumbnail, 'IMAGE')} : {})
     }
 }
 
@@ -81,26 +92,29 @@ export function canvasModelingResources(document?: CanvasSceneDocument): Map<str
     for (const scene of document?.scenes ?? []) {
         const modeling = scene.modeling as CanvasSceneModeling | undefined
         if (!modeling) continue
-        for (const graph of [modeling.scene, ...modeling.versions.map(version => version.scene)]) {
+        for (const graph of [modeling.scene, ...modeling.versions.map((version) => version.scene)]) {
             for (const asset of graph.assets) result.set(asset.resourceId, asset.mime)
         }
-        for (const annotation of modeling.annotations) if (!result.has(annotation.resourceId)) result.set(annotation.resourceId, '')
-        if (modeling.thumbnailResourceId && !result.has(modeling.thumbnailResourceId)) result.set(modeling.thumbnailResourceId, '')
+        for (const annotation of modeling.annotations)
+            if (!result.has(annotation.resourceId)) result.set(annotation.resourceId, '')
+        if (modeling.thumbnailResourceId && !result.has(modeling.thumbnailResourceId))
+            result.set(modeling.thumbnailResourceId, '')
     }
     return result
 }
 
 export function restoreSceneModeling(
     value: CanvasSceneModeling,
-    source: { id: string; name: string; updatedAt: string },
+    source: {id: string; name: string; updatedAt: string},
     dataUrl: (resourceId: string) => string,
-    snapshot: (scene: Record<string, unknown>) => DirectorSceneData,
+    snapshot: (scene: Record<string, unknown>) => DirectorSceneData
 ): ThreePrevizModeling {
     const graph = ({assets, ...authored}: Graph, projected: boolean): PrevizScene => ({
         ...authored,
-        nodes: authored.nodes.filter(node => !projected || node.id !== PREVIZ_DIRECTOR_VIEW_ID || !node.locked || node.visible)
-            .map(node => ({...node, parentId: node.parentId ?? null})),
-        assets: assets.map(({resourceId, ...asset}) => ({...asset, dataUrl: dataUrl(resourceId)})),
+        nodes: authored.nodes
+            .filter((node) => !projected || node.id !== PREVIZ_DIRECTOR_VIEW_ID || !node.locked || node.visible)
+            .map((node) => ({...node, parentId: node.parentId ?? null})),
+        assets: assets.map(({resourceId, ...asset}) => ({...asset, dataUrl: dataUrl(resourceId)}))
     })
     const project: PrevizProject = {
         id: 'canvas-' + source.id,
@@ -117,7 +131,7 @@ export function restoreSceneModeling(
                     scene: {...snapshot(directorSnapshot), id: source.id},
                     bindings: directorBindings
                 }
-                restored.nodes = restored.nodes.map(node => ({...node, directorBinding: directorBindings[node.id]}))
+                restored.nodes = restored.nodes.map((node) => ({...node, directorBinding: directorBindings[node.id]}))
             }
             return {...version, scene: restored}
         }),
@@ -128,13 +142,15 @@ export function restoreSceneModeling(
         thumbnail: value.thumbnailResourceId ? dataUrl(value.thumbnailResourceId) : undefined,
         messages: [],
         draft: '',
-        ...(value.adoption ? {
-            remoteWorkspaceId: value.adoption.workspace,
-            remoteSourceVersion: value.adoption.source ?? null,
-            remoteDocumentVersion: value.adoption.document,
-            editorVersion: value.adoption.editor,
-            adoptedBuildSteps: value.adoption.steps,
-        } : {}),
+        ...(value.adoption
+            ? {
+                  remoteWorkspaceId: value.adoption.workspace,
+                  remoteSourceVersion: value.adoption.source ?? null,
+                  remoteDocumentVersion: value.adoption.document,
+                  editorVersion: value.adoption.editor,
+                  adoptedBuildSteps: value.adoption.steps
+              }
+            : {})
     }
     return {schemaVersion: 1, project, directorBindings: value.directorBindings}
 }

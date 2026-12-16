@@ -13,9 +13,7 @@ export function resolveSceneModalGenerationFormId(
 export function buildSceneModalGenerateRequest(
     input: UserAssetExtractFormGenerateCreationImageRequest
 ): UserAssetExtractFormGenerateCreationImageRequest {
-    const referenceImages = (input.referenceImages || [])
-        .map((url) => String(url || '').trim())
-        .filter(Boolean)
+    const referenceImages = (input.referenceImages || []).map((url) => String(url || '').trim()).filter(Boolean)
     return {
         formId: Number(input.formId),
         genMode: input.genMode,
@@ -23,7 +21,10 @@ export function buildSceneModalGenerateRequest(
         prompt: String(input.prompt || '').trim(),
         modelCode: String(input.modelCode || '').trim(),
         aspectRatio: String(input.aspectRatio || '').trim() || '1:1',
-        size: String(input.size || '').trim().toUpperCase() || '2K',
+        size:
+            String(input.size || '')
+                .trim()
+                .toUpperCase() || '2K',
         imageCount: Math.max(1, Math.min(4, Number(input.imageCount) || 1))
     }
 }

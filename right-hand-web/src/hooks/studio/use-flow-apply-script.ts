@@ -6,12 +6,7 @@ import {useCallback} from 'react'
 import {message, Modal} from 'antd'
 import type {EditorTextSelection} from '@/utils/quill/editor-text-selection'
 import {useCreationStore} from '@/stores/canvas/creation'
-import {
-    htmlPureTextCharCount,
-    htmlToPlainText,
-    isHtmlContentEmpty,
-    scriptApiTextToEditorHtml,
-} from '@/utils/html-plain'
+import {htmlPureTextCharCount, htmlToPlainText, isHtmlContentEmpty, scriptApiTextToEditorHtml} from '@/utils/html-plain'
 import {saveStoryScriptAsNewVersion} from '@/utils/story-script-version-save'
 import {selectFlowStepNode as selectStudioFlowStepNode} from '@/utils/studio/flow-node-selection'
 import {dispatchStudioFlowAutoPipelinePrepare} from '@/utils/studio/flow-auto-pipeline-events'
@@ -38,7 +33,11 @@ export function useStudioFlowApplyScript(projectId: number | null, episodeId: nu
             const projectType = store.currentProjectType
             const maxLength = projectType === 'series' ? scriptLimits?.episodeMaxChars : scriptLimits?.movieMaxChars
             if (maxLength !== undefined && htmlPureTextCharCount(nextHtml) > maxLength) {
-                message.warning(translate('components.supporting.hooks.studio.use.flow.apply.script.88525bf7', {p0: i18n.formatNumber(maxLength)}))
+                message.warning(
+                    translate('components.supporting.hooks.studio.use.flow.apply.script.88525bf7', {
+                        p0: i18n.formatNumber(maxLength)
+                    })
+                )
                 return
             }
 
@@ -46,19 +45,15 @@ export function useStudioFlowApplyScript(projectId: number | null, episodeId: nu
                 const scopeEpisodeId = projectType === 'movie' ? 0 : Number(episodeId ?? store.currentEpisodeId ?? 0)
                 const originalText = htmlToPlainText(nextHtml)
                 try {
-                    await saveStoryScriptAsNewVersion(
-                        {projectId, episodeId: scopeEpisodeId},
-                        originalText,
-                        (row) => {
-                            if (row?.originalText) {
-                                store.updateFormData({
-                                    storyScript: {content: scriptApiTextToEditorHtml(String(row.originalText))}
-                                })
-                            } else {
-                                store.updateFormData({storyScript: {content: nextHtml}})
-                            }
+                    await saveStoryScriptAsNewVersion({projectId, episodeId: scopeEpisodeId}, originalText, (row) => {
+                        if (row?.originalText) {
+                            store.updateFormData({
+                                storyScript: {content: scriptApiTextToEditorHtml(String(row.originalText))}
+                            })
+                        } else {
+                            store.updateFormData({storyScript: {content: nextHtml}})
                         }
-                    )
+                    })
                     await runtime?.refresh({taskIntent: 'read'})
                     selectStudioFlowStepNode('story-script')
                     dispatchStudioFlowAutoPipelinePrepare({
@@ -67,7 +62,11 @@ export function useStudioFlowApplyScript(projectId: number | null, episodeId: nu
                     })
                     message.success(translate('components.supporting.hooks.studio.use.flow.apply.script.a5b8d7d7'))
                 } catch (error) {
-                    message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.flow.apply.script.9eac4215'))
+                    message.error(
+                        error instanceof Error
+                            ? error.message
+                            : translate('components.supporting.hooks.studio.use.flow.apply.script.9eac4215')
+                    )
                 }
             }
 

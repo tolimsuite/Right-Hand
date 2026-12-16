@@ -1,26 +1,48 @@
 import * as THREE from 'three'
 import type {DirectorCameraVisualPart, DirectorCameraVisualProfile} from './director-camera-visual'
 
-type SolidRole =
-    | 'lens-barrel'
-    | 'lens-inner'
-    | 'focal-ring'
-    | 'aperture-ring'
-    | 'front-glass'
+type SolidRole = 'lens-barrel' | 'lens-inner' | 'focal-ring' | 'aperture-ring' | 'front-glass'
 
 export function createDirectorCameraSolidModel(
     cameraId: string,
     profile: DirectorCameraVisualProfile,
-    selected: boolean,
+    selected: boolean
 ): THREE.Group {
     const root = new THREE.Group()
     root.name = `${cameraId}-solid-model`
     root.userData.cameraSolidModel = true
 
     const [bodyWidth, bodyHeight, bodyDepth] = profile.bodySize
-    addBox(root, cameraId, 'body', 'camera-body', [bodyWidth, bodyHeight, bodyDepth], [0, 0, profile.bodyCenterZ], profile.bodyColor, selected)
-    addBox(root, cameraId, 'body', 'camera-back', [bodyWidth * 0.72, bodyHeight * 0.68, bodyDepth * 0.18], [0, 0, profile.bodyCenterZ - bodyDepth * 0.57], darken(profile.bodyColor, 0.42), selected)
-    addBox(root, cameraId, 'body', 'camera-top-rail', [bodyWidth * 0.48, bodyHeight * 0.1, bodyDepth * 0.54], [0, bodyHeight * 0.56, profile.bodyCenterZ - bodyDepth * 0.04], '#303A47', selected)
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'camera-body',
+        [bodyWidth, bodyHeight, bodyDepth],
+        [0, 0, profile.bodyCenterZ],
+        profile.bodyColor,
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'camera-back',
+        [bodyWidth * 0.72, bodyHeight * 0.68, bodyDepth * 0.18],
+        [0, 0, profile.bodyCenterZ - bodyDepth * 0.57],
+        darken(profile.bodyColor, 0.42),
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'camera-top-rail',
+        [bodyWidth * 0.48, bodyHeight * 0.1, bodyDepth * 0.54],
+        [0, bodyHeight * 0.56, profile.bodyCenterZ - bodyDepth * 0.04],
+        '#303A47',
+        selected
+    )
 
     if (profile.bodyDetail === 'monitor') addVirtualProductionDetails(root, cameraId, profile, selected)
     if (profile.bodyDetail === 'handle') addHandheldDetails(root, cameraId, profile, selected)
@@ -43,8 +65,8 @@ export function createDirectorCameraSolidModel(
             roughness: 0.08,
             transparent: true,
             opacity: 0.9,
-            side: THREE.DoubleSide,
-        }),
+            side: THREE.DoubleSide
+        })
     )
     registerSolid(frontGlass, cameraId, 'lens', 'front-glass')
     root.add(frontGlass)
@@ -53,10 +75,7 @@ export function createDirectorCameraSolidModel(
     return root
 }
 
-export function updateDirectorCameraSolidModel(
-    root: THREE.Object3D,
-    profile: DirectorCameraVisualProfile,
-): boolean {
+export function updateDirectorCameraSolidModel(root: THREE.Object3D, profile: DirectorCameraVisualProfile): boolean {
     const bodyFrontZ = profile.bodyCenterZ + profile.bodySize[2] / 2
     const lensTipZ = bodyFrontZ + profile.lensLength
     const lensCenterZ = bodyFrontZ + profile.lensLength / 2
@@ -81,35 +100,113 @@ export function updateDirectorCameraSolidModel(
     return true
 }
 
-function addVirtualProductionDetails(root: THREE.Group, cameraId: string, profile: DirectorCameraVisualProfile, selected: boolean) {
+function addVirtualProductionDetails(
+    root: THREE.Group,
+    cameraId: string,
+    profile: DirectorCameraVisualProfile,
+    selected: boolean
+) {
     const [width, height, depth] = profile.bodySize
-    addBox(root, cameraId, 'body', 'vp-monitor', [width * 0.82, height * 0.42, depth * 0.12], [0, height * 0.72, profile.bodyCenterZ - depth * 0.08], darken(profile.bodyColor, 0.34), selected)
-    addBox(root, cameraId, 'body', 'vp-monitor-screen', [width * 0.66, height * 0.29, depth * 0.025], [0, height * 0.72, profile.bodyCenterZ - depth * 0.151], '#102F3D', selected)
-    addBox(root, cameraId, 'body', 'vp-side-module', [width * 0.12, height * 0.66, depth * 0.5], [width * 0.56, 0, profile.bodyCenterZ], darken(profile.bodyColor, 0.28), selected)
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'vp-monitor',
+        [width * 0.82, height * 0.42, depth * 0.12],
+        [0, height * 0.72, profile.bodyCenterZ - depth * 0.08],
+        darken(profile.bodyColor, 0.34),
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'vp-monitor-screen',
+        [width * 0.66, height * 0.29, depth * 0.025],
+        [0, height * 0.72, profile.bodyCenterZ - depth * 0.151],
+        '#102F3D',
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'vp-side-module',
+        [width * 0.12, height * 0.66, depth * 0.5],
+        [width * 0.56, 0, profile.bodyCenterZ],
+        darken(profile.bodyColor, 0.28),
+        selected
+    )
 }
 
-function addHandheldDetails(root: THREE.Group, cameraId: string, profile: DirectorCameraVisualProfile, selected: boolean) {
+function addHandheldDetails(
+    root: THREE.Group,
+    cameraId: string,
+    profile: DirectorCameraVisualProfile,
+    selected: boolean
+) {
     const [width, height, depth] = profile.bodySize
     const handleColor = darken(profile.bodyColor, 0.4)
-    addBox(root, cameraId, 'body', 'handheld-handle-top', [width * 0.72, height * 0.13, depth * 0.46], [0, height * 0.73, profile.bodyCenterZ], handleColor, selected)
-    addBox(root, cameraId, 'body', 'handheld-handle-left', [width * 0.11, height * 0.34, depth * 0.12], [-width * 0.31, height * 0.58, profile.bodyCenterZ - depth * 0.17], handleColor, selected)
-    addBox(root, cameraId, 'body', 'handheld-grip', [width * 0.18, height * 0.72, depth * 0.22], [width * 0.64, -height * 0.08, profile.bodyCenterZ - depth * 0.12], '#26352F', selected)
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'handheld-handle-top',
+        [width * 0.72, height * 0.13, depth * 0.46],
+        [0, height * 0.73, profile.bodyCenterZ],
+        handleColor,
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'handheld-handle-left',
+        [width * 0.11, height * 0.34, depth * 0.12],
+        [-width * 0.31, height * 0.58, profile.bodyCenterZ - depth * 0.17],
+        handleColor,
+        selected
+    )
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'handheld-grip',
+        [width * 0.18, height * 0.72, depth * 0.22],
+        [width * 0.64, -height * 0.08, profile.bodyCenterZ - depth * 0.12],
+        '#26352F',
+        selected
+    )
 }
 
-function addCinemaDetails(root: THREE.Group, cameraId: string, profile: DirectorCameraVisualProfile, selected: boolean) {
+function addCinemaDetails(
+    root: THREE.Group,
+    cameraId: string,
+    profile: DirectorCameraVisualProfile,
+    selected: boolean
+) {
     const [width, height] = profile.bodySize
     const reelColor = darken(profile.bodyColor, 0.28)
     for (const zOffset of [-height * 0.23, height * 0.23]) {
         const reel = new THREE.Mesh(
             new THREE.CylinderGeometry(height * 0.24, height * 0.24, 0.055, 28),
-            createSolidMaterial(reelColor, selected, 0.58),
+            createSolidMaterial(reelColor, selected, 0.58)
         )
         reel.rotation.z = Math.PI / 2
         reel.position.set(width / 2 + 0.032, height * 0.52, profile.bodyCenterZ + zOffset)
         registerSolid(reel, cameraId, 'reel', `cinema-reel-${zOffset}`)
         root.add(reel)
     }
-    addBox(root, cameraId, 'body', 'cinema-base', [width * 1.12, height * 0.12, profile.bodySize[2] * 0.84], [0, -height * 0.57, profile.bodyCenterZ], '#2B3442', selected)
+    addBox(
+        root,
+        cameraId,
+        'body',
+        'cinema-base',
+        [width * 1.12, height * 0.12, profile.bodySize[2] * 0.84],
+        [0, -height * 0.57, profile.bodyCenterZ],
+        '#2B3442',
+        selected
+    )
 }
 
 function addBox(
@@ -120,7 +217,7 @@ function addBox(
     size: [number, number, number],
     position: [number, number, number],
     color: string,
-    selected: boolean,
+    selected: boolean
 ): THREE.Mesh {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size, 2, 2, 2), createSolidMaterial(color, selected))
     mesh.position.fromArray(position)
@@ -135,7 +232,7 @@ function addCylinder(
     part: DirectorCameraVisualPart,
     role: SolidRole,
     color: string,
-    selected: boolean,
+    selected: boolean
 ): THREE.Mesh {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32, 1), createSolidMaterial(color, selected, 0.62))
     registerSolid(mesh, cameraId, part, role)
@@ -150,7 +247,7 @@ function addTorus(
     role: SolidRole,
     color: string,
     selected: boolean,
-    tube: number,
+    tube: number
 ): THREE.Mesh {
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(1, tube, 10, 36), createSolidMaterial(color, selected, 0.38))
     registerSolid(mesh, cameraId, part, role)
@@ -164,7 +261,7 @@ function createSolidMaterial(color: string, selected: boolean, roughness = 0.42)
         emissive: color,
         emissiveIntensity: selected ? 0.16 : 0.07,
         metalness: 0.46,
-        roughness,
+        roughness
     })
 }
 

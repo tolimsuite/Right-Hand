@@ -99,7 +99,7 @@ function dismissLightBanner() {
     })()
 }
 
-async function refreshLightBannerOnPreparePage(options?: { skipIfPendingOpen?: boolean }) {
+async function refreshLightBannerOnPreparePage(options?: {skipIfPendingOpen?: boolean}) {
     if (options?.skipIfPendingOpen && useCreationStore.getState().pendingOpenContinueExtractModal) {
         return
     }

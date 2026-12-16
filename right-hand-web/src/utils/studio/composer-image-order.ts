@@ -21,8 +21,8 @@ export function studioComposerAttachmentOrder(
     refs: StudioComposerRef[] | undefined
 ) {
     const attachments = (refs ?? []).filter(isComposerRefStripVisible)
-    const seen = new Set(attachments.flatMap(ref => ref.nodeId ? [ref.nodeId] : []))
-    const upstream = listStudioComposerUpstreamThumbs(nodeId, nodes, edges).filter(item => {
+    const seen = new Set(attachments.flatMap((ref) => (ref.nodeId ? [ref.nodeId] : [])))
+    const upstream = listStudioComposerUpstreamThumbs(nodeId, nodes, edges).filter((item) => {
         if (seen.has(item.nodeId)) return false
         seen.add(item.nodeId)
         return true
@@ -44,17 +44,23 @@ export function studioComposerOrderedImages(
     refs: StudioComposerRef[] | undefined
 ): StudioComposerRef[] {
     const {upstream, attachments} = studioComposerAttachmentOrder(nodeId, nodes, edges, refs)
-    const byId = new Map(nodes.map(node => [node.id, node]))
+    const byId = new Map(nodes.map((node) => [node.id, node]))
     return [
-        ...upstream.filter(item => item.mediaKind === 'image').map(item => ({
-            id: 'node:' + item.nodeId, kind: 'node' as const, nodeId: item.nodeId,
-            title: item.title, mediaKind: 'image' as const, previewUrl: item.previewUrl
-        })),
-        ...attachments.flatMap(ref => {
-            const {
-                mediaKind,
-                previewUrl
-            } = studioComposerAttachmentMedia(ref, ref.nodeId ? byId.get(ref.nodeId) : undefined)
+        ...upstream
+            .filter((item) => item.mediaKind === 'image')
+            .map((item) => ({
+                id: 'node:' + item.nodeId,
+                kind: 'node' as const,
+                nodeId: item.nodeId,
+                title: item.title,
+                mediaKind: 'image' as const,
+                previewUrl: item.previewUrl
+            })),
+        ...attachments.flatMap((ref) => {
+            const {mediaKind, previewUrl} = studioComposerAttachmentMedia(
+                ref,
+                ref.nodeId ? byId.get(ref.nodeId) : undefined
+            )
             return mediaKind === 'image' && previewUrl ? [{...ref, mediaKind, previewUrl}] : []
         })
     ]
@@ -74,9 +80,13 @@ const HAN_UNITS: Record<string, number> = {
 }
 
 function ordinalValue(raw: string): number {
-    const digits = raw.normalize('NFKC').replaceAll(HAN_ZERO_VARIANT, HAN_ZERO).replaceAll(HAN_TWO_VARIANT, HAN_DIGITS.charAt(2))
+    const digits = raw
+        .normalize('NFKC')
+        .replaceAll(HAN_ZERO_VARIANT, HAN_ZERO)
+        .replaceAll(HAN_TWO_VARIANT, HAN_DIGITS.charAt(2))
     if (/^[0-9]+$/.test(digits)) return Number(digits)
-    if (!Object.keys(HAN_UNITS).some((unit) => digits.includes(unit))) return Number([...digits].map((digit) => HAN_DIGITS.indexOf(digit)).join(''))
+    if (!Object.keys(HAN_UNITS).some((unit) => digits.includes(unit)))
+        return Number([...digits].map((digit) => HAN_DIGITS.indexOf(digit)).join(''))
     let value = 0
     let digit: number | undefined
     let previousUnit = Number.POSITIVE_INFINITY
@@ -102,7 +112,9 @@ const HAN_ORDINAL_PATTERN = [
     HAN_DIGIT_PATTERN,
     `[${HAN_ZERO}${HAN_ZERO_VARIANT}]`
 ].join('|')
-const IMAGE_NODE_TERMS = localeMessageValues('components.utils.studio.catalog.1f7ddfb7').map((term) => term.trim()).filter(Boolean)
+const IMAGE_NODE_TERMS = localeMessageValues('components.utils.studio.catalog.1f7ddfb7')
+    .map((term) => term.trim())
+    .filter(Boolean)
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -110,15 +122,14 @@ function escapeRegExp(value: string): string {
 
 function imageOrdinalPattern(): RegExp {
     const terms = IMAGE_NODE_TERMS.map(escapeRegExp)
-    return new RegExp(
-        `@?(?:${terms.join('|')})[ \\t\\u3000]*([0-9\\uff10-\\uff19]+|${HAN_ORDINAL_PATTERN})`,
-        'g'
-    )
+    return new RegExp(`@?(?:${terms.join('|')})[ \\t\\u3000]*([0-9\\uff10-\\uff19]+|${HAN_ORDINAL_PATTERN})`, 'g')
 }
 
 export function findStudioImageOrdinals(text: string) {
-    return Array.from(text.matchAll(imageOrdinalPattern()), match => ({
-        start: match.index, end: match.index + match[0].length, index: ordinalValue(match[1])
+    return Array.from(text.matchAll(imageOrdinalPattern()), (match) => ({
+        start: match.index,
+        end: match.index + match[0].length,
+        index: ordinalValue(match[1])
     }))
 }
 
@@ -131,13 +142,13 @@ export function applyStudioNumberedImageMentions(
     prompt: string,
     refs: StudioComposerRef[] | undefined,
     images: StudioComposerRef[]
-): { prompt: string; refs: StudioComposerRef[] | undefined } {
+): {prompt: string; refs: StudioComposerRef[] | undefined} {
     const hasImageTerm = IMAGE_NODE_TERMS.some((term) => prompt.includes(term))
     if (!images.length || !hasImageTerm) return {prompt, refs}
     const existing = refs ?? []
-    const allRefs = new Map(existing.map(ref => [ref.id, ref]))
+    const allRefs = new Map(existing.map((ref) => [ref.id, ref]))
     let changed = false
-    const spans = parseStudioPromptToSpans(prompt, existing).flatMap<StudioPromptDocSpan>(span => {
+    const spans = parseStudioPromptToSpans(prompt, existing).flatMap<StudioPromptDocSpan>((span) => {
         if (span.type !== 'text') return [span]
         const result: StudioPromptDocSpan[] = []
         let cursor = 0

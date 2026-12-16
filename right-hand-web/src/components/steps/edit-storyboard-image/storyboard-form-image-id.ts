@@ -6,14 +6,9 @@ export async function resolveStoryboardFormImageId(payload: {
     imageUrl?: string
     imageTitle?: string
 }): Promise<number | null> {
-    const formId =
-        payload.formId != null && Number.isFinite(Number(payload.formId))
-            ? Number(payload.formId)
-            : null
+    const formId = payload.formId != null && Number.isFinite(Number(payload.formId)) ? Number(payload.formId) : null
     if (formId == null) {
-        return payload.imageId != null && Number.isFinite(Number(payload.imageId))
-            ? Number(payload.imageId)
-            : null
+        return payload.imageId != null && Number.isFinite(Number(payload.imageId)) ? Number(payload.imageId) : null
     }
 
     try {
@@ -21,13 +16,9 @@ export async function resolveStoryboardFormImageId(payload: {
         if (!Array.isArray(list) || list.length === 0) return null
 
         const normalizedInputId =
-            payload.imageId != null && Number.isFinite(Number(payload.imageId))
-                ? Number(payload.imageId)
-                : null
+            payload.imageId != null && Number.isFinite(Number(payload.imageId)) ? Number(payload.imageId) : null
         if (normalizedInputId != null) {
-            const hitById = list.find(
-                (x: any) => Number.isFinite(Number(x?.id)) && Number(x.id) === normalizedInputId
-            )
+            const hitById = list.find((x: any) => Number.isFinite(Number(x?.id)) && Number(x.id) === normalizedInputId)
             if (hitById?.id != null && Number.isFinite(Number(hitById.id))) return Number(hitById.id)
         }
 
@@ -40,8 +31,7 @@ export async function resolveStoryboardFormImageId(payload: {
         const normalizedTitle = String(payload.imageTitle || '').trim()
         if (normalizedTitle) {
             const hitByName = list.find((x: any) => String(x?.name || '').trim() === normalizedTitle)
-            if (hitByName?.id != null && Number.isFinite(Number(hitByName.id)))
-                return Number(hitByName.id)
+            if (hitByName?.id != null && Number.isFinite(Number(hitByName.id))) return Number(hitByName.id)
         }
 
         const fallback = list.find((x: any) => x?.id != null && Number.isFinite(Number(x.id)))

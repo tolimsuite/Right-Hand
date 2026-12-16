@@ -193,4 +193,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/storyboard-generate-modal/story-gen-figma-story-gen-density-card-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/storyboard-generate-modal/story-gen-figma-story-gen-density-card-styles',
+    OwnStyles
+)

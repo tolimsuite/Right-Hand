@@ -13,7 +13,7 @@ export interface ImportScriptModalProps {
     zIndex?: number
     multiple?: boolean
     acceptAssetType?: 'image' | 'video' | 'media' | 'script' | 'all' | 'mixed'
-    currentProjectAssets?: { projectId: string; projectName: string; assets: Record<string, any>[] }
+    currentProjectAssets?: {projectId: string; projectName: string; assets: Record<string, any>[]}
     onLocalFileSelect?: () => void
     initialTab?: ImportScriptTab | null
     initialMaterialCategory?: string | null
@@ -41,14 +41,14 @@ export function isImageAsset(asset: Record<string, unknown> | null | undefined):
 
 export function isScriptAsset(asset: Record<string, unknown> | null | undefined): boolean {
     if (!asset || isImageAsset(asset) || isVideoAsset(asset)) return false
-    const type = String(asset.type || '').trim().toLowerCase()
+    const type = String(asset.type || '')
+        .trim()
+        .toLowerCase()
     const name = String(asset.name || asset.title || '').trim()
-    const mime = String(asset.mimeType || '').trim().toLowerCase()
-    return (
-        type === 'script' ||
-        type === 'text' ||
-        (type === 'file' && (/\.txt$/i.test(name) || mime === 'text/plain'))
-    )
+    const mime = String(asset.mimeType || '')
+        .trim()
+        .toLowerCase()
+    return type === 'script' || type === 'text' || (type === 'file' && (/\.txt$/i.test(name) || mime === 'text/plain'))
 }
 
 export function isAcceptedImportAsset(
@@ -76,7 +76,7 @@ export function isVisibleImportAsset(
 }
 
 export function resolveImportModalProjectState(input: {
-    projects: Array<{ id: string; name: string }>
+    projects: Array<{id: string; name: string}>
     selectedProjectId: string
     storeProjectId: number | null
     storeWorkTitle: string
@@ -85,29 +85,34 @@ export function resolveImportModalProjectState(input: {
     treeLoading: boolean
 }) {
     const selectedProject = input.projects.find((project) => project.id === input.selectedProjectId)
-    const currentProject = selectedProject || input.projects[0] || {
-        id: input.storeProjectId ? String(input.storeProjectId) : '',
-        name: input.storeWorkTitle || translateGlobal('components.steps.import.script.import.script.modal.state.9a5f9082')
-    }
+    const currentProject = selectedProject ||
+        input.projects[0] || {
+            id: input.storeProjectId ? String(input.storeProjectId) : '',
+            name:
+                input.storeWorkTitle ||
+                translateGlobal('components.steps.import.script.import.script.modal.state.9a5f9082')
+        }
     const displayProjectId =
         input.selectedProjectId ||
         (input.storeProjectId ? String(input.storeProjectId) : '') ||
         input.projects[0]?.id ||
         ''
     const projectId = Number(displayProjectId)
-    const episode = Number.isFinite(projectId) && projectId > 0
-        ? resolveCurrentEpisodeNode(input.assetCenterTree, projectId, input.episodeId)
-        : undefined
+    const episode =
+        Number.isFinite(projectId) && projectId > 0
+            ? resolveCurrentEpisodeNode(input.assetCenterTree, projectId, input.episodeId)
+            : undefined
     const treeCategories = getEpisodeCategories(episode)
-    const categories = treeCategories.length || input.treeLoading || !Number.isFinite(projectId) || projectId <= 0
-        ? treeCategories
-        : CENTER_CATEGORY_FALLBACK.map((item) => ({
-            projectId,
-            projectName: currentProject.name,
-            categoryCode: item.categoryCode,
-            categoryName: item.categoryName,
-            assetCount: null
-        }))
+    const categories =
+        treeCategories.length || input.treeLoading || !Number.isFinite(projectId) || projectId <= 0
+            ? treeCategories
+            : CENTER_CATEGORY_FALLBACK.map((item) => ({
+                  projectId,
+                  projectName: currentProject.name,
+                  categoryCode: item.categoryCode,
+                  categoryName: item.categoryName,
+                  assetCount: null
+              }))
 
     return {currentProject, displayProjectId, currentEpisodeCategories: categories}
 }

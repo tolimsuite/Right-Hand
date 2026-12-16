@@ -24,8 +24,7 @@ export function writeCreationStepSyncCache(
             t: Date.now()
         }
         sessionStorage.setItem(key(projectId, episodeId), JSON.stringify(payload))
-    } catch {
-    }
+    } catch {}
 }
 
 export function readCreationStepSyncCache(
@@ -37,10 +36,7 @@ export function readCreationStepSyncCache(
         const raw = sessionStorage.getItem(key(projectId, episodeId))
         if (!raw) return null
         const o = JSON.parse(raw) as CreationStepSyncCachePayload
-        if (
-            typeof o?.localStep !== 'number' ||
-            typeof o?.serverCurrentStep !== 'number'
-        ) {
+        if (typeof o?.localStep !== 'number' || typeof o?.serverCurrentStep !== 'number') {
             return null
         }
         return o

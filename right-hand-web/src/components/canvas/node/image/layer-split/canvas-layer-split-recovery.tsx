@@ -21,10 +21,16 @@ export function CanvasLayerSplitRecovery() {
 
     useEffect(() => {
         if (!runtime?.canEdit || !workspaceId || !loadNodeHistory || !saveNow) return
-        const candidates = useUiStore.getState().nodes
-            .filter((node) => node.data.imagePurpose === 'layer_separation'
-                && node.data.status === 'success' && node.data.canvasCurrentTaskId
-                && !node.data.layerSeparation && node.data.imageToolOptions?.sourceNodeId)
+        const candidates = useUiStore
+            .getState()
+            .nodes.filter(
+                (node) =>
+                    node.data.imagePurpose === 'layer_separation' &&
+                    node.data.status === 'success' &&
+                    node.data.canvasCurrentTaskId &&
+                    !node.data.layerSeparation &&
+                    node.data.imageToolOptions?.sourceNodeId
+            )
             .map((node) => ({
                 id: node.id,
                 taskId: node.data.canvasCurrentTaskId!,
@@ -43,11 +49,19 @@ export function CanvasLayerSplitRecovery() {
                         if (data) break
                         await new Promise((resolve) => window.setTimeout(resolve, 2000))
                     }
-                    if (!data) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.recovery.68d1d009'))
+                    if (!data)
+                        throw new Error(
+                            translate('components.canvas.node.image.layer.split.canvas.layer.split.recovery.68d1d009')
+                        )
                     const state = useUiStore.getState()
                     const node = state.nodes.find((item) => item.id === candidate.id)
-                    if (state.scopeKey !== scopeKey || !node || node.data.layerSeparation
-                        || node.data.canvasCurrentTaskId !== candidate.taskId) return
+                    if (
+                        state.scopeKey !== scopeKey ||
+                        !node ||
+                        node.data.layerSeparation ||
+                        node.data.canvasCurrentTaskId !== candidate.taskId
+                    )
+                        return
                     const {resultPatch} = applyLayerSplitSuccess({
                         sourceNodeId: candidate.sourceNodeId,
                         resultNodeId: candidate.id,
@@ -57,7 +71,13 @@ export function CanvasLayerSplitRecovery() {
                     await saveNow()
                 } catch (error: unknown) {
                     if (useUiStore.getState().scopeKey === scopeKey) {
-                        message.error(error instanceof Error ? error.message : translate('components.canvas.node.image.layer.split.canvas.layer.split.recovery.7e8d8b55'))
+                        message.error(
+                            error instanceof Error
+                                ? error.message
+                                : translate(
+                                      'components.canvas.node.image.layer.split.canvas.layer.split.recovery.7e8d8b55'
+                                  )
+                        )
                     }
                 } finally {
                     inFlight.delete(key)

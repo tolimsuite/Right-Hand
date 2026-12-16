@@ -38,13 +38,13 @@ interface RouteEffectOptions {
 }
 
 export function useCreateFlowRouteEffects({
-                                              ctx,
-                                              route,
-                                              currentProjectId,
-                                              currentEpisodeId,
-                                              currentProjectType,
-                                              fetchCreationStepStatus
-                                          }: RouteEffectOptions): void {
+    ctx,
+    route,
+    currentProjectId,
+    currentEpisodeId,
+    currentProjectType,
+    fetchCreationStepStatus
+}: RouteEffectOptions): void {
     useEffect(() => {
         const step = routePathToCreationStep(route.path)
         if (step === null) return

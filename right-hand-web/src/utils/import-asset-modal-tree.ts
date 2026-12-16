@@ -26,13 +26,13 @@ export function findAssetCenterEpisode(
 export function episodeDisplayLabel(ep: AssetCenterCategoryTreeVO): string {
     return (
         ep.episodeTitle ||
-        (ep.episodeNo != null ? translateGlobal('components.supporting.utils.import.asset.modal.tree.64a2df8f', {p0: (ep.episodeNo) ?? ''}) : translateGlobal('components.supporting.utils.import.asset.modal.tree.904ce545'))
+        (ep.episodeNo != null
+            ? translateGlobal('components.supporting.utils.import.asset.modal.tree.64a2df8f', {p0: ep.episodeNo ?? ''})
+            : translateGlobal('components.supporting.utils.import.asset.modal.tree.904ce545'))
     )
 }
 
-export function getEpisodeCategories(
-    episodeNode: AssetCenterCategoryTreeVO | undefined
-): AssetCenterCategoryTreeVO[] {
+export function getEpisodeCategories(episodeNode: AssetCenterCategoryTreeVO | undefined): AssetCenterCategoryTreeVO[] {
     return (episodeNode?.children ?? []).filter(isCategoryTreeNode)
 }
 
@@ -71,9 +71,7 @@ export function resolveCurrentEpisodeNode(
     let hit = findAssetCenterEpisode(project, episodeId)
     if (hit) return hit
     if (episodeId === 0 || episodeId == null) {
-        hit =
-            project!.children!.find((c) => Number(c.episodeId ?? 0) === 0) ??
-            project!.children![0]
+        hit = project!.children!.find((c) => Number(c.episodeId ?? 0) === 0) ?? project!.children![0]
     }
     if (!hit && project!.children!.length === 1) {
         hit = project!.children![0]

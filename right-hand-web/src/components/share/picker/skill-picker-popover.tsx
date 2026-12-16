@@ -27,17 +27,17 @@ export interface SkillPickerPopoverProps {
 }
 
 export function SkillPickerPopover({
-                                       skills,
-                                       selectedSkillCode,
-                                       loading = false,
-                                       error = '',
-                                       disabled = false,
-                                       onRequestLoad,
-                                       onSelect,
-                                       placement = 'topLeft',
-                                       showSkillCode = true,
-                                       children
-                                   }: SkillPickerPopoverProps) {
+    skills,
+    selectedSkillCode,
+    loading = false,
+    error = '',
+    disabled = false,
+    onRequestLoad,
+    onSelect,
+    placement = 'topLeft',
+    showSkillCode = true,
+    children
+}: SkillPickerPopoverProps) {
     const translate = useTranslation()
     const [open, setOpen] = useState(false)
     const cards = skills.map(toSkillPickerCard).filter((item) => item.skillCode)
@@ -80,30 +80,32 @@ export function SkillPickerPopover({
                 content: {padding: 0}
             }}
             content={
-                <div className="skill-picker-popover__panel" role="listbox"
-                     aria-label={translate('components.share.picker.skill.picker.popover.80f52d33')}>
+                <div
+                    className="skill-picker-popover__panel"
+                    role="listbox"
+                    aria-label={translate('components.share.picker.skill.picker.popover.80f52d33')}
+                >
                     <header className="skill-picker-popover__head">{tooltip}</header>
-                    {loading ?
-                        <p className="skill-picker-popover__hint">{translate('components.share.picker.skill.picker.popover.045edb45')}</p> : null}
+                    {loading ? (
+                        <p className="skill-picker-popover__hint">
+                            {translate('components.share.picker.skill.picker.popover.045edb45')}
+                        </p>
+                    ) : null}
                     {!loading && error ? (
-                        <button
-                            type="button"
-                            className="skill-picker-popover__retry"
-                            onClick={() => onRequestLoad?.()}
-                        >
+                        <button type="button" className="skill-picker-popover__retry" onClick={() => onRequestLoad?.()}>
                             <span>{error}</span>
                             <strong>{translate('components.share.picker.skill.picker.popover.ca03b1cf')}</strong>
                         </button>
                     ) : null}
                     {!loading && !error && cards.length === 0 ? (
-                        <p className="skill-picker-popover__hint">{translate('components.share.picker.skill.picker.popover.5ec598ff')}</p>
+                        <p className="skill-picker-popover__hint">
+                            {translate('components.share.picker.skill.picker.popover.5ec598ff')}
+                        </p>
                     ) : null}
                     <div className="skill-picker-popover__list">
                         {cards.map((item) => {
                             const active = item.skillCode === selectedSkillCode
-                            const showCode = Boolean(
-                                showSkillCode && item.skillCode && item.skillCode !== item.name
-                            )
+                            const showCode = Boolean(showSkillCode && item.skillCode && item.skillCode !== item.name)
                             return (
                                 <button
                                     key={item.skillCode}
@@ -113,16 +115,16 @@ export function SkillPickerPopover({
                                     className={`skill-picker-popover__item${active ? ' is-active' : ''}`}
                                     onClick={() => selectSkill(item.skillCode)}
                                 >
-                  <span className="skill-picker-popover__glyph">
-                    <img src={item.iconUrl || skillListFallbackIconUrl} alt=""/>
-                  </span>
+                                    <span className="skill-picker-popover__glyph">
+                                        <img src={item.iconUrl || skillListFallbackIconUrl} alt="" />
+                                    </span>
                                     <span className="skill-picker-popover__meta">
-                    <span className="skill-picker-popover__title">
-                      <strong>{item.name}</strong>
-                        {showCode ? <em>/{item.skillCode}</em> : null}
-                    </span>
+                                        <span className="skill-picker-popover__title">
+                                            <strong>{item.name}</strong>
+                                            {showCode ? <em>/{item.skillCode}</em> : null}
+                                        </span>
                                         {item.description ? <small>{item.description}</small> : null}
-                  </span>
+                                    </span>
                                 </button>
                             )
                         })}
@@ -135,12 +137,7 @@ export function SkillPickerPopover({
     )
 }
 
-function renderSkillTrigger(
-    children: ReactNode,
-    open: boolean,
-    disabled: boolean,
-    tooltip: string
-) {
+function renderSkillTrigger(children: ReactNode, open: boolean, disabled: boolean, tooltip: string) {
     if (isValidElement(children)) {
         const trigger = children as ReactElement<{
             className?: string
@@ -163,7 +160,7 @@ function renderSkillTrigger(
                 aria-expanded={open}
                 disabled={disabled}
             >
-                <img src={skillTriggerIconUrl} alt="" width={24} height={24}/>
+                <img src={skillTriggerIconUrl} alt="" width={24} height={24} />
             </button>
         </Tooltip>
     )

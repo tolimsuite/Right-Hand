@@ -28,11 +28,7 @@ export interface EditorSelectionRange {
     length: number
 }
 
-export type ControlledEditorValueDecision =
-    | 'local-echo'
-    | 'stale-local-echo'
-    | 'defer'
-    | 'apply'
+export type ControlledEditorValueDecision = 'local-echo' | 'stale-local-echo' | 'defer' | 'apply'
 export type EditorChangeSource = 'api' | 'silent' | 'user'
 
 export interface PromptEmbedInsertionPlan {
@@ -67,9 +63,9 @@ export function createControlledEditorEchoTracker(
 }
 
 export function createControlledEditorValueCoordinator(): ControlledEditorValueCoordinator {
-    const pendingEchoes: Array<{ value: string; revision: number }> = []
+    const pendingEchoes: Array<{value: string; revision: number}> = []
     let localRevision = 0
-    let deferredValue: { value: string; observedAtRevision: number } | null = null
+    let deferredValue: {value: string; observedAtRevision: number} | null = null
 
     return {
         recordLocal(value) {
@@ -117,9 +113,7 @@ export function createControlledEditorValueCoordinator(): ControlledEditorValueC
                 pendingEchoes.length = 0
                 return
             }
-            const firstNewerIndex = pendingEchoes.findIndex(
-                (echo) => echo.revision > throughRevision
-            )
+            const firstNewerIndex = pendingEchoes.findIndex((echo) => echo.revision > throughRevision)
             if (firstNewerIndex < 0) pendingEchoes.length = 0
             else if (firstNewerIndex > 0) pendingEchoes.splice(0, firstNewerIndex)
         }
@@ -151,10 +145,7 @@ export function commitControlledEditorMutation<T>(
     return result
 }
 
-export function clampEditorSelection(
-    range: EditorSelectionRange,
-    maxIndex: number
-): EditorSelectionRange {
+export function clampEditorSelection(range: EditorSelectionRange, maxIndex: number): EditorSelectionRange {
     const safeMax = Math.max(0, maxIndex)
     const index = Math.min(Math.max(0, range.index), safeMax)
     const length = Math.min(Math.max(0, range.length), safeMax - index)
@@ -199,12 +190,7 @@ export function shouldRememberEditorSelection(options: {
     source: 'user'
     syncingInternally: false
 } {
-    return (
-        !options.syncingInternally &&
-        options.source === 'user' &&
-        options.range != null &&
-        options.range.index >= 0
-    )
+    return !options.syncingInternally && options.source === 'user' && options.range != null && options.range.index >= 0
 }
 
 export function mapCaretThroughReplace(
@@ -226,12 +212,7 @@ export function mapSelectionThroughReplace(
     insertLength: number
 ): EditorSelectionRange {
     const start = mapCaretThroughReplace(range.index, replaceIndex, deleteLength, insertLength)
-    const end = mapCaretThroughReplace(
-        range.index + range.length,
-        replaceIndex,
-        deleteLength,
-        insertLength
-    )
+    const end = mapCaretThroughReplace(range.index + range.length, replaceIndex, deleteLength, insertLength)
     return {
         index: Math.min(start, end),
         length: Math.abs(end - start)

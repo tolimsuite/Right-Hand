@@ -5,17 +5,11 @@ function cloneRegions(regions: VideoSubtitleRegion[]): VideoSubtitleRegion[] {
     return regions.map((region) => ({...region, rect: {...region.rect}}))
 }
 
-export function createVideoEditSession(
-    nodeId: string,
-    mode: VideoSubtitleMode
-): VideoEditSession {
+export function createVideoEditSession(nodeId: string, mode: VideoSubtitleMode): VideoEditSession {
     return {nodeId, mode, regions: [], historyPast: [], historyFuture: []}
 }
 
-export function normalizeVideoSubtitleRect(
-    start: { x: number; y: number },
-    end: { x: number; y: number }
-): LayerSplitRect {
+export function normalizeVideoSubtitleRect(start: {x: number; y: number}, end: {x: number; y: number}): LayerSplitRect {
     return clampLayerSplitRect(normalizeLayerSplitRect(start, end))
 }
 
@@ -23,10 +17,7 @@ export function isVideoSubtitleRectMeaningful(rect: LayerSplitRect): boolean {
     return isLayerSplitRectMeaningful(rect)
 }
 
-export function addVideoSubtitleRegion(
-    session: VideoEditSession,
-    region: VideoSubtitleRegion
-): VideoEditSession {
+export function addVideoSubtitleRegion(session: VideoEditSession, region: VideoSubtitleRegion): VideoEditSession {
     if (!isVideoSubtitleRectMeaningful(region.rect)) return session
     return {
         ...session,
@@ -36,9 +27,7 @@ export function addVideoSubtitleRegion(
     }
 }
 
-export function undoVideoSubtitleSelection(
-    session: VideoEditSession
-): VideoEditSession {
+export function undoVideoSubtitleSelection(session: VideoEditSession): VideoEditSession {
     const previous = session.historyPast.at(-1)
     if (!previous) return session
     return {
@@ -49,9 +38,7 @@ export function undoVideoSubtitleSelection(
     }
 }
 
-export function redoVideoSubtitleSelection(
-    session: VideoEditSession
-): VideoEditSession {
+export function redoVideoSubtitleSelection(session: VideoEditSession): VideoEditSession {
     const next = session.historyFuture[0]
     if (!next) return session
     return {
@@ -62,9 +49,7 @@ export function redoVideoSubtitleSelection(
     }
 }
 
-export function resetVideoSubtitleSelection(
-    session: VideoEditSession
-): VideoEditSession {
+export function resetVideoSubtitleSelection(session: VideoEditSession): VideoEditSession {
     if (!session.regions.length) return session
     return {
         ...session,

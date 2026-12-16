@@ -14,13 +14,13 @@ export function setPendingCaptchaToken(token: string) {
 
 export function clearPendingCaptchaToken() {
     pendingCaptchaToken = null
-    if ((typeof window !== 'undefined')) sessionStorage.removeItem(PENDING_CAPTCHA_TOKEN_KEY)
+    if (typeof window !== 'undefined') sessionStorage.removeItem(PENDING_CAPTCHA_TOKEN_KEY)
 }
 
 export function takePendingCaptchaToken(): string | undefined {
     let token = pendingCaptchaToken
     pendingCaptchaToken = null
-    if ((typeof window !== 'undefined')) {
+    if (typeof window !== 'undefined') {
         if (!token) token = sessionStorage.getItem(PENDING_CAPTCHA_TOKEN_KEY)
         sessionStorage.removeItem(PENDING_CAPTCHA_TOKEN_KEY)
     }
@@ -33,7 +33,7 @@ export function isBehaviorCaptchaEnabledFromCache(): boolean {
         const raw = sessionStorage.getItem(PUBLIC_CONFIG_STORAGE_KEY)
         if (!raw) return false
         const data = JSON.parse(raw) as {
-            captcha?: { enabled?: boolean; imagesReady?: boolean; applicationOk?: boolean }
+            captcha?: {enabled?: boolean; imagesReady?: boolean; applicationOk?: boolean}
         }
         const c = data?.captcha
         if (!c?.enabled) return false

@@ -38,21 +38,21 @@ function washStyle(from: number, time: number, zoom: number, duration = WASH_DUR
 }
 
 function EnergyFlowOverlays({
-                                path,
-                                color,
-                                target,
-                                zoom = 1
-                            }: {
+    path,
+    color,
+    target,
+    zoom = 1
+}: {
     path: string
     color: string
-    target?: { x: number; y: number }
+    target?: {x: number; y: number}
     zoom?: number
 }) {
     useTranslation()
-    const [time] = useState(() => typeof performance === 'undefined' ? 0 : performance.now() / 1000)
+    const [time] = useState(() => (typeof performance === 'undefined' ? 0 : performance.now() / 1000))
     return (
         <g className="energy-edge__stream" style={{color, '--edge-inverse-zoom': 1 / zoom} as CSSProperties}>
-            <path className="energy-edge__thread" d={path} fill="none"/>
+            <path className="energy-edge__thread" d={path} fill="none" />
             {WASH_LAYERS.map(({name, length, width, opacity}) => (
                 <path
                     key={name}
@@ -65,40 +65,66 @@ function EnergyFlowOverlays({
                 />
             ))}
             {WASH_MOTES.map(({behind, speed, glimmer}) => (
-                <path key={behind} className="energy-edge__mote" d={path} fill="none"
-                      strokeDasharray={`${.01 / zoom} ${(WASH_SPACING - .01) / zoom}`}
-                      style={{
-                          ...washStyle(behind, time, zoom, WASH_DURATION / speed), strokeWidth: EDGE_MOTE_WIDTH / zoom,
-                          '--glimmer-duration': `${glimmer}s`, '--glimmer-delay': edgeAnimationDelay(time, glimmer)
-                      } as CSSProperties}/>
+                <path
+                    key={behind}
+                    className="energy-edge__mote"
+                    d={path}
+                    fill="none"
+                    strokeDasharray={`${0.01 / zoom} ${(WASH_SPACING - 0.01) / zoom}`}
+                    style={
+                        {
+                            ...washStyle(behind, time, zoom, WASH_DURATION / speed),
+                            strokeWidth: EDGE_MOTE_WIDTH / zoom,
+                            '--glimmer-duration': `${glimmer}s`,
+                            '--glimmer-delay': edgeAnimationDelay(time, glimmer)
+                        } as CSSProperties
+                    }
+                />
             ))}
-            {target ? <g transform={`translate(${target.x} ${target.y}) scale(${1 / zoom})`}>
-                <circle className="energy-edge__ripple" r={10} fill="none"
-                        style={washStyle(0, time, 1)}/>
-            </g> : null}
+            {target ? (
+                <g transform={`translate(${target.x} ${target.y}) scale(${1 / zoom})`}>
+                    <circle className="energy-edge__ripple" r={10} fill="none" style={washStyle(0, time, 1)} />
+                </g>
+            ) : null}
         </g>
     )
 }
 
-function SavedEdgeMotion({path, color, targetX, targetY}: {
-    path: string; color: string; targetX: number; targetY: number
+function SavedEdgeMotion({
+    path,
+    color,
+    targetX,
+    targetY
+}: {
+    path: string
+    color: string
+    targetX: number
+    targetY: number
 }) {
     useTranslation()
     const track = useEdgeAnimation(path, targetX, targetY, color)
     return track ? (
         <g className="energy-edge__stream" style={{color}}>
-            <path ref={track} className="energy-edge__thread energy-edge__thread--static" d={path} fill="none"/>
+            <path ref={track} className="energy-edge__thread energy-edge__thread--static" d={path} fill="none" />
         </g>
     ) : (
-        <SavedEdgeFallback path={path} color={color} targetX={targetX} targetY={targetY}/>
+        <SavedEdgeFallback path={path} color={color} targetX={targetX} targetY={targetY} />
     )
 }
 
-function SavedEdgeFallback({path, color, targetX, targetY}: {
-    path: string; color: string; targetX: number; targetY: number
+function SavedEdgeFallback({
+    path,
+    color,
+    targetX,
+    targetY
+}: {
+    path: string
+    color: string
+    targetX: number
+    targetY: number
 }) {
-    const zoom = useViewportStore(state => state.transform[2])
-    return <EnergyFlowOverlays path={path} color={color} target={{x: targetX, y: targetY}} zoom={zoom}/>
+    const zoom = useViewportStore((state) => state.transform[2])
+    return <EnergyFlowOverlays path={path} color={color} target={{x: targetX, y: targetY}} zoom={zoom} />
 }
 
 function useEdgeCutButton(enabled: boolean) {
@@ -155,18 +181,18 @@ function useEdgeCutButton(enabled: boolean) {
 }
 
 export function EnergyEdge({
-                               id,
-                               sourceX,
-                               sourceY,
-                               targetX,
-                               targetY,
-                               sourcePosition,
-                               targetPosition,
-                               markerEnd,
-                               style,
-                               data,
-                               deletable = true
-                           }: EdgeProps<FlowEdge>) {
+    id,
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    markerEnd,
+    style,
+    data,
+    deletable = true
+}: EdgeProps<FlowEdge>) {
     const translate = useTranslation()
     const [path, labelX, labelY] = getBezierPath({
         sourceX,
@@ -178,19 +204,18 @@ export function EnergyEdge({
     })
     const canvasMode = useUiStore((state) => state.canvasMode)
     const edgeKind = data?.kind ?? 'flow'
-    const baseColor = typeof style?.stroke === 'string'
-        ? style.stroke
-        : canvasMode === 'free'
-            ? 'var(--ant-color-border)'
-            : canvasEdgeColor(edgeKind)
+    const baseColor =
+        typeof style?.stroke === 'string'
+            ? style.stroke
+            : canvasMode === 'free'
+              ? 'var(--ant-color-border)'
+              : canvasEdgeColor(edgeKind)
     const flowColor = canvasMode === 'free' ? 'var(--ant-color-primary)' : baseColor
     const showEnergy = Boolean(data?.energy)
     const deleteEdges = useUiStore((state) => state.deleteEdges)
-    const canCut = canvasMode === 'free'
-        && deletable !== false
-        && !data?.flowManaged
+    const canCut = canvasMode === 'free' && deletable !== false && !data?.flowManaged
     const {visible, onPointerEnter, onPointerLeave} = useEdgeCutButton(canCut)
-    const zoom = useViewportStore(state => visible ? state.transform[2] : 1)
+    const zoom = useViewportStore((state) => (visible ? state.transform[2] : 1))
 
     return (
         <>
@@ -207,9 +232,7 @@ export function EnergyEdge({
                     vectorEffect: 'non-scaling-stroke'
                 }}
             />
-            {showEnergy ? (
-                <SavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY}/>
-            ) : null}
+            {showEnergy ? <SavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY} /> : null}
             <path
                 d={path}
                 fill="none"
@@ -243,7 +266,7 @@ export function EnergyEdge({
                                 }}
                                 onPointerDown={(event) => event.stopPropagation()}
                             >
-                                <ScissorOutlined/>
+                                <ScissorOutlined />
                             </button>
                         </CanvasTooltip>
                     </div>
@@ -253,17 +276,10 @@ export function EnergyEdge({
     )
 }
 
-export function EnergyConnectionLine({
-                                         fromX,
-                                         fromY,
-                                         toX,
-                                         toY,
-                                         fromPosition,
-                                         toPosition
-                                     }: ConnectionLineComponentProps) {
+export function EnergyConnectionLine({fromX, fromY, toX, toY, fromPosition, toPosition}: ConnectionLineComponentProps) {
     useTranslation()
     const canvasMode = useUiStore((state) => state.canvasMode)
-    const zoom = useViewportStore(state => state.transform[2])
+    const zoom = useViewportStore((state) => state.transform[2])
     const baseColor = canvasMode === 'free' ? 'var(--ant-color-border)' : canvasEdgeColor('flow')
     const flowColor = canvasMode === 'free' ? 'var(--ant-color-primary)' : canvasEdgeColor('flow')
     const [path] = getBezierPath({
@@ -276,14 +292,8 @@ export function EnergyConnectionLine({
     })
     return (
         <g className="energy-connection">
-            <path
-                className="energy-edge__base"
-                strokeWidth={1.5 / zoom}
-                d={path}
-                fill="none"
-                stroke={baseColor}
-            />
-            <EnergyFlowOverlays path={path} color={flowColor} zoom={zoom}/>
+            <path className="energy-edge__base" strokeWidth={1.5 / zoom} d={path} fill="none" stroke={baseColor} />
+            <EnergyFlowOverlays path={path} color={flowColor} zoom={zoom} />
         </g>
     )
 }

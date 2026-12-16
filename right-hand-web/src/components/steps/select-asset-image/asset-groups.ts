@@ -39,7 +39,7 @@ export function dedupeAssetImages(images: any[]): any[] {
     return out
 }
 
-export const TAB_OPTION_KEYS: Record<AssetImageType, { current: string; step: string }> = {
+export const TAB_OPTION_KEYS: Record<AssetImageType, {current: string; step: string}> = {
     scene: {
         current: 'components.steps.select.asset.image.asset.groups.581fc4ad',
         step: 'components.steps.select.asset.image.asset.groups.bedbbbfb'
@@ -90,13 +90,10 @@ export const OTHER_TYPE_LABEL_KEYS: Record<string, string> = {
     other: 'components.steps.select.asset.image.asset.groups.469cabdd'
 }
 
-export type AssetGroup = { label: string; images: any[] }
+export type AssetGroup = {label: string; images: any[]}
 
 export interface ProjectAssetGroupSources {
-    sceneCharacter:
-        | { scenes?: string[]; characters?: string[]; props?: string[] }
-        | null
-        | undefined
+    sceneCharacter: {scenes?: string[]; characters?: string[]; props?: string[]} | null | undefined
     sceneImages: Record<number, any[]>
     characterImages: Record<number, any[]>
     propImages: Record<number, any[]>
@@ -106,12 +103,7 @@ export interface ProjectAssetGroupSources {
     propFormImages: Record<string, any[]>
 }
 
-export function formatCategoryLabel(
-    prefix: string,
-    index: number,
-    name: string | undefined,
-    translate: Translate
-) {
+export function formatCategoryLabel(prefix: string, index: number, name: string | undefined, translate: Translate) {
     const n = (name && String(name).trim()) || translate('components.steps.select.asset.image.asset.groups.e62776b1')
     return `${prefix}${index + 1}: ${n}`
 }
@@ -124,10 +116,7 @@ export function filterGroupsWithImages(groups: AssetGroup[]): AssetGroup[] {
     return groups.filter((g) => g.images.some(hasDisplayableImage))
 }
 
-export function buildSceneGroups(
-    sources: ProjectAssetGroupSources,
-    translate: Translate
-): AssetGroup[] {
+export function buildSceneGroups(sources: ProjectAssetGroupSources, translate: Translate): AssetGroup[] {
     const names = sources.sceneCharacter?.scenes || []
     if (!names.length) {
         return [{label: translate('components.steps.select.asset.image.asset.groups.755a9034'), images: []}]
@@ -150,10 +139,7 @@ export function buildSceneGroups(
     })
 }
 
-export function buildCharacterGroups(
-    sources: ProjectAssetGroupSources,
-    translate: Translate
-): AssetGroup[] {
+export function buildCharacterGroups(sources: ProjectAssetGroupSources, translate: Translate): AssetGroup[] {
     const names = sources.sceneCharacter?.characters || []
     if (!names.length) {
         return [{label: translate('components.steps.select.asset.image.asset.groups.4d3b2e12'), images: []}]
@@ -182,10 +168,7 @@ export function buildCharacterGroups(
     })
 }
 
-export function buildPropGroups(
-    sources: ProjectAssetGroupSources,
-    translate: Translate
-): AssetGroup[] {
+export function buildPropGroups(sources: ProjectAssetGroupSources, translate: Translate): AssetGroup[] {
     const names = sources.sceneCharacter?.props || []
     if (!names.length) {
         return [{label: translate('components.steps.select.asset.image.asset.groups.7c91d53f'), images: []}]

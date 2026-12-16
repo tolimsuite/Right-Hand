@@ -72,12 +72,14 @@ export function pickVideoAudioResult(raw: unknown): VideoAudioResult {
     if (!parsed || typeof parsed !== 'object') return {videoUrl: '', audioUrl: ''}
     const value = parsed as Record<string, unknown>
     const result: VideoAudioResult = {
-        videoUrl: ['videoUrl', 'silentVideoUrl', 'mutedVideoUrl', 'outputVideoUrl']
-            .map((key) => mediaUrl(value[key]))
-            .find(Boolean) || '',
-        audioUrl: ['audioUrl', 'vocalUrl', 'vocalsUrl', 'backgroundAudioUrl', 'bgmUrl', 'outputAudioUrl']
-            .map((key) => mediaUrl(value[key]))
-            .find(Boolean) || '',
+        videoUrl:
+            ['videoUrl', 'silentVideoUrl', 'mutedVideoUrl', 'outputVideoUrl']
+                .map((key) => mediaUrl(value[key]))
+                .find(Boolean) || '',
+        audioUrl:
+            ['audioUrl', 'vocalUrl', 'vocalsUrl', 'backgroundAudioUrl', 'bgmUrl', 'outputAudioUrl']
+                .map((key) => mediaUrl(value[key]))
+                .find(Boolean) || '',
         videoRecordId: positiveId(value.videoRecordId),
         audioRecordId: positiveId(value.audioRecordId)
     }
@@ -108,9 +110,7 @@ export function pickVideoAudioResult(raw: unknown): VideoAudioResult {
     return result
 }
 
-export function buildVideoAudioOperationRequest(
-    input: RunVideoAudioOperationInput
-): VideoAudioOperationRequest {
+export function buildVideoAudioOperationRequest(input: RunVideoAudioOperationInput): VideoAudioOperationRequest {
     const creation = useCreationStore.getState()
     const projectId = Number(creation.currentProjectId)
     const episodeId = Number(creation.currentEpisodeId)
@@ -129,8 +129,10 @@ export function buildVideoAudioOperationRequest(
 }
 
 function safeError(error: unknown, fallback: string): string {
-    const detail = error as { msg?: string; message?: string }
-    const raw = String(detail?.msg || detail?.message || '').replace(/\s+/g, ' ').trim()
+    const detail = error as {msg?: string; message?: string}
+    const raw = String(detail?.msg || detail?.message || '')
+        .replace(/\s+/g, ' ')
+        .trim()
     if (!raw || /authorization|bearer|api[-_ ]?key|secret|token|signature/i.test(raw)) return fallback
     return raw.slice(0, 160)
 }
@@ -140,18 +142,15 @@ function targetNodesStillExist(targets: VideoAudioTargets): boolean {
     return ids.has(targets.videoNodeId) && ids.has(targets.audioNodeId)
 }
 
-function updateTargetPair(
-    targets: VideoAudioTargets,
-    patch: Partial<NodeData>
-): void {
+function updateTargetPair(targets: VideoAudioTargets, patch: Partial<NodeData>): void {
     const store = useUiStore.getState()
-    if (store.nodes.some((node) => node.id === targets.videoNodeId)) store.updateNodeData(targets.videoNodeId, patch, false)
-    if (store.nodes.some((node) => node.id === targets.audioNodeId)) store.updateNodeData(targets.audioNodeId, patch, false)
+    if (store.nodes.some((node) => node.id === targets.videoNodeId))
+        store.updateNodeData(targets.videoNodeId, patch, false)
+    if (store.nodes.some((node) => node.id === targets.audioNodeId))
+        store.updateNodeData(targets.audioNodeId, patch, false)
 }
 
-export async function runVideoAudioOperation(
-    input: RunVideoAudioOperationInput
-): Promise<boolean> {
+export async function runVideoAudioOperation(input: RunVideoAudioOperationInput): Promise<boolean> {
     const sourceUrl = String(input.source.data.mediaUrl || '').trim()
     if (!sourceUrl) {
         message.warning(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.bf5fd8f3'))
@@ -170,14 +169,18 @@ export async function runVideoAudioOperation(
         if (!operationRunId) return false
         const inputNodeIds = [input.source.id, ...targetIds]
         const inputSnapshotHash = createOperationInputHash(scopeKey, inputNodeIds)
-        const live = () => isOperationRunCurrent(scopeKey, operationRunId, targetIds) &&
+        const live = () =>
+            isOperationRunCurrent(scopeKey, operationRunId, targetIds) &&
             isOperationInputCurrent(scopeKey, inputSnapshotHash, inputNodeIds)
         let localTaskId = ''
         try {
             updateTargetPair(input.targets, {
                 status: 'generating',
                 errorMessage: undefined,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.5dcc4131', {p0: (input.label) ?? ''})
+                resultSummary: translateGlobal(
+                    'components.supporting.hooks.studio.use.video.audio.operation.5dcc4131',
+                    {p0: input.label ?? ''}
+                )
             })
             const submitted = await userVideoAudioOperation(buildVideoAudioOperationRequest(input))
             if (!live()) return false
@@ -185,7 +188,10 @@ export async function runVideoAudioOperation(
             const taskId = Number(submitted.taskId)
 
             if (!result.videoUrl || !result.audioUrl) {
-                if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.9b638150'))
+                if (!Number.isFinite(taskId) || taskId <= 0)
+                    throw new Error(
+                        translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.9b638150')
+                    )
                 localTaskId = `video-audio-${taskId}`
                 const task = createTask(`${input.source.data.title} · ${input.label}`, {
                     nodeId: input.targets.videoNodeId,
@@ -216,7 +222,10 @@ export async function runVideoAudioOperation(
                     })
                     return true
                 }
-                if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
+                if (
+                    terminal.kind === 'sse' &&
+                    (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')
+                ) {
                     result = pickVideoAudioResult(terminal.event.data)
                 }
                 const detail = result.videoUrl && result.audioUrl ? null : await fetchUserTaskDetailOnce(taskId)
@@ -225,7 +234,9 @@ export async function runVideoAudioOperation(
                 if ((!result.videoUrl || !result.audioUrl) && isOngoingUserTaskStatus(status)) {
                     updateTargetPair(input.targets, {
                         status: 'generating',
-                        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.b2ec53b7')
+                        resultSummary: translateGlobal(
+                            'components.supporting.hooks.studio.use.video.audio.operation.b2ec53b7'
+                        )
                     })
                     useUiStore.getState().patchTask(localTaskId, {
                         status: 'waiting',
@@ -234,58 +245,97 @@ export async function runVideoAudioOperation(
                     return true
                 }
                 if (status === 'FAILED' || status === 'CANCELLED') {
-                    throw new Error(String(detail?.errorMessage || translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.e4124a8e', {p0: (input.label) ?? ''})))
+                    throw new Error(
+                        String(
+                            detail?.errorMessage ||
+                                translateGlobal(
+                                    'components.supporting.hooks.studio.use.video.audio.operation.e4124a8e',
+                                    {p0: input.label ?? ''}
+                                )
+                        )
+                    )
                 }
                 if (!result.videoUrl || !result.audioUrl) result = pickVideoAudioResult(detail?.resultData)
             }
 
-            if (!result.videoUrl || !result.audioUrl) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.bee19435'))
+            if (!result.videoUrl || !result.audioUrl)
+                throw new Error(
+                    translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.bee19435')
+                )
             result.videoUrl = requireSafeMediaUrl(result.videoUrl)
             result.audioUrl = requireSafeMediaUrl(result.audioUrl)
             const store = useUiStore.getState()
             if (!live() || !targetNodesStillExist(input.targets)) return false
-            store.updateNodeData(input.targets.videoNodeId, {
-                status: 'success',
-                mediaKind: 'video',
-                mediaUrl: result.videoUrl,
-                operationRunId: undefined,
-                errorMessage: undefined,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', {p0: (input.label) ?? ''}),
-                ...(result.videoRecordId ? {recordId: result.videoRecordId} : {})
-            }, false)
-            store.updateNodeData(input.targets.audioNodeId, {
-                status: 'success',
-                mediaKind: 'audio',
-                mediaUrl: result.audioUrl,
-                operationRunId: undefined,
-                errorMessage: undefined,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', {p0: (input.label) ?? ''}),
-                ...(result.audioRecordId ? {recordId: result.audioRecordId} : {})
-            }, false)
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'succeeded',
-                stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.5e7b376a'),
-                progress: 100,
-                completedNodeIds: [input.targets.videoNodeId, input.targets.audioNodeId]
-            })
-            message.success(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', {p0: (input.label) ?? ''}))
+            store.updateNodeData(
+                input.targets.videoNodeId,
+                {
+                    status: 'success',
+                    mediaKind: 'video',
+                    mediaUrl: result.videoUrl,
+                    operationRunId: undefined,
+                    errorMessage: undefined,
+                    resultSummary: translateGlobal(
+                        'components.supporting.hooks.studio.use.video.audio.operation.ef2212d9',
+                        {p0: input.label ?? ''}
+                    ),
+                    ...(result.videoRecordId ? {recordId: result.videoRecordId} : {})
+                },
+                false
+            )
+            store.updateNodeData(
+                input.targets.audioNodeId,
+                {
+                    status: 'success',
+                    mediaKind: 'audio',
+                    mediaUrl: result.audioUrl,
+                    operationRunId: undefined,
+                    errorMessage: undefined,
+                    resultSummary: translateGlobal(
+                        'components.supporting.hooks.studio.use.video.audio.operation.ef2212d9',
+                        {p0: input.label ?? ''}
+                    ),
+                    ...(result.audioRecordId ? {recordId: result.audioRecordId} : {})
+                },
+                false
+            )
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'succeeded',
+                    stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.5e7b376a'),
+                    progress: 100,
+                    completedNodeIds: [input.targets.videoNodeId, input.targets.audioNodeId]
+                })
+            message.success(
+                translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', {
+                    p0: input.label ?? ''
+                })
+            )
             return true
         } catch (error: unknown) {
             const store = useUiStore.getState()
-            const errorMessage = safeError(error, translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.3355c396', {p0: (input.label) ?? ''}))
+            const errorMessage = safeError(
+                error,
+                translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.3355c396', {
+                    p0: input.label ?? ''
+                })
+            )
             if (live()) {
                 updateTargetPair(input.targets, {
                     status: 'failed',
                     errorMessage,
-                    resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.e4124a8e', {p0: (input.label) ?? ''})
+                    resultSummary: translateGlobal(
+                        'components.supporting.hooks.studio.use.video.audio.operation.e4124a8e',
+                        {p0: input.label ?? ''}
+                    )
                 })
             }
             if (store.scopeKey !== scopeKey) return false
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.dff35996'),
-                errorMessage
-            })
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.dff35996'),
+                    errorMessage
+                })
             openRechargeModalFromInsufficientBalance(errorMessage)
             message.error(errorMessage)
             return false

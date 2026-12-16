@@ -18,11 +18,16 @@ export type GroupImageExecution = {
     reason?: string
 }
 
-type GroupImageRuntime = Pick<CanvasProjectWorkspaceRuntime,
-    'canEdit' | 'canMutate' | 'canUseFeature' | 'isNodeBusy' | 'generateNodeResult'>
+type GroupImageRuntime = Pick<
+    CanvasProjectWorkspaceRuntime,
+    'canEdit' | 'canMutate' | 'canUseFeature' | 'isNodeBusy' | 'generateNodeResult'
+>
 
-const imageMode = (data: { mediaUrl?: string; composerRefs?: { mediaKind: string }[] }) =>
-    canvasGenerationCapability('image', Boolean(data.mediaUrl || data.composerRefs?.some(ref => ref.mediaKind === 'image')))
+const imageMode = (data: {mediaUrl?: string; composerRefs?: {mediaKind: string}[]}) =>
+    canvasGenerationCapability(
+        'image',
+        Boolean(data.mediaUrl || data.composerRefs?.some((ref) => ref.mediaKind === 'image'))
+    )
 
 export async function executeGroupImages(input: {
     scopeKey: string
@@ -34,14 +39,17 @@ export async function executeGroupImages(input: {
     const {scopeKey, groupId, nodes, runtime, onUpdate} = input
     const readNode = (id: string) => {
         const store = useUiStore.getState()
-        if (store.scopeKey !== scopeKey) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.886a8b10'))
-        const node = store.nodes.find(item => item.id === id)
+        if (store.scopeKey !== scopeKey)
+            throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.886a8b10'))
+        const node = store.nodes.find((item) => item.id === id)
         if (!node) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.97ce2822'))
-        if (!store.groups.some(group => group.id === groupId && group.childIds.includes(id))) {
+        if (!store.groups.some((group) => group.id === groupId && group.childIds.includes(id))) {
             throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.b1c0ee85'))
         }
-        if (!isNodeBatchExecutable(node)) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.b2e1cb30'))
-        if (runtime.isNodeBusy(id)) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.f6bab239'))
+        if (!isNodeBatchExecutable(node))
+            throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.b2e1cb30'))
+        if (runtime.isNodeBusy(id))
+            throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.f6bab239'))
         return node
     }
 
@@ -52,19 +60,32 @@ export async function executeGroupImages(input: {
             if (!runtime.canEdit || !runtime.canUseFeature('canvas.generate')) {
                 throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.ee5e93f1'))
             }
-            if (!runtime.canMutate) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.396a4714'))
+            if (!runtime.canMutate)
+                throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.396a4714'))
 
             if (!node.data.model?.trim()) {
                 const mode = imageMode(node.data)
                 const models = await canvasUserModelList({modelType: 'image', generateMode: mode})
                 node = readNode(entry.id)
                 if (!node.data.model?.trim()) {
-                    if (imageMode(node.data) !== mode) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.825826a5'))
+                    if (imageMode(node.data) !== mode)
+                        throw new Error(
+                            translateGlobal('components.supporting.hooks.studio.execute.group.images.825826a5')
+                        )
                     const available = compatibleCanvasGenerationModels(models, 'image', mode === 'image_to_image')
                     const model = pickComposerDefaultModel(available)
-                    if (!model) throw new Error(mode === 'image_to_image' ? translateGlobal('components.supporting.hooks.studio.execute.group.images.1e7994bd') : translateGlobal('components.supporting.hooks.studio.execute.group.images.b9d042fb'))
-                    useUiStore.getState().updateNodeData(entry.id,
-                        explicitModelSelection('image', model, node.data.generationOptions ?? {}))
+                    if (!model)
+                        throw new Error(
+                            mode === 'image_to_image'
+                                ? translateGlobal('components.supporting.hooks.studio.execute.group.images.1e7994bd')
+                                : translateGlobal('components.supporting.hooks.studio.execute.group.images.b9d042fb')
+                        )
+                    useUiStore
+                        .getState()
+                        .updateNodeData(
+                            entry.id,
+                            explicitModelSelection('image', model, node.data.generationOptions ?? {})
+                        )
                 }
             }
 
@@ -74,7 +95,8 @@ export async function executeGroupImages(input: {
                 if ('error' in plan) throw new Error(plan.error)
                 prompt = plan.finalPrompt
             }
-            if (!prompt.trim()) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.a0b61bdc'))
+            if (!prompt.trim())
+                throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.a0b61bdc'))
 
             const result = await runtime.generateNodeResult('image', entry.id, prompt)
             if (result.status === 'blocked') throw new Error(result.reason)
@@ -87,7 +109,10 @@ export async function executeGroupImages(input: {
             onUpdate({
                 ...entry,
                 status: 'failed',
-                reason: canvasErrorMessage(error, translateGlobal('components.supporting.hooks.studio.execute.group.images.b3b13e5d'))
+                reason: canvasErrorMessage(
+                    error,
+                    translateGlobal('components.supporting.hooks.studio.execute.group.images.b3b13e5d')
+                )
             })
         }
     }
@@ -100,7 +125,9 @@ export async function executeLegacyGroupImages(childIds: string[]): Promise<numb
         message.warning(translateGlobal('components.supporting.hooks.studio.execute.group.images.edb011b7'))
         return 0
     }
-    message.info(translateGlobal('components.supporting.hooks.studio.execute.group.images.2d22bde7', {p0: (ids.length) ?? ''}))
+    message.info(
+        translateGlobal('components.supporting.hooks.studio.execute.group.images.2d22bde7', {p0: ids.length ?? ''})
+    )
     let pools
     try {
         pools = await loadImageSubmitPools()
@@ -112,13 +139,15 @@ export async function executeLegacyGroupImages(childIds: string[]): Promise<numb
     for (const id of ids) {
         try {
             if (await submitImageNode(id, pools)) ok += 1
-        } catch {
-        }
+        } catch {}
     }
-    if (ok) message.success(translateGlobal('components.supporting.hooks.studio.execute.group.images.4e7e2ce3', {
-        p0: (ok) ?? '',
-        p1: (ids.length) ?? ''
-    }))
+    if (ok)
+        message.success(
+            translateGlobal('components.supporting.hooks.studio.execute.group.images.4e7e2ce3', {
+                p0: ok ?? '',
+                p1: ids.length ?? ''
+            })
+        )
     else message.warning(translateGlobal('components.supporting.hooks.studio.execute.group.images.012c374a'))
     return ok
 }

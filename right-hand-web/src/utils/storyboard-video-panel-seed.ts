@@ -1,7 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import {MEDIA_SOURCE} from '@/utils/steps/media-source'
 
-
 export type StoryboardVideoSeedItem = {
     id: string
     url: string
@@ -27,14 +26,14 @@ export function buildMainVideoItemFromFinalUrl(options: {
     const url = String(options.finalVideoUrl ?? '').trim()
     if (!url) return null
     const finalVideoId =
-        options.finalVideoId != null && Number(options.finalVideoId) > 0
-            ? Number(options.finalVideoId)
-            : null
+        options.finalVideoId != null && Number(options.finalVideoId) > 0 ? Number(options.finalVideoId) : null
     const sid = options.storyboardId != null ? String(options.storyboardId) : ''
     return {
         id: finalVideoId != null ? String(finalVideoId) : `final-video-${sid || 'unknown'}`,
         url,
-        title: String(options.title ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.video.panel.seed.c4a39723'),
+        title:
+            String(options.title ?? '').trim() ||
+            translateGlobal('components.supporting.utils.storyboard.video.panel.seed.c4a39723'),
         source: MEDIA_SOURCE.GENERATED,
         isStoryboardVideo: true,
         isSelected: true,
@@ -82,9 +81,7 @@ export function ensureVideosFromFinalVideoUrl<
         title: options?.title
     })
     if (!seeded) {
-        return url
-            ? {...panel, finalVideoUrl: url}
-            : panel
+        return url ? {...panel, finalVideoUrl: url} : panel
     }
     return {
         ...panel,

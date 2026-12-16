@@ -31,10 +31,7 @@ export async function loadDirectorPanoramaBitmapTexture(url: string): Promise<TH
     return texture
 }
 
-export function applyDirectorPanoramaTexture(
-    material: THREE.MeshBasicMaterial,
-    texture: THREE.Texture | null
-) {
+export function applyDirectorPanoramaTexture(material: THREE.MeshBasicMaterial, texture: THREE.Texture | null) {
     const previous = material.map
     material.map = texture
     material.needsUpdate = true

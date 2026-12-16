@@ -61,10 +61,7 @@ export class I18n {
         return new Intl.NumberFormat(this.currentLocale, options).format(value)
     }
 
-    formatDate(
-        value: Date | number | string | null | undefined,
-        options?: Intl.DateTimeFormatOptions
-    ): string {
+    formatDate(value: Date | number | string | null | undefined, options?: Intl.DateTimeFormatOptions): string {
         return formatDateValue(this.currentLocale, value, options)
     }
 

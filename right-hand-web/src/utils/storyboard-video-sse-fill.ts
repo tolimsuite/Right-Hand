@@ -1,7 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import {MEDIA_SOURCE} from '@/utils/steps/media-source'
 
-
 export type StoryboardVideoSseSuccessItem = {
     storyboardId: number
     recordId: number
@@ -45,15 +44,13 @@ export function parseStoryboardVideoSseSuccessItems(data: unknown): StoryboardVi
 
 function findVideoIndexByRecordId(videos: StoryboardVideoUiItem[], recordId: number): number {
     return videos.findIndex(
-        (v) =>
-            String(v?.id ?? '') === String(recordId) ||
-            String(v?._serverRow?.id ?? '') === String(recordId)
+        (v) => String(v?.id ?? '') === String(recordId) || String(v?._serverRow?.id ?? '') === String(recordId)
     )
 }
 
 function buildVideoItemFromSuccess(
     hit: StoryboardVideoSseSuccessItem,
-    options?: { title?: string; isStoryboardVideo?: boolean }
+    options?: {title?: string; isStoryboardVideo?: boolean}
 ): StoryboardVideoUiItem {
     const isMain = options?.isStoryboardVideo === true
     return {
@@ -77,8 +74,8 @@ export function mergeVideoBatchSuccessItemsIntoVideos(
     videos: StoryboardVideoUiItem[] | null | undefined,
     storyboardId: number,
     data: unknown,
-    options?: { title?: string }
-): { videos: StoryboardVideoUiItem[]; changed: boolean; focusIndex: number | null } {
+    options?: {title?: string}
+): {videos: StoryboardVideoUiItem[]; changed: boolean; focusIndex: number | null} {
     const sid = Number(storyboardId)
     if (!Number.isFinite(sid) || sid <= 0) {
         return {videos: Array.isArray(videos) ? [...videos] : [], changed: false, focusIndex: null}
@@ -100,11 +97,7 @@ export function mergeVideoBatchSuccessItemsIntoVideos(
         if (idx >= 0) {
             const cur = next[idx]!
             const nextUrl = hit.videoUrl
-            if (
-                String(cur.url || '').trim() !== nextUrl ||
-                cur._generating ||
-                cur._localGeneratingPlaceholder
-            ) {
+            if (String(cur.url || '').trim() !== nextUrl || cur._generating || cur._localGeneratingPlaceholder) {
                 next[idx] = {
                     ...cur,
                     url: nextUrl,

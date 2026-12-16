@@ -16,7 +16,7 @@ export function springFromBounce(duration: number, bounce: number) {
     return springFromResponse(duration, Math.max(0.05, 1 - Math.max(0, bounce)))
 }
 
-export type SpringParams = { stiffness: number; damping: number }
+export type SpringParams = {stiffness: number; damping: number}
 
 export class Spring {
     value: number

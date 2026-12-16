@@ -1,14 +1,7 @@
 import type {MessageParams} from '@/locales'
 import {buildMultiAnglePromptParts} from '@/utils/multi-angle-camera-prompt'
 
-export type MultiAnglePresetId =
-    | 'custom'
-    | 'fisheye'
-    | 'dutch'
-    | 'frontHigh'
-    | 'frontLow'
-    | 'panoramic'
-    | 'back'
+export type MultiAnglePresetId = 'custom' | 'fisheye' | 'dutch' | 'frontHigh' | 'frontLow' | 'panoramic' | 'back'
 
 export interface StudioMultiAngleValues {
     preset: MultiAnglePresetId
@@ -26,7 +19,7 @@ export const DEFAULT_MULTI_ANGLE: StudioMultiAngleValues = {
     promptHint: false
 }
 
-export const MULTI_ANGLE_PRESET_TABS: Array<{ id: MultiAnglePresetId; labelKey: string }> = [
+export const MULTI_ANGLE_PRESET_TABS: Array<{id: MultiAnglePresetId; labelKey: string}> = [
     {id: 'custom', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.4547aaf5'},
     {id: 'fisheye', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.222cea23'},
     {id: 'dutch', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.b97c8704'},
@@ -39,9 +32,9 @@ export const MULTI_ANGLE_PRESET_TABS: Array<{ id: MultiAnglePresetId; labelKey: 
 export const MULTI_ANGLE_PRESETS: Record<
     Exclude<MultiAnglePresetId, 'custom'>,
     Pick<StudioMultiAngleValues, 'horizontal' | 'vertical' | 'focal'> & {
-    promptExtra?: string;
-    promptExtraKey?: string
-}
+        promptExtra?: string
+        promptExtraKey?: string
+    }
 > = {
     fisheye: {
         horizontal: 0,
@@ -120,11 +113,7 @@ export function focalToLabel(focal: number, translate: Translate): string {
     return translate('components.studio.composer.multi.angle.multi.angle.scene.math.a57551d0')
 }
 
-export function cameraPositionFromAngles(
-    horizontalDeg: number,
-    verticalDeg: number,
-    radius = ORBIT_RADIUS
-) {
+export function cameraPositionFromAngles(horizontalDeg: number, verticalDeg: number, radius = ORBIT_RADIUS) {
     const theta = (normalizeHorizontal(horizontalDeg) * Math.PI) / 180
     const phi = (clampVertical(verticalDeg) * Math.PI) / 180
     return {
@@ -154,12 +143,9 @@ export function applyMultiAnglePreset(preset: MultiAnglePresetId): StudioMultiAn
     }
 }
 
-function resolvePromptExtra(
-    preset: Exclude<MultiAnglePresetId, 'custom'>,
-    translate: Translate
-): string {
+function resolvePromptExtra(preset: Exclude<MultiAnglePresetId, 'custom'>, translate: Translate): string {
     const extra = MULTI_ANGLE_PRESETS[preset]
-    return extra.promptExtraKey ? translate(extra.promptExtraKey) : extra.promptExtra ?? ''
+    return extra.promptExtraKey ? translate(extra.promptExtraKey) : (extra.promptExtra ?? '')
 }
 
 export function buildStudioMultiAnglePrompt(values: StudioMultiAngleValues, translate: Translate): string {

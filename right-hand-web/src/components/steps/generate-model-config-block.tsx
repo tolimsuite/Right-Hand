@@ -89,44 +89,44 @@ const DEFAULT_VIDEO_AUDIO_OPTIONS: SelectOption<string>[] = [
 ]
 
 export function GenerateModelConfigBlock({
-                                             aspectRatioOptions,
-                                             countOptions,
-                                             qualityOptions,
-                                             videoAspectRatioOptions,
-                                             videoDurationOptions,
-                                             videoCountOptions,
-                                             videoQualityOptions,
-                                             videoAudioOptions,
-                                             showDuration = true,
-                                             showAudio = true,
-                                             durationTip = '',
-                                             showAction = true,
-                                             showTitle = false,
-                                             showFieldLabels = false,
-                                             title: titleProp,
-                                             modelLabel: modelLabelProp,
-                                             paramColumns = 3,
-                                             columns = 3,
-                                             selectClass = 'setting-select',
-                                             density = 'scene',
-                                             mode = 'image',
-                                             selectPopupClassName = '',
-                                             getPopupContainer,
-                                             onSelectOpenChange,
-                                             showQuality3k = false,
-                                             aspectRatio,
-                                             onAspectRatioChange,
-                                             count,
-                                             onCountChange,
-                                             quality,
-                                             onQualityChange,
-                                             duration = '5',
-                                             onDurationChange,
-                                             audio = 'with_audio',
-                                             onAudioChange,
-                                             modelSlot,
-                                             actionSlot
-                                         }: GenerateModelConfigBlockProps) {
+    aspectRatioOptions,
+    countOptions,
+    qualityOptions,
+    videoAspectRatioOptions,
+    videoDurationOptions,
+    videoCountOptions,
+    videoQualityOptions,
+    videoAudioOptions,
+    showDuration = true,
+    showAudio = true,
+    durationTip = '',
+    showAction = true,
+    showTitle = false,
+    showFieldLabels = false,
+    title: titleProp,
+    modelLabel: modelLabelProp,
+    paramColumns = 3,
+    columns = 3,
+    selectClass = 'setting-select',
+    density = 'scene',
+    mode = 'image',
+    selectPopupClassName = '',
+    getPopupContainer,
+    onSelectOpenChange,
+    showQuality3k = false,
+    aspectRatio,
+    onAspectRatioChange,
+    count,
+    onCountChange,
+    quality,
+    onQualityChange,
+    duration = '5',
+    onDurationChange,
+    audio = 'with_audio',
+    onAudioChange,
+    modelSlot,
+    actionSlot
+}: GenerateModelConfigBlockProps) {
     const translate = useTranslation()
     const title = titleProp ?? translate('components.steps.generate.model.config.block.3e11906f')
     const modelLabel = modelLabelProp ?? translate('components.steps.generate.model.config.block.f1af8db2')
@@ -156,9 +156,7 @@ export function GenerateModelConfigBlock({
     const videoCountSelectOptions = videoCountOptions?.length
         ? videoCountOptions
         : DEFAULT_VIDEO_COUNT_OPTIONS.map((option) => ({...option, label: translate(option.label)}))
-    const videoQualitySelectOptions = videoQualityOptions?.length
-        ? videoQualityOptions
-        : DEFAULT_VIDEO_QUALITY_OPTIONS
+    const videoQualitySelectOptions = videoQualityOptions?.length ? videoQualityOptions : DEFAULT_VIDEO_QUALITY_OPTIONS
     const videoAudioSelectOptions =
         videoAudioOptions != null
             ? videoAudioOptions
@@ -171,12 +169,10 @@ export function GenerateModelConfigBlock({
     }
 
     return (
-        <div
-            className={`generate-model-config-block generate-model-config-block--${density}`}
-        >
+        <div className={`generate-model-config-block generate-model-config-block--${density}`}>
             {showTitle ? (
                 <div className="model-config-title">
-                    <SettingOutlined/>
+                    <SettingOutlined />
                     <span>{title}</span>
                 </div>
             ) : null}
@@ -187,14 +183,13 @@ export function GenerateModelConfigBlock({
                     {modelSlot}
                 </div>
 
-                <div
-                    className={`generate-settings-params generate-settings-params--cols-${resolvedParamColumns}`}
-                >
+                <div className={`generate-settings-params generate-settings-params--cols-${resolvedParamColumns}`}>
                     {mode === 'video' ? (
                         <>
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.d6f38374')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.d6f38374')}</label>
+                                ) : null}
                                 <Select
                                     value={aspectRatio}
                                     onChange={(v) => onAspectRatioChange?.(v)}
@@ -206,8 +201,11 @@ export function GenerateModelConfigBlock({
                             </div>
                             {showDuration ? (
                                 <div className="setting-item">
-                                    {showFieldLabels ?
-                                        <label>{translate('components.steps.generate.model.config.block.89508d9b')}</label> : null}
+                                    {showFieldLabels ? (
+                                        <label>
+                                            {translate('components.steps.generate.model.config.block.89508d9b')}
+                                        </label>
+                                    ) : null}
                                     <div className="setting-duration-select-wrap">
                                         <Tooltip title={durationTip || undefined} placement="top">
                                             <Select
@@ -223,8 +221,9 @@ export function GenerateModelConfigBlock({
                                 </div>
                             ) : null}
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.6905a05f')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.6905a05f')}</label>
+                                ) : null}
                                 <Select
                                     value={count}
                                     onChange={(v) => onCountChange?.(v)}
@@ -235,8 +234,9 @@ export function GenerateModelConfigBlock({
                                 />
                             </div>
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.437f0436')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.437f0436')}</label>
+                                ) : null}
                                 <Select
                                     value={quality}
                                     onChange={(v) => onQualityChange?.(v)}
@@ -248,8 +248,11 @@ export function GenerateModelConfigBlock({
                             </div>
                             {showAudio ? (
                                 <div className="setting-item">
-                                    {showFieldLabels ?
-                                        <label>{translate('components.steps.generate.model.config.block.4ff8df03')}</label> : null}
+                                    {showFieldLabels ? (
+                                        <label>
+                                            {translate('components.steps.generate.model.config.block.4ff8df03')}
+                                        </label>
+                                    ) : null}
                                     <Select
                                         value={audio}
                                         onChange={(v) => onAudioChange?.(v)}
@@ -264,8 +267,9 @@ export function GenerateModelConfigBlock({
                     ) : (
                         <>
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.e0b9174a')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.e0b9174a')}</label>
+                                ) : null}
                                 <Select
                                     aria-label={translate('components.steps.generate.model.config.block.e0b9174a')}
                                     value={aspectRatio}
@@ -277,8 +281,9 @@ export function GenerateModelConfigBlock({
                                 />
                             </div>
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.b1e59a99')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.b1e59a99')}</label>
+                                ) : null}
                                 <Select
                                     value={count}
                                     onChange={(v) => onCountChange?.(v)}
@@ -289,8 +294,9 @@ export function GenerateModelConfigBlock({
                                 />
                             </div>
                             <div className="setting-item">
-                                {showFieldLabels ?
-                                    <label>{translate('components.steps.generate.model.config.block.fc11012b')}</label> : null}
+                                {showFieldLabels ? (
+                                    <label>{translate('components.steps.generate.model.config.block.fc11012b')}</label>
+                                ) : null}
                                 <Select
                                     aria-label={translate('components.steps.generate.model.config.block.fc11012b')}
                                     value={quality}
@@ -306,9 +312,7 @@ export function GenerateModelConfigBlock({
                 </div>
             </div>
 
-            {showAction ? (
-                <div className="generate-model-config-block__action">{actionSlot}</div>
-            ) : null}
+            {showAction ? <div className="generate-model-config-block__action">{actionSlot}</div> : null}
         </div>
     )
 }

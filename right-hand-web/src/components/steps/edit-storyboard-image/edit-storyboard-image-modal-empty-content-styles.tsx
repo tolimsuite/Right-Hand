@@ -197,4 +197,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-empty-content-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-image/edit-storyboard-image-modal-empty-content-styles',
+    OwnStyles
+)

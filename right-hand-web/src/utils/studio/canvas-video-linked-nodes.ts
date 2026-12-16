@@ -22,18 +22,18 @@ export function canvasVideoReferenceLimitReason(): string {
 type LinkEdge = {
     source: string
     target: string
-    data?: { kind?: string | null; inputOrder?: number; inputRole?: ComposerRef['inputRole'] } | null
+    data?: {kind?: string | null; inputOrder?: number; inputRole?: ComposerRef['inputRole']} | null
 }
 
 type CanvasVideoReferenceInput = {
-    node: { id: string; data: Pick<NodeData, 'composerRefs'> }
+    node: {id: string; data: Pick<NodeData, 'composerRefs'>}
     nodes?: readonly CanvasNode[]
     edges?: readonly LinkEdge[]
 }
 
 export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): ComposerRef[] {
     const byId = new Map((input.nodes ?? []).map((node) => [node.id, node]))
-    const own = (input.node.data.composerRefs ?? []).flatMap(ref => {
+    const own = (input.node.data.composerRefs ?? []).flatMap((ref) => {
         const nodeId = composerRefNodeId(ref)
         return nodeId && input.nodes && !byId.has(nodeId) ? [] : [{...ref, ...(nodeId ? {nodeId} : {})}]
     })
@@ -47,18 +47,31 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
         }
     }
     if (!input.edges?.length) return own
-    const seen = new Set(own.flatMap((ref) => ref.channel === 'mention' || !ref.nodeId ? [] : [ref.nodeId]))
+    const seen = new Set(own.flatMap((ref) => (ref.channel === 'mention' || !ref.nodeId ? [] : [ref.nodeId])))
     const selectedBySource = new Map<string, ComposerRef>()
-    for (const ref of own) if (ref.channel !== 'mention' && ref.nodeId && !selectedBySource.has(ref.nodeId)) selectedBySource.set(ref.nodeId, ref)
+    for (const ref of own)
+        if (ref.channel !== 'mention' && ref.nodeId && !selectedBySource.has(ref.nodeId))
+            selectedBySource.set(ref.nodeId, ref)
     const extra: ComposerRef[] = []
-    const invalid = (source: string, message: string) => extra.push({
-        id: `invalid:${source}`, kind: 'node',
-        nodeId: source, title: source, mediaKind: 'image', channel: 'attachment', inputError: message
-    })
-    const incoming = input.edges.filter(edge => edge.target === input.node.id && edge.data?.kind === 'reference')
+    const invalid = (source: string, message: string) =>
+        extra.push({
+            id: `invalid:${source}`,
+            kind: 'node',
+            nodeId: source,
+            title: source,
+            mediaKind: 'image',
+            channel: 'attachment',
+            inputError: message
+        })
+    const incoming = input.edges
+        .filter((edge) => edge.target === input.node.id && edge.data?.kind === 'reference')
         .map((edge, index) => ({edge, index}))
-        .sort((a, b) => (Number.isInteger(a.edge.data?.inputOrder) ? a.edge.data!.inputOrder! : Number.MAX_SAFE_INTEGER)
-            - (Number.isInteger(b.edge.data?.inputOrder) ? b.edge.data!.inputOrder! : Number.MAX_SAFE_INTEGER) || a.index - b.index)
+        .sort(
+            (a, b) =>
+                (Number.isInteger(a.edge.data?.inputOrder) ? a.edge.data!.inputOrder! : Number.MAX_SAFE_INTEGER) -
+                    (Number.isInteger(b.edge.data?.inputOrder) ? b.edge.data!.inputOrder! : Number.MAX_SAFE_INTEGER) ||
+                a.index - b.index
+        )
     for (const {edge} of incoming) {
         if (edge.target !== input.node.id || edge.data?.kind !== 'reference') continue
         const source = byId.get(edge.source)
@@ -68,8 +81,12 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
             invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.11a58246'))
             continue
         }
-        if (source && ((role === 'first_frame' || role === 'last_frame') && source.data.kind !== 'image'
-            || role === 'audio' && source.data.kind !== 'voice' || role === 'text' && source.data.kind !== 'text')) {
+        if (
+            source &&
+            (((role === 'first_frame' || role === 'last_frame') && source.data.kind !== 'image') ||
+                (role === 'audio' && source.data.kind !== 'voice') ||
+                (role === 'text' && source.data.kind !== 'text'))
+        ) {
             invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.4ba97a4e'))
             continue
         }
@@ -84,16 +101,22 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
             }
             continue
         }
-        if (!source || (source.data.kind !== 'image' && source.data.kind !== 'video'
-            && !(role === 'audio' && source.data.kind === 'voice')
-            && !(role === 'text' && source.data.kind === 'text'))) {
-            if (role !== undefined) invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.ff79d581'))
+        if (
+            !source ||
+            (source.data.kind !== 'image' &&
+                source.data.kind !== 'video' &&
+                !(role === 'audio' && source.data.kind === 'voice') &&
+                !(role === 'text' && source.data.kind === 'text'))
+        ) {
+            if (role !== undefined)
+                invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.ff79d581'))
             continue
         }
         seen.add(source.id)
         const ref: ComposerRef = {
             ...nodeToComposerRef(source),
-            channel: 'attachment', ...(role ? {inputRole: role} : {})
+            channel: 'attachment',
+            ...(role ? {inputRole: role} : {})
         }
         extra.push(ref)
         selectedBySource.set(source.id, ref)
@@ -101,9 +124,14 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
     return extra.length ? [...own, ...extra] : own
 }
 
-export function canvasVideoReferenceAddDisabledReason(input: CanvasVideoReferenceInput, sourceNodeId?: string): string | undefined {
-    const videos = canvasVideoLinkedRefs(input).filter(ref => isComposerRefStripVisible(ref) && !ref.inputError && ref.mediaKind === 'video')
-    if (sourceNodeId && videos.some(ref => ref.nodeId === sourceNodeId)) return undefined
+export function canvasVideoReferenceAddDisabledReason(
+    input: CanvasVideoReferenceInput,
+    sourceNodeId?: string
+): string | undefined {
+    const videos = canvasVideoLinkedRefs(input).filter(
+        (ref) => isComposerRefStripVisible(ref) && !ref.inputError && ref.mediaKind === 'video'
+    )
+    if (sourceNodeId && videos.some((ref) => ref.nodeId === sourceNodeId)) return undefined
     return videos.length ? canvasVideoReferenceLimitReason() : undefined
 }
 
@@ -163,14 +191,22 @@ function linkRule(choice: LinkChoice): ((links: CanvasVideoNodeLinks) => boolean
             if (total === 0 && links.audioCount) {
                 return choice.supportsReferenceAudio === true && !choice.referenceAudioRequiresVisualInput
             }
-            return total >= 1 && (choice.maxReferenceImages === undefined ? total <= 10 : links.imageCount <= choice.maxReferenceImages)
+            return (
+                total >= 1 &&
+                (choice.maxReferenceImages === undefined ? total <= 10 : links.imageCount <= choice.maxReferenceImages)
+            )
         }
     }
     if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.start_end', 'i')) {
         return (links) => links.imageCount >= 1 && links.imageCount <= 2
     }
-    if (choice.code === 'image_to_video' || matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')) {
-        return (links) => links.imageCount >= 1 && (choice.maxReferenceImages === undefined || links.imageCount <= choice.maxReferenceImages)
+    if (
+        choice.code === 'image_to_video' ||
+        matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')
+    ) {
+        return (links) =>
+            links.imageCount >= 1 &&
+            (choice.maxReferenceImages === undefined || links.imageCount <= choice.maxReferenceImages)
     }
     return null
 }
@@ -183,12 +219,17 @@ function disabledHint(choice: LinkChoice, links: CanvasVideoNodeLinks): string |
         }
         return choice.maxReferenceImages === undefined
             ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.5fb1c8ab')
-            : translateGlobal('components.utils.studio.canvas.video.linked.nodes.f44e0fea', {p0: (choice.maxReferenceImages) ?? ''})
+            : translateGlobal('components.utils.studio.canvas.video.linked.nodes.f44e0fea', {
+                  p0: choice.maxReferenceImages ?? ''
+              })
     }
     if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.start_end', 'i')) {
         return translateGlobal('components.utils.studio.canvas.video.linked.nodes.ad933198')
     }
-    if (choice.code === 'image_to_video' || matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')) {
+    if (
+        choice.code === 'image_to_video' ||
+        matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')
+    ) {
         return choice.maxReferenceImages === 1
             ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.4bd9b543')
             : translateGlobal('components.utils.studio.canvas.video.linked.nodes.42ecefff')

@@ -46,58 +46,57 @@ export interface AgentConversationPanelProps {
 }
 
 export function AgentConversationPanel({
-                                           open = true,
-                                           title,
-                                           onClose,
-                                           closeAriaLabel,
-                                           className = '',
-                                           surfaceClassName = 'agent-conversation-panel__surface',
-                                           headerClassName = 'agent-conversation-panel__header',
-                                           headerProps,
-                                           headerActions,
-                                           closeIcon,
-                                           brandClassName = 'agent-conversation-panel__brand',
-                                           messagesClassName = 'agent-conversation-panel__messages',
-                                           composerClassName = 'agent-conversation-panel__composer',
-                                           conversationRef,
-                                           updateToken,
-                                           scopeKey,
-                                           initialLoading,
-                                           hasOlder,
-                                           loadingOlder,
-                                           onLoadOlder,
-                                           statusText,
-                                           contextSlot,
-                                           emptySlot,
-                                           children,
-                                           composer,
-                                           orbMode = 'listening',
-                                           showBrandOrb = true,
-                                           brandIcon,
-                                           followContentResize = false
-                                       }: AgentConversationPanelProps) {
+    open = true,
+    title,
+    onClose,
+    closeAriaLabel,
+    className = '',
+    surfaceClassName = 'agent-conversation-panel__surface',
+    headerClassName = 'agent-conversation-panel__header',
+    headerProps,
+    headerActions,
+    closeIcon,
+    brandClassName = 'agent-conversation-panel__brand',
+    messagesClassName = 'agent-conversation-panel__messages',
+    composerClassName = 'agent-conversation-panel__composer',
+    conversationRef,
+    updateToken,
+    scopeKey,
+    initialLoading,
+    hasOlder,
+    loadingOlder,
+    onLoadOlder,
+    statusText,
+    contextSlot,
+    emptySlot,
+    children,
+    composer,
+    orbMode = 'listening',
+    showBrandOrb = true,
+    brandIcon,
+    followContentResize = false
+}: AgentConversationPanelProps) {
     const translate = useTranslation()
-    const resolvedTitle =
-        title ?? translate('components.share.agent.conversation.agent.conversation.panel.15410133')
+    const resolvedTitle = title ?? translate('components.share.agent.conversation.agent.conversation.panel.15410133')
     const resolvedCloseAriaLabel =
-        closeAriaLabel ??
-        translate('components.share.agent.conversation.agent.conversation.panel.d066f206')
+        closeAriaLabel ?? translate('components.share.agent.conversation.agent.conversation.panel.d066f206')
     return (
         <div className={`agent-conversation-panel ${className}`.trim()}>
             <div className={surfaceClassName}>
                 <header className={headerClassName} {...headerProps}>
                     <div className={brandClassName}>
-                        {brandIcon ?? (showBrandOrb ? (
-                            <LiquidOrb
-                                className="agent-conversation-panel__brand-icon"
-                                size={28}
-                                theme="dark"
-                                mode={orbMode}
-                                interactive={false}
-                                webgl={false}
-                                ariaHidden
-                            />
-                        ) : null)}
+                        {brandIcon ??
+                            (showBrandOrb ? (
+                                <LiquidOrb
+                                    className="agent-conversation-panel__brand-icon"
+                                    size={28}
+                                    theme="dark"
+                                    mode={orbMode}
+                                    interactive={false}
+                                    webgl={false}
+                                    ariaHidden
+                                />
+                            ) : null)}
                         <strong>{resolvedTitle}</strong>
                     </div>
                     <div className="agent-conversation-panel__header-actions">
@@ -105,14 +104,16 @@ export function AgentConversationPanel({
                         {onClose ? (
                             <Tooltip title={resolvedCloseAriaLabel} placement="bottom">
                                 <button type="button" aria-label={resolvedCloseAriaLabel} onClick={onClose}>
-                                    {closeIcon ?? <img src={foldIconUrl} alt="" width={20} height={20}/>}
+                                    {closeIcon ?? <img src={foldIconUrl} alt="" width={20} height={20} />}
                                 </button>
                             </Tooltip>
                         ) : null}
                     </div>
                 </header>
                 {statusText ? (
-                    <span className="sr-only" aria-live="polite">{statusText}</span>
+                    <span className="sr-only" aria-live="polite">
+                        {statusText}
+                    </span>
                 ) : null}
                 <AgentConversationViewport
                     ref={conversationRef}

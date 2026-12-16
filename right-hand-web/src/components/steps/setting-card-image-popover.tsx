@@ -7,7 +7,7 @@ import {useCreateEditorPortalStyle} from '@/components/share/viewport/create-edi
 import {readCreateEditorElementScale} from '@/utils/create-editor-viewport'
 import {Alert} from 'antd'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import type {BillingQuoteRequest} from '@/types/business-api'
 import type {AgentOption} from '@/types/model-agent-options'
@@ -24,7 +24,7 @@ interface Props {
     disabled?: boolean
     generating?: boolean
     billingImageId?: number
-    onSelect?: (payload: { agentCode?: string; imageIndex: number }) => void
+    onSelect?: (payload: {agentCode?: string; imageIndex: number}) => void
     children?: ReactNode
 }
 
@@ -33,14 +33,14 @@ const GAP = 8
 
 const FADE_DURATION_MS = 150
 
-function SettingCardAgentQuote({imageId, agentCode}: { imageId?: number; agentCode: string }) {
+function SettingCardAgentQuote({imageId, agentCode}: {imageId?: number; agentCode: string}) {
     const request = useMemo<BillingQuoteRequest | null>(
         () =>
             imageId && agentCode
                 ? {
-                    quoteType: 'FORM_CARD_IMAGE',
-                    payload: {imageIds: [imageId], agentCode}
-                }
+                      quoteType: 'FORM_CARD_IMAGE',
+                      payload: {imageIds: [imageId], agentCode}
+                  }
                 : null,
         [agentCode, imageId]
     )
@@ -62,15 +62,15 @@ function nextFrame(cb: () => void) {
 }
 
 export function SettingCardImagePopover({
-                                            imageIndex = 0,
-                                            isSupported = false,
-                                            isWhiteBaseReady = false,
-                                            disabled = false,
-                                            generating = false,
-                                            billingImageId,
-                                            onSelect,
-                                            children
-                                        }: Props) {
+    imageIndex = 0,
+    isSupported = false,
+    isWhiteBaseReady = false,
+    disabled = false,
+    generating = false,
+    billingImageId,
+    onSelect,
+    children
+}: Props) {
     const translate = useTranslation()
     const editorPortalStyle = useCreateEditorPortalStyle()
     const rootRef = useRef<HTMLDivElement | null>(null)
@@ -225,7 +225,6 @@ export function SettingCardImagePopover({
 
     useEffect(() => {
         if (openRef.current) updatePlacement()
-
     }, [imageIndex])
 
     const visible = open && readyToShowPanel
@@ -273,14 +272,9 @@ export function SettingCardImagePopover({
             window.removeEventListener('scroll', onViewportChange, true)
             if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current)
         }
-
     }, [])
 
-    const panelClass = [
-        'setting-card-panel',
-        !openUpward ? 'is-open-down' : 'is-open-up',
-        transitionClass
-    ]
+    const panelClass = ['setting-card-panel', !openUpward ? 'is-open-down' : 'is-open-up', transitionClass]
         .filter(Boolean)
         .join(' ')
 
@@ -288,9 +282,7 @@ export function SettingCardImagePopover({
         <div ref={rootRef} className="setting-card-popover-root">
             <div
                 ref={triggerRef}
-                className={
-                    disabled ? 'setting-card-popover-trigger is-disabled' : 'setting-card-popover-trigger'
-                }
+                className={disabled ? 'setting-card-popover-trigger is-disabled' : 'setting-card-popover-trigger'}
                 onClick={(e) => {
                     e.stopPropagation()
                     toggle()
@@ -301,94 +293,102 @@ export function SettingCardImagePopover({
 
             {rendered && typeof document !== 'undefined'
                 ? createPortal(
-                    <div
-                        ref={panelRef}
-                        className={panelClass}
-                        style={panelStyle}
-                        role="menu"
-                        aria-label={translate('components.steps.setting.card.image.popover.c9f66d66')}
-                    >
-                        {!isSupported ? (
-                            <Alert
-                                type="info"
-                                showIcon
-                                message={translate('components.steps.setting.card.image.popover.b0b969c1')}
-                                className="setting-card-alert"
-                            />
-                        ) : !isWhiteBaseReady ? (
-                            <Alert
-                                type="warning"
-                                showIcon
-                                message={translate('components.steps.setting.card.image.popover.0ca9563c')}
-                                className="setting-card-alert"
-                            />
-                        ) : loading ? (
-                            <div
-                                className="setting-card-empty">{translate('components.steps.setting.card.image.popover.f54539fd')}</div>
-                        ) : (
-                            <div className="setting-card-scroll">
-                                {agentOptions.length ? (
-                                    <>
-                                        <p className="setting-card-section-label">{translate('components.steps.setting.card.image.popover.45f4b94d')}</p>
-                                        <div className="setting-card-list">
-                                            {agentOptions.map((opt) => (
-                                                <button
-                                                    key={`agent-${opt.id}`}
-                                                    type="button"
-                                                    className="setting-card-item"
-                                                    role="menuitem"
-                                                    disabled={generating}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation()
-                                                        pickAgent(opt)
-                                                    }}
-                                                >
-                                                    <div
-                                                        className="setting-card-thumb setting-card-thumb--agent"
-                                                        aria-hidden="true"
-                                                    >
-                                                        {opt.thumbnail ? (
-                                                            <ShimmerImage
-                                                                src={opt.thumbnail}
-                                                                alt={opt.name}
-                                                                imgClass="setting-card-thumb__img"
-                                                                wrapperClass="setting-card-thumb__shimmer"
-                                                                objectFit="cover"
-                                                                revealDirection="fade"
-                                                                minShimmerMs={280}
-                                                            />
-                                                        ) : (
-                                                            <span className="setting-card-thumb__letter">
-                                  {(opt.name || '?').slice(0, 1)}
-                                </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="setting-card-body">
-                                                        <div className="setting-card-title-row">
-                                                            <span className="setting-card-title">{opt.name}</span>
-                                                            <span
-                                                                className="setting-card-tag">{translate('components.steps.setting.card.image.popover.45f4b94d')}</span>
-                                                        </div>
-                                                        {opt.desc ?
-                                                            <p className="setting-card-desc">{opt.desc}</p> : null}
-                                                        <SettingCardAgentQuote
-                                                            imageId={billingImageId}
-                                                            agentCode={String(opt.id || '').trim()}
-                                                        />
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div
-                                        className="setting-card-empty">{translate('components.steps.setting.card.image.popover.849fca95')}</div>
-                                )}
-                            </div>
-                        )}
-                    </div>,
-                    document.body
-                )
+                      <div
+                          ref={panelRef}
+                          className={panelClass}
+                          style={panelStyle}
+                          role="menu"
+                          aria-label={translate('components.steps.setting.card.image.popover.c9f66d66')}
+                      >
+                          {!isSupported ? (
+                              <Alert
+                                  type="info"
+                                  showIcon
+                                  message={translate('components.steps.setting.card.image.popover.b0b969c1')}
+                                  className="setting-card-alert"
+                              />
+                          ) : !isWhiteBaseReady ? (
+                              <Alert
+                                  type="warning"
+                                  showIcon
+                                  message={translate('components.steps.setting.card.image.popover.0ca9563c')}
+                                  className="setting-card-alert"
+                              />
+                          ) : loading ? (
+                              <div className="setting-card-empty">
+                                  {translate('components.steps.setting.card.image.popover.f54539fd')}
+                              </div>
+                          ) : (
+                              <div className="setting-card-scroll">
+                                  {agentOptions.length ? (
+                                      <>
+                                          <p className="setting-card-section-label">
+                                              {translate('components.steps.setting.card.image.popover.45f4b94d')}
+                                          </p>
+                                          <div className="setting-card-list">
+                                              {agentOptions.map((opt) => (
+                                                  <button
+                                                      key={`agent-${opt.id}`}
+                                                      type="button"
+                                                      className="setting-card-item"
+                                                      role="menuitem"
+                                                      disabled={generating}
+                                                      onClick={(e) => {
+                                                          e.stopPropagation()
+                                                          pickAgent(opt)
+                                                      }}
+                                                  >
+                                                      <div
+                                                          className="setting-card-thumb setting-card-thumb--agent"
+                                                          aria-hidden="true"
+                                                      >
+                                                          {opt.thumbnail ? (
+                                                              <ShimmerImage
+                                                                  src={opt.thumbnail}
+                                                                  alt={opt.name}
+                                                                  imgClass="setting-card-thumb__img"
+                                                                  wrapperClass="setting-card-thumb__shimmer"
+                                                                  objectFit="cover"
+                                                                  revealDirection="fade"
+                                                                  minShimmerMs={280}
+                                                              />
+                                                          ) : (
+                                                              <span className="setting-card-thumb__letter">
+                                                                  {(opt.name || '?').slice(0, 1)}
+                                                              </span>
+                                                          )}
+                                                      </div>
+                                                      <div className="setting-card-body">
+                                                          <div className="setting-card-title-row">
+                                                              <span className="setting-card-title">{opt.name}</span>
+                                                              <span className="setting-card-tag">
+                                                                  {translate(
+                                                                      'components.steps.setting.card.image.popover.45f4b94d'
+                                                                  )}
+                                                              </span>
+                                                          </div>
+                                                          {opt.desc ? (
+                                                              <p className="setting-card-desc">{opt.desc}</p>
+                                                          ) : null}
+                                                          <SettingCardAgentQuote
+                                                              imageId={billingImageId}
+                                                              agentCode={String(opt.id || '').trim()}
+                                                          />
+                                                      </div>
+                                                  </button>
+                                              ))}
+                                          </div>
+                                      </>
+                                  ) : (
+                                      <div className="setting-card-empty">
+                                          {translate('components.steps.setting.card.image.popover.849fca95')}
+                                      </div>
+                                  )}
+                              </div>
+                          )}
+                      </div>,
+                      document.body
+                  )
                 : null}
         </div>
     )

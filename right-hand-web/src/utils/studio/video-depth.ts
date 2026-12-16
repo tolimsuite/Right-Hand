@@ -26,15 +26,14 @@ export function acknowledgeDepthIntro(userId: string | number | undefined): void
     acknowledged.add(key)
     try {
         window.localStorage.setItem(key, '1')
-    } catch {
-    }
+    } catch {}
 }
 
 export function createDepthNodeData(source: CanvasNode): Partial<NodeData> {
     const recordId = Number(source.data.recordId ?? source.data.genRecordId)
     return {
-        title: translateGlobal('components.utils.studio.video.depth.c3317601', {p0: (source.data.title) ?? ''}),
-        subtitle: translateGlobal('components.utils.studio.video.depth.9ff1ba15', {p0: (source.data.title) ?? ''}),
+        title: translateGlobal('components.utils.studio.video.depth.c3317601', {p0: source.data.title ?? ''}),
+        subtitle: translateGlobal('components.utils.studio.video.depth.9ff1ba15', {p0: source.data.title ?? ''}),
         zoneId: source.data.zoneId,
         storyboardId: source.data.storyboardId,
         status: 'empty',

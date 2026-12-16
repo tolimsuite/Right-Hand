@@ -4,10 +4,7 @@ import {useEffect, useLayoutEffect, useRef} from 'react'
 import {suspendAllTaskSseFollows} from '@/hooks/use-task-sse-follow'
 import {useCreationStore} from '@/stores/canvas/creation'
 
-export function useCreateFlowTaskSseBoundary(
-    routePath: string,
-    syncTitleInputWidth: () => void
-): void {
+export function useCreateFlowTaskSseBoundary(routePath: string, syncTitleInputWidth: () => void): void {
     const previousPathRef = useRef<string | undefined>(undefined)
     useLayoutEffect(() => {
         const previousPath = previousPathRef.current

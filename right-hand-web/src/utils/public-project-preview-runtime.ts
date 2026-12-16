@@ -15,10 +15,34 @@ interface PreviewRequestResolution {
 let activeRuntime: PreviewRuntimeState | null = null
 
 const MUTATION_ACTIONS = new Set([
-    'advance', 'autosave', 'save', 'create', 'update', 'delete', 'generate', 'upload',
-    'copy', 'publish', 'unpublish', 'submit-audit', 'bind', 'unbind', 'sort', 'split',
-    'upscale', 'setfinal', 'unsetfinal', 'use', 'unuse', 'export', 'compose', 'stop',
-    'restart', 'resume', 'cancel', 'retry'
+    'advance',
+    'autosave',
+    'save',
+    'create',
+    'update',
+    'delete',
+    'generate',
+    'upload',
+    'copy',
+    'publish',
+    'unpublish',
+    'submit-audit',
+    'bind',
+    'unbind',
+    'sort',
+    'split',
+    'upscale',
+    'setfinal',
+    'unsetfinal',
+    'use',
+    'unuse',
+    'export',
+    'compose',
+    'stop',
+    'restart',
+    'resume',
+    'cancel',
+    'retry'
 ])
 
 function normalizeEndpoint(url: string): string {
@@ -37,16 +61,20 @@ function isMutationEndpoint(method: string, endpoint: string): boolean {
         return true
     }
     if (normalizedMethod === 'get' || normalizedMethod === 'head') return false
-    return endpoint.split('/').filter(Boolean).some((rawSegment) => {
-        const segment = rawSegment.toLowerCase()
-        if (MUTATION_ACTIONS.has(segment)) return true
-        return Array.from(MUTATION_ACTIONS).some((action) =>
-            segment.startsWith(`${action}-`) ||
-            (action === 'setfinal' && segment.startsWith('setfinal')) ||
-            (action === 'unsetfinal' && segment.startsWith('unsetfinal')) ||
-            (action === 'autosave' && segment.startsWith('autosave'))
-        )
-    })
+    return endpoint
+        .split('/')
+        .filter(Boolean)
+        .some((rawSegment) => {
+            const segment = rawSegment.toLowerCase()
+            if (MUTATION_ACTIONS.has(segment)) return true
+            return Array.from(MUTATION_ACTIONS).some(
+                (action) =>
+                    segment.startsWith(`${action}-`) ||
+                    (action === 'setfinal' && segment.startsWith('setfinal')) ||
+                    (action === 'unsetfinal' && segment.startsWith('unsetfinal')) ||
+                    (action === 'autosave' && segment.startsWith('autosave'))
+            )
+        })
 }
 
 function envelope(data: unknown, rows?: unknown[]) {
@@ -71,10 +99,7 @@ function matchesNumber(value: unknown, expected: unknown): boolean {
     return Number.isFinite(left) && Number.isFinite(right) && left === right
 }
 
-function selectByRequest(
-    nodes: ProjectSnapshotFlowNode[],
-    body: Record<string, unknown>
-): ProjectSnapshotFlowNode[] {
+function selectByRequest(nodes: ProjectSnapshotFlowNode[], body: Record<string, unknown>): ProjectSnapshotFlowNode[] {
     const episodeId = body.episodeId
     const storyboardId = body.storyboardId ?? body.id
     const assetId = body.assetId
@@ -155,9 +180,7 @@ function flattenAssetFormImages(snapshot: ProjectSnapshotPreviewData): Array<Rec
 function buildStepState(snapshot: ProjectSnapshotPreviewData) {
     const episodeNode = nodesForType(snapshot, 'episode')[0]
     const rawStep = Number(episodeNode?.snapshotMeta?.currentStep)
-    const snapshotCurrentStep = Number.isFinite(rawStep)
-        ? Math.min(Math.max(Math.floor(rawStep), 1), 7)
-        : 7
+    const snapshotCurrentStep = Number.isFinite(rawStep) ? Math.min(Math.max(Math.floor(rawStep), 1), 7) : 7
     return {
         currentStep: 7,
         steps: Array.from({length: 7}, (_, index) => ({
@@ -170,10 +193,13 @@ function buildStepState(snapshot: ProjectSnapshotPreviewData) {
 }
 
 function readonlyError(endpoint: string): Error {
-    return Object.assign(new Error(translateGlobal('components.supporting.utils.public.project.preview.runtime.6f9507b0')), {
-        code: 'PUBLIC_PROJECT_READONLY',
-        endpoint
-    })
+    return Object.assign(
+        new Error(translateGlobal('components.supporting.utils.public.project.preview.runtime.6f9507b0')),
+        {
+            code: 'PUBLIC_PROJECT_READONLY',
+            endpoint
+        }
+    )
 }
 
 function safeEmptyPayload(endpoint: string): unknown {
@@ -182,21 +208,35 @@ function safeEmptyPayload(endpoint: string): unknown {
 }
 
 function matchesAssetType(data: Record<string, unknown>, requested: unknown): boolean {
-    const expected = String(requested ?? '').trim().toLowerCase()
+    const expected = String(requested ?? '')
+        .trim()
+        .toLowerCase()
     if (!expected) return true
-    return String(data.assetType ?? '').trim().toLowerCase() === expected
+    return (
+        String(data.assetType ?? '')
+            .trim()
+            .toLowerCase() === expected
+    )
 }
 
 function matchesRecordType(data: Record<string, unknown>, requested: unknown): boolean {
-    const expected = String(requested ?? '').trim().toLowerCase()
+    const expected = String(requested ?? '')
+        .trim()
+        .toLowerCase()
     if (!expected) return true
-    const genType = String(data.genType ?? data.mediaType ?? '').trim().toLowerCase()
+    const genType = String(data.genType ?? data.mediaType ?? '')
+        .trim()
+        .toLowerCase()
     if (expected === 'image') return genType.includes('image') || genType.includes('grid')
     if (expected === 'compose') return genType.includes('compose') || genType.includes('dubbing')
     if (expected === 'video') {
-        return !genType.includes('compose') && !genType.includes('dubbing') && (
-            genType.includes('video') || genType.includes('i2v') || genType.includes('multi') ||
-            genType.includes('edge')
+        return (
+            !genType.includes('compose') &&
+            !genType.includes('dubbing') &&
+            (genType.includes('video') ||
+                genType.includes('i2v') ||
+                genType.includes('multi') ||
+                genType.includes('edge'))
         )
     }
     return genType === expected
@@ -227,15 +267,11 @@ export function resolvePublicProjectPreviewRequest(
         return {handled: true, error: readonlyError(endpoint)}
     }
 
-    const body = input && typeof input === 'object'
-        ? (input as Record<string, unknown>)
-        : {}
+    const body = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
     const snapshot = runtime.snapshot
     const endpointType = endpointFallbackType(endpoint)
     const directNodes = nodesForEndpoint(snapshot, endpoint)
-    const endpointNodes = directNodes.length || !endpointType
-        ? directNodes
-        : nodesForType(snapshot, endpointType)
+    const endpointNodes = directNodes.length || !endpointType ? directNodes : nodesForType(snapshot, endpointType)
     const selected = selectByRequest(endpointNodes, body)
 
     switch (endpoint) {
@@ -252,8 +288,7 @@ export function resolvePublicProjectPreviewRequest(
             }
         }
         case '/api/user/episode/list': {
-            const rows = endpointNodes
-                .map((node) => node.data)
+            const rows = endpointNodes.map((node) => node.data)
             return {handled: true, payload: envelope(rows, rows)}
         }
         case '/api/user/episode/detail':
@@ -263,9 +298,7 @@ export function resolvePublicProjectPreviewRequest(
             return {handled: true, payload: envelope(selected[0]?.data ?? null)}
         case '/api/user/storyboard/audio/detail': {
             const audio = selected[0]
-            const assets = Array.isArray(audio?.snapshotMeta?.assets)
-                ? audio.snapshotMeta.assets
-                : undefined
+            const assets = Array.isArray(audio?.snapshotMeta?.assets) ? audio.snapshotMeta.assets : undefined
             return {
                 handled: true,
                 payload: envelope(audio ? {...audio.data, ...(assets ? {assets} : {})} : null)
@@ -277,27 +310,24 @@ export function resolvePublicProjectPreviewRequest(
             return {handled: true, payload: envelope(rows, rows)}
         }
         case '/api/user/asset/rps/list': {
-            const rows = selected
-                .map((node) => node.data)
-                .filter((data) => matchesAssetType(data, body.assetType))
+            const rows = selected.map((node) => node.data).filter((data) => matchesAssetType(data, body.assetType))
             return {handled: true, payload: envelope(rows, rows)}
         }
         case '/api/user/storyboard/record/list-by-storyboard': {
-            const rows = selected
-                .map((node) => node.data)
-                .filter((data) => matchesRecordType(data, body.type))
+            const rows = selected.map((node) => node.data).filter((data) => matchesRecordType(data, body.type))
             return {handled: true, payload: envelope(rows, rows)}
         }
         case '/api/user/asset/rps/form/list': {
-            const rows = flattenAssetForms(snapshot).filter((form) =>
-                body.assetId == null || matchesNumber(form.assetId, body.assetId)
+            const rows = flattenAssetForms(snapshot).filter(
+                (form) => body.assetId == null || matchesNumber(form.assetId, body.assetId)
             )
             return {handled: true, payload: envelope(rows, rows)}
         }
         case '/api/user/asset/rps/form-image/list': {
-            const rows = flattenAssetFormImages(snapshot).filter((image) =>
-                (body.assetId == null || matchesNumber(image.assetId, body.assetId)) &&
-                (body.formId == null || matchesNumber(image.formId, body.formId))
+            const rows = flattenAssetFormImages(snapshot).filter(
+                (image) =>
+                    (body.assetId == null || matchesNumber(image.assetId, body.assetId)) &&
+                    (body.formId == null || matchesNumber(image.formId, body.formId))
             )
             return {handled: true, payload: envelope(rows, rows)}
         }
@@ -320,9 +350,7 @@ export function resolvePublicProjectPreviewRequest(
                 const audio = nodesForType(snapshot, 'audio').find((node) =>
                     matchesNumber(node.data.id ?? node.data.taskId, taskId)
                 )
-                const assets = Array.isArray(audio?.snapshotMeta?.assets)
-                    ? audio.snapshotMeta.assets
-                    : undefined
+                const assets = Array.isArray(audio?.snapshotMeta?.assets) ? audio.snapshotMeta.assets : undefined
                 return {
                     handled: true,
                     payload: envelope(audio ? {...audio.data, ...(assets ? {assets} : {})} : null)

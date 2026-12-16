@@ -13,13 +13,13 @@ export interface WorksLibraryAddCardProps {
 }
 
 export function WorksLibraryAddCard({
-                                        label,
-                                        hint,
-                                        disabled = false,
-                                        ariaLabel,
-                                        icon,
-                                        onClick
-                                    }: WorksLibraryAddCardProps) {
+    label,
+    hint,
+    disabled = false,
+    ariaLabel,
+    icon,
+    onClick
+}: WorksLibraryAddCardProps) {
     function handleClick(event: ReactMouseEvent<HTMLButtonElement>) {
         if (disabled) return
         onClick?.(event)
@@ -33,17 +33,17 @@ export function WorksLibraryAddCard({
             aria-label={ariaLabel || label}
             onClick={handleClick}
         >
-            <span className="works-lib-add-card__sizer" aria-hidden="true"/>
+            <span className="works-lib-add-card__sizer" aria-hidden="true" />
             <div className="works-lib-add-card__cover">
                 <div className="works-lib-add-card__content">
-          <span className="works-lib-add-card__icon-wrap">
-            {icon ?? <PlusOutlined className="works-lib-add-card__icon"/>}
-          </span>
+                    <span className="works-lib-add-card__icon-wrap">
+                        {icon ?? <PlusOutlined className="works-lib-add-card__icon" />}
+                    </span>
                     <span className="works-lib-add-card__label">{label}</span>
                     {hint ? <span className="works-lib-add-card__hint">{hint}</span> : null}
                 </div>
             </div>
-            <div className="works-lib-add-card__body" aria-hidden="true"/>
+            <div className="works-lib-add-card__body" aria-hidden="true" />
         </button>
     )
 }

@@ -9,10 +9,7 @@ export function isNodeBatchExecutable(node: CanvasNode): boolean {
     return Boolean(prompt || node.data.storyboardCompositionId || node.data.mediaUrl)
 }
 
-export function listGroupExecutableNodeIds(
-    nodes: CanvasNode[],
-    childIds: string[]
-): string[] {
+export function listGroupExecutableNodeIds(nodes: CanvasNode[], childIds: string[]): string[] {
     const byId = new Map(nodes.map((node) => [node.id, node]))
     return childIds.filter((id) => {
         const node = byId.get(id)
@@ -23,9 +20,9 @@ export function listGroupExecutableNodeIds(
 export function listGroupDownloadableMedia(
     nodes: CanvasNode[],
     childIds: string[]
-): Array<{ url: string; title: string; kind: NodeKind }> {
+): Array<{url: string; title: string; kind: NodeKind}> {
     const byId = new Map(nodes.map((node) => [node.id, node]))
-    const items: Array<{ url: string; title: string; kind: NodeKind }> = []
+    const items: Array<{url: string; title: string; kind: NodeKind}> = []
     for (const id of childIds) {
         const node = byId.get(id)
         const url = node?.data.mediaUrl?.trim()

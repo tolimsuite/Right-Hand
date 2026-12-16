@@ -4,13 +4,13 @@ import {type RefObject, useLayoutEffect, useRef} from 'react'
 import {placeContextMenu} from '@/utils/studio/context-menu-placement'
 
 export function useContextMenuPlacement({
-                                            boundsRef,
-                                            client,
-                                            anchorRef,
-                                            enabled = true
-                                        }: {
+    boundsRef,
+    client,
+    anchorRef,
+    enabled = true
+}: {
     boundsRef: RefObject<HTMLElement | null>
-    client?: { x: number; y: number }
+    client?: {x: number; y: number}
     anchorRef?: RefObject<HTMLElement | null>
     enabled?: boolean
 }) {
@@ -31,8 +31,16 @@ export function useContextMenuPlacement({
             const bounds = {
                 left: Math.max(canvasRect.left, viewport?.offsetLeft ?? 0) + 8,
                 top: Math.max(canvasRect.top, viewport?.offsetTop ?? 0) + 8,
-                right: Math.min(canvasRect.right, (viewport?.offsetLeft ?? 0) + (viewport?.width ?? document.documentElement.clientWidth)) - 8,
-                bottom: Math.min(canvasRect.bottom, (viewport?.offsetTop ?? 0) + (viewport?.height ?? document.documentElement.clientHeight)) - 8
+                right:
+                    Math.min(
+                        canvasRect.right,
+                        (viewport?.offsetLeft ?? 0) + (viewport?.width ?? document.documentElement.clientWidth)
+                    ) - 8,
+                bottom:
+                    Math.min(
+                        canvasRect.bottom,
+                        (viewport?.offsetTop ?? 0) + (viewport?.height ?? document.documentElement.clientHeight)
+                    ) - 8
             }
             const parentRect = parent.getBoundingClientRect()
             const scaleX = parent.offsetWidth ? parentRect.width / parent.offsetWidth : 1
@@ -42,8 +50,12 @@ export function useContextMenuPlacement({
             menu.style.maxHeight = maxHeight
             menu.style.setProperty('--context-menu-max-height', maxHeight)
             const rect = menu.getBoundingClientRect()
-            const anchor = anchorRef?.current?.getBoundingClientRect()
-                ?? {left: clientX ?? 0, right: clientX ?? 0, top: clientY ?? 0, bottom: clientY ?? 0}
+            const anchor = anchorRef?.current?.getBoundingClientRect() ?? {
+                left: clientX ?? 0,
+                right: clientX ?? 0,
+                top: clientY ?? 0,
+                bottom: clientY ?? 0
+            }
             const position = placeContextMenu({bounds, anchor, size: rect, submenu: Boolean(anchorRef)})
             menu.style.left = `${(position.x - parentRect.left) / scaleX - parent.clientLeft + parent.scrollLeft}px`
             menu.style.top = `${(position.y - parentRect.top) / scaleY - parent.clientTop + parent.scrollTop}px`

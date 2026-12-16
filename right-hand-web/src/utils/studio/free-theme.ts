@@ -19,10 +19,7 @@ export function oppositeStudioFreeTheme(theme: StudioFreeTheme): StudioFreeTheme
     return theme === 'opal' ? 'soft-mist' : 'opal'
 }
 
-export function resolveStudioCanvasColorMode(
-    studioMode: 'free' | 'flow',
-    theme: StudioFreeTheme
-): 'light' | 'dark' {
+export function resolveStudioCanvasColorMode(studioMode: 'free' | 'flow', theme: StudioFreeTheme): 'light' | 'dark' {
     return studioMode === 'free' && theme === 'opal' ? 'light' : 'dark'
 }
 
@@ -59,15 +56,11 @@ export function writeStudioFreeThemePreference(
 ): void {
     try {
         storage?.setItem(STUDIO_FREE_THEME_STORAGE_KEY, theme)
-    } catch {
-    }
+    } catch {}
 }
 
-export function clearStudioFreeThemePreference(
-    storage: Pick<Storage, 'removeItem'> | null | undefined
-): void {
+export function clearStudioFreeThemePreference(storage: Pick<Storage, 'removeItem'> | null | undefined): void {
     try {
         storage?.removeItem(STUDIO_FREE_THEME_STORAGE_KEY)
-    } catch {
-    }
+    } catch {}
 }

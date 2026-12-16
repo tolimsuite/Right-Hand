@@ -35,10 +35,7 @@ export function collectNewlyAddedPromptVideoAssets(
     })
 }
 
-export function syncVideoPlaceholdersIntoPrompt(
-    plain: string,
-    videos: ReferenceMediaItem[]
-): string {
+export function syncVideoPlaceholdersIntoPrompt(plain: string, videos: ReferenceMediaItem[]): string {
     let next = String(plain || '').trim()
     const all = collectPromptVideoAssetsFromMedia(videos)
     for (const asset of all) {
@@ -53,7 +50,7 @@ export function removeVideoFromPromptAndList(
     plain: string,
     videos: ReferenceMediaItem[],
     index: number
-): { plain: string; videos: ReferenceMediaItem[] } {
+): {plain: string; videos: ReferenceMediaItem[]} {
     const target = videos[index]
     if (!target) return {plain, videos}
     const assets = collectPromptVideoAssetsFromMedia(videos)
@@ -61,9 +58,7 @@ export function removeVideoFromPromptAndList(
         ? formatVideoApiPlaceholder(assets[index]!.imageIndex, assets[index]!.name)
         : ''
     const nextVideos = videos.filter((_, itemIndex) => itemIndex !== index)
-    let nextPlain = targetPlaceholder
-        ? String(plain || '').replace(targetPlaceholder, '')
-        : String(plain || '')
+    let nextPlain = targetPlaceholder ? String(plain || '').replace(targetPlaceholder, '') : String(plain || '')
     const nextAssets = collectPromptVideoAssetsFromMedia(nextVideos)
     assets.forEach((asset, oldIndex) => {
         if (oldIndex === index) return

@@ -1,10 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
 import type {DiscoveryReviewStatus} from '@/types/business-api'
 
-export const DISCOVERY_REVIEW_STATUS_META: Record<
-    DiscoveryReviewStatus,
-    { text: string; color: string }
-> = {
+export const DISCOVERY_REVIEW_STATUS_META: Record<DiscoveryReviewStatus, {text: string; color: string}> = {
     PENDING: {
         get text() {
             return translateGlobal('components.supporting.discovery.review_status.pending')

@@ -17,7 +17,8 @@ export function videoCropPixels(rect: LayerSplitRect, width: number, height: num
     const x = Math.max(0, Math.min(even(width) - 2, even(rect.x * width)))
     const y = Math.max(0, Math.min(even(height) - 2, even(rect.y * height)))
     return {
-        x, y,
+        x,
+        y,
         width: Math.max(2, Math.min(even(width) - x, even(rect.w * width))),
         height: Math.max(2, Math.min(even(height) - y, even(rect.h * height)))
     }
@@ -28,7 +29,7 @@ export function videoEditorKeyRange(range: VideoClipRange, key: string, step: nu
         return editVideoRange(range, 'move', range.startSeconds + (key === 'ArrowLeft' ? -step : step), snap)
     }
     const delta = key === 'ArrowUp' ? step : -step
-    const quantize = (n: number) => snap ? Math.round(n) : n
+    const quantize = (n: number) => (snap ? Math.round(n) : n)
     const startSeconds = Math.max(0, quantize(range.startSeconds - delta / 2))
     const endSeconds = Math.min(range.durationSeconds, quantize(range.endSeconds + delta / 2))
     if (endSeconds - startSeconds < Math.min(0.5, range.durationSeconds)) return range

@@ -21,7 +21,9 @@ export function isContextSwitchKeepAliveMessage(message: unknown): boolean {
 }
 
 export function isBenignTaskSseDisconnectMessage(msg: unknown): boolean {
-    const lower = String(msg ?? '').trim().toLowerCase()
+    const lower = String(msg ?? '')
+        .trim()
+        .toLowerCase()
     if (!lower) return false
     return (
         lower.includes('abort') ||
@@ -89,10 +91,15 @@ export function shouldKeepImageBatchLoadingAfterFollowMessage(message: unknown):
     return isNavigationOrSuspendBatchMessage(message)
 }
 
-export function shouldPreferSseBusinessTerminalOverOngoingDetail(event: {
-    type?: string
-    errorMessage?: string
-} | null | undefined): boolean {
+export function shouldPreferSseBusinessTerminalOverOngoingDetail(
+    event:
+        | {
+              type?: string
+              errorMessage?: string
+          }
+        | null
+        | undefined
+): boolean {
     if (!event) return false
     if (event.type === 'cancelled') return true
     if (event.type === 'error') {

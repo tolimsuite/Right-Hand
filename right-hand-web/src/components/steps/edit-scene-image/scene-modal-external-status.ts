@@ -6,9 +6,7 @@ import {
 } from '@/utils/step3-form-editor-scope-key'
 import type {EditSceneImageModalCtx} from './types'
 
-function resolveFormParentTab(
-    ctx: EditSceneImageModalCtx
-): 'character' | 'prop' | null {
+function resolveFormParentTab(ctx: EditSceneImageModalCtx): 'character' | 'prop' | null {
     if (ctx.props().imageType === 'form' && ctx.props().formParentAssetType === 'prop') {
         return 'prop'
     }
@@ -23,10 +21,7 @@ function resolveFormParentTab(
     return null
 }
 
-export function syncExternalGeneratingForModalScopeImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-) {
+export function syncExternalGeneratingForModalScopeImpl(ctx: EditSceneImageModalCtx, sceneIdx: number) {
     const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
     if (!editorScopeKey) return
 
@@ -70,10 +65,7 @@ export function syncExternalGeneratingForModalScopeImpl(
     }
 }
 
-export function slotHasLoadedImagesForModalImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): boolean {
+export function slotHasLoadedImagesForModalImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): boolean {
     const parentImages = ctx.props().scenes[sceneIdx]?.images
     if (Array.isArray(parentImages) && parentImages.some((img) => String(img?.url ?? '').trim())) {
         return true
@@ -84,10 +76,7 @@ export function slotHasLoadedImagesForModalImpl(
     return false
 }
 
-export function markExternalGeneratingCompleteForModalScopeImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-) {
+export function markExternalGeneratingCompleteForModalScopeImpl(ctx: EditSceneImageModalCtx, sceneIdx: number) {
     const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
     if (!editorScopeKey) return
     const hasImages = slotHasLoadedImagesForModalImpl(ctx, sceneIdx)
@@ -133,10 +122,7 @@ export function markExternalGeneratingCompleteForModalScopeImpl(
     }
 }
 
-export function clearExternalGeneratingForModalScopeImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-) {
+export function clearExternalGeneratingForModalScopeImpl(ctx: EditSceneImageModalCtx, sceneIdx: number) {
     const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
     if (!editorScopeKey) return
 
@@ -180,10 +166,7 @@ export function clearExternalGeneratingForModalScopeImpl(
     }
 }
 
-export function isEditorScopeGeneratingExternallyImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): boolean {
+export function isEditorScopeGeneratingExternallyImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): boolean {
     const scope = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
     if (!scope) return false
 

@@ -39,7 +39,7 @@ export function createStoryboardImageBatchRestore(
     async function restoreOngoingBatchIfNeeded(
         currentPanels: StoryboardPanel[],
         onPanelsUpdate: (panels: StoryboardPanel[]) => void,
-        options?: { discoverServerTasks?: boolean }
+        options?: {discoverServerTasks?: boolean}
     ): Promise<void> {
         if (typeof window === 'undefined') return
 
@@ -56,9 +56,7 @@ export function createStoryboardImageBatchRestore(
         }
 
         core.applyImmediatePanelLoadingRestore(currentPanels)
-        const hasServerStoryboardIds = currentPanels.some(
-            (panel) => parseServerStoryboardId(panel.id) != null
-        )
+        const hasServerStoryboardIds = currentPanels.some((panel) => parseServerStoryboardId(panel.id) != null)
         const hasRestoreIntent = shouldRestoreImageBatchSse({
             isGenerating:
                 Boolean(getStore().isGeneratingStoryboardImageBatch) ||
@@ -132,8 +130,7 @@ export function createStoryboardImageBatchRestore(
                     let detail = null
                     try {
                         detail = await fetchUserTaskDetailOnce(prefPromptId)
-                    } catch {
-                    }
+                    } catch {}
                     if (gen !== state.resumeFollowGeneration) return
                     if (
                         detail &&
@@ -181,23 +178,35 @@ export function createStoryboardImageBatchRestore(
                             promptOutcome = {
                                 ok: false,
                                 partial: true,
-                                message: translateGlobal('components.supporting.utils.storyboard.image.batch.restore.03922552'),
+                                message: translateGlobal(
+                                    'components.supporting.utils.storyboard.image.batch.restore.03922552'
+                                ),
                                 chainChildTaskIds: await follow.resolveChainChildTaskIdsForPromptTask(ongoingId)
                             }
                         } else if (resolved.kind === 'cancelled') {
                             promptOutcome = {
                                 ok: false,
-                                message: resolved.message || translateGlobal('components.supporting.utils.storyboard.image.batch.restore.44e60ec3')
+                                message:
+                                    resolved.message ||
+                                    translateGlobal(
+                                        'components.supporting.utils.storyboard.image.batch.restore.44e60ec3'
+                                    )
                             }
                         } else if (resolved.kind === 'failed') {
                             promptOutcome = {
                                 ok: false,
-                                message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.restore.9529243d')
+                                message:
+                                    resolved.errorMessage ||
+                                    translateGlobal(
+                                        'components.supporting.utils.storyboard.image.batch.restore.9529243d'
+                                    )
                             }
                         } else {
                             promptOutcome = {
                                 ok: false,
-                                message: translateGlobal('components.supporting.utils.storyboard.image.batch.restore.9529243d')
+                                message: translateGlobal(
+                                    'components.supporting.utils.storyboard.image.batch.restore.9529243d'
+                                )
                             }
                         }
                     } else {
@@ -211,15 +220,12 @@ export function createStoryboardImageBatchRestore(
                     }
 
                     let workingPanels = currentPanels
-                    let backgroundStillRunning = shouldKeepImageBatchLoadingAfterFollowMessage(
-                        promptOutcome.message
-                    )
+                    let backgroundStillRunning = shouldKeepImageBatchLoadingAfterFollowMessage(promptOutcome.message)
                     if (promptOutcome.ok || promptOutcome.partial) {
                         try {
                             workingPanels = await core.refreshPanelsFromApi()
                             onPanelsUpdate(workingPanels)
-                        } catch {
-                        }
+                        } catch {}
                         const batchTargetIds = core.getActiveImageBatchTargetIdsLocal()
                         const imageTargets = resolveImageBatchLoadingTargetIds(
                             batchTargetIds.length
@@ -243,9 +249,7 @@ export function createStoryboardImageBatchRestore(
                             workingPanels = imageOutcome.panels
                             onPanelsUpdate(workingPanels)
                         }
-                        backgroundStillRunning = shouldKeepImageBatchLoadingAfterFollowMessage(
-                            imageOutcome.message
-                        )
+                        backgroundStillRunning = shouldKeepImageBatchLoadingAfterFollowMessage(imageOutcome.message)
                     }
 
                     if (backgroundStillRunning || !matchesCreationLiveGenScope(scopeAtEntry)) {
@@ -287,9 +291,7 @@ export function createStoryboardImageBatchRestore(
                         }
                         if (gen !== state.resumeFollowGeneration) return
                     }
-                    ongoingImageId = parseTaskId(
-                        follow.pickOngoingImageGenerateTask(tasks, preferredImageId)?.id
-                    )
+                    ongoingImageId = parseTaskId(follow.pickOngoingImageGenerateTask(tasks, preferredImageId)?.id)
                 }
 
                 if (!ongoingImageId && taskListOk && prefImageId) {
@@ -302,11 +304,7 @@ export function createStoryboardImageBatchRestore(
                     }
                 }
 
-                if (
-                    ongoingImageId == null &&
-                    prefImageId &&
-                    getStore().isGeneratingStoryboardImageBatch
-                ) {
+                if (ongoingImageId == null && prefImageId && getStore().isGeneratingStoryboardImageBatch) {
                     ongoingImageId = prefImageId
                 }
 
@@ -388,18 +386,13 @@ export function createStoryboardImageBatchRestore(
                     getStore().storyboardPanelImageGenStatusByStoryboardId
                 ).filter(([, st]) => st === 'generating')
 
-                const pendingImageTasks: Array<[string, { taskId: number; sceneIdx: number }]> = []
+                const pendingImageTasks: Array<[string, {taskId: number; sceneIdx: number}]> = []
                 const seenPendingSids = new Set<string>()
-                for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(
-                    getStore(),
-                    getRouteLikeSnapshot()
-                )) {
-                    for (const [sidRaw, snap] of Object.entries(
-                        blob.storyboardImageGenTasksByStoryboardId || {}
-                    )) {
+                for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(getStore(), getRouteLikeSnapshot())) {
+                    for (const [sidRaw, snap] of Object.entries(blob.storyboardImageGenTasksByStoryboardId || {})) {
                         if (seenPendingSids.has(sidRaw)) continue
                         seenPendingSids.add(sidRaw)
-                        pendingImageTasks.push([sidRaw, snap as { taskId: number; sceneIdx: number }])
+                        pendingImageTasks.push([sidRaw, snap as {taskId: number; sceneIdx: number}])
                     }
                 }
 

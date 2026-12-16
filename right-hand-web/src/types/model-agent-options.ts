@@ -15,7 +15,7 @@ export interface ModelOption {
     tag?: string
     tagType?: 'best' | 'cost-effective' | 'default'
     desc?: string
-    prices?: Array<{ resolution: string; cost: number }>
+    prices?: Array<{resolution: string; cost: number}>
     serverModelId?: number
     legacyModelCodes?: string[]
     legacyModelIds?: number[]

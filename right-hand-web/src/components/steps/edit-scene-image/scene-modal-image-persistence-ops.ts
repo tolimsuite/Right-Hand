@@ -15,11 +15,17 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         imageType: 'scene' | 'character' | 'prop' | 'form'
     }): Promise<boolean> {
         let imageId = payload.imageId
-        if ((imageId == null || !Number.isFinite(Number(imageId))) && payload.formId != null && Number.isFinite(Number(payload.formId))) {
+        if (
+            (imageId == null || !Number.isFinite(Number(imageId))) &&
+            payload.formId != null &&
+            Number.isFinite(Number(payload.formId))
+        ) {
             try {
                 const list = await userAssetRpsFormImageList({formId: Number(payload.formId)})
                 const preferred =
-                    (Array.isArray(list) ? list : []).find((x: any) => Number(x?.isUse) === 1 && Number.isFinite(Number(x?.id))) ??
+                    (Array.isArray(list) ? list : []).find(
+                        (x: any) => Number(x?.isUse) === 1 && Number.isFinite(Number(x?.id))
+                    ) ??
                     (Array.isArray(list) ? list : []).find((x: any) => Number.isFinite(Number(x?.id))) ??
                     null
                 imageId = preferred ? Number(preferred.id) : undefined
@@ -32,7 +38,9 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
             projectId: Number(useCreationStore.getState().currentProjectId) || undefined
         })
         if (!ok) {
-            message.error(translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.8e3570ce'))
+            message.error(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.8e3570ce')
+            )
             return false
         }
         return true
@@ -50,7 +58,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         }
     }
 
-    async function reserveUnsetRpsForm(payload: { imageId?: number; formId?: number }): Promise<boolean> {
+    async function reserveUnsetRpsForm(payload: {imageId?: number; formId?: number}): Promise<boolean> {
         let targetImageId =
             payload.imageId != null && Number.isFinite(Number(payload.imageId)) ? Number(payload.imageId) : null
         if (targetImageId == null) {
@@ -62,7 +70,10 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
             projectId: Number.isFinite(pid) && pid > 0 ? pid : undefined
         })
         if (!result.ok) {
-            message.error(result.reason || translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.113ad52b'))
+            message.error(
+                result.reason ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.113ad52b')
+            )
             return false
         }
         return true
@@ -74,8 +85,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         imageUrl?: string
         imageTitle?: string
     }): Promise<number | null> {
-        const formId =
-            payload.formId != null && Number.isFinite(Number(payload.formId)) ? Number(payload.formId) : null
+        const formId = payload.formId != null && Number.isFinite(Number(payload.formId)) ? Number(payload.formId) : null
         if (formId == null) {
             return payload.imageId != null && Number.isFinite(Number(payload.imageId)) ? Number(payload.imageId) : null
         }
@@ -87,7 +97,9 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
             const normalizedInputId =
                 payload.imageId != null && Number.isFinite(Number(payload.imageId)) ? Number(payload.imageId) : null
             if (normalizedInputId != null) {
-                const hitById = list.find((x: any) => Number.isFinite(Number(x?.id)) && Number(x.id) === normalizedInputId)
+                const hitById = list.find(
+                    (x: any) => Number.isFinite(Number(x?.id)) && Number(x.id) === normalizedInputId
+                )
                 if (hitById?.id != null && Number.isFinite(Number(hitById.id))) return Number(hitById.id)
             }
 
@@ -111,17 +123,12 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
     }
 
     function buildVisibleImagesForParent() {
-        const visibleImages = ctx.localSceneImages
-            .get()
-            .filter((img) => !img._pending && img?._isSet === true)
-        const normalizedImages = isSinglePrimaryImageEditor(ctx.props())
-            ? visibleImages.slice(-1)
-            : visibleImages
-        return normalizedImages
-            .map((img) => {
-                const {_pending, _rpsSourceType, _isSet, ...rest} = img
-                return rest
-            })
+        const visibleImages = ctx.localSceneImages.get().filter((img) => !img._pending && img?._isSet === true)
+        const normalizedImages = isSinglePrimaryImageEditor(ctx.props()) ? visibleImages.slice(-1) : visibleImages
+        return normalizedImages.map((img) => {
+            const {_pending, _rpsSourceType, _isSet, ...rest} = img
+            return rest
+        })
     }
 
     async function syncImageToRpsApi(
@@ -129,7 +136,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         imageTitle: string,
         sourceType: 'upload' | 'official' | 'ai',
         currentImage?: any
-    ): Promise<{ formId?: number; imageId?: number } | null> {
+    ): Promise<{formId?: number; imageId?: number} | null> {
         const assetId = ctx.activeRpsAssetId()
         if (assetId == null || !imageUrl?.trim()) return null
 
@@ -147,11 +154,13 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
 
         const resolvedFormId = Number.isFinite(maybeCurrentFormId) ? maybeCurrentFormId : existingFormId
         if (resolvedFormId == null) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.5ea9a603', {
-                p0: (ctx.props().imageType) ?? '',
-                p1: (ctx.currentSceneIndex.get()) ?? '',
-                p2: (ctx.currentImageIndex.get()) ?? ''
-            }))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.5ea9a603', {
+                    p0: ctx.props().imageType ?? '',
+                    p1: ctx.currentSceneIndex.get() ?? '',
+                    p2: ctx.currentImageIndex.get() ?? ''
+                })
+            )
             return null
         }
 
@@ -174,8 +183,12 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
             })
             return {formId: resolvedFormId, imageId: Number(created?.id)}
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.0a0beacf'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.0a0beacf')
+            )
             return null
         }
     }
@@ -189,18 +202,13 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         })
     }
 
-    function syncLocalSceneImagesFromSceneIndex(
-        sceneIdx: number,
-        opts?: { preservePending?: boolean }
-    ) {
+    function syncLocalSceneImagesFromSceneIndex(sceneIdx: number, opts?: {preservePending?: boolean}) {
         const sceneImages = ctx.props().scenes[sceneIdx]?.images || []
         const sceneIds = new Set(sceneImages.map((img: any) => img.id).filter(Boolean))
         const pendingOnly = opts?.preservePending
             ? ctx.localSceneImages.get().filter((img: any) => img?._pending && img?.id && !sceneIds.has(img.id))
             : []
-        const mainImageIndex = isSinglePrimaryImageEditor(ctx.props())
-            ? sceneImages.length - 1
-            : -1
+        const mainImageIndex = isSinglePrimaryImageEditor(ctx.props()) ? sceneImages.length - 1 : -1
         ctx.localSceneImages.set([
             ...sceneImages.map((img: any, index: number) => ({
                 ...img,
@@ -223,6 +231,6 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
         reserveUnsetRpsForm,
         resolveImageIdFromFormImageList,
         syncImageToRpsApi,
-        syncLocalSceneImagesFromSceneIndex,
+        syncLocalSceneImagesFromSceneIndex
     }
 }

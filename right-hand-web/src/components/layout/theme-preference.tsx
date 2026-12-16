@@ -15,19 +15,22 @@ export function ThemePreference() {
         {
             label: translate('components.layout.theme.preference.aaaa3236'),
             value: 'paper',
-            icon: <SunOutlined aria-hidden/>
+            icon: <SunOutlined aria-hidden />
         },
         {
             label: translate('components.layout.theme.preference.3165884f'),
             value: 'graphite',
-            icon: <MoonOutlined aria-hidden/>
+            icon: <MoonOutlined aria-hidden />
         }
     ]
     if (!supportsV10Theme(pathname)) return null
 
     return (
-        <div className="user-menu-dropdown__item" role="group"
-             aria-label={translate('components.layout.theme.preference.1edbccf8')}>
+        <div
+            className="user-menu-dropdown__item"
+            role="group"
+            aria-label={translate('components.layout.theme.preference.1edbccf8')}
+        >
             <span>{translate('components.layout.theme.preference.d886262b')}</span>
             <Segmented
                 size="small"

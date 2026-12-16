@@ -68,10 +68,7 @@ export function approxDiffChars(a: string, b: string): number {
     const minLen = Math.min(a.length, b.length)
     while (i < minLen && a.charCodeAt(i) === b.charCodeAt(i)) i++
     let j = 0
-    while (
-        j < minLen - i &&
-        a.charCodeAt(a.length - 1 - j) === b.charCodeAt(b.length - 1 - j)
-        ) {
+    while (j < minLen - i && a.charCodeAt(a.length - 1 - j) === b.charCodeAt(b.length - 1 - j)) {
         j++
     }
     const midA = a.length - i - j

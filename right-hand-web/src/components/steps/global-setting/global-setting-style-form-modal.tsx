@@ -19,7 +19,7 @@ import './style-analysis-wait-styles'
 
 const ANALYSIS_FIELDS = ['assetName', 'personalityDesc', 'promptText', 'remark'] as const
 type ActiveLookup = 'idle' | 'checking' | 'error' | ActiveStyleAnalysis
-type LocalCoverPreview = { src: string; uploadedUrl?: string }
+type LocalCoverPreview = {src: string; uploadedUrl?: string}
 
 export interface GlobalSettingStyleFormModalHandle {
     openCreateStyleModal: () => void
@@ -61,11 +61,14 @@ export const GlobalSettingStyleFormModal = forwardRef<
     const coverDisabled = styleCoverUploading || analyzing || activeLookup === 'checking' || creatingStyle
     const [localCoverPreview, setLocalCoverPreview] = useState<LocalCoverPreview | null>(null)
     const localCoverPreviewRef = useRef<LocalCoverPreview | null>(null)
-    useEffect(() => () => {
-        session.current++
-        const preview = localCoverPreviewRef.current
-        if (preview) URL.revokeObjectURL(preview.src)
-    }, [])
+    useEffect(
+        () => () => {
+            session.current++
+            const preview = localCoverPreviewRef.current
+            if (preview) URL.revokeObjectURL(preview.src)
+        },
+        []
+    )
 
     const styleCoverInputRef = useRef<HTMLInputElement | null>(null)
     const [styleForm, setStyleForm] = useState({
@@ -79,10 +82,15 @@ export const GlobalSettingStyleFormModal = forwardRef<
     const styleFormRef = useRef(styleForm)
     styleFormRef.current = styleForm
 
-    const styleTypeSelectOptions = useMemo(() => [{
-        value: 'style',
-        label: translate('components.steps.global.setting.global.setting.style.form.modal.f9bcf74a')
-    }], [translate])
+    const styleTypeSelectOptions = useMemo(
+        () => [
+            {
+                value: 'style',
+                label: translate('components.steps.global.setting.global.setting.style.form.modal.f9bcf74a')
+            }
+        ],
+        [translate]
+    )
 
     function patchStyleForm(patch: Partial<typeof styleForm>) {
         const next = {...styleFormRef.current, ...patch}
@@ -108,7 +116,12 @@ export const GlobalSettingStyleFormModal = forwardRef<
     }
 
     function isCoverBusy() {
-        return styleCoverUploadingRef.current || activeAnalysis.current || activeLookupRef.current === 'checking' || creatingStyleRef.current
+        return (
+            styleCoverUploadingRef.current ||
+            activeAnalysis.current ||
+            activeLookupRef.current === 'checking' ||
+            creatingStyleRef.current
+        )
     }
 
     function updateActiveLookup(lookup: ActiveLookup) {
@@ -161,7 +174,8 @@ export const GlobalSettingStyleFormModal = forwardRef<
         let conflict = false
         try {
             if (!taskId) {
-                analysisRequestId.current ||= globalThis.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))
+                analysisRequestId.current ||=
+                    globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2)
             }
             let analysis = taskId
                 ? await getStyleAnalysisStatus(taskId)
@@ -181,7 +195,10 @@ export const GlobalSettingStyleFormModal = forwardRef<
             }
             analysisRequestId.current = ''
             if (analysis.status !== 'SUCCEEDED' || !analysis.result) {
-                setAnalysisError(analysis.message || translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5'))
+                setAnalysisError(
+                    analysis.message ||
+                        translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5')
+                )
                 return
             }
             const patch: Partial<StyleAnalysisResult> = {}
@@ -193,30 +210,41 @@ export const GlobalSettingStyleFormModal = forwardRef<
         } catch (error) {
             if (current()) {
                 const detail = error as {
-                    code?: number;
-                    msg?: string;
-                    message?: string;
-                    response?: { status?: number }
+                    code?: number
+                    msg?: string
+                    message?: string
+                    response?: {status?: number}
                 }
                 const status = Number(detail?.code ?? detail?.response?.status)
                 if (taskId && (status === 404 || status === 410)) {
                     analysisRequestId.current = ''
-                    setAnalysisError(translate('components.steps.global.setting.global.setting.style.form.modal.3a500198'))
+                    setAnalysisError(
+                        translate('components.steps.global.setting.global.setting.style.form.modal.3a500198')
+                    )
                 } else if (taskId) {
                     updateActiveLookup({taskId, imageUrl})
-                    setAnalysisError(translate('components.steps.global.setting.global.setting.style.form.modal.e73eae94'))
+                    setAnalysisError(
+                        translate('components.steps.global.setting.global.setting.style.form.modal.e73eae94')
+                    )
                 } else if (status === 409) {
                     analysisRequestId.current = ''
                     conflict = true
                 } else {
-                    setAnalysisError(detail?.msg || detail?.message || translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5'))
+                    setAnalysisError(
+                        detail?.msg ||
+                            detail?.message ||
+                            translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5')
+                    )
                 }
             }
         } finally {
             if (current()) {
                 activeAnalysis.current = false
                 setAnalyzing(false)
-                if (conflict) void checkActiveStyleAnalysis(translate('components.steps.global.setting.global.setting.style.form.modal.ea754913'))
+                if (conflict)
+                    void checkActiveStyleAnalysis(
+                        translate('components.steps.global.setting.global.setting.style.form.modal.ea754913')
+                    )
             }
         }
     }
@@ -318,8 +346,10 @@ export const GlobalSettingStyleFormModal = forwardRef<
     }
 
     function validateStyleForm(): string | null {
-        if (!styleFormRef.current.assetName.trim()) return translate('components.steps.global.setting.global.setting.style.form.modal.652c3fc9')
-        if (!styleFormRef.current.promptText.trim()) return translate('components.steps.global.setting.global.setting.style.form.modal.4fcec09b')
+        if (!styleFormRef.current.assetName.trim())
+            return translate('components.steps.global.setting.global.setting.style.form.modal.652c3fc9')
+        if (!styleFormRef.current.promptText.trim())
+            return translate('components.steps.global.setting.global.setting.style.form.modal.4fcec09b')
         return null
     }
 
@@ -352,41 +382,62 @@ export const GlobalSettingStyleFormModal = forwardRef<
 
             await onCreated(created.id)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.global.setting.global.setting.style.form.modal.9f707f8a'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.global.setting.global.setting.style.form.modal.9f707f8a')
+            )
         } finally {
             creatingStyleRef.current = false
             setCreatingStyle(false)
         }
     }
 
-    const localPreviewSrc = localCoverPreview &&
-    (!localCoverPreview.uploadedUrl || localCoverPreview.uploadedUrl === styleForm.imageUrl)
-        ? localCoverPreview.src
-        : ''
+    const localPreviewSrc =
+        localCoverPreview && (!localCoverPreview.uploadedUrl || localCoverPreview.uploadedUrl === styleForm.imageUrl)
+            ? localCoverPreview.src
+            : ''
     const coverSrc = localPreviewSrc || styleForm.imageUrl
-    const busyLabel = styleCoverUploading ? translate('components.steps.global.setting.global.setting.style.form.modal.246f68d8') : analyzing ? translate('components.steps.global.setting.global.setting.style.form.modal.c81c6c56')
-        : activeLookup === 'checking' ? translate('components.steps.global.setting.global.setting.style.form.modal.d4a66ea5') : ''
-    const referenceState = busyLabel || waitingForAnalysis
-        ? 'busy'
-        : analysisError || activeLookup === 'error'
-            ? 'error'
-            : analysisComplete
+    const busyLabel = styleCoverUploading
+        ? translate('components.steps.global.setting.global.setting.style.form.modal.246f68d8')
+        : analyzing
+          ? translate('components.steps.global.setting.global.setting.style.form.modal.c81c6c56')
+          : activeLookup === 'checking'
+            ? translate('components.steps.global.setting.global.setting.style.form.modal.d4a66ea5')
+            : ''
+    const referenceState =
+        busyLabel || waitingForAnalysis
+            ? 'busy'
+            : analysisError || activeLookup === 'error'
+              ? 'error'
+              : analysisComplete
                 ? 'ready'
                 : 'idle'
-    const statusTitle = busyLabel || (waitingForAnalysis
-        ? analysisError ? translate('components.steps.global.setting.global.setting.style.form.modal.958253ad') : translate('components.steps.global.setting.global.setting.style.form.modal.8cd6dbb8')
-        : activeLookup === 'error' ? translate('components.steps.global.setting.global.setting.style.form.modal.d64e5745')
-            : analysisError ? translate('components.steps.global.setting.global.setting.style.form.modal.1ff1a5bb') : analysisComplete ? translate('components.steps.global.setting.global.setting.style.form.modal.30df17dd') : manualMode ? translate('components.steps.global.setting.global.setting.style.form.modal.87220885') : translate('components.steps.global.setting.global.setting.style.form.modal.89298ea3'))
+    const statusTitle =
+        busyLabel ||
+        (waitingForAnalysis
+            ? analysisError
+                ? translate('components.steps.global.setting.global.setting.style.form.modal.958253ad')
+                : translate('components.steps.global.setting.global.setting.style.form.modal.8cd6dbb8')
+            : activeLookup === 'error'
+              ? translate('components.steps.global.setting.global.setting.style.form.modal.d64e5745')
+              : analysisError
+                ? translate('components.steps.global.setting.global.setting.style.form.modal.1ff1a5bb')
+                : analysisComplete
+                  ? translate('components.steps.global.setting.global.setting.style.form.modal.30df17dd')
+                  : manualMode
+                    ? translate('components.steps.global.setting.global.setting.style.form.modal.87220885')
+                    : translate('components.steps.global.setting.global.setting.style.form.modal.89298ea3'))
     const statusDescription = busyLabel
         ? translate('components.steps.global.setting.global.setting.style.form.modal.ca3ece10')
         : waitingForAnalysis || activeLookup === 'error'
-            ? translate('components.steps.global.setting.global.setting.style.form.modal.af757181')
-            : analysisComplete
-                ? translate('components.steps.global.setting.global.setting.style.form.modal.0efc8590')
-                : manualMode
-                    ? translate('components.steps.global.setting.global.setting.style.form.modal.f8edb606')
-                    : translate('components.steps.global.setting.global.setting.style.form.modal.4e39959a')
+          ? translate('components.steps.global.setting.global.setting.style.form.modal.af757181')
+          : analysisComplete
+            ? translate('components.steps.global.setting.global.setting.style.form.modal.0efc8590')
+            : manualMode
+              ? translate('components.steps.global.setting.global.setting.style.form.modal.f8edb606')
+              : translate('components.steps.global.setting.global.setting.style.form.modal.4e39959a')
 
     return (
         <Modal
@@ -399,9 +450,16 @@ export const GlobalSettingStyleFormModal = forwardRef<
             onCancel={() => {
                 if (!creatingStyleRef.current) closeStyleFormModal()
             }}
-            title={<div className="style-analysis-heading">
-                <strong>{translate('components.steps.global.setting.global.setting.style.form.modal.885ef35c')}</strong><small>{translate('components.steps.global.setting.global.setting.style.form.modal.9fdd3708')}</small>
-            </div>}
+            title={
+                <div className="style-analysis-heading">
+                    <strong>
+                        {translate('components.steps.global.setting.global.setting.style.form.modal.885ef35c')}
+                    </strong>
+                    <small>
+                        {translate('components.steps.global.setting.global.setting.style.form.modal.9fdd3708')}
+                    </small>
+                </div>
+            }
         >
             <div className="asset-form-modal">
                 <Form layout="vertical" disabled={creatingStyle} className="asset-form-modal__grid">
@@ -418,7 +476,15 @@ export const GlobalSettingStyleFormModal = forwardRef<
                             <button
                                 type="button"
                                 className="style-reference__cover"
-                                aria-label={coverSrc ? translate('components.steps.global.setting.global.setting.style.form.modal.c8715be9') : translate('components.steps.global.setting.global.setting.style.form.modal.3150718f')}
+                                aria-label={
+                                    coverSrc
+                                        ? translate(
+                                              'components.steps.global.setting.global.setting.style.form.modal.c8715be9'
+                                          )
+                                        : translate(
+                                              'components.steps.global.setting.global.setting.style.form.modal.3150718f'
+                                          )
+                                }
                                 disabled={coverDisabled}
                                 onClick={triggerStyleCoverUpload}
                             >
@@ -426,115 +492,203 @@ export const GlobalSettingStyleFormModal = forwardRef<
                                     <img
                                         className="style-reference__preview style-reference__image"
                                         src={localPreviewSrc}
-                                        alt={translate('components.steps.global.setting.global.setting.style.form.modal.8ac5faa2')}
+                                        alt={translate(
+                                            'components.steps.global.setting.global.setting.style.form.modal.8ac5faa2'
+                                        )}
                                         onError={() => {
-                                            if (localCoverPreviewRef.current?.src === localPreviewSrc) replaceLocalCoverPreview(null)
+                                            if (localCoverPreviewRef.current?.src === localPreviewSrc)
+                                                replaceLocalCoverPreview(null)
                                         }}
                                     />
                                 ) : coverSrc ? (
                                     <ShimmerImage
                                         src={coverSrc}
-                                        alt={translate('components.steps.global.setting.global.setting.style.form.modal.8ac5faa2')}
+                                        alt={translate(
+                                            'components.steps.global.setting.global.setting.style.form.modal.8ac5faa2'
+                                        )}
                                         wrapperClass="style-reference__preview"
                                         imgClass="style-reference__image"
                                         objectFit="cover"
                                         revealDirection="fade"
                                         loadTimeoutMs={8000}
-                                        errorSlot={<span
-                                            className="style-reference__placeholder">{translate('components.steps.global.setting.global.setting.style.form.modal.63f649fc')}</span>}
+                                        errorSlot={
+                                            <span className="style-reference__placeholder">
+                                                {translate(
+                                                    'components.steps.global.setting.global.setting.style.form.modal.63f649fc'
+                                                )}
+                                            </span>
+                                        }
                                     />
                                 ) : (
                                     <span className="style-reference__placeholder">
-                    <PictureOutlined aria-hidden/>
-                    <span>{styleCoverUploading ? translate('components.steps.global.setting.global.setting.style.form.modal.76759768') : translate('components.steps.global.setting.global.setting.style.form.modal.8b3b7315')}</span>
-                  </span>
+                                        <PictureOutlined aria-hidden />
+                                        <span>
+                                            {styleCoverUploading
+                                                ? translate(
+                                                      'components.steps.global.setting.global.setting.style.form.modal.76759768'
+                                                  )
+                                                : translate(
+                                                      'components.steps.global.setting.global.setting.style.form.modal.8b3b7315'
+                                                  )}
+                                        </span>
+                                    </span>
                                 )}
-                                {analyzing && coverSrc ? <span className="style-reference__scan" aria-hidden/> : null}
+                                {analyzing && coverSrc ? <span className="style-reference__scan" aria-hidden /> : null}
                             </button>
                             <div className="style-reference__meta">
                                 <div role="status" className="style-reference__status">
-                  <span className="style-reference__label">
-                    {analysisComplete ? <CheckCircleOutlined aria-hidden/> : <ScanOutlined aria-hidden/>}
-                      {translate('components.steps.global.setting.global.setting.style.form.modal.5df1dcd7')}</span>
+                                    <span className="style-reference__label">
+                                        {analysisComplete ? (
+                                            <CheckCircleOutlined aria-hidden />
+                                        ) : (
+                                            <ScanOutlined aria-hidden />
+                                        )}
+                                        {translate(
+                                            'components.steps.global.setting.global.setting.style.form.modal.5df1dcd7'
+                                        )}
+                                    </span>
                                     <strong>{statusTitle}</strong>
                                     <p>{statusDescription}</p>
-                                    {busyLabel ?
-                                        <div className="style-reference__activity" aria-hidden><span/></div> : null}
+                                    {busyLabel ? (
+                                        <div className="style-reference__activity" aria-hidden>
+                                            <span />
+                                        </div>
+                                    ) : null}
                                 </div>
                                 <div className="style-reference__actions">
-                                    {waitingForAnalysis &&
-                                        <button type="button" className="style-reference__action is-primary"
-                                                onClick={resumeStyleAnalysis}>{translate('components.steps.global.setting.global.setting.style.form.modal.f2434a97')}</button>}
-                                    {activeLookup === 'error' &&
-                                        <button type="button" className="style-reference__action is-primary"
-                                                onClick={() => void checkActiveStyleAnalysis()}>{translate('components.steps.global.setting.global.setting.style.form.modal.6eff9199')}</button>}
-                                    {analysisError && activeLookup === 'idle' && styleForm.imageUrl &&
-                                        <button type="button" className="style-reference__action is-primary"
-                                                disabled={creatingStyle}
-                                                onClick={() => void analyzeStyle(styleForm.imageUrl)}>{translate('components.steps.global.setting.global.setting.style.form.modal.29567b60')}</button>}
-                                    {!manualMode && !styleCoverUploading && (analyzing || activeLookup !== 'idle' || analysisError) && (
-                                        <button type="button" className="style-reference__action"
-                                                disabled={creatingStyle} onClick={() => {
-                                            resetAnalysis();
-                                            setManualMode(true)
-                                        }}>{translate('components.steps.global.setting.global.setting.style.form.modal.cea0b103')}</button>
+                                    {waitingForAnalysis && (
+                                        <button
+                                            type="button"
+                                            className="style-reference__action is-primary"
+                                            onClick={resumeStyleAnalysis}
+                                        >
+                                            {translate(
+                                                'components.steps.global.setting.global.setting.style.form.modal.f2434a97'
+                                            )}
+                                        </button>
                                     )}
-                                    {styleForm.imageUrl && !coverDisabled &&
-                                        <button type="button" className="style-reference__action"
-                                                onClick={clearStyleCover}>{translate('components.steps.global.setting.global.setting.style.form.modal.26ed4c0d')}</button>}
+                                    {activeLookup === 'error' && (
+                                        <button
+                                            type="button"
+                                            className="style-reference__action is-primary"
+                                            onClick={() => void checkActiveStyleAnalysis()}
+                                        >
+                                            {translate(
+                                                'components.steps.global.setting.global.setting.style.form.modal.6eff9199'
+                                            )}
+                                        </button>
+                                    )}
+                                    {analysisError && activeLookup === 'idle' && styleForm.imageUrl && (
+                                        <button
+                                            type="button"
+                                            className="style-reference__action is-primary"
+                                            disabled={creatingStyle}
+                                            onClick={() => void analyzeStyle(styleForm.imageUrl)}
+                                        >
+                                            {translate(
+                                                'components.steps.global.setting.global.setting.style.form.modal.29567b60'
+                                            )}
+                                        </button>
+                                    )}
+                                    {!manualMode &&
+                                        !styleCoverUploading &&
+                                        (analyzing || activeLookup !== 'idle' || analysisError) && (
+                                            <button
+                                                type="button"
+                                                className="style-reference__action"
+                                                disabled={creatingStyle}
+                                                onClick={() => {
+                                                    resetAnalysis()
+                                                    setManualMode(true)
+                                                }}
+                                            >
+                                                {translate(
+                                                    'components.steps.global.setting.global.setting.style.form.modal.cea0b103'
+                                                )}
+                                            </button>
+                                        )}
+                                    {styleForm.imageUrl && !coverDisabled && (
+                                        <button
+                                            type="button"
+                                            className="style-reference__action"
+                                            onClick={clearStyleCover}
+                                        >
+                                            {translate(
+                                                'components.steps.global.setting.global.setting.style.form.modal.26ed4c0d'
+                                            )}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </Form.Item>
                     <Form.Item
                         label={translate('components.steps.global.setting.global.setting.style.form.modal.114f6e66')}
-                        required className="asset-form-item asset-form-item--half">
+                        required
+                        className="asset-form-item asset-form-item--half"
+                    >
                         <Select
                             value={styleForm.assetType}
                             disabled
-                            placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.0d04f48e')}
+                            placeholder={translate(
+                                'components.steps.global.setting.global.setting.style.form.modal.0d04f48e'
+                            )}
                             options={styleTypeSelectOptions}
                         />
                     </Form.Item>
                     <Form.Item
                         label={translate('components.steps.global.setting.global.setting.style.form.modal.b0ea4552')}
-                        required className="asset-form-item asset-form-item--half">
+                        required
+                        className="asset-form-item asset-form-item--half"
+                    >
                         <Input
                             value={styleForm.assetName}
                             maxLength={100}
-                            placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
+                            placeholder={translate(
+                                'components.steps.global.setting.global.setting.style.form.modal.d3410db8'
+                            )}
                             onChange={(e) => editStyleField('assetName', e.target.value)}
                         />
                     </Form.Item>
                     <Form.Item
                         label={translate('components.steps.global.setting.global.setting.style.form.modal.177e4593')}
-                        className="asset-form-item asset-form-item--full">
+                        className="asset-form-item asset-form-item--full"
+                    >
                         <Input.TextArea
                             value={styleForm.personalityDesc}
                             rows={3}
                             maxLength={500}
-                            placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
+                            placeholder={translate(
+                                'components.steps.global.setting.global.setting.style.form.modal.d3410db8'
+                            )}
                             onChange={(e) => editStyleField('personalityDesc', e.target.value)}
                         />
                     </Form.Item>
                     <Form.Item
                         label={translate('components.steps.global.setting.global.setting.style.form.modal.cf98209c')}
-                        required className="asset-form-item asset-form-item--full">
+                        required
+                        className="asset-form-item asset-form-item--full"
+                    >
                         <Input.TextArea
                             value={styleForm.promptText}
                             maxLength={4000}
                             rows={3}
-                            placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.90643d6a')}
+                            placeholder={translate(
+                                'components.steps.global.setting.global.setting.style.form.modal.90643d6a'
+                            )}
                             onChange={(e) => editStyleField('promptText', e.target.value)}
                         />
                     </Form.Item>
                     <Form.Item
                         label={translate('components.steps.global.setting.global.setting.style.form.modal.593cfdc4')}
-                        className="asset-form-item asset-form-item--full">
+                        className="asset-form-item asset-form-item--full"
+                    >
                         <Input
                             value={styleForm.remark}
                             maxLength={500}
-                            placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
+                            placeholder={translate(
+                                'components.steps.global.setting.global.setting.style.form.modal.d3410db8'
+                            )}
                             onChange={(e) => editStyleField('remark', e.target.value)}
                         />
                     </Form.Item>
@@ -542,12 +696,18 @@ export const GlobalSettingStyleFormModal = forwardRef<
 
                 <div className="asset-form-modal__footer">
                     <Button disabled={creatingStyle} onClick={closeStyleFormModal}>
-                        <div
-                            className="text-gradient">{translate('components.steps.global.setting.global.setting.style.form.modal.000894d0')}</div>
+                        <div className="text-gradient">
+                            {translate('components.steps.global.setting.global.setting.style.form.modal.000894d0')}
+                        </div>
                     </Button>
-                    <Button type="primary" disabled={styleCoverUploading} loading={creatingStyle}
-                            onClick={submitStyleForm}>
-                        {translate('components.steps.global.setting.global.setting.style.form.modal.de33169d')}</Button>
+                    <Button
+                        type="primary"
+                        disabled={styleCoverUploading}
+                        loading={creatingStyle}
+                        onClick={submitStyleForm}
+                    >
+                        {translate('components.steps.global.setting.global.setting.style.form.modal.de33169d')}
+                    </Button>
                 </div>
             </div>
         </Modal>

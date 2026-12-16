@@ -1,4 +1,4 @@
-export function parseSseEventBlock(block: string): { event: string; data: string } | null {
+export function parseSseEventBlock(block: string): {event: string; data: string} | null {
     const lines = block.split('\n')
     let eventName = ''
     const dataLines: string[] = []

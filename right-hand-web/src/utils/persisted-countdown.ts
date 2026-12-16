@@ -22,8 +22,7 @@ export function getCountdownRemainingSeconds(storageKey: string): number {
     } catch {
         try {
             localStorage.removeItem(storageKey)
-        } catch {
-        }
+        } catch {}
         return 0
     }
 }
@@ -38,6 +37,5 @@ export function clearCountdown(storageKey: string): void {
     if (typeof window === 'undefined') return
     try {
         localStorage.removeItem(storageKey)
-    } catch {
-    }
+    } catch {}
 }

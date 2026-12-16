@@ -5,7 +5,7 @@ import {useEffect, useState} from 'react'
 import type {AssistantTask} from '@/types/assistant-api'
 import {formatTaskEtaText} from '@/utils/task-sse-progress-text'
 
-export function AssistantTaskEta({task, hidden = false}: { task: AssistantTask; hidden?: boolean }) {
+export function AssistantTaskEta({task, hidden = false}: {task: AssistantTask; hidden?: boolean}) {
     const translate = useTranslation()
     const [now, setNow] = useState(() => Date.now())
     const active = !hidden && !['SUCCEEDED', 'FAILED', 'CANCELLED', 'CANCELED', 'COMPLETED'].includes(task.status)
@@ -17,12 +17,21 @@ export function AssistantTaskEta({task, hidden = false}: { task: AssistantTask; 
     }, [active, task.eta])
     if (!active) return null
     const estimate = formatTaskEtaText(task.eta, now)
-    const queue = task.status === 'QUEUED' && typeof task.queuePosition === 'number' && task.queuePosition > 0
-        ? translate('components.assistant.assistant.task.eta.2f0ef386', {p0: task.queuePosition}) : ''
+    const queue =
+        task.status === 'QUEUED' && typeof task.queuePosition === 'number' && task.queuePosition > 0
+            ? translate('components.assistant.assistant.task.eta.2f0ef386', {p0: task.queuePosition})
+            : ''
     if (!estimate && !queue) return null
-    const text = queue && estimate ? translate('components.assistant.assistant.task.eta.combined', {
-        p0: queue,
-        p1: estimate
-    }) : queue || estimate
-    return <p className="assistant-task-eta text-xs" aria-live="off">{text}</p>
+    const text =
+        queue && estimate
+            ? translate('components.assistant.assistant.task.eta.combined', {
+                  p0: queue,
+                  p1: estimate
+              })
+            : queue || estimate
+    return (
+        <p className="assistant-task-eta text-xs" aria-live="off">
+            {text}
+        </p>
+    )
 }

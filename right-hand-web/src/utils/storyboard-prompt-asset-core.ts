@@ -48,10 +48,7 @@ function withoutAudioNamePrefix(value: string): string {
     return prefix ? value.slice(prefix.length) : value
 }
 
-export function normalizePromptAssetPlaceholderName(
-    value: unknown,
-    fallback = ''
-): string {
+export function normalizePromptAssetPlaceholderName(value: unknown, fallback = ''): string {
     const raw = stripAt(String(value ?? '').trim())
     const normalized = raw
         .replace(/[\u0000-\u001f\u007f]+/g, ' ')
@@ -65,10 +62,7 @@ export function isEmptyPromptAssetUrl(url?: string): boolean {
     return !String(url || '').trim()
 }
 
-export function promptAssetNamesMatch(
-    a: { name?: string; label?: string },
-    b: { name?: string; label?: string }
-): boolean {
+export function promptAssetNamesMatch(a: {name?: string; label?: string}, b: {name?: string; label?: string}): boolean {
     const na = normalizePromptAssetPlaceholderName(a.name || a.label)
     const nb = normalizePromptAssetPlaceholderName(b.name || b.label)
     return !!na && !!nb && na === nb
@@ -99,7 +93,7 @@ export function patchEmptyResolvedPromptAssets(
     })
 }
 
-function assetDisplayName(img: { title?: string; name?: string }, type: PromptAssetType, index: number): string {
+function assetDisplayName(img: {title?: string; name?: string}, type: PromptAssetType, index: number): string {
     const raw = String(img?.title ?? img?.name ?? '').trim()
     if (raw) return normalizePromptAssetPlaceholderName(raw)
     return translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.type_index', {
@@ -108,11 +102,7 @@ function assetDisplayName(img: { title?: string; name?: string }, type: PromptAs
     })
 }
 
-export function promptAssetDisplayLabel(
-    assetType: PromptAssetType,
-    name: string,
-    label?: string
-): string {
+export function promptAssetDisplayLabel(assetType: PromptAssetType, name: string, label?: string): string {
     const raw = stripAt(String(label || name || '').trim())
     if (assetType === 'audio') {
         const withoutPrefix = withoutAudioNamePrefix(raw)
@@ -133,8 +123,8 @@ export function promptAssetDisplayLabel(
     return `@${display}`
 }
 
-export function parseApiImagePlaceholders(plain: string): Array<{ imageIndex: number; name: string }> {
-    const list: Array<{ imageIndex: number; name: string }> = []
+export function parseApiImagePlaceholders(plain: string): Array<{imageIndex: number; name: string}> {
+    const list: Array<{imageIndex: number; name: string}> = []
     const re = promptPlaceholderRegex('image')
     let m: RegExpExecArray | null
     while ((m = re.exec(plain)) !== null) {
@@ -150,9 +140,9 @@ export function buildPromptAssetsFromResolve(
         referenceImageUrls?: string[]
         unresolvedNames?: string[]
         references?: Array<{
-            n?: number | null;
-            name?: string | null;
-            imageId?: number | string | null;
+            n?: number | null
+            name?: string | null
+            imageId?: number | string | null
             url?: string | null
         }> | null
     }
@@ -161,13 +151,14 @@ export function buildPromptAssetsFromResolve(
     if (refs.length > 0) {
         return dedupePromptAssets(
             refs.map((ref, i) => {
-                const name = normalizePromptAssetPlaceholderName(ref?.name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.d2e28ec1', {p0: i + 1}))
+                const name = normalizePromptAssetPlaceholderName(
+                    ref?.name,
+                    translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.d2e28ec1', {p0: i + 1})
+                )
                 const imageIndex = Number(ref?.n) > 0 ? Number(ref.n) : i + 1
                 const imageId = String(ref?.imageId ?? '')
                 return {
-                    assetId: isLibraryPromptAssetId(imageId)
-                        ? imageId
-                        : `resolved-${imageIndex}-${name}`,
+                    assetId: isLibraryPromptAssetId(imageId) ? imageId : `resolved-${imageIndex}-${name}`,
                     assetType: 'other' as PromptAssetType,
                     name,
                     imageIndex,
@@ -236,10 +227,7 @@ export function dedupePromptAssets(assets: PromptAssetItem[]): PromptAssetItem[]
     return result
 }
 
-export function mergePromptAssets(
-    resolved: PromptAssetItem[],
-    local: PromptAssetItem[]
-): PromptAssetItem[] {
+export function mergePromptAssets(resolved: PromptAssetItem[], local: PromptAssetItem[]): PromptAssetItem[] {
     const merged = dedupePromptAssets(resolved).map((asset) => ({...asset}))
 
     for (const item of local) {
@@ -248,10 +236,9 @@ export function mergePromptAssets(
         const localName = normalizePromptAssetPlaceholderName(item.name)
         const exactIndex = itemId
             ? merged.findIndex(
-                (candidate) =>
-                    promptAssetMediaKind(candidate) === kind &&
-                    String(candidate.assetId || '').trim() === itemId
-            )
+                  (candidate) =>
+                      promptAssetMediaKind(candidate) === kind && String(candidate.assetId || '').trim() === itemId
+              )
             : -1
 
         if (exactIndex >= 0) {
@@ -269,22 +256,18 @@ export function mergePromptAssets(
 
         const sameName = localName
             ? merged
-                .map((candidate, index) => ({candidate, index}))
-                .filter(
-                    ({candidate}) =>
-                        promptAssetMediaKind(candidate) === kind &&
-                        normalizePromptAssetPlaceholderName(candidate.name) === localName
-                )
+                  .map((candidate, index) => ({candidate, index}))
+                  .filter(
+                      ({candidate}) =>
+                          promptAssetMediaKind(candidate) === kind &&
+                          normalizePromptAssetPlaceholderName(candidate.name) === localName
+                  )
             : []
         const provisionalByName = sameName.filter(
-            ({candidate}) =>
-                isProvisionalPromptAssetId(candidate.assetId) && isEmptyPromptAssetUrl(candidate.url)
+            ({candidate}) => isProvisionalPromptAssetId(candidate.assetId) && isEmptyPromptAssetUrl(candidate.url)
         )
 
-        if (
-            provisionalByName.length === 1 &&
-            !isEmptyPromptAssetUrl(item.url)
-        ) {
+        if (provisionalByName.length === 1 && !isEmptyPromptAssetUrl(item.url)) {
             const {candidate, index} = provisionalByName[0]!
             merged[index] = {
                 ...item,
@@ -322,7 +305,8 @@ export function collectStoryboardPromptAssets(
 
     const pushList = (images: any[], assetType: PromptAssetType) => {
         images.forEach((img, i) => {
-            const name = normalizePromptAssetPlaceholderName(img?.promptReferenceName) || assetDisplayName(img, assetType, i)
+            const name =
+                normalizePromptAssetPlaceholderName(img?.promptReferenceName) || assetDisplayName(img, assetType, i)
             list.push({
                 assetId: String(img?.id ?? `${assetType}-${i}-${name}`),
                 assetType,
@@ -343,22 +327,29 @@ export function collectStoryboardPromptAssets(
 
 export function formatAssetApiPlaceholder(imageIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(imageIndex) || 1))
-    const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd'))
+    const safeName = normalizePromptAssetPlaceholderName(
+        name,
+        translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
+    )
     return `${promptPlaceholderPrefix('image')}${n}[${safeName}]`
 }
 
 export function formatAudioApiPlaceholder(audioIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(audioIndex) || 1))
-    const raw = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.e62776b1'))
-    const full = hasAudioNamePrefix(raw)
-        ? raw
-        : `${promptAudioNamePrefix()}${raw}`
+    const raw = normalizePromptAssetPlaceholderName(
+        name,
+        translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.e62776b1')
+    )
+    const full = hasAudioNamePrefix(raw) ? raw : `${promptAudioNamePrefix()}${raw}`
     return `${promptPlaceholderPrefix('audio')}${n}[${full}]`
 }
 
 export function formatVideoApiPlaceholder(videoIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(videoIndex) || 1))
-    const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6'))
+    const safeName = normalizePromptAssetPlaceholderName(
+        name,
+        translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6')
+    )
     return `${promptPlaceholderPrefix('video')}${n}[${safeName}]`
 }
 
@@ -378,9 +369,7 @@ export function collectPromptAudioAssetsFromMedia(
             a?.name || a?.title,
             translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.2c8382e5', {p0: i + 1})
         )
-        const name = hasAudioNamePrefix(nameRaw)
-            ? nameRaw
-            : `${promptAudioNamePrefix()}${nameRaw}`
+        const name = hasAudioNamePrefix(nameRaw) ? nameRaw : `${promptAudioNamePrefix()}${nameRaw}`
         list.push({
             assetId: String(a?.id ?? a?.referenceAudioId ?? `audio-${i}-${name}`),
             assetType: 'audio',
@@ -409,9 +398,7 @@ export function collectPromptVideoAssetsFromMedia(
             translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.0167b776', {p0: index + 1})
         )
         return {
-            assetId: String(
-                video?.referenceVideoRecordId ?? video?.id ?? `video-${index}-${name}`
-            ),
+            assetId: String(video?.referenceVideoRecordId ?? video?.id ?? `video-${index}-${name}`),
             assetType: 'video',
             name,
             imageIndex: index + 1,
@@ -428,15 +415,13 @@ export function isLibraryPromptAssetId(assetId: string | number | undefined | nu
 
 export function findPromptAssetWithUrl(
     assets: PromptAssetItem[],
-    hint: { imageIndex?: number; name?: string }
+    hint: {imageIndex?: number; name?: string}
 ): PromptAssetItem | undefined {
     const primary = findPromptAsset(assets, hint)
     if (primary && !isEmptyPromptAssetUrl(primary.url)) return primary
 
     if (hint.imageIndex != null && hint.imageIndex > 0) {
-        const byIdx = assets.find(
-            (a) => a.imageIndex === hint.imageIndex && !isEmptyPromptAssetUrl(a.url)
-        )
+        const byIdx = assets.find((a) => a.imageIndex === hint.imageIndex && !isEmptyPromptAssetUrl(a.url))
         if (byIdx) return byIdx
     }
 
@@ -457,7 +442,7 @@ export function findPromptAssetWithUrl(
 export function listUnresolvedPromptImagePlaceholders(
     plain: string,
     assets: PromptAssetItem[]
-): Array<{ imageIndex: number; name: string }> {
+): Array<{imageIndex: number; name: string}> {
     return parseApiImagePlaceholders(plain).filter(
         (ph) => !findPromptAssetWithUrl(assets, {imageIndex: ph.imageIndex, name: ph.name})
     )
@@ -471,13 +456,13 @@ export interface StoryboardReferenceImageItem {
     name: string
 }
 
-export function promptAssetToReferenceImageItem(
-    asset: PromptAssetItem
-): StoryboardReferenceImageItem | null {
+export function promptAssetToReferenceImageItem(asset: PromptAssetItem): StoryboardReferenceImageItem | null {
     const url = String(asset.url || '').trim()
     if (!url) return null
     const id = String(asset.assetId || '').trim() || `resolved-${asset.imageIndex}-${asset.name}`
-    const name = stripAt(String(asset.name || asset.label || '').trim()) || translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
+    const name =
+        stripAt(String(asset.name || asset.label || '').trim()) ||
+        translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
     return {
         id,
         url,
@@ -504,7 +489,7 @@ function referenceImageItemKey(img: {
 }
 
 export function mergeReferenceImageItems<
-    T extends { id?: string; url?: string; thumbnail?: string; name?: string; title?: string }
+    T extends {id?: string; url?: string; thumbnail?: string; name?: string; title?: string}
 >(existing: T[], incoming: T[]): T[] {
     const seen = new Set(existing.map(referenceImageItemKey).filter(Boolean))
     const merged = [...existing]
@@ -563,11 +548,7 @@ export function buildStoryboardVideoReferenceOverrides(
     return overrides
 }
 
-export function formatPromptAssetPlaceholder(
-    assetType: PromptAssetType,
-    imageIndex: number,
-    name: string
-): string {
+export function formatPromptAssetPlaceholder(assetType: PromptAssetType, imageIndex: number, name: string): string {
     if (assetType === 'audio') return formatAudioApiPlaceholder(imageIndex, name)
     if (assetType === 'video') return formatVideoApiPlaceholder(imageIndex, name)
     return formatAssetApiPlaceholder(imageIndex, name)
@@ -582,12 +563,13 @@ export function promptAssetItemToRefValue(item: PromptAssetItem): PromptAssetRef
         item.assetType === 'audio'
             ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.4bf748a2')
             : item.assetType === 'video'
-                ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6')
-                : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
+              ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6')
+              : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
     const normalizedName = normalizePromptAssetPlaceholderName(item.name || item.label, fallbackName)
-    const name = item.assetType === 'audio' && !hasAudioNamePrefix(normalizedName)
-        ? `${promptAudioNamePrefix()}${normalizedName}`
-        : normalizedName
+    const name =
+        item.assetType === 'audio' && !hasAudioNamePrefix(normalizedName)
+            ? `${promptAudioNamePrefix()}${normalizedName}`
+            : normalizedName
     const label = promptAssetDisplayLabel(item.assetType, name, item.label || name)
     return {
         assetId: item.assetId,
@@ -609,9 +591,7 @@ export function findPromptAsset(
         imageIndex?: number
     }
 ): PromptAssetItem | undefined {
-    const candidates = hint.assetType
-        ? assets.filter((asset) => asset.assetType === hint.assetType)
-        : assets
+    const candidates = hint.assetType ? assets.filter((asset) => asset.assetType === hint.assetType) : assets
     if (hint.assetId) {
         const byId = candidates.find((a) => a.assetId === hint.assetId)
         if (byId) return byId

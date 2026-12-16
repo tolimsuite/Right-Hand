@@ -10,9 +10,5 @@ import {
 const getServerSnapshot = (): CreateFlowStepModalIntent | null => null
 
 export function useCreateFlowStepModalIntent(): CreateFlowStepModalIntent | null {
-    return useSyncExternalStore(
-        subscribeCreateFlowStepModalIntent,
-        peekCreateFlowStepModalIntent,
-        getServerSnapshot
-    )
+    return useSyncExternalStore(subscribeCreateFlowStepModalIntent, peekCreateFlowStepModalIntent, getServerSnapshot)
 }

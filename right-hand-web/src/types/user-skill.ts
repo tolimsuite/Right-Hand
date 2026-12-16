@@ -29,12 +29,7 @@ export interface UserSkillInputOption {
 }
 
 export type UserSkillInputQuestionType =
-    | 'single_select'
-    | 'select_with_custom'
-    | 'number'
-    | 'text'
-    | 'textarea'
-    | 'multi_select'
+    'single_select' | 'select_with_custom' | 'number' | 'text' | 'textarea' | 'multi_select'
 
 export interface UserSkillInputQuestion {
     id: string
@@ -87,13 +82,7 @@ export interface UserSkillInputResponseRequest {
     naturalLanguageAnswer?: string
 }
 
-export type UserSkillRuntimeOperation =
-    | 'AUTO'
-    | 'CREATE'
-    | 'REWRITE'
-    | 'CONTINUE'
-    | 'NORMALIZE'
-    | 'REPAIR'
+export type UserSkillRuntimeOperation = 'AUTO' | 'CREATE' | 'REWRITE' | 'CONTINUE' | 'NORMALIZE' | 'REPAIR'
 
 export type UserSkillRuntimeQualityMode = 'AUTO' | 'NORMAL' | 'HIGH' | 'REVIEW_ONLY'
 export type UserSkillRuntimeResponseMode = 'SCREENPLAY' | 'DIAGNOSTIC' | 'CHAT'

@@ -12,7 +12,7 @@ interface RestoreSharedInput {
     core: StoryboardVideoBatchCore
     promptFollow: StoryboardVideoBatchPromptFollow
     videoFollow: StoryboardVideoBatchVideoFollow
-    ctx: { projectId: number; episodeId: number }
+    ctx: {projectId: number; episodeId: number}
     gen: number
     liveScriptPanels: StoryboardPanel[]
     liveVideoPanels: StoryboardVideoPanel[]
@@ -24,14 +24,10 @@ interface RestoreSharedInput {
 
 interface RestorePersistedFallbackInput extends RestoreSharedInput {
     taskListOk: boolean
-    pendingVideoTasksEarly: ReturnType<
-        StoryboardVideoBatchVideoFollow['getPendingModalVideoTaskEntries']
-    >
+    pendingVideoTasksEarly: ReturnType<StoryboardVideoBatchVideoFollow['getPendingModalVideoTaskEntries']>
 }
 
-export async function restoreStoryboardVideoPersistedFallback(
-    input: RestorePersistedFallbackInput
-): Promise<void> {
+export async function restoreStoryboardVideoPersistedFallback(input: RestorePersistedFallbackInput): Promise<void> {
     const {
         state,
         core,
@@ -45,16 +41,11 @@ export async function restoreStoryboardVideoPersistedFallback(
         scopeAtEntry
     } = input
     const {getStore} = core
-    let {
-        liveScriptPanels,
-        liveVideoPanels,
-        pairs,
-        storyboardIds
-    } = input
+    let {liveScriptPanels, liveVideoPanels, pairs, storyboardIds} = input
 
-    const persistedGenerating = Object.entries(
-        getStore().storyboardPanelVideoGenStatusByStoryboardId
-    ).filter(([, st]) => st === 'generating')
+    const persistedGenerating = Object.entries(getStore().storyboardPanelVideoGenStatusByStoryboardId).filter(
+        ([, st]) => st === 'generating'
+    )
 
     const pendingVideoTasks = pendingVideoTasksEarly
 
@@ -101,9 +92,7 @@ export async function restoreStoryboardVideoPersistedFallback(
             }
             const batchTargetIds = core.getActiveBatchTargetIds()
             const restorePairs =
-                batchTargetIds.length > 0
-                    ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                    : pairs
+                batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
             const promptTargets = batchTargetIds.length ? batchTargetIds : storyboardIds
             if (promptTid != null) {
                 const promptOutcome = await promptFollow.followPromptTask(promptTid, promptTargets)
@@ -119,26 +108,14 @@ export async function restoreStoryboardVideoPersistedFallback(
                     })
                     return
                 }
-                if (
-                    promptOutcome.ok ||
-                    promptOutcome.partial ||
-                    promptOutcome.chainChildTaskIds?.length
-                ) {
+                if (promptOutcome.ok || promptOutcome.partial || promptOutcome.chainChildTaskIds?.length) {
                     const videoId = promptOutcome.chainFailed
                         ? null
-                        : (videoTid ??
-                            (await videoFollow.resolveOngoingVideoGenerateTaskId(ctx, videoTid)))
-                    if (
-                        videoId == null &&
-                        (promptOutcome.chainChildTaskIds?.length || restorePairs.length)
-                    ) {
+                        : (videoTid ?? (await videoFollow.resolveOngoingVideoGenerateTaskId(ctx, videoTid)))
+                    if (videoId == null && (promptOutcome.chainChildTaskIds?.length || restorePairs.length)) {
                         liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)
                         liveScriptPanels = core.readLatestScriptPanels(liveScriptPanels)
-                        const working = core.applyPanelsGeneratingToLocal(
-                            liveVideoPanels,
-                            liveScriptPanels,
-                            true
-                        )
+                        const working = core.applyPanelsGeneratingToLocal(liveVideoPanels, liveScriptPanels, true)
                         safeOnPanelsUpdate(working)
                         const videoOutcome = await videoFollow.followVideoGenerateAfterPrompt(
                             restorePairs,
@@ -147,10 +124,7 @@ export async function restoreStoryboardVideoPersistedFallback(
                             promptOutcome.chainChildTaskIds,
                             {chainSubmissionFailed: promptOutcome.chainFailed}
                         )
-                        if (
-                            !videoOutcome.ok &&
-                            shouldKeepVideoBatchLoadingAfterFollowMessage(videoOutcome.message)
-                        ) {
+                        if (!videoOutcome.ok && shouldKeepVideoBatchLoadingAfterFollowMessage(videoOutcome.message)) {
                             core.keepVideoBatchLoadingForScope(scopeAtEntry, {
                                 promptTaskId: promptTid,
                                 videoTaskId: getStore().storyboardVideoBatchActiveVideoTaskId
@@ -178,11 +152,7 @@ export async function restoreStoryboardVideoPersistedFallback(
                     if (videoId != null) {
                         liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)
                         liveScriptPanels = core.readLatestScriptPanels(liveScriptPanels)
-                        const working = core.applyPanelsGeneratingToLocal(
-                            liveVideoPanels,
-                            liveScriptPanels,
-                            true
-                        )
+                        const working = core.applyPanelsGeneratingToLocal(liveVideoPanels, liveScriptPanels, true)
                         safeOnPanelsUpdate(working)
                         const videoFollowOutcome = await videoFollow.followOngoingVideoGenerateTask(
                             videoId,
@@ -229,11 +199,7 @@ export async function restoreStoryboardVideoPersistedFallback(
             if (videoTid != null) {
                 liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)
                 liveScriptPanels = core.readLatestScriptPanels(liveScriptPanels)
-                const working = core.applyPanelsGeneratingToLocal(
-                    liveVideoPanels,
-                    liveScriptPanels,
-                    true
-                )
+                const working = core.applyPanelsGeneratingToLocal(liveVideoPanels, liveScriptPanels, true)
                 safeOnPanelsUpdate(working)
                 const videoFollowOutcome = await videoFollow.followOngoingVideoGenerateTask(
                     videoTid,
@@ -265,11 +231,7 @@ export async function restoreStoryboardVideoPersistedFallback(
         return
     }
 
-    if (
-        persistedGenerating.length &&
-        getStore().isGeneratingStoryboardVideo &&
-        !hasPersistedTaskId
-    ) {
+    if (persistedGenerating.length && getStore().isGeneratingStoryboardVideo && !hasPersistedTaskId) {
         if (gen !== state.resumeFollowGeneration) return
         liveScriptPanels = core.readLatestScriptPanels(liveScriptPanels)
         liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)

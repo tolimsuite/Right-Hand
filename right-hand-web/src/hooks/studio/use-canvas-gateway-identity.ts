@@ -7,15 +7,15 @@ import {canvasQuoteConnected, canvasQuoteIdentity, invalidateStaleCanvasQuotes} 
 
 function subscribe(listener: () => void) {
     const changed = () => {
-        invalidateStaleCanvasQuotes();
+        invalidateStaleCanvasQuotes()
         listener()
     }
     const stop = useUserStore.subscribe(changed)
     window.addEventListener(CANVAS_AUTH_CHANGED_EVENT, changed)
     window.addEventListener('storage', changed)
     return () => {
-        stop();
-        window.removeEventListener(CANVAS_AUTH_CHANGED_EVENT, changed);
+        stop()
+        window.removeEventListener(CANVAS_AUTH_CHANGED_EVENT, changed)
         window.removeEventListener('storage', changed)
     }
 }

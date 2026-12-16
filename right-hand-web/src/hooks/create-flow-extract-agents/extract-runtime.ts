@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {message} from 'antd'
 import type {ExtractModalScope} from '@/components/steps/extract-agent-modal'
@@ -19,12 +18,12 @@ import {requestCancelUserTaskById} from '@/utils/user-task-cancel-flow'
 import {fetchFlowUserTaskList, filterUserTaskRowsForEpisode} from '@/utils/user-task-list-flow-once'
 
 export interface ExtractAgentsRuntime {
-    extractStopRequested: { value: boolean }
-    extractActiveTaskId: { value: number | null }
-    extractStreamCloser: { value: null | (() => void) }
-    extractStreamScopeKey: { value: string | null }
-    extractFollowSession: { value: number }
-    extractResumeGeneration: { value: number }
+    extractStopRequested: {value: boolean}
+    extractActiveTaskId: {value: number | null}
+    extractStreamCloser: {value: null | (() => void)}
+    extractStreamScopeKey: {value: string | null}
+    extractFollowSession: {value: number}
+    extractResumeGeneration: {value: number}
 
     getRoute(): RouteLikeLocation
 }
@@ -56,10 +55,7 @@ export function scopeToExtractTypes(scope: ExtractModalScope): AssetExtractType[
 }
 
 function shouldUseStep3CurrentTabRefresh(route: RouteLikeLocation): boolean {
-    return (
-        routePathToCreationStep(route.path) === 'scene-character' &&
-        !isCreateFlowEmbeddedLibraryPanel(route.query)
-    )
+    return routePathToCreationStep(route.path) === 'scene-character' && !isCreateFlowEmbeddedLibraryPanel(route.query)
 }
 
 export function extractResultRefreshTypes(
@@ -91,7 +87,7 @@ export function getExtractFlowContextKey(runtime: ExtractAgentsRuntime): string 
 }
 
 export function isBenignExtractStreamAbortError(e: unknown): boolean {
-    const err = e as { name?: string; message?: string }
+    const err = e as {name?: string; message?: string}
     if (err?.name === 'AbortError') return true
     const msg = String((e as Error)?.message ?? e ?? '').toLowerCase()
     if (!msg) return false
@@ -120,8 +116,7 @@ export function stopExtractStreamForContextChange(runtime: ExtractAgentsRuntime)
     releaseExtractStreamFollow(runtime)
     try {
         runtime.extractStreamCloser.value?.()
-    } catch {
-    }
+    } catch {}
     runtime.extractStreamCloser.value = null
     runtime.extractActiveTaskId.value = null
 }
@@ -159,11 +154,10 @@ export async function tryResumeAssetExtractTrack(runtime: ExtractAgentsRuntime) 
 }
 
 export async function syncExtractedAssetsFromServer(
-    ctx: { projectId: number; episodeId: number },
+    ctx: {projectId: number; episodeId: number},
     extractTypes: AssetExtractType[]
 ) {
-    const out: Array<{ assetId: number; assetType: 'scene' | 'character' | 'prop'; title: string }> =
-        []
+    const out: Array<{assetId: number; assetType: 'scene' | 'character' | 'prop'; title: string}> = []
     const listByType = await Promise.all(
         extractTypes.map(async (type) => {
             const {rows} = await userAssetRpsList({
@@ -177,35 +171,55 @@ export async function syncExtractedAssetsFromServer(
     for (const {type, rows} of listByType) {
         if (type === 'scene') {
             store().updateSceneCharacterData({
-                scenes: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.af63fe21', {p0: i + 1}))
+                scenes: rows.map(
+                    (r, i) =>
+                        (r.assetName || '').trim() ||
+                        translateGlobal(
+                            'components.supporting.hooks.create.flow.extract.agents.extract.runtime.af63fe21',
+                            {p0: i + 1}
+                        )
+                )
             })
         } else if (type === 'character') {
             store().updateSceneCharacterData({
-                characters: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.457d1a09', {p0: i + 1}))
+                characters: rows.map(
+                    (r, i) =>
+                        (r.assetName || '').trim() ||
+                        translateGlobal(
+                            'components.supporting.hooks.create.flow.extract.agents.extract.runtime.457d1a09',
+                            {p0: i + 1}
+                        )
+                )
             })
         } else {
             store().updateSceneCharacterData({
-                props: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.48ee80d6', {p0: i + 1}))
+                props: rows.map(
+                    (r, i) =>
+                        (r.assetName || '').trim() ||
+                        translateGlobal(
+                            'components.supporting.hooks.create.flow.extract.agents.extract.runtime.48ee80d6',
+                            {p0: i + 1}
+                        )
+                )
             })
         }
 
         for (const row of rows ?? []) {
             const hasAnyForm =
-                Array.isArray(row.forms) &&
-                row.forms.some((f) => Number.isFinite(Number(f?.id)) && Number(f?.id) > 0)
+                Array.isArray(row.forms) && row.forms.some((f) => Number.isFinite(Number(f?.id)) && Number(f?.id) > 0)
             if (hasAnyForm) continue
             const id = Number(row.id)
             if (!Number.isFinite(id) || id <= 0) continue
-            const title = String(row.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.e62776b1')
+            const title =
+                String(row.assetName || '').trim() ||
+                translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.e62776b1')
             out.push({assetId: id, assetType: type, title})
         }
     }
     return out
 }
 
-export async function resolveLatestOngoingAssetExtractTaskId(
-    runtime: ExtractAgentsRuntime
-): Promise<number | null> {
+export async function resolveLatestOngoingAssetExtractTaskId(runtime: ExtractAgentsRuntime): Promise<number | null> {
     const ctx = await resolveStoryScriptSaveContext(store(), runtime.getRoute())
     if (!ctx) return null
     try {
@@ -213,13 +227,14 @@ export async function resolveLatestOngoingAssetExtractTaskId(
             await fetchFlowUserTaskList(ctx.projectId, {intent: 'read'}),
             ctx.episodeId
         )
-        const st = (s: unknown) => String(s ?? '').trim().toUpperCase()
+        const st = (s: unknown) =>
+            String(s ?? '')
+                .trim()
+                .toUpperCase()
         const rows = all.filter((t) => {
             if (t?.taskType !== 'asset_extract') return false
             const u = st(t.status)
-            return (
-                u === 'PENDING' || u === 'PROCESSING' || u === 'RUNNING' || u === 'QUEUED' || u === 'WAITING'
-            )
+            return u === 'PENDING' || u === 'PROCESSING' || u === 'RUNNING' || u === 'QUEUED' || u === 'WAITING'
         })
         rows.sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
         return parseTaskId(rows[0]?.id)
@@ -244,10 +259,16 @@ export async function stopExtractAssets(runtime: ExtractAgentsRuntime) {
     if (cancelTaskId) {
         try {
             await requestCancelUserTaskById(cancelTaskId)
-            message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.eb3b4937'))
+            message.success(
+                translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.eb3b4937')
+            )
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.4ddec492'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.4ddec492')
+            )
         }
     } else {
         message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.0cd02fc5'))

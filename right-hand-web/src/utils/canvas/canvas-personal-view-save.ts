@@ -1,14 +1,18 @@
 import {translate as translateGlobal} from '@/locales'
 import type {CanvasWorkspaceView} from '@/types/canvas-api'
 
-export type CanvasPersonalView = { x: number; y: number; zoom: number }
+export type CanvasPersonalView = {x: number; y: number; zoom: number}
 
 export class CanvasPersonalViewSaveConflictError extends Error {
     readonly currentVersion: number
     readonly currentView: CanvasPersonalView | null
 
     constructor(error: unknown, currentVersion: number, currentView: CanvasPersonalView | null) {
-        super(error instanceof Error ? error.message : translateGlobal('components.supporting.utils.canvas.canvas.personal.view.save.91a30d37'))
+        super(
+            error instanceof Error
+                ? error.message
+                : translateGlobal('components.supporting.utils.canvas.canvas.personal.view.save.91a30d37')
+        )
         this.name = 'CanvasPersonalViewSaveConflictError'
         this.currentVersion = currentVersion
         this.currentView = currentView
@@ -32,9 +36,9 @@ export async function saveCanvasPersonalView(input: {
     view: CanvasPersonalView
     version: number
     savedView: CanvasPersonalView | null
-    save: (expectedVersion: number, view: CanvasPersonalView) => Promise<{ viewVersion: number }>
+    save: (expectedVersion: number, view: CanvasPersonalView) => Promise<{viewVersion: number}>
     load: () => Promise<CanvasWorkspaceView>
-}): Promise<{ viewVersion: number; view: CanvasPersonalView }> {
+}): Promise<{viewVersion: number; view: CanvasPersonalView}> {
     if (sameView(input.savedView, input.view)) return {viewVersion: input.version, view: input.view}
     try {
         const saved = await input.save(input.version, input.view)

@@ -58,7 +58,7 @@ export function dotGridAxisPositions(length: number, translation: number, zoom: 
     const unit = DOT_GRID_UNIT * Math.max(zoom, 0.01)
     const skip = Math.max(1, Math.ceil(DOT_GRID_MIN_PX / unit))
     const step = unit * skip
-    const phase = ((translation + unit / 2) % step + step) % step
+    const phase = (((translation + unit / 2) % step) + step) % step
     const positions: number[] = []
     for (let point = phase; point < length; point += step) positions.push(point)
     return positions
@@ -99,12 +99,7 @@ export function nodeBirthField(
     }
 }
 
-export function nodeBirthLight(
-    offsetX: number,
-    offsetY: number,
-    field: NodeBirthField,
-    markAlpha: number
-): number {
+export function nodeBirthLight(offsetX: number, offsetY: number, field: NodeBirthField, markAlpha: number): number {
     if (field.fade <= 0 || field.radius <= 0) return 0
     const shape = smoothstep(0.15, 0.5, markAlpha)
     if (!shape) return 0

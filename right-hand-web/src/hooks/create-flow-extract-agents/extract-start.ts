@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {message} from 'antd'
 import {handleSseErrorRecharge} from '@/utils/api'
@@ -75,17 +74,20 @@ export function startExtractAssets(
             store().finishAssetExtractUiForCurrentScope()
         }
 
-        const hasStoryScript = () =>
-            isStoryScriptContentFilledForExtract(store().formData.storyScript.content)
+        const hasStoryScript = () => isStoryScriptContentFilledForExtract(store().formData.storyScript.content)
 
         const ctx = await resolveStoryScriptSaveContext(store(), runtime.getRoute())
         if (!ctx) {
-            message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.be1f22e1'))
+            message.warning(
+                translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.be1f22e1')
+            )
             finishExtracting()
             return
         }
         if (!hasStoryScript()) {
-            message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.6a3e880b'))
+            message.warning(
+                translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.6a3e880b')
+            )
             finishExtracting()
             return
         }
@@ -112,7 +114,9 @@ export function startExtractAssets(
                 extractTypes
             })
             if ((estimate?.existingCharacterCount ?? 0) > 0 && extractTypes.includes('character')) {
-                message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.853b5aa2'))
+                message.warning(
+                    translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.853b5aa2')
+                )
             }
 
             if (runtime.extractStopRequested.value) {
@@ -137,7 +141,9 @@ export function startExtractAssets(
                 })
                 store().setExtractingTaskProgress({
                     percent: 0,
-                    stepTitle: translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.22a2973a'),
+                    stepTitle: translateGlobal(
+                        'components.supporting.hooks.create.flow.extract.agents.extract.start.22a2973a'
+                    ),
                     message: '',
                     stepIndex: null,
                     stepTotal: null
@@ -153,15 +159,20 @@ export function startExtractAssets(
                     manualModelPickByKind,
                     overwrite
                 })
-                if (!submitBody) throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.33c807ce'))
+                if (!submitBody)
+                    throw new Error(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.33c807ce')
+                    )
                 const task = await userAssetExtractParallel(submitBody)
-                const taskId = parseTaskId((task as { taskId?: number }).taskId ?? task.id)
-                if (!taskId) throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.039e0895'))
+                const taskId = parseTaskId((task as {taskId?: number}).taskId ?? task.id)
+                if (!taskId)
+                    throw new Error(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.039e0895')
+                    )
                 if (runtime.extractStopRequested.value) {
                     try {
                         await requestCancelUserTaskById(taskId)
-                    } catch {
-                    }
+                    } catch {}
                     return false
                 }
                 shouldKeepExtractingVisible = true
@@ -174,8 +185,8 @@ export function startExtractAssets(
                 }
 
                 let statusRes: {
-                    status: UserTaskStatus;
-                    errorMessage?: string | null;
+                    status: UserTaskStatus
+                    errorMessage?: string | null
                     needsRecharge?: boolean
                 } | null = null
                 let streamConnected = false
@@ -184,8 +195,7 @@ export function startExtractAssets(
                     runtime.extractStreamCloser.value = () => {
                         try {
                             stream.close()
-                        } catch {
-                        }
+                        } catch {}
                     }
                     const stopWatch = stream.subscribeProgress((p) => {
                         if (sessionAtStart !== runtime.extractFollowSession.value) return
@@ -197,9 +207,7 @@ export function startExtractAssets(
                         const {stepIndex, stepTotal} = resolveStepIndexTotalFromSse(p)
                         store().setExtractingTaskProgress({
                             percent:
-                                typeof p.progress === 'number'
-                                    ? p.progress
-                                    : store().extractingTaskProgress.percent,
+                                typeof p.progress === 'number' ? p.progress : store().extractingTaskProgress.percent,
                             stepTitle: titleText || msgText || store().extractingTaskProgress.stepTitle,
                             message: msgText || titleText,
                             stepIndex,
@@ -218,19 +226,32 @@ export function startExtractAssets(
                         if (res.type === 'error') {
                             statusRes = {
                                 status: 'FAILED',
-                                errorMessage: res.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.df100508'),
+                                errorMessage:
+                                    res.errorMessage ||
+                                    translateGlobal(
+                                        'components.supporting.hooks.create.flow.extract.agents.extract.start.df100508'
+                                    ),
                                 needsRecharge: shouldOpenUserRechargeFromSseError(res.errorData, res.errorMessage)
                             }
                         } else if (res.type === 'cancelled') {
                             statusRes = {
                                 status: 'CANCELLED',
-                                errorMessage: res.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.44e60ec3')
+                                errorMessage:
+                                    res.message ||
+                                    translateGlobal(
+                                        'components.supporting.hooks.create.flow.extract.agents.extract.start.44e60ec3'
+                                    )
                             }
                         } else if (res.type === 'partial_failed') {
                             statusRes = {
                                 status: 'PARTIAL_FAILED',
                                 needsRecharge: taskPartialFailedNeedsUserRecharge(res.data),
-                                errorMessage: formatPartialFailedMessage(res.data, translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'))
+                                errorMessage: formatPartialFailedMessage(
+                                    res.data,
+                                    translateGlobal(
+                                        'components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'
+                                    )
+                                )
                             }
                         } else {
                             statusRes = {status: 'SUCCEEDED', errorMessage: null}
@@ -243,8 +264,7 @@ export function startExtractAssets(
                         releaseExtractStreamFollow(runtime)
                         try {
                             stream.close()
-                        } catch {
-                        }
+                        } catch {}
                     }
                 } catch (e: unknown) {
                     runtime.extractStreamCloser.value = null
@@ -260,9 +280,16 @@ export function startExtractAssets(
                     if (!streamConnected) throw e
                     statusRes = {
                         status: 'FAILED',
-                        errorMessage: String((e as {
-                            message?: string
-                        })?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.fa4696b6'))
+                        errorMessage: String(
+                            (
+                                e as {
+                                    message?: string
+                                }
+                            )?.message ||
+                                translateGlobal(
+                                    'components.supporting.hooks.create.flow.extract.agents.extract.start.fa4696b6'
+                                )
+                        )
                     }
                 }
 
@@ -277,7 +304,9 @@ export function startExtractAssets(
                 }
 
                 if (!statusRes) {
-                    throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
+                    throw new Error(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63')
+                    )
                 }
 
                 if (typeof window !== 'undefined') {
@@ -286,13 +315,22 @@ export function startExtractAssets(
 
                 store().setExtractingTaskProgress({
                     percent: 100,
-                    stepTitle: translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.3ab0595e'),
+                    stepTitle: translateGlobal(
+                        'components.supporting.hooks.create.flow.extract.agents.extract.start.3ab0595e'
+                    ),
                     message: ''
                 })
-                if ((statusRes.status === 'PARTIAL_FAILED' || statusRes.status === 'FAILED') && !statusRes.needsRecharge) {
+                if (
+                    (statusRes.status === 'PARTIAL_FAILED' || statusRes.status === 'FAILED') &&
+                    !statusRes.needsRecharge
+                ) {
                     const detail = await userTaskDetailCached(taskId, {force: true}).catch(() => null)
-                    if (runtime.extractStopRequested.value || sessionAtStart !== runtime.extractFollowSession.value ||
-                        getExtractFlowContextKey(runtime) !== flowCtxAtStart) return false
+                    if (
+                        runtime.extractStopRequested.value ||
+                        sessionAtStart !== runtime.extractFollowSession.value ||
+                        getExtractFlowContextKey(runtime) !== flowCtxAtStart
+                    )
+                        return false
                     if (detail?.status === 'PARTIAL_FAILED' || detail?.status === 'FAILED') {
                         const failure = parseTaskPartialFailedData(detail.resultData, detail.errorMessage || undefined)
                         statusRes.needsRecharge = failure
@@ -302,16 +340,27 @@ export function startExtractAssets(
                         if (detail.status === 'PARTIAL_FAILED' && !failure && !statusRes.needsRecharge) {
                             const request = buildTaskResumeBillingRequest(taskId)
                             if (request) {
-                                const funds = await Promise.all([userBillingQuote(request, {force: true}), userBalance()])
-                                    .catch(() => null)
-                                if (runtime.extractStopRequested.value || sessionAtStart !== runtime.extractFollowSession.value ||
-                                    getExtractFlowContextKey(runtime) !== flowCtxAtStart) return false
+                                const funds = await Promise.all([
+                                    userBillingQuote(request, {force: true}),
+                                    userBalance()
+                                ]).catch(() => null)
+                                if (
+                                    runtime.extractStopRequested.value ||
+                                    sessionAtStart !== runtime.extractFollowSession.value ||
+                                    getExtractFlowContextKey(runtime) !== flowCtxAtStart
+                                )
+                                    return false
                                 if (funds) {
                                     const [quote, account] = funds
                                     const required = Number(quote.preHoldAmount ?? NaN)
                                     const available = Number(account.balance ?? NaN)
-                                    statusRes.needsRecharge = quote.matched === true && quote.isFree === false &&
-                                        Number.isFinite(required) && Number.isFinite(available) && required > 0 && available < required
+                                    statusRes.needsRecharge =
+                                        quote.matched === true &&
+                                        quote.isFree === false &&
+                                        Number.isFinite(required) &&
+                                        Number.isFinite(available) &&
+                                        required > 0 &&
+                                        available < required
                                 }
                             }
                         }
@@ -330,12 +379,22 @@ export function startExtractAssets(
 
                 if (rechargeRequired) return false
                 if (statusRes.status === 'PARTIAL_FAILED') {
-                    message.warning(statusRes.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'))
+                    message.warning(
+                        statusRes.errorMessage ||
+                            translateGlobal(
+                                'components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'
+                            )
+                    )
                     return false
                 }
 
                 if (statusRes.status !== 'SUCCEEDED') {
-                    throw new Error(statusRes.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
+                    throw new Error(
+                        statusRes.errorMessage ||
+                            translateGlobal(
+                                'components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'
+                            )
+                    )
                 }
                 return true
             }
@@ -345,10 +404,14 @@ export function startExtractAssets(
             const hasSceneOrProp = extractTypes.includes('scene') || extractTypes.includes('prop')
             let extractOk = false
             if (isSeries && hasCharacter && hasSceneOrProp) {
-                message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.4ecd3778'))
+                message.info(
+                    translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.4ecd3778')
+                )
                 const charOk = await runExtractOnce(['character'])
                 if (runtime.extractStopRequested.value) {
-                    message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
+                    message.info(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a')
+                    )
                     runtime.extractStopRequested.value = false
                     return
                 }
@@ -363,7 +426,9 @@ export function startExtractAssets(
             }
 
             if (runtime.extractStopRequested.value) {
-                message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
+                message.info(
+                    translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a')
+                )
                 runtime.extractStopRequested.value = false
             } else if (
                 shouldAnnounceExtractSuccess({
@@ -375,10 +440,22 @@ export function startExtractAssets(
                     flowCtxNow: getExtractFlowContextKey(runtime)
                 })
             ) {
-                if (scope === 'all') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.fa332971'))
-                else if (scope === 'scene') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.5cdab173'))
-                else if (scope === 'character') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.04cc9554'))
-                else message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.ce36cf4a'))
+                if (scope === 'all')
+                    message.success(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.fa332971')
+                    )
+                else if (scope === 'scene')
+                    message.success(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.5cdab173')
+                    )
+                else if (scope === 'character')
+                    message.success(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.04cc9554')
+                    )
+                else
+                    message.success(
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.ce36cf4a')
+                    )
                 scriptExtractBaselineStore.recordExtractSuccessBaseline({
                     projectId: ctx.projectId,
                     episodeId: ctx.episodeId,
@@ -396,11 +473,17 @@ export function startExtractAssets(
                 return
             }
             if (runtime.extractStopRequested.value) {
-                message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
+                message.info(
+                    translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a')
+                )
                 runtime.extractStopRequested.value = false
             } else if (!isBenignExtractStreamAbortError(e)) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63')
+                )
             }
         } finally {
             if (

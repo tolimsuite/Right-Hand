@@ -6,7 +6,6 @@ export function dragPointerDeltaSec(input: {
     pxPerSec?: number
 }): number {
     const pxPerSec = input.pxPerSec ?? 90
-    const dx =
-        input.clientX - input.startX + (input.scrollLeft - input.originScrollLeft)
+    const dx = input.clientX - input.startX + (input.scrollLeft - input.originScrollLeft)
     return dx / pxPerSec
 }

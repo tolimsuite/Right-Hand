@@ -27,10 +27,7 @@ export function runCreateFlowGoBack(ctx: RouteStepsCtx) {
     const store = useCreationStore.getState()
     const backOptions = {projectType: store.currentProjectType}
     const navigateBack = (target: ReturnType<typeof resolveCreateFlowBackTarget>, replace = true) => {
-        const location =
-            target.type === 'path'
-                ? {path: target.path}
-                : {path: target.path, query: target.query}
+        const location = target.type === 'path' ? {path: target.path} : {path: target.path, query: target.query}
         if (replace) void ctx.replace(location)
         else void ctx.push(location)
     }
@@ -48,10 +45,7 @@ export function runCreateFlowGoBack(ctx: RouteStepsCtx) {
         void ctx.replace({path: CREATE_SERIES_EPISODE_LIST_PATH, query})
         return
     }
-    if (
-        inSeriesChrome &&
-        (from === CREATE_FLOW_FROM_WORKS || from === CREATE_FLOW_FROM_PANEL_WORKS)
-    ) {
+    if (inSeriesChrome && (from === CREATE_FLOW_FROM_WORKS || from === CREATE_FLOW_FROM_PANEL_WORKS)) {
         navigateBack(resolveCreateFlowBackTarget(route, backOptions))
         return
     }
@@ -77,8 +71,7 @@ export async function runCreateFlowNextStep(params: {
     confirmLeave: (targetKey: string) => Promise<boolean>
     openExtractModal: (context?: ExtractModalAutoOpenContext) => void
 }) {
-    const {ctx, steps, pushCreateStepRoute, getCanSubmit, handleSubmit, confirmLeave, openExtractModal} =
-        params
+    const {ctx, steps, pushCreateStepRoute, getCanSubmit, handleSubmit, confirmLeave, openExtractModal} = params
     if (ctx.stepApiLoading.value || ctx.nextStepSubmitting.value) return
     setBox(ctx, ctx.nextStepSubmitting, true)
     try {
@@ -97,7 +90,9 @@ export async function runCreateFlowNextStep(params: {
             } else if (getCanSubmit()) {
                 void handleSubmit()
             } else {
-                message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4'))
+                message.warning(
+                    translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4')
+                )
             }
             return
         }
@@ -119,7 +114,9 @@ export async function runCreateFlowNextStep(params: {
             } else if (getCanSubmit()) {
                 void handleSubmit()
             } else {
-                message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4'))
+                message.warning(
+                    translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4')
+                )
             }
             return
         }
@@ -127,7 +124,9 @@ export async function runCreateFlowNextStep(params: {
         if (localRouteStep > ctx.serverReportedCurrentStep.value) {
             const status = await fetchCreationStepStatusOnce(requestParams)
             if (!status || !Number.isFinite(Number(status.currentStep))) {
-                message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.279e3f22'))
+                message.warning(
+                    translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.279e3f22')
+                )
                 return
             }
             const reconciled = await reconcileAdvanceLoop(ctx, requestParams, status)
@@ -142,11 +141,12 @@ export async function runCreateFlowNextStep(params: {
         if (!status || !Number.isFinite(Number(status.currentStep))) {
             try {
                 status = await fetchCreationStepStatusOnce(requestParams, {force: true})
-            } catch {
-            }
+            } catch {}
         }
         if (!status || !Number.isFinite(Number(status.currentStep))) {
-            message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.742bba7a'))
+            message.warning(
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.742bba7a')
+            )
             return
         }
         applyServerStepState(ctx, status, {syncRoute: true})
@@ -155,7 +155,11 @@ export async function runCreateFlowNextStep(params: {
             openExtractModal('after-advance-to-scene-character')
         }
     } catch (error: any) {
-        message.warning(error?.msg || error?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.dd056942'))
+        message.warning(
+            error?.msg ||
+                error?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.dd056942')
+        )
     } finally {
         setBox(ctx, ctx.nextStepSubmitting, false)
     }

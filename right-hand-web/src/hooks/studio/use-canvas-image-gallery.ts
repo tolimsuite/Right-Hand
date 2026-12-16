@@ -24,8 +24,8 @@ export function useCanvasImageGallery(input: {
     enabled: boolean
 }) {
     const [state, setState] = useState<{
-        key: string;
-        results: CanvasImageGalleryResult[];
+        key: string
+        results: CanvasImageGalleryResult[]
         error: boolean
     } | null>(null)
     const [retryKey, setRetryKey] = useState(0)
@@ -44,8 +44,8 @@ export function useCanvasImageGallery(input: {
                 const results = canvasImageGalleryResults(history, input.taskId!)
                 setState({key, results, error: false})
                 const task = history.items.find((item) => String(item.taskId) === input.taskId)
-                const awaitingPersistence = !task || task.results.length === 0
-                    || task.results.some((result) => result.persisting)
+                const awaitingPersistence =
+                    !task || task.results.length === 0 || task.results.some((result) => result.persisting)
                 if (awaitingPersistence && attempt < 3) {
                     timer = setTimeout(() => {
                         void load(attempt + 1)
@@ -53,9 +53,10 @@ export function useCanvasImageGallery(input: {
                 }
             } catch {
                 if (!active) return
-                if (attempt < 3) timer = setTimeout(() => {
-                    void load(attempt + 1)
-                }, 2000)
+                if (attempt < 3)
+                    timer = setTimeout(() => {
+                        void load(attempt + 1)
+                    }, 2000)
                 else setState({key, results: [], error: true})
             }
         }

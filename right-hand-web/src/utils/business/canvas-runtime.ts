@@ -16,7 +16,7 @@ import {AUTH_TOKEN_STORAGE_KEY} from '@/stores/canvas/storage-keys'
 
 const ROOT = '/api/user/runtime'
 
-function normalizeRun(run: CanvasRuntimeRun & { id?: CanvasId }): CanvasRuntimeRun {
+function normalizeRun(run: CanvasRuntimeRun & {id?: CanvasId}): CanvasRuntimeRun {
     const runId = run.runId ?? run.id
     if (!runId) throw new Error(translateGlobal('components.supporting.utils.business.canvas.runtime.ef431af5'))
     return {...run, runId}
@@ -49,22 +49,24 @@ function createRuntimeRead<T>(path: string, burstMs = 450) {
 
 const readRuntimeGroups = createRuntimeRead<CanvasRuntimePage<CanvasRuntimeGroup>>('/catalog/groups')
 const readRuntimeMembers = createRuntimeRead<CanvasRuntimePage<CanvasRuntimeMember>>('/catalog/members')
-const readRuntimeModels = createRuntimeRead<CanvasRuntimePage<{
-    model: CanvasRuntimeMember['models'][number]
-    memberCodes: string[]
-}>>('/catalog/models')
+const readRuntimeModels = createRuntimeRead<
+    CanvasRuntimePage<{
+        model: CanvasRuntimeMember['models'][number]
+        memberCodes: string[]
+    }>
+>('/catalog/models')
 const readRuntimeRunDetail = createRuntimeRead<CanvasRuntimeRun>('/run/detail', 0)
 const readRuntimeRunHistory = createRuntimeRead<CanvasRuntimeRunHistory>('/run/history', 0)
 
-export function canvasRuntimeGroups(data: { parentCode?: string | null; pageNum?: number; pageSize?: number } = {}) {
+export function canvasRuntimeGroups(data: {parentCode?: string | null; pageNum?: number; pageSize?: number} = {}) {
     return readRuntimeGroups(data)
 }
 
-export function canvasRuntimeMembers(data: { groupCode: string; pageNum?: number; pageSize?: number }) {
+export function canvasRuntimeMembers(data: {groupCode: string; pageNum?: number; pageSize?: number}) {
     return readRuntimeMembers(data)
 }
 
-export function canvasRuntimeModels(data: { groupCode: string; pageNum?: number; pageSize?: number }) {
+export function canvasRuntimeModels(data: {groupCode: string; pageNum?: number; pageSize?: number}) {
     return readRuntimeModels(data)
 }
 
@@ -85,7 +87,8 @@ export function canvasRuntimeRunHistory(data: {
     pageSize?: number
 }) {
     return readRuntimeRunHistory(data).then((page) => ({
-        ...page, items: page.items.map(normalizeRun)
+        ...page,
+        items: page.items.map(normalizeRun)
     }))
 }
 
@@ -99,21 +102,30 @@ export function canvasRuntimeCancel(runId: CanvasId) {
 
 export type CanvasCreatorKind = 'skill' | 'agent'
 
-export function canvasCreatorPost<T>(kind: CanvasCreatorKind, action: string, data: Record<string, unknown> = {}): Promise<T> {
+export function canvasCreatorPost<T>(
+    kind: CanvasCreatorKind,
+    action: string,
+    data: Record<string, unknown> = {}
+): Promise<T> {
     return post<T>(`/creator/${kind}/${action}`, data)
 }
 
-export function canvasCreatorList<T>(kind: CanvasCreatorKind, data: {
-    keyword?: string;
-    status?: '0' | '1';
-    pageNum?: number;
-    pageSize?: number
-} = {}) {
-    return canvasCreatorPost<{ items: T[]; total: number; pageNum: number; pageSize: number }>(kind, 'list', data)
+export function canvasCreatorList<T>(
+    kind: CanvasCreatorKind,
+    data: {
+        keyword?: string
+        status?: '0' | '1'
+        pageNum?: number
+        pageSize?: number
+    } = {}
+) {
+    return canvasCreatorPost<{items: T[]; total: number; pageNum: number; pageSize: number}>(kind, 'list', data)
 }
 
 export function canvasCreatorVersionList<T>(kind: CanvasCreatorKind, id: CanvasId, pageNum = 1) {
-    return canvasCreatorPost<{ items: T[]; total: number; currentVersionId?: CanvasId }>(kind, 'version/list', {
-        [`${kind}Id`]: id, pageNum, pageSize: 20
+    return canvasCreatorPost<{items: T[]; total: number; currentVersionId?: CanvasId}>(kind, 'version/list', {
+        [`${kind}Id`]: id,
+        pageNum,
+        pageSize: 20
     })
 }

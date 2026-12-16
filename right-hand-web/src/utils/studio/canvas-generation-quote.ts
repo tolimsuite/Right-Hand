@@ -25,7 +25,7 @@ export type CanvasQuoteSnapshot = {
     projectId: string
     workspaceId: string
     nodes: readonly CanvasNode[]
-    edges?: readonly { source: string; target: string; data?: { kind?: string | null } | null }[]
+    edges?: readonly {source: string; target: string; data?: {kind?: string | null} | null}[]
     resource: (id: string) => CanvasResource | undefined
     version: (id: string) => number | undefined
 }
@@ -56,21 +56,34 @@ export function buildCanvasGenerationQuote(input: {
         inputPrompt = planned.finalPrompt
     }
     const candidates: CanvasGenerationReferenceCandidate[] = []
-    const textCandidates: Array<{ objectId: string; expectedVersion: number; title: string }> = []
+    const textCandidates: Array<{objectId: string; expectedVersion: number; title: string}> = []
     const fromNode = (source: CanvasNode | undefined, wanted: CanvasGenerationMediaType) => {
         if (!source) return undefined
         const ids = [source.data.canvasPrimaryResourceId, ...(source.data.canvasResourceIds ?? [])]
-        return ids.map(resourceId).filter((id): id is string => Boolean(id)).map(snapshot.resource)
-            .find(resource => resource?.mediaType === wanted && (!source.data.mediaUrl || canvasResourceMatchesNodeMedia(resource, source.data)))
+        return ids
+            .map(resourceId)
+            .filter((id): id is string => Boolean(id))
+            .map(snapshot.resource)
+            .find(
+                (resource) =>
+                    resource?.mediaType === wanted &&
+                    (!source.data.mediaUrl || canvasResourceMatchesNodeMedia(resource, source.data))
+            )
     }
     const requireResource = (resource: CanvasResource | undefined, title: string, wanted: string) => {
         if (!resource || resource.mediaType !== wanted || !resourceId(resource.resourceId)) {
-            throw new CanvasQuoteReferenceNotReadyError(translateGlobal('components.utils.studio.canvas.generation.quote.fe1137b3', {p0: (title) ?? ''}))
+            throw new CanvasQuoteReferenceNotReadyError(
+                translateGlobal('components.utils.studio.canvas.generation.quote.fe1137b3', {p0: title ?? ''})
+            )
         }
         return resource
     }
     if (kind === 'image' && node.data.mediaUrl) {
-        const resource = requireResource(fromNode(node, 'IMAGE'), translateGlobal('components.utils.studio.canvas.generation.quote.41fe4f75'), 'IMAGE')
+        const resource = requireResource(
+            fromNode(node, 'IMAGE'),
+            translateGlobal('components.utils.studio.canvas.generation.quote.41fe4f75'),
+            'IMAGE'
+        )
         candidates.push({
             resourceId: String(resource.resourceId),
             title: translateGlobal('components.utils.studio.canvas.generation.quote.41fe4f75'),
@@ -78,32 +91,45 @@ export function buildCanvasGenerationQuote(input: {
         })
     }
     if (kind === 'text' && node.data.imageDescribe) {
-        const source = snapshot.nodes.find(item => item.id === node.data.imageDescribe?.sourceNodeId)
-        const resource = requireResource(fromNode(source, 'IMAGE'), translateGlobal('components.utils.studio.canvas.generation.quote.728e2833'), 'IMAGE')
+        const source = snapshot.nodes.find((item) => item.id === node.data.imageDescribe?.sourceNodeId)
+        const resource = requireResource(
+            fromNode(source, 'IMAGE'),
+            translateGlobal('components.utils.studio.canvas.generation.quote.728e2833'),
+            'IMAGE'
+        )
         candidates.push({
             resourceId: String(resource.resourceId),
             title: translateGlobal('components.utils.studio.canvas.generation.quote.728e2833'),
             mediaType: 'IMAGE'
         })
     }
-    const linkedVideoRefs = kind === 'video' || kind === 'image'
-        ? canvasVideoLinkedRefs({node, nodes: snapshot.nodes, edges: snapshot.edges})
-        : undefined
+    const linkedVideoRefs =
+        kind === 'video' || kind === 'image'
+            ? canvasVideoLinkedRefs({node, nodes: snapshot.nodes, edges: snapshot.edges})
+            : undefined
     const composerRefs = linkedVideoRefs ?? node.data.composerRefs ?? []
     for (const ref of node.data.imageDescribe ? [] : composerRefs) {
         if (ref.kind === 'library' && ref.mediaKind === 'text') continue
         if (ref.inputError) throw new CanvasQuoteReferenceNotReadyError(ref.inputError)
         const wanted = ref.mediaKind === 'text' ? 'DOCUMENT' : ref.mediaKind.toUpperCase()
-        if (!(ref.mediaKind === 'text' && ref.nodeId)) assertCanvasReferenceTransport(kind, ref.mediaKind.toUpperCase(), ref.title)
-        const source = snapshot.nodes.find(item => item.id === ref.nodeId)
+        if (!(ref.mediaKind === 'text' && ref.nodeId))
+            assertCanvasReferenceTransport(kind, ref.mediaKind.toUpperCase(), ref.title)
+        const source = snapshot.nodes.find((item) => item.id === ref.nodeId)
         if (ref.nodeId && ref.mediaKind === 'text') {
             const version = snapshot.version(ref.nodeId)
-            if (source?.data.kind !== 'text' || !version) throw new CanvasQuoteReferenceNotReadyError(translateGlobal('components.utils.studio.canvas.generation.quote.769fe5fe', {p0: (ref.title) ?? ''}))
+            if (source?.data.kind !== 'text' || !version)
+                throw new CanvasQuoteReferenceNotReadyError(
+                    translateGlobal('components.utils.studio.canvas.generation.quote.769fe5fe', {p0: ref.title ?? ''})
+                )
             textCandidates.push({objectId: ref.nodeId, expectedVersion: version, title: ref.title})
             continue
         }
         const directId = ref.kind === 'asset' || ref.kind === 'library' ? undefined : resourceId(ref.assetId)
-        const resource = requireResource(directId ? snapshot.resource(directId) : fromNode(source, wanted as CanvasGenerationMediaType), ref.title, wanted)
+        const resource = requireResource(
+            directId ? snapshot.resource(directId) : fromNode(source, wanted as CanvasGenerationMediaType),
+            ref.title,
+            wanted
+        )
         candidates.push({
             resourceId: String(resource.resourceId),
             title: ref.title,
@@ -112,13 +138,19 @@ export function buildCanvasGenerationQuote(input: {
         })
     }
     const prepared = buildCanvasGenerationReferences({kind, prompt: inputPrompt, candidates})
-    if (new Set(textCandidates.map(item => item.objectId)).size > 20) throw new CanvasQuoteReferenceNotReadyError(translateGlobal('components.utils.studio.canvas.generation.quote.19212483'))
-    const textNodes = textCandidates.length ? buildCanvasTextNodeReferences({
-        prompt: prepared.prompt, candidates: textCandidates,
-        usedMentions: prepared.references.map(ref => ref.mention)
-    }) : undefined
-    const submittedIds = new Set(prepared.references.map(ref => ref.resourceId))
-    const hasImageReference = candidates.some(item => item.mediaType === 'IMAGE' && submittedIds.has(item.resourceId))
+    if (new Set(textCandidates.map((item) => item.objectId)).size > 20)
+        throw new CanvasQuoteReferenceNotReadyError(
+            translateGlobal('components.utils.studio.canvas.generation.quote.19212483')
+        )
+    const textNodes = textCandidates.length
+        ? buildCanvasTextNodeReferences({
+              prompt: prepared.prompt,
+              candidates: textCandidates,
+              usedMentions: prepared.references.map((ref) => ref.mention)
+          })
+        : undefined
+    const submittedIds = new Set(prepared.references.map((ref) => ref.resourceId))
+    const hasImageReference = candidates.some((item) => item.mediaType === 'IMAGE' && submittedIds.has(item.resourceId))
     let capabilityCode: string | undefined
     if (kind === 'text') {
         capabilityCode = model.capabilityCode || undefined
@@ -137,11 +169,23 @@ export function buildCanvasGenerationQuote(input: {
     }
     const prompt = textNodes?.prompt ?? prepared.prompt
     return buildCanvasGenerationRequest({
-        kind, node, model: kind === 'video' && capabilityCode ? modelForCapability(model, capabilityCode) : model,
-        projectId: snapshot.projectId, workspaceId: snapshot.workspaceId,
-        clientRequestId: 'canvas_quote_preview', capabilityCode,
-        prompt: prompt.trim() || canvasModelPromptPolicy(model, capabilityCode).optional ? prompt : kind === 'image' ? translateGlobal('components.utils.studio.canvas.generation.quote.ab4c98e3') : kind === 'video' ? translateGlobal('components.utils.studio.canvas.generation.quote.cf9c3c3d') : prompt,
-        references: prepared.references, nodeReferences: textNodes?.nodeReferences,
+        kind,
+        node,
+        model: kind === 'video' && capabilityCode ? modelForCapability(model, capabilityCode) : model,
+        projectId: snapshot.projectId,
+        workspaceId: snapshot.workspaceId,
+        clientRequestId: 'canvas_quote_preview',
+        capabilityCode,
+        prompt:
+            prompt.trim() || canvasModelPromptPolicy(model, capabilityCode).optional
+                ? prompt
+                : kind === 'image'
+                  ? translateGlobal('components.utils.studio.canvas.generation.quote.ab4c98e3')
+                  : kind === 'video'
+                    ? translateGlobal('components.utils.studio.canvas.generation.quote.cf9c3c3d')
+                    : prompt,
+        references: prepared.references,
+        nodeReferences: textNodes?.nodeReferences,
         session: kind === 'text' && input.sessionId ? {sessionId: input.sessionId} : undefined
     })
 }

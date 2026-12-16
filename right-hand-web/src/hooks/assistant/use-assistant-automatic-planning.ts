@@ -17,9 +17,17 @@ import {
 import {assistantPlanningReceipt} from '@/utils/assistant/assistant-planning-receipt'
 import {assistantCommandId} from '@/utils/assistant/assistant-request-coordinator'
 
-export function useAssistantAutomaticPlanning(snapshot: AssistantSessionSnapshot, capabilities: AssistantCapabilities,
-                                              store: AssistantSessionStore, approval: AssistantPlanningApproval | null, budget: AssistantRunBudgetPolicy | null,
-                                              disabled: boolean, preference: 'MANUAL' | 'AUTO', clock: number, conversational = false) {
+export function useAssistantAutomaticPlanning(
+    snapshot: AssistantSessionSnapshot,
+    capabilities: AssistantCapabilities,
+    store: AssistantSessionStore,
+    approval: AssistantPlanningApproval | null,
+    budget: AssistantRunBudgetPolicy | null,
+    disabled: boolean,
+    preference: 'MANUAL' | 'AUTO',
+    clock: number,
+    conversational = false
+) {
     const attempted = useRef('')
     const run = snapshot.activeRun
     useEffect(() => {
@@ -28,78 +36,173 @@ export function useAssistantAutomaticPlanning(snapshot: AssistantSessionSnapshot
         } catch {
             return
         }
-        if (!run || disabled || !capabilities.planningAvailable || run.status !== 'WAITING_APPROVAL'
-            || !['INITIAL_PLANNING_REQUIRED', 'REPLANNING_REQUIRED', 'CONTINUE_AGENT_REQUIRED'].includes(run.nextAction || '')) return
-        if (!store.hasAutomaticIntent(snapshot) || store.planningApprovalAccepted(snapshot) || store.planningRequoteBlocked(snapshot, null) || store.planningRequoteBlocked(snapshot, approval) || assistantBudgetApprovalAccepted(store, approval)) return
+        if (
+            !run ||
+            disabled ||
+            !capabilities.planningAvailable ||
+            run.status !== 'WAITING_APPROVAL' ||
+            !['INITIAL_PLANNING_REQUIRED', 'REPLANNING_REQUIRED', 'CONTINUE_AGENT_REQUIRED'].includes(
+                run.nextAction || ''
+            )
+        )
+            return
+        if (
+            !store.hasAutomaticIntent(snapshot) ||
+            store.planningApprovalAccepted(snapshot) ||
+            store.planningRequoteBlocked(snapshot, null) ||
+            store.planningRequoteBlocked(snapshot, approval) ||
+            assistantBudgetApprovalAccepted(store, approval)
+        )
+            return
         const receipt = assistantPlanningReceipt(snapshot, store.getSnapshot().lastCommandResult)
-        const expectedRunRevision = receipt && receipt.approvalId === approval?.approvalId && receipt.approvalRevision === approval?.approvalRevision
-            ? receipt.runRevision : run.stateRevision
+        const expectedRunRevision =
+            receipt &&
+            receipt.approvalId === approval?.approvalId &&
+            receipt.approvalRevision === approval?.approvalRevision
+                ? receipt.runRevision
+                : run.stateRevision
         if (run.stateRevision !== expectedRunRevision) return
-        if (approval && (approval.runRevision > run.stateRevision || approval.lastEventSeq > snapshot.lastEventSeq)) return
+        if (approval && (approval.runRevision > run.stateRevision || approval.lastEventSeq > snapshot.lastEventSeq))
+            return
         const key = run.runId + ':' + expectedRunRevision + ':' + (approval?.approvalId || 'quote')
         if (attempted.current === key) return
-        const activeBudget = budget?.runId === run.runId && budget.runRevision === expectedRunRevision
-            && budget.currencyUnit === 'BALANCE' && budget.precisionScale === 4 && budget.status === 'ACTIVE' && budget.scopeState === 'CURRENT' && Date.parse(budget.expiresAt) > Date.now()
-            && (!approval?.quote?.runBudgetScope || budget.availableRunBudgetScope?.scopeDigest === approval.quote.runBudgetScope.scopeDigest)
-        const expiredQuote = approval?.status === 'QUOTED' && Number.isFinite(Date.parse(approval.quote?.expiresAt || ''))
-            && Date.parse(approval.quote!.expiresAt) <= Date.now()
+        const activeBudget =
+            budget?.runId === run.runId &&
+            budget.runRevision === expectedRunRevision &&
+            budget.currencyUnit === 'BALANCE' &&
+            budget.precisionScale === 4 &&
+            budget.status === 'ACTIVE' &&
+            budget.scopeState === 'CURRENT' &&
+            Date.parse(budget.expiresAt) > Date.now() &&
+            (!approval?.quote?.runBudgetScope ||
+                budget.availableRunBudgetScope?.scopeDigest === approval.quote.runBudgetScope.scopeDigest)
+        const expiredQuote =
+            approval?.status === 'QUOTED' &&
+            Number.isFinite(Date.parse(approval.quote?.expiresAt || '')) &&
+            Date.parse(approval.quote!.expiresAt) <= Date.now()
         if (expiredQuote) {
             const bound = assistantBudgetUnits(approval.quote?.quotedUpperBound)
             const estimate = assistantBudgetUnits(approval.quote?.estimatedAmount)
-            if (!activeBudget || budget?.mode !== 'AUTO' || assistantBudgetRecoveryHeld(store, snapshot, budget)
-                || budget.runId !== run.runId || budget.runRevision !== run.stateRevision
-                || budget.currencyUnit !== 'BALANCE' || budget.precisionScale !== 4
-                || approval.runId !== run.runId || approval.runRevision !== run.stateRevision || approval.scopeKind !== 'ASSISTANT_ITERATION'
-                || approval.quote?.currencyUnit !== 'BALANCE' || approval.quote.precisionScale !== 4 || !approval.quote.hardUpperBoundAvailable
-                || bound === null || estimate === null || estimate > bound
-                || assistantBudgetUnits(budget.remaining) === null || assistantBudgetUnits(budget.perCallMaxCharge) === null
-                || assistantBudgetUnits(budget.remaining)! < bound || assistantBudgetUnits(budget.perCallMaxCharge)! < bound
-                || budget.usedIterations >= budget.maxIterations || budget.usedOperations >= budget.maxOperations
-                || approval.quote.runBudgetScope && budget.availableRunBudgetScope?.scopeDigest !== approval.quote.runBudgetScope.scopeDigest) return
+            if (
+                !activeBudget ||
+                budget?.mode !== 'AUTO' ||
+                assistantBudgetRecoveryHeld(store, snapshot, budget) ||
+                budget.runId !== run.runId ||
+                budget.runRevision !== run.stateRevision ||
+                budget.currencyUnit !== 'BALANCE' ||
+                budget.precisionScale !== 4 ||
+                approval.runId !== run.runId ||
+                approval.runRevision !== run.stateRevision ||
+                approval.scopeKind !== 'ASSISTANT_ITERATION' ||
+                approval.quote?.currencyUnit !== 'BALANCE' ||
+                approval.quote.precisionScale !== 4 ||
+                !approval.quote.hardUpperBoundAvailable ||
+                bound === null ||
+                estimate === null ||
+                estimate > bound ||
+                assistantBudgetUnits(budget.remaining) === null ||
+                assistantBudgetUnits(budget.perCallMaxCharge) === null ||
+                assistantBudgetUnits(budget.remaining)! < bound ||
+                assistantBudgetUnits(budget.perCallMaxCharge)! < bound ||
+                budget.usedIterations >= budget.maxIterations ||
+                budget.usedOperations >= budget.maxOperations ||
+                (approval.quote.runBudgetScope &&
+                    budget.availableRunBudgetScope?.scopeDigest !== approval.quote.runBudgetScope.scopeDigest)
+            )
+                return
         }
         if (!approval || approval.status === 'INVALIDATED' || expiredQuote) {
             attempted.current = key
-            void store.executeAutomatic('planningQuote', {
-                runId: run.runId,
-                expectedRunRevision: run.stateRevision,
-                clientRequestId: assistantCommandId()
-            }, snapshot)
+            void store.executeAutomatic(
+                'planningQuote',
+                {
+                    runId: run.runId,
+                    expectedRunRevision: run.stateRevision,
+                    clientRequestId: assistantCommandId()
+                },
+                snapshot
+            )
             return
         }
         if (assistantBudgetRecoveryHeld(store, snapshot, budget)) return
         const quote = approval.quote
-        if (approval.status !== 'QUOTED' || approval.runId !== run.runId || approval.scopeKind !== 'ASSISTANT_ITERATION' || approval.runRevision !== expectedRunRevision || !quote?.hardUpperBoundAvailable
-            || quote.currencyUnit !== 'BALANCE' || quote.precisionScale !== 4
-            || !Number.isFinite(Date.parse(quote.expiresAt)) || Date.parse(quote.expiresAt) <= Date.now()) return
+        if (
+            approval.status !== 'QUOTED' ||
+            approval.runId !== run.runId ||
+            approval.scopeKind !== 'ASSISTANT_ITERATION' ||
+            approval.runRevision !== expectedRunRevision ||
+            !quote?.hardUpperBoundAvailable ||
+            quote.currencyUnit !== 'BALANCE' ||
+            quote.precisionScale !== 4 ||
+            !Number.isFinite(Date.parse(quote.expiresAt)) ||
+            Date.parse(quote.expiresAt) <= Date.now()
+        )
+            return
         const bound = assistantBudgetUnits(quote.quotedUpperBound)
         const estimate = assistantBudgetUnits(quote.estimatedAmount)
         if (bound === null || estimate === null || estimate > bound) return
         const free = bound === 0n
         if (!free && !conversational && (!activeBudget || budget?.mode !== 'AUTO')) return
-        if (budget && (!activeBudget || assistantBudgetUnits(budget.remaining) === null || assistantBudgetUnits(budget.perCallMaxCharge) === null
-            || assistantBudgetUnits(budget.remaining)! < bound || assistantBudgetUnits(budget.perCallMaxCharge)! < bound
-            || budget.usedIterations >= budget.maxIterations || budget.usedOperations >= budget.maxOperations)) return
+        if (
+            budget &&
+            (!activeBudget ||
+                assistantBudgetUnits(budget.remaining) === null ||
+                assistantBudgetUnits(budget.perCallMaxCharge) === null ||
+                assistantBudgetUnits(budget.remaining)! < bound ||
+                assistantBudgetUnits(budget.perCallMaxCharge)! < bound ||
+                budget.usedIterations >= budget.maxIterations ||
+                budget.usedOperations >= budget.maxOperations)
+        )
+            return
         if (!budget && (!quote.runBudgetScope || (!free && !conversational))) return
         attempted.current = key
         const scope = quote.runBudgetScope
         try {
-            const runBudget = !budget && scope ? conversational
-                ? assistantConversationRunBudgetInput(scope, preference, quote.quotedUpperBound)
-                : assistantRunBudgetInput(scope, {
-                    mode: preference,
-                    automaticConsent: preference === 'AUTO',
-                    absoluteMaxCharge: '0.0000',
-                    perCallMaxCharge: '0.0000',
-                    maxIterations: Math.min(32, scope.maxIterations),
-                    maxOperations: Math.min(100, scope.maxOperations),
-                    expiresAt: new Date(Date.now() + Math.min(3600, scope.maxTtlSeconds) * 1000 - 1000).toISOString()
-                }, {quoteUpperBound: quote.quotedUpperBound}) : undefined
-            void store.executeAutomatic('approve', {
-                approvalId: approval.approvalId, expectedApprovalRevision: approval.approvalRevision,
-                expectedRunRevision, clientRequestId: assistantCommandId(), ...(runBudget ? {runBudget} : {})
-            }, snapshot, approval)
+            const runBudget =
+                !budget && scope
+                    ? conversational
+                        ? assistantConversationRunBudgetInput(scope, preference, quote.quotedUpperBound)
+                        : assistantRunBudgetInput(
+                              scope,
+                              {
+                                  mode: preference,
+                                  automaticConsent: preference === 'AUTO',
+                                  absoluteMaxCharge: '0.0000',
+                                  perCallMaxCharge: '0.0000',
+                                  maxIterations: Math.min(32, scope.maxIterations),
+                                  maxOperations: Math.min(100, scope.maxOperations),
+                                  expiresAt: new Date(
+                                      Date.now() + Math.min(3600, scope.maxTtlSeconds) * 1000 - 1000
+                                  ).toISOString()
+                              },
+                              {quoteUpperBound: quote.quotedUpperBound}
+                          )
+                    : undefined
+            void store.executeAutomatic(
+                'approve',
+                {
+                    approvalId: approval.approvalId,
+                    expectedApprovalRevision: approval.approvalRevision,
+                    expectedRunRevision,
+                    clientRequestId: assistantCommandId(),
+                    ...(runBudget ? {runBudget} : {})
+                },
+                snapshot,
+                approval
+            )
         } catch (error) {
             store.reportError(error)
         }
-    }, [snapshot, run, disabled, capabilities.planningAvailable, approval, budget, store, preference, clock, conversational])
+    }, [
+        snapshot,
+        run,
+        disabled,
+        capabilities.planningAvailable,
+        approval,
+        budget,
+        store,
+        preference,
+        clock,
+        conversational
+    ])
 }

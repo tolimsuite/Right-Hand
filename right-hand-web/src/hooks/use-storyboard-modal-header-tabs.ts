@@ -62,10 +62,7 @@ export function useStoryboardModalHeaderTabs(options: {
 
         setHeaderLoading(true)
         try {
-            const ctx = await resolveStoryScriptSaveContext(
-                useCreationStore.getState(),
-                optionsRef.current.route
-            )
+            const ctx = await resolveStoryScriptSaveContext(useCreationStore.getState(), optionsRef.current.route)
             if (!ctx || gen !== loadGenRef.current) return
 
             const rows = await fetchProjectStoryboardRecords(ctx, optionsRef.current.recordType, {force})
@@ -74,17 +71,13 @@ export function useStoryboardModalHeaderTabs(options: {
             setProjectRecordRows(rows)
             const headerOptions = optionsRef.current.headerOptions
             const extra = typeof headerOptions === 'function' ? headerOptions() : headerOptions
-            setHeaderTabs(
-                buildStoryboardModalHeaderTabs(sceneList, rows, optionsRef.current.recordType, extra)
-            )
+            setHeaderTabs(buildStoryboardModalHeaderTabs(sceneList, rows, optionsRef.current.recordType, extra))
         } catch {
             if (gen !== loadGenRef.current) return
             setProjectRecordRows([])
             const headerOptions = optionsRef.current.headerOptions
             const extra = typeof headerOptions === 'function' ? headerOptions() : headerOptions
-            setHeaderTabs(
-                buildStoryboardModalHeaderTabs(sceneList, [], optionsRef.current.recordType, extra)
-            )
+            setHeaderTabs(buildStoryboardModalHeaderTabs(sceneList, [], optionsRef.current.recordType, extra))
         } finally {
             if (gen === loadGenRef.current) setHeaderLoading(false)
         }

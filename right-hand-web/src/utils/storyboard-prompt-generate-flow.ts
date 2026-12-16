@@ -24,15 +24,11 @@ export interface StoryboardPromptGenerateSettingsSlice {
     modelCode?: string | null
 }
 
-export function resolveStoryboardPromptAgentCode(
-    settings: StoryboardPromptGenerateSettingsSlice
-): string {
+export function resolveStoryboardPromptAgentCode(settings: StoryboardPromptGenerateSettingsSlice): string {
     return String(settings.agentId ?? '').trim()
 }
 
-export function resolveStoryboardPromptModelCode(
-    settings: StoryboardPromptGenerateSettingsSlice
-): string {
+export function resolveStoryboardPromptModelCode(settings: StoryboardPromptGenerateSettingsSlice): string {
     return sanitizeStoryboardPromptModelCode(settings.modelCode)
 }
 
@@ -43,11 +39,7 @@ export function buildStoryboardPromptSubmitFields(agentCode: string, modelCode: 
     }
 }
 
-export function buildStoryboardLlmSubmitFields(
-    manualPick: boolean,
-    agentCode: string,
-    modelCode: string
-) {
+export function buildStoryboardLlmSubmitFields(manualPick: boolean, agentCode: string, modelCode: string) {
     if (!manualPick) return {}
     return buildStoryboardPromptSubmitFields(agentCode, modelCode)
 }
@@ -74,7 +66,7 @@ export function readStoryboardDetailPromptField(
 export async function fetchStoryboardPromptPlainWithRetry(
     storyboardId: number,
     field: StoryboardPromptDetailField,
-    options?: { maxAttempts?: number; intervalMs?: number }
+    options?: {maxAttempts?: number; intervalMs?: number}
 ): Promise<string> {
     const maxAttempts = options?.maxAttempts ?? 10
     const intervalMs = options?.intervalMs ?? 600
@@ -96,8 +88,8 @@ const EMPTY_RESOLVE_DATA: StoryboardImagePromptResolveData = {
 
 export async function resolveStoryboardPromptPlainForEditor(
     plain: string,
-    ctx: { projectId: number; episodeId: number },
-    options?: { referenceAudioIds?: number[] | null }
+    ctx: {projectId: number; episodeId: number},
+    options?: {referenceAudioIds?: number[] | null}
 ): Promise<StoryboardImagePromptResolveData> {
     const text = String(plain || '').trim()
     const referenceAudioIds = Array.isArray(options?.referenceAudioIds)
@@ -126,13 +118,11 @@ export interface StoryboardPromptImageResolveOutcome {
 
 export async function resolveStoryboardImageAssetsFromPlain(
     plain: string,
-    ctx: { projectId: number; episodeId: number } | null | undefined,
-    options?: { referenceAudioIds?: number[] | null }
+    ctx: {projectId: number; episodeId: number} | null | undefined,
+    options?: {referenceAudioIds?: number[] | null}
 ): Promise<StoryboardPromptImageResolveOutcome> {
     const text = String(plain || '').trim()
-    const referenceAudioIds = Array.isArray(options?.referenceAudioIds)
-        ? options!.referenceAudioIds!
-        : []
+    const referenceAudioIds = Array.isArray(options?.referenceAudioIds) ? options!.referenceAudioIds! : []
     if (!hasPromptAssetPlaceholder(text, ['image', 'audio']) && !referenceAudioIds.length) {
         return {resolvedAssets: [], unresolvedNames: []}
     }
@@ -149,10 +139,7 @@ export async function resolveStoryboardImageAssetsFromPlain(
 }
 
 export function referenceAudioIdsFromMedia(
-    audios:
-        | Array<{ kind?: string; audioSource?: string; referenceAudioId?: number }>
-        | null
-        | undefined
+    audios: Array<{kind?: string; audioSource?: string; referenceAudioId?: number}> | null | undefined
 ): number[] {
     return collectReferenceAudioIds(
         (audios || []).map((a) => ({
@@ -167,10 +154,10 @@ export function referenceAudioIdsFromMedia(
 export type StoryboardPromptKind = 'image' | 'video'
 
 export type StoryboardPromptGenerateTaskOutcome =
-    | { ok: true }
-    | { ok: true; partial: true; taskId: number; partialWarning: string }
-    | { ok: false; deferred: true; errorMessage: string }
-    | { ok: false; errorMessage: string }
+    | {ok: true}
+    | {ok: true; partial: true; taskId: number; partialWarning: string}
+    | {ok: false; deferred: true; errorMessage: string}
+    | {ok: false; errorMessage: string}
 
 function safeParseResultData(raw: unknown): unknown {
     if (raw == null) return null
@@ -192,29 +179,31 @@ function outcomeFromPromptTaskDetail(
     if (status === 'FAILED') {
         return {
             ok: false as const,
-            errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe'))
+            errorMessage: String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe')
+            )
         }
     }
     if (status === 'PARTIAL_FAILED') {
-        const parsed = parseTaskPartialFailedData(
-            detail?.resultData ? safeParseResultData(detail.resultData) : null
-        )
+        const parsed = parseTaskPartialFailedData(detail?.resultData ? safeParseResultData(detail.resultData) : null)
         return {
             ok: true as const,
             partial: true as const,
             taskId,
             partialWarning: formatPartialFailedMessage(
                 parsed,
-                String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc'))
+                String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc')
+                )
             )
         }
     }
     return {ok: true as const}
 }
 
-export async function awaitStoryboardPromptGenerateTask(
-    taskId: number
-): Promise<StoryboardPromptGenerateTaskOutcome> {
+export async function awaitStoryboardPromptGenerateTask(taskId: number): Promise<StoryboardPromptGenerateTaskOutcome> {
     const terminal = await waitUserTaskSseTerminal({taskId})
 
     if (terminal.kind === 'timeout' || terminal.kind === 'superseded') {
@@ -227,17 +216,21 @@ export async function awaitStoryboardPromptGenerateTask(
             if (status === 'CANCELLED') {
                 return {
                     ok: false as const,
-                    errorMessage: translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3')
+                    errorMessage: translateGlobal(
+                        'components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3'
+                    )
                 }
             }
             if (status === 'FAILED') {
                 return {
                     ok: false as const,
-                    errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe'))
+                    errorMessage: String(
+                        detail?.errorMessage ||
+                            translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe')
+                    )
                 }
             }
-        } catch {
-        }
+        } catch {}
         return {
             ok: false as const,
             deferred: true as const,
@@ -249,13 +242,16 @@ export async function awaitStoryboardPromptGenerateTask(
     if (res.type === 'cancelled') {
         return {
             ok: false as const,
-            errorMessage: res.message || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3')
+            errorMessage:
+                res.message || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3')
         }
     }
     if (res.type === 'error') {
         return {
             ok: false as const,
-            errorMessage: res.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe')
+            errorMessage:
+                res.errorMessage ||
+                translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe')
         }
     }
     if (res.type === 'partial_failed') {
@@ -263,7 +259,10 @@ export async function awaitStoryboardPromptGenerateTask(
             ok: true as const,
             partial: true as const,
             taskId,
-            partialWarning: formatPartialFailedMessage(res.data, translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc'))
+            partialWarning: formatPartialFailedMessage(
+                res.data,
+                translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc')
+            )
         }
     }
 
@@ -276,7 +275,7 @@ export async function resumeStoryboardPromptGenerateTask(
 ): Promise<StoryboardPromptGenerateTaskOutcome> {
     await userTaskResume({taskId})
     const outcome = await awaitStoryboardPromptGenerateTask(taskId)
-    if ((typeof window !== 'undefined')) {
+    if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
     }
     return outcome

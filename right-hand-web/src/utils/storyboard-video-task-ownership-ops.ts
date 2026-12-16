@@ -45,9 +45,7 @@ export function createStoryboardVideoTaskOwnershipOps(
         const batchTargets = core.getActiveBatchTargetIds()
         if (batchTargets.length) return true
         if (
-            Object.values(getStore().storyboardPanelVideoGenStatusByStoryboardId || {}).some(
-                (s) => s === 'generating'
-            )
+            Object.values(getStore().storyboardPanelVideoGenStatusByStoryboardId || {}).some((s) => s === 'generating')
         ) {
             return true
         }
@@ -55,9 +53,7 @@ export function createStoryboardVideoTaskOwnershipOps(
     }
 
     function getPendingModalVideoTaskEntries(): ModalVideoRestoreEntry[] {
-        return toModalVideoRestoreEntries(
-            collectStoryboardVideoGenTaskEntriesInScopes(getStore(), core.getRoute())
-        )
+        return toModalVideoRestoreEntries(collectStoryboardVideoGenTaskEntriesInScopes(getStore(), core.getRoute()))
     }
 
     async function reconcileOngoingVideoGenerationTasks(
@@ -68,9 +64,7 @@ export function createStoryboardVideoTaskOwnershipOps(
         const currentStoryboardIds = new Set(pairs.map((pair) => pair.storyboardId))
         if (!currentStoryboardIds.size) return
 
-        const knownModalTaskIds = new Set(
-            getPendingModalVideoTaskEntries().map((entry) => Number(entry[1].taskId))
-        )
+        const knownModalTaskIds = new Set(getPendingModalVideoTaskEntries().map((entry) => Number(entry[1].taskId)))
         for (const task of tasks) {
             const taskId = Number(task?.id)
             if (Number.isFinite(taskId) && taskId > 0 && isPersistedModalVideoGenerateTaskId(taskId)) {
@@ -103,10 +97,7 @@ export function createStoryboardVideoTaskOwnershipOps(
                 if (restoredStoryboardIds.has(storyboardId)) continue
                 restoredStoryboardIds.add(storyboardId)
                 const pair = pairs.find((item) => item.storyboardId === storyboardId)
-                const existing = getStore().getStoryboardVideoGenTask(
-                    storyboardId,
-                    scopeAtEntry.scopeKey
-                )
+                const existing = getStore().getStoryboardVideoGenTask(storyboardId, scopeAtEntry.scopeKey)
                 if (existing && existing.taskId > task.taskId) continue
                 getStore().setStoryboardVideoGenTask(
                     storyboardId,
@@ -122,8 +113,7 @@ export function createStoryboardVideoTaskOwnershipOps(
 
         const activeDescriptor = visible.find((task) => task.taskId === activeBatchTaskId)
         const batchTasks = visible.filter((task) => task.owner === 'batch')
-        const batchTask =
-            batchTasks.find((task) => task.taskId === activeBatchTaskId) ?? batchTasks[0] ?? null
+        const batchTask = batchTasks.find((task) => task.taskId === activeBatchTaskId) ?? batchTasks[0] ?? null
 
         if (batchTask) {
             if (getStore().storyboardVideoBatchActiveVideoTaskId !== batchTask.taskId) {
@@ -133,10 +123,7 @@ export function createStoryboardVideoTaskOwnershipOps(
             getStore().setGeneratingStoryboardVideo(true)
             getStore().setStoryboardVideoBatchError(null)
             core.markPanelsGenerating(batchTask.storyboardIds)
-        } else if (
-            activeDescriptor?.owner === 'modal' &&
-            getStore().storyboardVideoBatchActivePromptTaskId == null
-        ) {
+        } else if (activeDescriptor?.owner === 'modal' && getStore().storyboardVideoBatchActivePromptTaskId == null) {
             core.syncActiveVideoTaskIdToStore(null)
             getStore().setGeneratingStoryboardVideo(false)
             core.clearVideoBatchTargetIds()
@@ -148,6 +135,6 @@ export function createStoryboardVideoTaskOwnershipOps(
         isPersistedModalVideoGenerateTaskId,
         shouldRestoreAsListBatchVideoTask,
         getPendingModalVideoTaskEntries,
-        reconcileOngoingVideoGenerationTasks,
+        reconcileOngoingVideoGenerationTasks
     }
 }

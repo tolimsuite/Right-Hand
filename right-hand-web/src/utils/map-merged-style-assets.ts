@@ -12,7 +12,7 @@ export function isOfficialStyleLibraryCard(card: StyleLibraryCard): boolean {
 
 export function mapMergedAssetsToStyleCards(
     list: MergedAssetVO[],
-    options: { officialFeaturedStart?: number; skipIds?: Set<string> } = {}
+    options: {officialFeaturedStart?: number; skipIds?: Set<string>} = {}
 ): StyleLibraryCard[] {
     const officialFeaturedStart = options.officialFeaturedStart ?? 0
     const skipIds = options.skipIds
@@ -28,7 +28,9 @@ export function mapMergedAssetsToStyleCards(
         const imageUrl = String(row.imageUrl || '').trim()
         const card: StyleLibraryCard = {
             id,
-            name: row.assetName || translateGlobal('components.supporting.utils.map.merged.style.assets.a693ec95', {p0: index + 1}),
+            name:
+                row.assetName ||
+                translateGlobal('components.supporting.utils.map.merged.style.assets.a693ec95', {p0: index + 1}),
             assetId: row.id,
             sourceFlag,
             assetName: row.assetName || '',

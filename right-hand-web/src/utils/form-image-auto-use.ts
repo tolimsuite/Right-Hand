@@ -43,8 +43,7 @@ export function parseImageIdsFromTaskInputSnapshot(raw: unknown): number[] {
         }
         const single = Number(o.imageId ?? o.image_id)
         if (Number.isFinite(single) && single > 0) return [single]
-    } catch {
-    }
+    } catch {}
     const m = s.match(/"imageIds"\s*:\s*\[([^\]]*)\]/)
     if (m?.[1]) {
         return pickPositiveImageIds(
@@ -90,12 +89,7 @@ function pickImageId(raw: unknown): number | null {
 function pickSettingCardImageId(raw: unknown): number | null {
     if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return null
     const rec = raw as Record<string, unknown>
-    const idRaw =
-        rec.cardImageId ??
-        rec.card_image_id ??
-        rec.imageId ??
-        rec.image_id ??
-        rec.id
+    const idRaw = rec.cardImageId ?? rec.card_image_id ?? rec.imageId ?? rec.image_id ?? rec.id
     const n = Number(idRaw)
     return Number.isFinite(n) && n > 0 ? n : null
 }
@@ -191,12 +185,13 @@ export function resolveFormUseProjectId(explicit?: number): number | null {
 export function isFormImageBatchIdSucceeded(
     data: UserAssetRpsFormUseBatchData | null | undefined,
     imageId: number
-): { ok: boolean; reason?: string } {
+): {ok: boolean; reason?: string} {
     const id = Number(imageId)
-    if (!Number.isFinite(id) || id <= 0) return {
-        ok: false,
-        reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9')
-    }
+    if (!Number.isFinite(id) || id <= 0)
+        return {
+            ok: false,
+            reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9')
+        }
     if (!data) return {ok: true}
     const successIds = (data.successIds ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0)
     if (successIds.includes(id)) return {ok: true}
@@ -204,7 +199,9 @@ export function isFormImageBatchIdSucceeded(
     if (failure) {
         return {
             ok: false,
-            reason: String(failure.reason || '').trim() || translateGlobal('components.supporting.utils.form.image.auto.use.239244d4')
+            reason:
+                String(failure.reason || '').trim() ||
+                translateGlobal('components.supporting.utils.form.image.auto.use.239244d4')
         }
     }
     const failCount = Number(data.failCount)
@@ -219,10 +216,7 @@ export function isFormImageBatchIdSucceeded(
     return {ok: true}
 }
 
-export async function setFormImageInUse(
-    imageId: number,
-    options?: { projectId?: number }
-): Promise<boolean> {
+export async function setFormImageInUse(imageId: number, options?: {projectId?: number}): Promise<boolean> {
     const projectId = resolveFormUseProjectId(options?.projectId)
     const id = Number(imageId)
     if (!projectId || !Number.isFinite(id) || id <= 0) return false
@@ -236,26 +230,25 @@ export async function setFormImageInUse(
 
 export async function unsetFormImageInUse(
     imageId: number,
-    options?: { projectId?: number }
-): Promise<{ ok: boolean; reason?: string }> {
+    options?: {projectId?: number}
+): Promise<{ok: boolean; reason?: string}> {
     const projectId = resolveFormUseProjectId(options?.projectId)
     const id = Number(imageId)
-    if (!Number.isFinite(id) || id <= 0) return {
-        ok: false,
-        reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9')
-    }
+    if (!Number.isFinite(id) || id <= 0)
+        return {
+            ok: false,
+            reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9')
+        }
     try {
-        const body =
-            projectId != null
-                ? {projectId, imageId: id, id}
-                : {imageId: id, id}
+        const body = projectId != null ? {projectId, imageId: id, id} : {imageId: id, id}
         const data = await userAssetRpsFormUnuse(body)
         return isFormImageBatchIdSucceeded(data, id)
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         return {
             ok: false,
-            reason: err?.msg || err?.message || translateGlobal('components.supporting.utils.form.image.auto.use.113ad52b')
+            reason:
+                err?.msg || err?.message || translateGlobal('components.supporting.utils.form.image.auto.use.113ad52b')
         }
     }
 }
@@ -265,10 +258,7 @@ export interface ClaimFormImagesOptions {
     singleSelection?: boolean
 }
 
-export function resolveFormImageClaimIds(
-    imageIds: number[],
-    singleSelection = false
-): number[] {
+export function resolveFormImageClaimIds(imageIds: number[], singleSelection = false): number[] {
     const validIds = imageIds
         .map((imageId) => Number(imageId))
         .filter((imageId) => Number.isFinite(imageId) && imageId > 0)
@@ -279,7 +269,7 @@ export function resolveFormImageClaimIds(
 export async function claimFormImagesByIds(
     imageIds: number[],
     options?: ClaimFormImagesOptions
-): Promise<{ successIds: number[]; failCount: number }> {
+): Promise<{successIds: number[]; failCount: number}> {
     const targetIds = resolveFormImageClaimIds(imageIds, options?.singleSelection)
     if (!targetIds.length) return {successIds: [], failCount: 0}
 
@@ -340,12 +330,7 @@ export function createFormImageTaskClaimOwner() {
     }
 
     return {
-        claim: async (
-            taskId: unknown,
-            taskType: unknown,
-            completeData: unknown,
-            options?: ClaimFormImagesOptions
-        ) => {
+        claim: async (taskId: unknown, taskType: unknown, completeData: unknown, options?: ClaimFormImagesOptions) => {
             const id = Number(taskId)
             const imageIds = extractFormImageAutoUseIds(taskType, completeData)
             if (!Number.isFinite(id) || id <= 0 || imageIds.length === 0) return []

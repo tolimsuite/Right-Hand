@@ -1,9 +1,19 @@
 type ErrorRecord = Record<string, unknown>
-const record = (value: unknown): ErrorRecord => value && typeof value === 'object' ? value as ErrorRecord : {}
+const record = (value: unknown): ErrorRecord => (value && typeof value === 'object' ? (value as ErrorRecord) : {})
 
 export function canRetryCanvasQuote(reason: unknown): boolean {
     const error = record(reason)
-    if (['CANVAS_NETWORK_ERROR', 'CANVAS_READ_TIMEOUT', 'CANVAS_QUOTE_TIMEOUT', 'ERR_NETWORK', 'ETIMEDOUT', 'ECONNABORTED'].includes(String(error.code))) return true
+    if (
+        [
+            'CANVAS_NETWORK_ERROR',
+            'CANVAS_READ_TIMEOUT',
+            'CANVAS_QUOTE_TIMEOUT',
+            'ERR_NETWORK',
+            'ETIMEDOUT',
+            'ECONNABORTED'
+        ].includes(String(error.code))
+    )
+        return true
     if (error.name === 'TimeoutError') return true
     const status = Number(error.status ?? record(error.response).status)
     return [408, 429, 502, 503, 504].includes(status)

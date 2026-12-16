@@ -20,7 +20,7 @@ export function createDirectorFollowCamera(scene: DirectorSceneData, actorId: st
         '',
         camera,
         undefined,
-        active?.lens ?? scene.mainCameraLens,
+        active?.lens ?? scene.mainCameraLens
     )
     const offset = new Vector3(...camera.position)
         .sub(new Vector3(...directorAnchor(actor)))
@@ -38,9 +38,9 @@ export function createDirectorFollowCamera(scene: DirectorSceneData, actorId: st
         createdAt: new Date().toISOString(),
         waypoints: [
             {...point, id: studioId('wp'), time: start},
-            {...point, id: studioId('wp'), time: end},
+            {...point, id: studioId('wp'), time: end}
         ],
-        follow: {targetObjectId: actor.id, anchor: 'chest', continuousLookAt: true, offset},
+        follow: {targetObjectId: actor.id, anchor: 'chest', continuousLookAt: true, offset}
     }
     return {
         bookmark,
@@ -51,8 +51,8 @@ export function createDirectorFollowCamera(scene: DirectorSceneData, actorId: st
             timeline: {
                 ...timeline,
                 duration: Math.max(timeline.duration, end),
-                pathClips: [...(timeline.pathClips ?? []), clip],
-            },
-        },
+                pathClips: [...(timeline.pathClips ?? []), clip]
+            }
+        }
     }
 }

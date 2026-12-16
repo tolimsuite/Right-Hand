@@ -1,11 +1,6 @@
-export type CasePlazaFeedStatus =
-    | 'loadingFirst'
-    | 'ready'
-    | 'loadingMore'
-    | 'errorFirst'
-    | 'errorMore'
+export type CasePlazaFeedStatus = 'loadingFirst' | 'ready' | 'loadingMore' | 'errorFirst' | 'errorMore'
 
-export interface CasePlazaFeedState<Item extends { id: string | number }> {
+export interface CasePlazaFeedState<Item extends {id: string | number}> {
     scopeKey?: string
     items: Item[]
     total: number
@@ -14,16 +9,16 @@ export interface CasePlazaFeedState<Item extends { id: string | number }> {
     error: string
 }
 
-export type CasePlazaFeedAction<Item extends { id: string | number }> =
-    ({ scopeKey?: string } & (
-        | { type: 'reset' }
-        | { type: 'loadMoreStarted' }
-        | { type: 'pageSucceeded'; pageNum: number; rows: Item[]; total: number }
-        | { type: 'pageFailed'; pageNum: number; error: string }))
+export type CasePlazaFeedAction<Item extends {id: string | number}> = {scopeKey?: string} & (
+    | {type: 'reset'}
+    | {type: 'loadMoreStarted'}
+    | {type: 'pageSucceeded'; pageNum: number; rows: Item[]; total: number}
+    | {type: 'pageFailed'; pageNum: number; error: string}
+)
 
-export function createCasePlazaFeedState<
-    Item extends { id: string | number }
->(scopeKey?: string): CasePlazaFeedState<Item> {
+export function createCasePlazaFeedState<Item extends {id: string | number}>(
+    scopeKey?: string
+): CasePlazaFeedState<Item> {
     return {
         ...(scopeKey === undefined ? {} : {scopeKey}),
         items: [],
@@ -34,7 +29,7 @@ export function createCasePlazaFeedState<
     }
 }
 
-function appendUniqueItems<Item extends { id: string | number }>(current: Item[], incoming: Item[]): Item[] {
+function appendUniqueItems<Item extends {id: string | number}>(current: Item[], incoming: Item[]): Item[] {
     const ids = new Set(current.map((item) => item.id))
     const items = [...current]
     for (const item of incoming) {
@@ -45,7 +40,7 @@ function appendUniqueItems<Item extends { id: string | number }>(current: Item[]
     return items
 }
 
-export function reduceCasePlazaFeed<Item extends { id: string | number }>(
+export function reduceCasePlazaFeed<Item extends {id: string | number}>(
     state: CasePlazaFeedState<Item>,
     action: CasePlazaFeedAction<Item>
 ): CasePlazaFeedState<Item> {
@@ -67,10 +62,7 @@ export function reduceCasePlazaFeed<Item extends { id: string | number }>(
     const baseItems = action.pageNum === 1 ? [] : state.items
     const items = appendUniqueItems(baseItems, action.rows)
     const reportedTotal = Number.isFinite(action.total) ? Math.max(0, action.total) : items.length
-    const total =
-        action.pageNum > 1 && action.rows.length === 0
-            ? items.length
-            : Math.max(items.length, reportedTotal)
+    const total = action.pageNum > 1 && action.rows.length === 0 ? items.length : Math.max(items.length, reportedTotal)
 
     return {
         ...state,
@@ -82,14 +74,14 @@ export function reduceCasePlazaFeed<Item extends { id: string | number }>(
     }
 }
 
-export function selectCasePlazaFeedScope<Item extends {
-    id: string | number
-}>(state: CasePlazaFeedState<Item>, scopeKey: string) {
+export function selectCasePlazaFeedScope<
+    Item extends {
+        id: string | number
+    }
+>(state: CasePlazaFeedState<Item>, scopeKey: string) {
     return state.scopeKey === scopeKey ? state : createCasePlazaFeedState<Item>(scopeKey)
 }
 
-export function selectCasePlazaHasMore<Item extends { id: string | number }>(
-    state: CasePlazaFeedState<Item>
-): boolean {
+export function selectCasePlazaHasMore<Item extends {id: string | number}>(state: CasePlazaFeedState<Item>): boolean {
     return state.items.length < state.total
 }

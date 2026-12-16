@@ -38,10 +38,8 @@ function coerceItem(raw: Record<string, unknown>): LipSyncCompleteItem | null {
     const status = asTrimmedString(raw.status).toUpperCase() || undefined
     const audioUrl = asTrimmedString(raw.audioUrl) || undefined
     const durationMsRaw = Number(raw.durationMs)
-    const durationMs =
-        Number.isFinite(durationMsRaw) && durationMsRaw >= 0 ? Math.trunc(durationMsRaw) : undefined
-    const errorMessage =
-        raw.errorMessage == null ? null : asTrimmedString(raw.errorMessage) || null
+    const durationMs = Number.isFinite(durationMsRaw) && durationMsRaw >= 0 ? Math.trunc(durationMsRaw) : undefined
+    const errorMessage = raw.errorMessage == null ? null : asTrimmedString(raw.errorMessage) || null
 
     if (!lipSyncVideoRecordId && !lipSyncVideoUrl && !audioRecordId && !status) {
         return null
@@ -94,7 +92,10 @@ export function resolveLipSyncVideoDisplayUrl(url: unknown): string {
 }
 
 export function resolveLipSyncProgressPreview(
-    p: Pick<TaskSseProgressInput, 'stepId' | 'audioUrl' | 'audioRecordId' | 'durationMs' | 'stepTitle' | 'message' | 'progress'>
+    p: Pick<
+        TaskSseProgressInput,
+        'stepId' | 'audioUrl' | 'audioRecordId' | 'durationMs' | 'stepTitle' | 'message' | 'progress'
+    >
 ): LipSyncProgressPreview | null {
     const audioUrl = asTrimmedString(p.audioUrl)
     if (!audioUrl) return null
@@ -103,14 +104,17 @@ export function resolveLipSyncProgressPreview(
     const isDub = !stepId || stepId === 'dub'
     const message = isDub
         ? translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.3cf8eeb5')
-        : asTrimmedString(p.stepTitle) || asTrimmedString(p.message) || translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
-    const stepTitle = isDub ? message : asTrimmedString(p.stepTitle) || translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
+        : asTrimmedString(p.stepTitle) ||
+          asTrimmedString(p.message) ||
+          translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
+    const stepTitle = isDub
+        ? message
+        : asTrimmedString(p.stepTitle) ||
+          translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
 
     return {
         audioUrl,
-        ...(finitePositiveInt(p.audioRecordId) != null
-            ? {audioRecordId: finitePositiveInt(p.audioRecordId)}
-            : {}),
+        ...(finitePositiveInt(p.audioRecordId) != null ? {audioRecordId: finitePositiveInt(p.audioRecordId)} : {}),
         ...(p.durationMs != null && Number.isFinite(Number(p.durationMs))
             ? {durationMs: Math.trunc(Number(p.durationMs))}
             : {}),

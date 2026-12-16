@@ -63,7 +63,7 @@ export function isUserTaskStatusCancelled(status: unknown): boolean {
     return String(status ?? '').toUpperCase() === 'CANCELLED'
 }
 
-export function isCancelledResumableTask(task: { taskType?: unknown; status?: unknown }): boolean {
+export function isCancelledResumableTask(task: {taskType?: unknown; status?: unknown}): boolean {
     return isUserTaskStatusCancelled(task.status) && isPartialFailedResumableTaskType(task.taskType)
 }
 
@@ -132,10 +132,7 @@ export function resolveVideoBatchFailedStoryboardIds(
     successItems?: TaskVideoBatchSuccessItem[]
 ): Set<number> {
     const failed = new Set<number>()
-    const o =
-        data && typeof data === 'object' && !Array.isArray(data)
-            ? (data as Record<string, unknown>)
-            : null
+    const o = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : null
     const failedItems = Array.isArray(o?.failedItems) ? o!.failedItems : []
     for (const raw of failedItems) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
@@ -144,9 +141,7 @@ export function resolveVideoBatchFailedStoryboardIds(
     }
     if (failed.size) return failed
 
-    const successIds = new Set(
-        (successItems ?? parseVideoBatchSuccessItems(data)).map((x) => x.storyboardId)
-    )
+    const successIds = new Set((successItems ?? parseVideoBatchSuccessItems(data)).map((x) => x.storyboardId))
     const shots = Array.isArray(o?.shots) ? o!.shots : []
     for (const raw of shots) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
@@ -164,8 +159,7 @@ export function resolveVideoBatchFailedStoryboardIds(
     const successCount = Number(o?.successCount)
     const failCount = Number(o?.failCount)
     const hasCountEvidence =
-        (Number.isFinite(successCount) && successCount >= 0) ||
-        (Number.isFinite(failCount) && failCount > 0)
+        (Number.isFinite(successCount) && successCount >= 0) || (Number.isFinite(failCount) && failCount > 0)
     if (!successIds.size && !hasCountEvidence) return failed
 
     for (const sid of targetStoryboardIds) {
@@ -182,11 +176,7 @@ export function parseTaskPartialFailedData(data: unknown, fallbackMessage?: stri
         return Number.isFinite(n) ? n : undefined
     }
     const chainChildTaskIds = Array.isArray(o.chainChildTaskIds)
-        ? [
-            ...new Set(
-                o.chainChildTaskIds.map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0)
-            )
-        ]
+        ? [...new Set(o.chainChildTaskIds.map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0))]
         : undefined
     const chainChildTaskId = num(o.chainChildTaskId) ?? null
     const videoItems = parseVideoBatchSuccessItems(o)
@@ -199,24 +189,20 @@ export function parseTaskPartialFailedData(data: unknown, fallbackMessage?: stri
         successCount: num(o.successCount),
         failCount: num(o.failCount),
         successItems: Array.isArray(o.successItems) ? o.successItems : undefined,
-        failedItems: Array.isArray(o.failedItems)
-            ? (o.failedItems as TaskPartialFailedItem[])
-            : undefined,
-        ...(o.needsUserRecharge === true || shouldOpenUserRechargeFromSseError(o, String(o.message ?? o.reason ?? fallbackMessage ?? ''))
-            ? {needsUserRecharge: true} : {}),
+        failedItems: Array.isArray(o.failedItems) ? (o.failedItems as TaskPartialFailedItem[]) : undefined,
+        ...(o.needsUserRecharge === true ||
+        shouldOpenUserRechargeFromSseError(o, String(o.message ?? o.reason ?? fallbackMessage ?? ''))
+            ? {needsUserRecharge: true}
+            : {}),
         ...(videoItems.length ? {items: videoItems} : {}),
         ...(recordIds?.length ? {recordIds} : {}),
         ...(shots?.length ? {shots} : {}),
         ...(num(o.totalSubtasks) != null ? {totalSubtasks: num(o.totalSubtasks)} : {}),
         ...(chainChildTaskIds?.length ? {chainChildTaskIds} : {}),
         ...(chainChildTaskId != null ? {chainChildTaskId} : {}),
-        ...(typeof o.chainChildTaskType === 'string'
-            ? {chainChildTaskType: o.chainChildTaskType}
-            : {}),
+        ...(typeof o.chainChildTaskType === 'string' ? {chainChildTaskType: o.chainChildTaskType} : {}),
         ...(o.chainFailed === true ? {chainFailed: true} : {}),
-        ...(typeof o.chainMessage === 'string' && o.chainMessage.trim()
-            ? {chainMessage: o.chainMessage.trim()}
-            : {})
+        ...(typeof o.chainMessage === 'string' && o.chainMessage.trim() ? {chainMessage: o.chainMessage.trim()} : {})
     }
 }
 
@@ -232,8 +218,10 @@ export function extractSceneIdsFromPartialFailed(data?: TaskPartialFailedData | 
 }
 
 export function taskPartialFailedNeedsUserRecharge(data?: TaskPartialFailedData | null): boolean {
-    return Boolean(data?.needsUserRecharge || data?.failedItems?.some(item =>
-        shouldOpenUserRechargeFromSseError(item, item.message || item.reason)))
+    return Boolean(
+        data?.needsUserRecharge ||
+        data?.failedItems?.some((item) => shouldOpenUserRechargeFromSseError(item, item.message || item.reason))
+    )
 }
 
 export function formatPartialFailedMessage(
@@ -245,19 +233,25 @@ export function formatPartialFailedMessage(
     const s = data.successCount
     const f = data.failCount
     const t = data.totalCount
-    const reasons = [...new Set((data.failedItems ?? [])
-        .map((item) => String(item.userMessage || item.errorMessage || item.message || item.reason || '').trim())
-        .filter(Boolean))].slice(0, 2)
+    const reasons = [
+        ...new Set(
+            (data.failedItems ?? [])
+                .map((item) =>
+                    String(item.userMessage || item.errorMessage || item.message || item.reason || '').trim()
+                )
+                .filter(Boolean)
+        )
+    ].slice(0, 2)
     const detail = reasons.length
         ? `${translateGlobal('components.shared.5badf6b4')}${reasons.join(translateGlobal('components.shared.9b091a81')).slice(0, 240)}`
         : ''
     if (s != null && f != null && t != null) {
         return translateGlobal('components.supporting.utils.task.partial.failed.6906e7a3', {
-            p0: (s) ?? '',
-            p1: (t) ?? '',
-            p2: (f) ?? '',
-            p3: (detail) ?? '',
-            p4: (action) ?? ''
+            p0: s ?? '',
+            p1: t ?? '',
+            p2: f ?? '',
+            p3: detail ?? '',
+            p4: action ?? ''
         })
     }
     return `${fallback || translateGlobal('components.supporting.utils.task.partial.failed.9599c0e9')}${detail}`
@@ -268,21 +262,27 @@ export function taskTypeLabelForResume(ty: unknown): string {
     if (n === 'asset_extract') return translateGlobal('components.supporting.utils.task.partial.failed.cd9db761')
     if (n === 'form_generate_batch') return translateGlobal('components.supporting.utils.task.partial.failed.4cb83d70')
     if (n === 'form_image_batch') return translateGlobal('components.supporting.utils.task.partial.failed.564a18c4')
-    if (n === 'storyboard_script_batch') return translateGlobal('components.supporting.utils.task.partial.failed.731a39f7')
-    if (n === 'storyboard_image_prompt_batch') return translateGlobal('components.supporting.utils.task.partial.failed.b5ea1a01')
-    if (n === 'storyboard_video_prompt_batch') return translateGlobal('components.supporting.utils.task.partial.failed.06f5ee81')
-    if (n === 'storyboard_video_generate') return translateGlobal('components.supporting.utils.task.partial.failed.a2ca9b5e')
-    if (n === 'storyboard_audio_generate') return translateGlobal('components.supporting.utils.task.partial.failed.dbd6a278')
-    if (n === 'storyboard_image_generate' || n === 'storyboard_image_batch') return translateGlobal('components.supporting.utils.task.partial.failed.f000e50c')
+    if (n === 'storyboard_script_batch')
+        return translateGlobal('components.supporting.utils.task.partial.failed.731a39f7')
+    if (n === 'storyboard_image_prompt_batch')
+        return translateGlobal('components.supporting.utils.task.partial.failed.b5ea1a01')
+    if (n === 'storyboard_video_prompt_batch')
+        return translateGlobal('components.supporting.utils.task.partial.failed.06f5ee81')
+    if (n === 'storyboard_video_generate')
+        return translateGlobal('components.supporting.utils.task.partial.failed.a2ca9b5e')
+    if (n === 'storyboard_audio_generate')
+        return translateGlobal('components.supporting.utils.task.partial.failed.dbd6a278')
+    if (n === 'storyboard_image_generate' || n === 'storyboard_image_batch')
+        return translateGlobal('components.supporting.utils.task.partial.failed.f000e50c')
     return String(ty || translateGlobal('components.supporting.utils.task.partial.failed.f8ab5f1c'))
 }
 
-const taskResumeInflight = new Map<string, Promise<{ taskId: number; totalBatches?: number; totalShots?: number }>>()
+const taskResumeInflight = new Map<string, Promise<{taskId: number; totalBatches?: number; totalShots?: number}>>()
 
 export async function resumeUserTask(
     taskId: number,
     taskType: unknown
-): Promise<{ taskId: number; totalBatches?: number; totalShots?: number }> {
+): Promise<{taskId: number; totalBatches?: number; totalShots?: number}> {
     const n = normUserTaskType(taskType)
     if (!isPartialFailedResumableTaskType(n)) {
         throw new Error(translateGlobal('components.supporting.utils.task.partial.failed.84c683e0'))

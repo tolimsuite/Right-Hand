@@ -1,8 +1,6 @@
 import {lazy} from 'react'
 
-export const PublishCasePlazaModal = lazy(() =>
-    import('@/components/share/publication/publish-case-plaza-modal')
-)
+export const PublishCasePlazaModal = lazy(() => import('@/components/share/publication/publish-case-plaza-modal'))
 export const ExtractAgentModal = lazy(() =>
     import('@/components/steps/extract-agent-modal').then((module) => ({
         default: module.ExtractAgentModal

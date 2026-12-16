@@ -18,9 +18,7 @@ const INPUT_REQUEST_TYPES = new Set<UserSkillInputQuestionType>([
 type UnknownRecord = Record<string, unknown>
 
 function record(value: unknown): UnknownRecord | null {
-    return value && typeof value === 'object' && !Array.isArray(value)
-        ? value as UnknownRecord
-        : null
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : null
 }
 
 function parseJsonRecord(value: unknown): UnknownRecord | null {
@@ -91,16 +89,25 @@ export function normalizeUserSkillInputRequest(
     const requestId = Number(item.requestId)
     const contextVersion = String(item.contextVersion || '').trim()
     const schemaDigest = String(item.schemaDigest || '').trim()
-    const questions = item.questions.map(inputQuestion).filter((entry): entry is UserSkillInputQuestion => Boolean(entry))
-    if (!Number.isFinite(runId) || runId <= 0 || !Number.isFinite(requestId) || requestId <= 0
-        || !contextVersion || !schemaDigest) return null
+    const questions = item.questions
+        .map(inputQuestion)
+        .filter((entry): entry is UserSkillInputQuestion => Boolean(entry))
+    if (
+        !Number.isFinite(runId) ||
+        runId <= 0 ||
+        !Number.isFinite(requestId) ||
+        requestId <= 0 ||
+        !contextVersion ||
+        !schemaDigest
+    )
+        return null
     if (!questions.length || questions.length !== item.questions.length || questions.length > 4) return null
     const confirmedFacts = Array.isArray(item.confirmedFacts)
         ? item.confirmedFacts.flatMap((candidate) => {
-            const fact = record(candidate)
-            const field = String(fact?.field || '').trim()
-            return field ? [{field, value: fact?.value}] : []
-        })
+              const fact = record(candidate)
+              const field = String(fact?.field || '').trim()
+              return field ? [{field, value: fact?.value}] : []
+          })
         : []
     const assumptions = Array.isArray(item.assumptions)
         ? item.assumptions.map((entry) => String(entry || '').trim()).filter(Boolean)

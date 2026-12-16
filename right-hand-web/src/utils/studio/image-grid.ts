@@ -31,10 +31,7 @@ export interface GridCellFile {
     file: File
 }
 
-export async function splitImageGrid(
-    sourceUrl: string,
-    options: ImageGridOptions
-): Promise<File[]> {
+export async function splitImageGrid(sourceUrl: string, options: ImageGridOptions): Promise<File[]> {
     const parts = await cropImageGridCells(sourceUrl, {
         rows: options.rows,
         columns: options.columns,
@@ -45,7 +42,7 @@ export async function splitImageGrid(
 
 export async function cropImageGridCells(
     sourceUrl: string,
-    options: ImageGridOptions & { selected?: GridCellCoord[] }
+    options: ImageGridOptions & {selected?: GridCellCoord[]}
 ): Promise<GridCellFile[]> {
     const rows = Math.max(1, Math.floor(options.rows))
     const columns = Math.max(1, Math.floor(options.columns))
@@ -55,9 +52,9 @@ export async function cropImageGridCells(
     const selected = options.selected?.length
         ? options.selected
         : Array.from({length: rows * columns}, (_, index) => ({
-            row: Math.floor(index / columns),
-            col: index % columns
-        }))
+              row: Math.floor(index / columns),
+              col: index % columns
+          }))
     if (selected.length > GRID_MAX_PARTS) {
         throw new Error(translateGlobal('components.utils.studio.image-grid.e157bfd2', {p0: GRID_MAX_PARTS}))
     }
@@ -90,11 +87,9 @@ export async function cropImageGridCells(
                 col,
                 width,
                 height,
-                file: new File(
-                    [part],
-                    `${safeFileBase(options.fileBaseName)}-${row + 1}-${col + 1}.png`,
-                    {type: 'image/png'}
-                )
+                file: new File([part], `${safeFileBase(options.fileBaseName)}-${row + 1}-${col + 1}.png`, {
+                    type: 'image/png'
+                })
             })
         }
         return files
@@ -104,19 +99,21 @@ export async function cropImageGridCells(
 }
 
 export async function stitchGridCellUrls(
-    cells: Array<{ row: number; col: number; mediaUrl: string }>,
+    cells: Array<{row: number; col: number; mediaUrl: string}>,
     rows: number,
     columns: number,
     fileBaseName: string,
     targetMaxEdge = 2048
 ): Promise<File> {
     if (!cells.length) throw new Error(translateGlobal('components.utils.studio.image-grid.a4b30aa3'))
-    const decoded = await Promise.all(cells.map(async (cell) => {
-        const blob = await fetchMediaBlob(cell.mediaUrl)
-        if (!blob) throw new Error(translateGlobal('components.utils.studio.image-grid.e2b267b5'))
-        const source = await decodeGridImage(blob)
-        return {...cell, source}
-    }))
+    const decoded = await Promise.all(
+        cells.map(async (cell) => {
+            const blob = await fetchMediaBlob(cell.mediaUrl)
+            if (!blob) throw new Error(translateGlobal('components.utils.studio.image-grid.e2b267b5'))
+            const source = await decodeGridImage(blob)
+            return {...cell, source}
+        })
+    )
     try {
         const cellW = Math.max(...decoded.map((item) => item.source.width))
         const cellH = Math.max(...decoded.map((item) => item.source.height))
@@ -135,13 +132,7 @@ export async function stitchGridCellUrls(
         ctx.fillStyle = '#111318'
         ctx.fillRect(0, 0, outW, outH)
         for (const item of decoded) {
-            ctx.drawImage(
-                item.source.drawable,
-                item.col * slotW,
-                item.row * slotH,
-                slotW,
-                slotH
-            )
+            ctx.drawImage(item.source.drawable, item.col * slotW, item.row * slotH, slotW, slotH)
         }
         const blob = await canvasToBlob(canvas)
         return new File([blob], `${safeFileBase(fileBaseName)}-stitch.png`, {type: 'image/png'})
@@ -160,8 +151,7 @@ async function decodeGridImage(blob: Blob): Promise<GridImageSource> {
                 height: bitmap.height,
                 dispose: () => bitmap.close()
             }
-        } catch {
-        }
+        } catch {}
     }
     if (typeof document === 'undefined' || typeof URL === 'undefined') {
         throw new Error(translateGlobal('components.utils.studio.image-grid.7d67c5b7'))
@@ -191,10 +181,12 @@ function validateGridImageSize(width: number, height: number): void {
         throw new Error(translateGlobal('components.utils.studio.image-grid.6d3a029b'))
     }
     if (width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION || width * height > MAX_SOURCE_PIXELS) {
-        throw new Error(translateGlobal('components.utils.studio.image-grid.e5b6caa1', {
-            p0: MAX_SOURCE_DIMENSION,
-            p1: MAX_SOURCE_PIXELS / 1_000_000
-        }))
+        throw new Error(
+            translateGlobal('components.utils.studio.image-grid.e5b6caa1', {
+                p0: MAX_SOURCE_DIMENSION,
+                p1: MAX_SOURCE_PIXELS / 1_000_000
+            })
+        )
     }
 }
 
@@ -208,5 +200,8 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 function safeFileBase(value: string): string {
-    return (value.trim() || translateGlobal('components.utils.studio.image-grid.aab63da3')).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    return (value.trim() || translateGlobal('components.utils.studio.image-grid.aab63da3')).replace(
+        /[<>:"/\\|?*\u0000-\u001f]/g,
+        '_'
+    )
 }

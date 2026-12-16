@@ -8,4 +8,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/create/create-flow-shell/create-flow-shell-steps-publish-guide-tooltip-styles', OwnStyles)
+registerGlobalStyle(
+    'components/create/create-flow-shell/create-flow-shell-steps-publish-guide-tooltip-styles',
+    OwnStyles
+)

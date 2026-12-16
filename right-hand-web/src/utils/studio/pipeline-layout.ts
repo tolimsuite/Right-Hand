@@ -18,10 +18,7 @@ function semanticRank(node: StudioTemplate['nodes'][number]): number {
     return 1
 }
 
-export function layoutStudioPipelineTemplate(
-    template: StudioTemplate,
-    mode: StudioMode
-): StudioTemplate {
+export function layoutStudioPipelineTemplate(template: StudioTemplate, mode: StudioMode): StudioTemplate {
     const ranks = template.nodes.map(semanticRank)
     for (let pass = 0; pass < template.nodes.length; pass += 1) {
         let changed = false
@@ -44,9 +41,11 @@ export function layoutStudioPipelineTemplate(
         return {
             ...node,
             position: {
-                x: mode === 'flow'
-                    ? FLOW_COLUMN_X[Math.min(rank, FLOW_COLUMN_X.length - 1)] + Math.max(0, rank - FLOW_COLUMN_X.length + 1) * FREE_COLUMN_GAP
-                    : 80 + rank * FREE_COLUMN_GAP,
+                x:
+                    mode === 'flow'
+                        ? FLOW_COLUMN_X[Math.min(rank, FLOW_COLUMN_X.length - 1)] +
+                          Math.max(0, rank - FLOW_COLUMN_X.length + 1) * FREE_COLUMN_GAP
+                        : 80 + rank * FREE_COLUMN_GAP,
                 y: Math.max(52, centeredY)
             }
         }
@@ -57,7 +56,7 @@ export function layoutStudioPipelineTemplate(
 export function studioPipelineAppendOffset(
     existing: StudioCanvasNode[],
     template: StudioTemplate
-): { x: number; y: number } {
+): {x: number; y: number} {
     if (!existing.length || !template.nodes.length) return {x: 0, y: 0}
     const existingRight = Math.max(...existing.map((node) => node.position.x + 292))
     const templateLeft = Math.min(...template.nodes.map((node) => node.position.x))

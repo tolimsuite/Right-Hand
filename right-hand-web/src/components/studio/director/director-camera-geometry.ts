@@ -1,10 +1,10 @@
 import type {Object3D} from 'three'
 import {Matrix4, Quaternion, Vector3} from 'three'
-import type {DirectorCamera, DirectorLensSpec} from "@/types"
-import {type DirectorCameraVisualPart, resolveDirectorCameraVisualProfile,} from './director-camera-visual'
+import type {DirectorCamera, DirectorLensSpec} from '@/types'
+import {type DirectorCameraVisualPart, resolveDirectorCameraVisualProfile} from './director-camera-visual'
 
 export type DirectorCameraPoint = [number, number, number]
-export type DirectorCameraLine = { part: DirectorCameraVisualPart; points: DirectorCameraPoint[] }
+export type DirectorCameraLine = {part: DirectorCameraVisualPart; points: DirectorCameraPoint[]}
 
 export const DIRECTOR_CAMERA_VISUAL_SCALE = 1
 export const DIRECTOR_CAMERA_FRUSTUM_DEPTH = 1.8
@@ -20,8 +20,11 @@ export function getDirectorCameraQuaternion(camera: DirectorCamera): Quaternion 
     if (direction.lengthSq() === 0) return new Quaternion()
     const forward = direction.normalize()
     const up = Math.abs(forward.dot(CAMERA_WORLD_UP)) > 0.999 ? new Vector3(0, 0, 1) : CAMERA_WORLD_UP
-    const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(origin, origin.clone().sub(forward), up))
-    if (camera.roll) rotation.multiply(new Quaternion().setFromAxisAngle(CAMERA_LOCAL_FORWARD, camera.roll * Math.PI / 180))
+    const rotation = new Quaternion().setFromRotationMatrix(
+        new Matrix4().lookAt(origin, origin.clone().sub(forward), up)
+    )
+    if (camera.roll)
+        rotation.multiply(new Quaternion().setFromAxisAngle(CAMERA_LOCAL_FORWARD, (camera.roll * Math.PI) / 180))
     return rotation
 }
 
@@ -45,13 +48,13 @@ export function getDirectorCameraFromRig(
     const target = viewPosition.clone().add(forward.multiplyScalar(Math.max(targetDistance, 0.1)))
     const base = getDirectorCameraQuaternion({position: toTuple(viewPosition), target: toTuple(target), fov})
     const localRotation = base.invert().multiply(quaternion.clone())
-    const roll = normalizeDegrees(2 * Math.atan2(localRotation.z, localRotation.w) * 180 / Math.PI)
+    const roll = normalizeDegrees((2 * Math.atan2(localRotation.z, localRotation.w) * 180) / Math.PI)
     return {position: toTuple(viewPosition), target: toTuple(target), fov, roll}
 }
 
 export function getDirectorCameraWireframeLines(
     camera: DirectorCamera = DEFAULT_CAMERA,
-    lens?: Partial<DirectorLensSpec>,
+    lens?: Partial<DirectorLensSpec>
 ): DirectorCameraLine[] {
     const profile = resolveDirectorCameraVisualProfile(lens)
     const [bodyWidth, bodyHeight, bodyDepth] = profile.bodySize
@@ -67,23 +70,38 @@ export function getDirectorCameraWireframeLines(
         ...withPart('lens', createLensBarrelLines(bodyFrontZ, lensTipZ, profile.lensRadiusX, profile.lensRadiusY)),
         ...withPart('focal', [
             createRingLine(focalBandZ, profile.lensRadiusX * 1.04, profile.lensRadiusY * 1.04),
-            [[0, bodyHeight / 2 + 0.035, bodyFrontZ], [0, bodyHeight / 2 + 0.035, lensTipZ]],
+            [
+                [0, bodyHeight / 2 + 0.035, bodyFrontZ],
+                [0, bodyHeight / 2 + 0.035, lensTipZ]
+            ]
         ]),
         ...withPart('aperture', [
             createRingLine(lensTipZ + 0.003, profile.apertureRadius, profile.apertureRadius),
-            [[-profile.apertureRadius, 0, lensTipZ + 0.003], [profile.apertureRadius, 0, lensTipZ + 0.003]],
-            [[0, -profile.apertureRadius, lensTipZ + 0.003], [0, profile.apertureRadius, lensTipZ + 0.003]],
+            [
+                [-profile.apertureRadius, 0, lensTipZ + 0.003],
+                [profile.apertureRadius, 0, lensTipZ + 0.003]
+            ],
+            [
+                [0, -profile.apertureRadius, lensTipZ + 0.003],
+                [0, profile.apertureRadius, lensTipZ + 0.003]
+            ]
         ]),
         ...withPart('reel', createAccessoryLines(profile.bodyDetail, bodyWidth, bodyHeight, profile.bodyCenterZ)),
         ...withPart('frustum', createFrustumLines(camera.fov, lensTipZ)),
-        {part: 'target', points: [[0, 0, lensTipZ], [0, 0, DIRECTOR_CAMERA_FRUSTUM_DEPTH]]},
+        {
+            part: 'target',
+            points: [
+                [0, 0, lensTipZ],
+                [0, 0, DIRECTOR_CAMERA_FRUSTUM_DEPTH]
+            ]
+        }
     ]
 }
 
 export function getDirectorCameraHitArea(
     camera: DirectorCamera = DEFAULT_CAMERA,
-    lens?: Partial<DirectorLensSpec>,
-): { size: DirectorCameraPoint; position: DirectorCameraPoint } {
+    lens?: Partial<DirectorLensSpec>
+): {size: DirectorCameraPoint; position: DirectorCameraPoint} {
     const points = getDirectorCameraWireframeLines(camera, lens)
         .filter((line) => !['frustum', 'target'].includes(line.part))
         .flatMap((line) => line.points)
@@ -101,7 +119,7 @@ export function getDirectorCameraHitArea(
 function createFrustumLines(fov: number, lensTipZ: number): DirectorCameraPoint[][] {
     const depth = DIRECTOR_CAMERA_FRUSTUM_DEPTH
     const safeFov = Math.max(8, Math.min(120, Number.isFinite(fov) ? fov : 50))
-    const halfHeight = Math.tan((safeFov * Math.PI / 180) / 2) * (depth - lensTipZ)
+    const halfHeight = Math.tan((safeFov * Math.PI) / 180 / 2) * (depth - lensTipZ)
     const halfWidth = halfHeight * CAMERA_ASPECT_RATIO
     const origin: DirectorCameraPoint = [0, 0, lensTipZ]
     const topLeft: DirectorCameraPoint = [-halfWidth, halfHeight, depth]
@@ -109,15 +127,21 @@ function createFrustumLines(fov: number, lensTipZ: number): DirectorCameraPoint[
     const bottomRight: DirectorCameraPoint = [halfWidth, -halfHeight, depth]
     const bottomLeft: DirectorCameraPoint = [-halfWidth, -halfHeight, depth]
     return [
-        [origin, topLeft], [origin, topRight], [origin, bottomRight], [origin, bottomLeft],
-        [topLeft, topRight], [topRight, bottomRight], [bottomRight, bottomLeft], [bottomLeft, topLeft]
+        [origin, topLeft],
+        [origin, topRight],
+        [origin, bottomRight],
+        [origin, bottomLeft],
+        [topLeft, topRight],
+        [topRight, bottomRight],
+        [bottomRight, bottomLeft],
+        [bottomLeft, topLeft]
     ]
 }
 
 function createBodyDetailLines(
     detail: 'reels' | 'monitor' | 'handle',
     size: DirectorCameraPoint,
-    centerZ: number,
+    centerZ: number
 ): DirectorCameraPoint[][] {
     const [width, height, depth] = size
     if (detail === 'monitor') {
@@ -125,7 +149,14 @@ function createBodyDetailLines(
     }
     if (detail === 'handle') {
         const y = height / 2 + 0.08
-        return [[[-width * 0.32, y - 0.05, centerZ - depth * 0.24], [-width * 0.32, y, centerZ + depth * 0.2], [width * 0.32, y, centerZ + depth * 0.2], [width * 0.32, y - 0.05, centerZ - depth * 0.24]]]
+        return [
+            [
+                [-width * 0.32, y - 0.05, centerZ - depth * 0.24],
+                [-width * 0.32, y, centerZ + depth * 0.2],
+                [width * 0.32, y, centerZ + depth * 0.2],
+                [width * 0.32, y - 0.05, centerZ - depth * 0.24]
+            ]
+        ]
     }
     return []
 }
@@ -134,14 +165,14 @@ function createAccessoryLines(
     detail: 'reels' | 'monitor' | 'handle',
     bodyWidth: number,
     bodyHeight: number,
-    centerZ: number,
+    centerZ: number
 ): DirectorCameraPoint[][] {
     if (detail !== 'reels') return []
     const x = bodyWidth / 2 + 0.018
     const radius = bodyHeight * 0.23
     return [
         createSideCircleLine(x, bodyHeight * 0.52, centerZ - bodyHeight * 0.23, radius),
-        createSideCircleLine(x, bodyHeight * 0.52, centerZ + bodyHeight * 0.23, radius),
+        createSideCircleLine(x, bodyHeight * 0.52, centerZ + bodyHeight * 0.23, radius)
     ]
 }
 
@@ -162,36 +193,49 @@ function createBoxLines(center: DirectorCameraPoint, size: DirectorCameraPoint):
         ftr: [x1, y1, z1]
     } as Record<string, DirectorCameraPoint>
     return [
-        [c.bbl, c.bbr], [c.bbr, c.btr], [c.btr, c.btl], [c.btl, c.bbl],
-        [c.fbl, c.fbr], [c.fbr, c.ftr], [c.ftr, c.ftl], [c.ftl, c.fbl],
-        [c.bbl, c.fbl], [c.bbr, c.fbr], [c.btr, c.ftr], [c.btl, c.ftl]
+        [c.bbl, c.bbr],
+        [c.bbr, c.btr],
+        [c.btr, c.btl],
+        [c.btl, c.bbl],
+        [c.fbl, c.fbr],
+        [c.fbr, c.ftr],
+        [c.ftr, c.ftl],
+        [c.ftl, c.fbl],
+        [c.bbl, c.fbl],
+        [c.bbr, c.fbr],
+        [c.btr, c.ftr],
+        [c.btl, c.ftl]
     ]
 }
 
-function createLensBarrelLines(backZ: number, frontZ: number, radiusX: number, radiusY: number): DirectorCameraPoint[][] {
+function createLensBarrelLines(
+    backZ: number,
+    frontZ: number,
+    radiusX: number,
+    radiusY: number
+): DirectorCameraPoint[][] {
     const backX = radiusX * 0.72
     const backY = radiusY * 0.72
-    const rings = [
-        createRingLine(backZ, backX, backY),
-        createRingLine(frontZ, radiusX, radiusY),
-    ]
-    const connectors = ([-1, 1] as const).flatMap((xSign) => ([-1, 1] as const).map((ySign) => [
-        [xSign * backX, ySign * backY, backZ] as DirectorCameraPoint,
-        [xSign * radiusX, ySign * radiusY, frontZ] as DirectorCameraPoint,
-    ]))
+    const rings = [createRingLine(backZ, backX, backY), createRingLine(frontZ, radiusX, radiusY)]
+    const connectors = ([-1, 1] as const).flatMap((xSign) =>
+        ([-1, 1] as const).map((ySign) => [
+            [xSign * backX, ySign * backY, backZ] as DirectorCameraPoint,
+            [xSign * radiusX, ySign * radiusY, frontZ] as DirectorCameraPoint
+        ])
+    )
     return [...rings, ...connectors]
 }
 
 function createRingLine(z: number, radiusX: number, radiusY: number): DirectorCameraPoint[] {
     return Array.from({length: 33}, (_, index) => {
-        const angle = Math.PI * 2 * index / 32
+        const angle = (Math.PI * 2 * index) / 32
         return [Math.cos(angle) * radiusX, Math.sin(angle) * radiusY, z]
     })
 }
 
 function createSideCircleLine(x: number, y: number, z: number, radius: number): DirectorCameraPoint[] {
     return Array.from({length: 33}, (_, index) => {
-        const angle = Math.PI * 2 * index / 32
+        const angle = (Math.PI * 2 * index) / 32
         return [x, y + Math.cos(angle) * radius, z + Math.sin(angle) * radius]
     })
 }
@@ -205,6 +249,6 @@ function toTuple(vector: Vector3): DirectorCameraPoint {
 }
 
 function normalizeDegrees(value: number): number {
-    const normalized = ((value + 180) % 360 + 360) % 360 - 180
+    const normalized = ((((value + 180) % 360) + 360) % 360) - 180
     return Number(normalized.toFixed(2))
 }

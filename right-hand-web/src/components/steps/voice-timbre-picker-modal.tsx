@@ -73,14 +73,14 @@ const LANGUAGE_KEYS: Record<string, string> = {
 }
 
 export function VoiceTimbrePickerModal({
-                                           open,
-                                           initialVoiceName,
-                                           initialVoiceId,
-                                           allowPersonalVoices = false,
-                                           showRoleVoiceHint = false,
-                                           onOpenChange,
-                                           onConfirm
-                                       }: VoiceTimbrePickerModalProps) {
+    open,
+    initialVoiceName,
+    initialVoiceId,
+    allowPersonalVoices = false,
+    showRoleVoiceHint = false,
+    onOpenChange,
+    onConfirm
+}: VoiceTimbrePickerModalProps) {
     const translate = useTranslation()
     const [personalEditorTitle, setPersonalEditorTitle] = useState<string | null>(null)
     const [source, setSource] = useState<'platform' | 'personal'>('platform')
@@ -181,8 +181,11 @@ export function VoiceTimbrePickerModal({
     function confirmPersonal(voice: PersonalVoiceAsset) {
         const id = String(voice.id)
         onConfirm({
-            name: voice.assetTitle, avatarUrl: voice.avatarUrl ?? '', id: 'personal:' + id,
-            previewUrl: voice.audioUrl, personalAudioAssetId: id
+            name: voice.assetTitle,
+            avatarUrl: voice.avatarUrl ?? '',
+            id: 'personal:' + id,
+            previewUrl: voice.audioUrl,
+            personalAudioAssetId: id
         })
         onOpenChange(false)
     }
@@ -249,128 +252,146 @@ export function VoiceTimbrePickerModal({
             className="voice-timbre-picker-modal"
             onCancel={onCancel}
         >
-            {open && allowPersonalVoices && !personalEditorTitle && <HomeSegmented<'platform' | 'personal'>
-                value={source}
-                options={[{
-                    value: 'platform',
-                    label: <span>{translate('components.steps.voice.timbre.picker.modal.6fbe6353')}</span>
-                }, {
-                    value: 'personal',
-                    label: <span>{translate('components.steps.voice.timbre.picker.modal.db2a8aa5')}</span>
-                }]}
-                onChange={value => {
-                    stopAudio();
-                    setSource(value)
-                }}
-                ariaLabel={translate('components.steps.voice.timbre.picker.modal.c1199c5e')}
-                className="voice-picker-source-tabs"
-            />}
+            {open && allowPersonalVoices && !personalEditorTitle && (
+                <HomeSegmented<'platform' | 'personal'>
+                    value={source}
+                    options={[
+                        {
+                            value: 'platform',
+                            label: <span>{translate('components.steps.voice.timbre.picker.modal.6fbe6353')}</span>
+                        },
+                        {
+                            value: 'personal',
+                            label: <span>{translate('components.steps.voice.timbre.picker.modal.db2a8aa5')}</span>
+                        }
+                    ]}
+                    onChange={(value) => {
+                        stopAudio()
+                        setSource(value)
+                    }}
+                    ariaLabel={translate('components.steps.voice.timbre.picker.modal.c1199c5e')}
+                    className="voice-picker-source-tabs"
+                />
+            )}
             {open && allowPersonalVoices && source === 'personal' ? (
                 <PersonalVoiceLibrary
                     selectedId={initialVoiceId?.startsWith('personal:') ? initialVoiceId.slice(9) : undefined}
-                    onEditorTitleChange={setPersonalEditorTitle} onSelect={confirmPersonal}/>
-            ) : <div>
-                {showRoleVoiceHint ? (
-                    <p className="voice-picker-role-hint">
-                        {translate('components.steps.voice.timbre.picker.modal.4536c1f7')}</p>
-                ) : null}
-                <div className="voice-picker-filters">
-                    <Select
-                        key={`fn-${filterResetKey}`}
-                        value={filterName}
-                        onChange={(v) => setFilterName(v ?? null)}
-                        className="voice-picker-select"
-                        allowClear
-                        options={nameOptions}
-                        placeholder={translate('components.steps.voice.timbre.picker.modal.9a8a7ded')}
-                        classNames={{popup: {root: 'voice-picker-select-popup'}}}
-                    />
-                    <Select
-                        key={`fa-${filterResetKey}`}
-                        value={filterAge}
-                        onChange={(v) => setFilterAge(v ?? null)}
-                        className="voice-picker-select"
-                        allowClear
-                        options={ageOptions}
-                        placeholder={translate('components.steps.voice.timbre.picker.modal.0136cdaa')}
-                        classNames={{popup: {root: 'voice-picker-select-popup'}}}
-                    />
-                    <Select
-                        key={`fac-${filterResetKey}`}
-                        value={filterAccent}
-                        onChange={(v) => setFilterAccent(v ?? null)}
-                        className="voice-picker-select"
-                        allowClear
-                        options={accentOptions}
-                        placeholder={translate('components.steps.voice.timbre.picker.modal.e9157be0')}
-                        classNames={{popup: {root: 'voice-picker-select-popup'}}}
-                    />
-                </div>
+                    onEditorTitleChange={setPersonalEditorTitle}
+                    onSelect={confirmPersonal}
+                />
+            ) : (
+                <div>
+                    {showRoleVoiceHint ? (
+                        <p className="voice-picker-role-hint">
+                            {translate('components.steps.voice.timbre.picker.modal.4536c1f7')}
+                        </p>
+                    ) : null}
+                    <div className="voice-picker-filters">
+                        <Select
+                            key={`fn-${filterResetKey}`}
+                            value={filterName}
+                            onChange={(v) => setFilterName(v ?? null)}
+                            className="voice-picker-select"
+                            allowClear
+                            options={nameOptions}
+                            placeholder={translate('components.steps.voice.timbre.picker.modal.9a8a7ded')}
+                            classNames={{popup: {root: 'voice-picker-select-popup'}}}
+                        />
+                        <Select
+                            key={`fa-${filterResetKey}`}
+                            value={filterAge}
+                            onChange={(v) => setFilterAge(v ?? null)}
+                            className="voice-picker-select"
+                            allowClear
+                            options={ageOptions}
+                            placeholder={translate('components.steps.voice.timbre.picker.modal.0136cdaa')}
+                            classNames={{popup: {root: 'voice-picker-select-popup'}}}
+                        />
+                        <Select
+                            key={`fac-${filterResetKey}`}
+                            value={filterAccent}
+                            onChange={(v) => setFilterAccent(v ?? null)}
+                            className="voice-picker-select"
+                            allowClear
+                            options={accentOptions}
+                            placeholder={translate('components.steps.voice.timbre.picker.modal.e9157be0')}
+                            classNames={{popup: {root: 'voice-picker-select-popup'}}}
+                        />
+                    </div>
 
-                <div className="voice-picker-list">
-                    {filteredVoices.map((v) => (
-                        <div
-                            key={v.id}
-                            className={`voice-card${selectedId === v.id ? ' is-selected' : ''}`}
-                        >
-                            <div
-                                className={`voice-card-avatar-wrap${playingId === v.id ? ' is-audio-playing' : ''}`}
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    onAvatarClick(v)
-                                }}
-                            >
-                                <ShimmerImage
-                                    src={v.avatar}
-                                    alt={v.name}
-                                    imgClass="voice-card-avatar"
-                                    wrapperClass="voice-card-avatar-shimmer"
-                                    objectFit="cover"
-                                    revealDirection="fade"
-                                    minShimmerMs={280}
-                                />
-                                <div className="voice-card-avatar-mask"/>
-                                {playingId === v.id ? (
-                                    <div className="voice-card-play-inner voice-card-pause">
-                    <span className="voice-card-eq" aria-hidden="true">
-                      <span className="eq-bar eq-bar-1"/>
-                      <span className="eq-bar eq-bar-2"/>
-                      <span className="eq-bar eq-bar-3"/>
-                    </span>
-                                    </div>
-                                ) : (
-                                    <div className="voice-card-play-inner">
-                                        <img
-                                            className="voice-card-play-icon"
-                                            src={iconStartUrl}
-                                            alt={translate('components.steps.voice.timbre.picker.modal.247eebf1')}
-                                            width={24}
-                                            height={24}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                            <div className="voice-card-text">
-                                <div className="voice-card-name">{v.name}</div>
-                                <div className="voice-card-tags">
-                                    {metadataLabel(GENDER_KEYS, v.gender, 'components.steps.voice.timbre.picker.modal.b08eac9a')}/{metadataLabel(AGE_KEYS, v.ageLabel, 'components.steps.voice.timbre.picker.modal.b08eac9a')}
+                    <div className="voice-picker-list">
+                        {filteredVoices.map((v) => (
+                            <div key={v.id} className={`voice-card${selectedId === v.id ? ' is-selected' : ''}`}>
+                                <div
+                                    className={`voice-card-avatar-wrap${playingId === v.id ? ' is-audio-playing' : ''}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        onAvatarClick(v)
+                                    }}
+                                >
+                                    <ShimmerImage
+                                        src={v.avatar}
+                                        alt={v.name}
+                                        imgClass="voice-card-avatar"
+                                        wrapperClass="voice-card-avatar-shimmer"
+                                        objectFit="cover"
+                                        revealDirection="fade"
+                                        minShimmerMs={280}
+                                    />
+                                    <div className="voice-card-avatar-mask" />
+                                    {playingId === v.id ? (
+                                        <div className="voice-card-play-inner voice-card-pause">
+                                            <span className="voice-card-eq" aria-hidden="true">
+                                                <span className="eq-bar eq-bar-1" />
+                                                <span className="eq-bar eq-bar-2" />
+                                                <span className="eq-bar eq-bar-3" />
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="voice-card-play-inner">
+                                            <img
+                                                className="voice-card-play-icon"
+                                                src={iconStartUrl}
+                                                alt={translate('components.steps.voice.timbre.picker.modal.247eebf1')}
+                                                width={24}
+                                                height={24}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
+                                <div className="voice-card-text">
+                                    <div className="voice-card-name">{v.name}</div>
+                                    <div className="voice-card-tags">
+                                        {metadataLabel(
+                                            GENDER_KEYS,
+                                            v.gender,
+                                            'components.steps.voice.timbre.picker.modal.b08eac9a'
+                                        )}
+                                        /
+                                        {metadataLabel(
+                                            AGE_KEYS,
+                                            v.ageLabel,
+                                            'components.steps.voice.timbre.picker.modal.b08eac9a'
+                                        )}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`voice-card-select-btn${selectedId === v.id ? ' is-active' : ''}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        confirmVoice(v)
+                                    }}
+                                >
+                                    {translate('components.steps.voice.timbre.picker.modal.2f733448')}
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                className={`voice-card-select-btn${selectedId === v.id ? ' is-active' : ''}`}
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    confirmVoice(v)
-                                }}
-                            >
-                                {translate('components.steps.voice.timbre.picker.modal.2f733448')}</button>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </div>
-            </div>}
+            )}
 
-            <audio ref={audioRef} className="voice-picker-audio" onEnded={onAudioEnded} onPause={onAudioPause}/>
+            <audio ref={audioRef} className="voice-picker-audio" onEnded={onAudioEnded} onPause={onAudioPause} />
         </AudioPickerModal>
     )
 }

@@ -1,6 +1,6 @@
 import type {CanvasPublicationCard} from '@/types/canvas-api'
 
-export function canvasPublicationHref(publicationId: string, options: { process?: boolean; history?: boolean } = {}) {
+export function canvasPublicationHref(publicationId: string, options: {process?: boolean; history?: boolean} = {}) {
     const query = new URLSearchParams({publicationId})
     if (options.history) query.set('mode', 'history')
     if (options.process) {

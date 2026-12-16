@@ -19,16 +19,16 @@ export interface CanvasToolbarButtonProps {
 }
 
 export function CanvasToolbarButton({
-                                        label,
-                                        icon,
-                                        iconName,
-                                        active = false,
-                                        disabled = false,
-                                        showLabel = false,
-                                        caret = false,
-                                        expanded = false,
-                                        onClick
-                                    }: CanvasToolbarButtonProps) {
+    label,
+    icon,
+    iconName,
+    active = false,
+    disabled = false,
+    showLabel = false,
+    caret = false,
+    expanded = false,
+    onClick
+}: CanvasToolbarButtonProps) {
     const translate = useTranslation()
     const button = (
         <button
@@ -38,16 +38,18 @@ export function CanvasToolbarButton({
                 showLabel ? 'canvas-glass-toolbar__btn--labeled' : '',
                 caret && !showLabel ? 'canvas-glass-toolbar__btn--icon-caret' : '',
                 active || expanded ? 'is-active' : ''
-            ].filter(Boolean).join(' ')}
+            ]
+                .filter(Boolean)
+                .join(' ')}
             aria-label={label}
             aria-haspopup={caret ? 'menu' : undefined}
             aria-expanded={caret ? expanded : undefined}
             disabled={disabled}
             onClick={onClick}
         >
-            {iconName ? <StudioChromeIcon name={iconName} fallback={icon}/> : icon}
+            {iconName ? <StudioChromeIcon name={iconName} fallback={icon} /> : icon}
             {showLabel ? <span className="canvas-glass-toolbar__label">{label}</span> : null}
-            {caret ? <DownOutlined className="canvas-glass-toolbar__caret" aria-hidden/> : null}
+            {caret ? <DownOutlined className="canvas-glass-toolbar__caret" aria-hidden /> : null}
         </button>
     )
 
@@ -55,7 +57,12 @@ export function CanvasToolbarButton({
 
     return (
         <CanvasTooltip
-            title={disabled ? translate('components.canvas.chrome.canvas.toolbar.button.d4adabd6', {p0: (label) ?? ''}) : label}>
+            title={
+                disabled
+                    ? translate('components.canvas.chrome.canvas.toolbar.button.d4adabd6', {p0: label ?? ''})
+                    : label
+            }
+        >
             {button}
         </CanvasTooltip>
     )

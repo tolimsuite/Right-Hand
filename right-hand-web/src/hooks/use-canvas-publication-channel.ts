@@ -13,10 +13,7 @@ export function useCanvasPublicationChannel() {
             running = true
             try {
                 const value = await canvasPublicationChannel()
-                if (active)
-                    setEnabled(
-                        value.items.some((item) => item.code === 'CANVAS' && item.enabled),
-                    )
+                if (active) setEnabled(value.items.some((item) => item.code === 'CANVAS' && item.enabled))
             } catch {
                 if (active) setEnabled(false)
             } finally {

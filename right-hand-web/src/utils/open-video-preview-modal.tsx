@@ -10,7 +10,8 @@ export interface OpenVideoPreviewModalOptions {
 export function openVideoPreviewModal(options: OpenVideoPreviewModalOptions) {
     const url = String(options.url || '').trim()
     if (!url) return
-    const title = options.title?.trim() || translateGlobal('components.supporting.utils.open.video.preview.modal.16a0a9b0')
+    const title =
+        options.title?.trim() || translateGlobal('components.supporting.utils.open.video.preview.modal.16a0a9b0')
     Modal.info({
         icon: null,
         width: options.width ?? '100%',
@@ -26,7 +27,7 @@ export function openVideoPreviewModal(options: OpenVideoPreviewModalOptions) {
                     <div className="video-preview-modal-header__title" title={title}>
                         {title}
                     </div>
-                    <div className="video-preview-modal-header__trail" aria-hidden="true"/>
+                    <div className="video-preview-modal-header__trail" aria-hidden="true" />
                 </div>
                 <div className="video-preview-modal-stage">
                     <video

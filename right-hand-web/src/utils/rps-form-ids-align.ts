@@ -1,5 +1,5 @@
 export function mapRpsFormsToAlignedFormIds(
-    forms: Array<{ id?: number | null } | null | undefined> | null | undefined
+    forms: Array<{id?: number | null} | null | undefined> | null | undefined
 ): number[] {
     return (forms ?? []).map((f) => {
         const n = Number(f?.id)

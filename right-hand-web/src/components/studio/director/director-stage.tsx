@@ -4,10 +4,10 @@ import {useTranslation} from '@/locales'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import dynamic from 'next/dynamic'
 import {OrthographicCamera, PerspectiveCamera, Vector3} from 'three'
-import {applyCommands, setKey, shotAt, uid} from "@/utils/previz/core"
-import {PREVIZ_DIRECTOR_VIEW_ID} from "@/utils/previz/native-cameras"
+import {applyCommands, setKey, shotAt, uid} from '@/utils/previz/core'
+import {PREVIZ_DIRECTOR_VIEW_ID} from '@/utils/previz/native-cameras'
 import {positionPathKeys} from '@/utils/previz/interaction'
-import type {PrevizNode, PrevizProject, Vec3} from "@/types/previz"
+import type {PrevizNode, PrevizProject, Vec3} from '@/types/previz'
 import {App, Button, Dropdown, Input, Segmented, Tooltip} from 'antd'
 import {
     CloseOutlined,
@@ -20,8 +20,8 @@ import {
 } from '@ant-design/icons'
 import {PrevizModalProvider} from '@/components/previz/previz-modal-provider'
 import {DirectorActionLibraryDialog} from './director-action-library-dialog'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {DirectorCamera, DirectorCapture, DirectorSceneData, DirectorTransform, DirectorViewMode} from "@/types"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {DirectorCamera, DirectorCapture, DirectorSceneData, DirectorTransform, DirectorViewMode} from '@/types'
 import {
     cloneDirectorScene,
     createDefaultDirectorScene,
@@ -32,7 +32,7 @@ import {
     normalizeDirectorScene,
     resolveDirectorAspectRatio,
     resolveDirectorObjectSpawnPosition
-} from "@/utils/studio/director-scene"
+} from '@/utils/studio/director-scene'
 import {
     applyDirectorGroupedTransform,
     listDirectorCrowdMemberIds,
@@ -42,15 +42,15 @@ import {
 } from './director-crowd-group'
 import type {DirectorViewportSelectOptions} from './director-viewport'
 import {DirectorViewport, type DirectorViewportHandle} from './director-viewport'
-import {persistentDirectorScene} from "@/utils/studio/director-api"
-import {pruneDirectorPaths} from "@/utils/studio/director-path-clips"
-import {findDirectorPrevizVideo, openDirectorFinishComposer} from "@/utils/studio/director-canvas-bridge"
+import {persistentDirectorScene} from '@/utils/studio/director-api'
+import {pruneDirectorPaths} from '@/utils/studio/director-path-clips'
+import {findDirectorPrevizVideo, openDirectorFinishComposer} from '@/utils/studio/director-canvas-bridge'
 import {DirectorPrevizToolbar} from './director-previz-toolbar'
 import {DirectorSceneryRuntime} from './director-scenery-runtime'
 import {DirectorPathDrawOverlay, insertDirectorWaypoint} from './director-path-editor'
 import {DirectorMonitorPip} from './director-monitor-pip'
 import {DirectorNameplates} from './director-nameplates'
-import {createId as studioId} from "@/utils/studio/graph"
+import {createId as studioId} from '@/utils/studio/graph'
 import {DirectorBottomBar, type DirectorTransformMode} from './director-bottom-bar'
 import {DirectorInspector} from './director-inspector'
 import {DirectorSidebar, type DirectorSidebarTool} from './director-sidebar'
@@ -64,9 +64,9 @@ import {
     threePrevizHistoryFingerprint,
     threePrevizObjectCount,
     threePrevizPlaybackEnd
-} from "@/utils/studio/three-previz-document"
-import {saveThreePrevizLocal, ThreePrevizLocalConflict} from "@/utils/studio/three-previz-storage"
-import type {CanvasSceneAdoption} from "@/types/canvas-api"
+} from '@/utils/studio/three-previz-document'
+import {saveThreePrevizLocal, ThreePrevizLocalConflict} from '@/utils/studio/three-previz-storage'
+import type {CanvasSceneAdoption} from '@/types/canvas-api'
 import {useThreePrevizSession} from '@/hooks/studio/use-three-previz-session'
 import {DirectorDocumentLoader, type DirectorLoadedDocument} from './director-document-loader'
 import {DirectorModelingTools} from './director-modeling-panel'
@@ -89,7 +89,7 @@ import {
     resolveDirectorBatchShotPlan,
     resolveDirectorShotCanvasTitle
 } from './director-batch-shots'
-import {normalizeDirectorTimeline} from "@/utils/studio/director-timeline"
+import {normalizeDirectorTimeline} from '@/utils/studio/director-timeline'
 import {useDirectorPlaybackStore} from './director-playback-store'
 import {
     DirectorCameraSetupModal,
@@ -111,15 +111,23 @@ function snapshotForHistory(scene: DirectorSceneData): DirectorSceneData {
     return {...cloneDirectorScene(base), modeling}
 }
 
-const DirectorModelingRuntime = dynamic(() => import('./director-modeling-runtime').then(module => module.DirectorModelingRuntime), {ssr: false})
+const DirectorModelingRuntime = dynamic(
+    () => import('./director-modeling-runtime').then((module) => module.DirectorModelingRuntime),
+    {ssr: false}
+)
 
-export default function DirectorStage(props: { nodeId: string }) {
+export default function DirectorStage(props: {nodeId: string}) {
     useTranslation()
-    return <PrevizModalProvider><DirectorDocumentLoader nodeId={props.nodeId}>{document => <DirectorStageContent
-        key={document.key} {...props} document={document}/>}</DirectorDocumentLoader></PrevizModalProvider>
+    return (
+        <PrevizModalProvider>
+            <DirectorDocumentLoader nodeId={props.nodeId}>
+                {(document) => <DirectorStageContent key={document.key} {...props} document={document} />}
+            </DirectorDocumentLoader>
+        </PrevizModalProvider>
+    )
 }
 
-function DirectorStageContent({nodeId, document}: { nodeId: string; document: DirectorLoadedDocument }) {
+function DirectorStageContent({nodeId, document}: {nodeId: string; document: DirectorLoadedDocument}) {
     const translate = useTranslation()
     const {message} = App.useApp()
     const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === nodeId))
@@ -135,18 +143,25 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     const closeDirector = useStudioUiStore((state) => state.closeDirector)
     const [scene, setScene] = useState<DirectorSceneData>(() => {
         const sceneId = node?.data.directorSceneId
-        const source = document.recovered ?? (sceneId ? storedScenes[sceneId] ?? createDefaultDirectorScene(sceneId) : createDefaultDirectorScene())
+        const source =
+            document.recovered ??
+            (sceneId ? (storedScenes[sceneId] ?? createDefaultDirectorScene(sceneId)) : createDefaultDirectorScene())
         const initial = normalizeDirectorScene(source)
         const knownSources = new Set(initial.sourceNodeIds ?? [])
         const linkedSources = new Set(edges.filter((edge) => edge.target === nodeId).map((edge) => edge.source))
-        const sources = nodes.filter(item => linkedSources.has(item.id) && !knownSources.has(item.id))
+        const sources = nodes.filter((item) => linkedSources.has(item.id) && !knownSources.has(item.id))
         initial.sourceNodeIds = [...new Set([...knownSources, ...linkedSources])]
         for (const sourceNode of sources) {
             if (initial.objects.some((object) => object.sourceNodeId === sourceNode.id)) continue
-            if (sourceNode.data.kind !== 'image' || (sourceNode.data.imagePurpose !== 'character' && sourceNode.data.imagePurpose !== 'prop')) continue
-            const template = sourceNode.data.imagePurpose === 'character'
-                ? createDirectorActor(initial.objects.filter((item) => item.kind === 'actor').length + 1)
-                : createDirectorProp(initial.objects.filter((item) => item.kind === 'prop').length + 1)
+            if (
+                sourceNode.data.kind !== 'image' ||
+                (sourceNode.data.imagePurpose !== 'character' && sourceNode.data.imagePurpose !== 'prop')
+            )
+                continue
+            const template =
+                sourceNode.data.imagePurpose === 'character'
+                    ? createDirectorActor(initial.objects.filter((item) => item.kind === 'actor').length + 1)
+                    : createDirectorProp(initial.objects.filter((item) => item.kind === 'prop').length + 1)
             initial.objects.push({
                 ...structuredClone(template),
                 id: `source-${sourceNode.id}`,
@@ -155,7 +170,11 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
                 referenceImageUrl: sourceNode.data.mediaUrl,
                 transform: {
                     ...template.transform,
-                    position: resolveDirectorObjectSpawnPosition(initial.objects.filter((item) => item.kind === template.kind).length + 1, template.kind === 'actor' ? 'actor' : 'prop', template.shape)
+                    position: resolveDirectorObjectSpawnPosition(
+                        initial.objects.filter((item) => item.kind === template.kind).length + 1,
+                        template.kind === 'actor' ? 'actor' : 'prop',
+                        template.shape
+                    )
                 }
             })
         }
@@ -163,16 +182,24 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     })
     const [past, setPast] = useState<DirectorSceneData[]>([])
     const [future, setFuture] = useState<DirectorSceneData[]>([])
-    const [selectedObjectIds, setSelectedObjectIds] = useState<string[]>(scene.objects[0]?.id ? [scene.objects[0].id] : [])
+    const [selectedObjectIds, setSelectedObjectIds] = useState<string[]>(
+        scene.objects[0]?.id ? [scene.objects[0].id] : []
+    )
     const selectedObjectId = selectedObjectIds[0] ?? null
     const selectedObjectIdsRef = useRef(selectedObjectIds)
     const [sidebarTool, setSidebarTool] = useState<DirectorSidebarTool | null>(null)
-    const setActiveTool = useCallback((tool: DirectorSidebarTool) => setSidebarTool(current => current === null ? null : tool), [])
+    const setActiveTool = useCallback(
+        (tool: DirectorSidebarTool) => setSidebarTool((current) => (current === null ? null : tool)),
+        []
+    )
     const [panoramaUploading, setPanoramaUploading] = useState(false)
     const panoramaUploadInFlight = useRef(false)
-    useEffect(() => () => {
-        panoramaUploadInFlight.current = false
-    }, [])
+    useEffect(
+        () => () => {
+            panoramaUploadInFlight.current = false
+        },
+        []
+    )
     const [characterInspectorTab, setCharacterInspectorTab] = useState<'props' | 'pose' | 'actions' | null>(null)
     const [activePoseJoint, setActivePoseJoint] = useState<string | null>(null)
     const [transformMode, setTransformMode] = useState<DirectorTransformMode>('translate')
@@ -185,9 +212,9 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     const [openingFinish, setOpeningFinish] = useState(false)
     const finishLock = useRef(false)
     const [cameraSetupRequest, setCameraSetupRequest] = useState<DirectorCameraSetupRequest | null>(null)
-    const [selectedPart, setSelectedPart] = useState<{ id: string; part: string } | null>(null)
+    const [selectedPart, setSelectedPart] = useState<{id: string; part: string} | null>(null)
     const [modelingView, setModelingView] = useState<string | null>(null)
-    const [modelingPath, setModelingPath] = useState<{ id: string; position: Vec3 } | null>(null)
+    const [modelingPath, setModelingPath] = useState<{id: string; position: Vec3} | null>(null)
     const [shotProperties, setShotProperties] = useState(false)
     const [modelingReady, setModelingReady] = useState(!scene.modeling)
     const [localError, setLocalError] = useState('')
@@ -203,14 +230,16 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     const viewportRef = useRef<DirectorViewportHandle>(null)
     const projectInputRef = useRef<HTMLInputElement>(null)
     const sceneRef = useRef(scene)
-    const transformTransactionRef = useRef<{ before: DirectorSceneData; changed: boolean } | null>(null)
+    const transformTransactionRef = useRef<{before: DirectorSceneData; changed: boolean} | null>(null)
     const monitorInspectorPreviewAtRef = useRef(0)
     const nodeMediaUrl = node?.data.mediaUrl
     const historyFingerprint = useRef('')
     const initialScene = useRef(scene)
     const [initialPublishedScene] = useState(() => {
         const published = storedScenes[scene.id]
-        return published && stableCanvasJson(normalizeDirectorScene(published)) === stableCanvasJson(scene) ? scene : undefined
+        return published && stableCanvasJson(normalizeDirectorScene(published)) === stableCanvasJson(scene)
+            ? scene
+            : undefined
     })
     const publishedScene = useRef(initialPublishedScene)
     const localRevision = useRef(document.revision)
@@ -223,82 +252,115 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             stageActive.current = false
         }
     }, [])
-    const isCurrentDirector = useCallback((sceneId: string) => {
-        const workspace = useStudioUiStore.getState()
-        return stageActive.current && workspace.scopeKey === scopeKey && workspace.directorOpenNodeId === nodeId
-            && workspace.nodes.some(item => item.id === nodeId && item.data.directorSceneId === sceneId)
-    }, [nodeId, scopeKey])
-    const saveLocalDocument = useCallback((allowCloudCommit = false) => {
-        const snapshot = sceneRef.current
-        const current = () => isCurrentDirector(snapshot.id)
-        const task = localFlight.current.catch(() => undefined).then(async () => {
-            if (!current()) throw new Error(translate('components.studio.director.director.stage.3b93024d'))
-            if (localSaved.current === snapshot || publishedScene.current === snapshot) return snapshot
-            setLocalStatus(translate('components.studio.director.director.stage.51ff6398'))
-            let storedSnapshot = snapshot
-            let recoveryWritten = true
-            const writeRecovery = async () => {
-                try {
-                    const saved = await saveThreePrevizLocal(document.key, storedSnapshot, localRevision.current, undefined, document.canvasBase)
-                    localRevision.current = saved.revision
-                } catch (error) {
-                    if (!allowCloudCommit || !(error instanceof ThreePrevizLocalConflict)) throw error
-                    recoveryWritten = false
-                }
-            }
-            if (snapshot.modeling) {
-                const fingerprint = await threePrevizHistoryFingerprint(snapshot)
-                const before = historyFingerprint.current || await threePrevizHistoryFingerprint(initialScene.current)
-                if (fingerprint !== before) {
-                    const project = snapshot.modeling.project
-                    const revision = project.revision + 1
-                    const versionId = studioId('previz-version')
-                    storedSnapshot = {
-                        ...snapshot,
-                        modeling: {
-                            ...snapshot.modeling,
-                            project: {
-                                ...project,
-                                revision,
-                                versionId,
-                                updatedAt: new Date().toISOString(),
-                                versions: [...project.versions, {
-                                    id: versionId,
-                                    revision,
-                                    summary: translate('components.studio.director.director.stage.637b7457'),
-                                    createdAt: new Date().toISOString(),
-                                    scene: projectThreePreviz(snapshot).scene
-                                }].slice(-20)
-                            }
+    const isCurrentDirector = useCallback(
+        (sceneId: string) => {
+            const workspace = useStudioUiStore.getState()
+            return (
+                stageActive.current &&
+                workspace.scopeKey === scopeKey &&
+                workspace.directorOpenNodeId === nodeId &&
+                workspace.nodes.some((item) => item.id === nodeId && item.data.directorSceneId === sceneId)
+            )
+        },
+        [nodeId, scopeKey]
+    )
+    const saveLocalDocument = useCallback(
+        (allowCloudCommit = false) => {
+            const snapshot = sceneRef.current
+            const current = () => isCurrentDirector(snapshot.id)
+            const task = localFlight.current
+                .catch(() => undefined)
+                .then(async () => {
+                    if (!current()) throw new Error(translate('components.studio.director.director.stage.3b93024d'))
+                    if (localSaved.current === snapshot || publishedScene.current === snapshot) return snapshot
+                    setLocalStatus(translate('components.studio.director.director.stage.51ff6398'))
+                    let storedSnapshot = snapshot
+                    let recoveryWritten = true
+                    const writeRecovery = async () => {
+                        try {
+                            const saved = await saveThreePrevizLocal(
+                                document.key,
+                                storedSnapshot,
+                                localRevision.current,
+                                undefined,
+                                document.canvasBase
+                            )
+                            localRevision.current = saved.revision
+                        } catch (error) {
+                            if (!allowCloudCommit || !(error instanceof ThreePrevizLocalConflict)) throw error
+                            recoveryWritten = false
                         }
                     }
-                }
-                if (!current()) throw new Error(translate('components.studio.director.director.stage.405a8dad'))
-                await writeRecovery()
-                historyFingerprint.current = fingerprint
-            } else {
-                await writeRecovery()
-            }
-            if (recoveryWritten) localSaved.current = storedSnapshot
-            if (current() && sceneRef.current === snapshot && storedSnapshot !== snapshot) {
-                sceneRef.current = storedSnapshot
-                setScene(storedSnapshot)
-            }
-            if (current()) {
-                setLocalError('')
-                setLocalStatus(recoveryWritten ? translate('components.studio.director.director.stage.496972f7') : translate('components.studio.director.director.stage.7abb0533'))
-            }
-            return storedSnapshot
-        }).catch(error => {
-            if (current()) {
-                setLocalError(error instanceof Error ? error.message : translate('components.studio.director.director.stage.fb55545b'));
-                setLocalStatus(translate('components.studio.director.director.stage.efd3ccaa'))
-            }
-            throw error
-        })
-        localFlight.current = task
-        return task
-    }, [document.canvasBase, document.key, isCurrentDirector, translate])
+                    if (snapshot.modeling) {
+                        const fingerprint = await threePrevizHistoryFingerprint(snapshot)
+                        const before =
+                            historyFingerprint.current || (await threePrevizHistoryFingerprint(initialScene.current))
+                        if (fingerprint !== before) {
+                            const project = snapshot.modeling.project
+                            const revision = project.revision + 1
+                            const versionId = studioId('previz-version')
+                            storedSnapshot = {
+                                ...snapshot,
+                                modeling: {
+                                    ...snapshot.modeling,
+                                    project: {
+                                        ...project,
+                                        revision,
+                                        versionId,
+                                        updatedAt: new Date().toISOString(),
+                                        versions: [
+                                            ...project.versions,
+                                            {
+                                                id: versionId,
+                                                revision,
+                                                summary: translate(
+                                                    'components.studio.director.director.stage.637b7457'
+                                                ),
+                                                createdAt: new Date().toISOString(),
+                                                scene: projectThreePreviz(snapshot).scene
+                                            }
+                                        ].slice(-20)
+                                    }
+                                }
+                            }
+                        }
+                        if (!current()) throw new Error(translate('components.studio.director.director.stage.405a8dad'))
+                        await writeRecovery()
+                        historyFingerprint.current = fingerprint
+                    } else {
+                        await writeRecovery()
+                    }
+                    if (recoveryWritten) localSaved.current = storedSnapshot
+                    if (current() && sceneRef.current === snapshot && storedSnapshot !== snapshot) {
+                        sceneRef.current = storedSnapshot
+                        setScene(storedSnapshot)
+                    }
+                    if (current()) {
+                        setLocalError('')
+                        setLocalStatus(
+                            recoveryWritten
+                                ? translate('components.studio.director.director.stage.496972f7')
+                                : translate('components.studio.director.director.stage.7abb0533')
+                        )
+                    }
+                    return storedSnapshot
+                })
+                .catch((error) => {
+                    if (current()) {
+                        setLocalError(
+                            error instanceof Error
+                                ? error.message
+                                : translate('components.studio.director.director.stage.fb55545b')
+                        )
+                        setLocalStatus(translate('components.studio.director.director.stage.efd3ccaa'))
+                    }
+                    throw error
+                })
+            localFlight.current = task
+            return task
+        },
+        [document.canvasBase, document.key, isCurrentDirector, translate]
+    )
     useEffect(() => {
         if (localError) return
         const timer = window.setTimeout(() => {
@@ -350,7 +412,7 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             const next = {
                 ...activateDirectorCamera(current, id),
                 viewMode: 'director' as const,
-                updatedAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
             }
             sceneRef.current = next
             setScene(next)
@@ -359,18 +421,21 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         setSelectedObjectIds(id ? [id] : [])
     }, [])
 
-    const changeScene = useCallback((next: DirectorSceneData) => {
-        if (hasMissingThreePrevizBinding(next)) {
-            message.warning(translate('components.studio.director.director.stage.51b63a4e'))
+    const changeScene = useCallback(
+        (next: DirectorSceneData) => {
+            if (hasMissingThreePrevizBinding(next)) {
+                message.warning(translate('components.studio.director.director.stage.51b63a4e'))
+                return sceneRef.current
+            }
+            const current = snapshotForHistory(sceneRef.current)
+            setPast((items) => [...items, current].slice(-40))
+            setFuture([])
+            sceneRef.current = pruneDirectorPaths(next)
+            setScene(sceneRef.current)
             return sceneRef.current
-        }
-        const current = snapshotForHistory(sceneRef.current)
-        setPast((items) => [...items, current].slice(-40))
-        setFuture([])
-        sceneRef.current = pruneDirectorPaths(next)
-        setScene(sceneRef.current)
-        return sceneRef.current
-    }, [message, translate])
+        },
+        [message, translate]
+    )
     const replaceScene = useCallback((next: DirectorSceneData) => {
         sceneRef.current = next
         setScene(next)
@@ -385,7 +450,11 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         const camera = resolveDirectorCamera(next, cameraId)
         if (current.id !== next.id || !camera || isDirectorCameraLocked(current, cameraId)) return
         const lens = resolveDirectorCameraLens(next, cameraId)
-        sceneRef.current = updateDirectorCameraLens(updateDirectorCameraEntity(current, cameraId, camera), cameraId, lens)
+        sceneRef.current = updateDirectorCameraLens(
+            updateDirectorCameraEntity(current, cameraId, camera),
+            cameraId,
+            lens
+        )
         viewportRef.current?.previewCamera(cameraId, camera, lens)
         window.clearTimeout(phonePreviewFlush.current)
         phonePreviewFlush.current = window.setTimeout(() => {
@@ -409,7 +478,12 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         const {id, panoramaUrl} = sceneRef.current
         const current = () => {
             const state = useStudioUiStore.getState()
-            return panoramaUploadInFlight.current && state.scopeKey === scopeKey && state.directorOpenNodeId === nodeId && sceneRef.current.id === id
+            return (
+                panoramaUploadInFlight.current &&
+                state.scopeKey === scopeKey &&
+                state.directorOpenNodeId === nodeId &&
+                sceneRef.current.id === id
+            )
         }
         panoramaUploadInFlight.current = true
         setPanoramaUploading(true)
@@ -427,24 +501,39 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             changeScene({
                 ...latest,
                 panoramaUrl: url,
-                panoramaHistory: [url, ...(latest.panoramaHistory ?? []).filter(item => item !== url && !item.startsWith('blob:'))].slice(0, 12),
+                panoramaHistory: [
+                    url,
+                    ...(latest.panoramaHistory ?? []).filter((item) => item !== url && !item.startsWith('blob:'))
+                ].slice(0, 12),
                 updatedAt: new Date().toISOString()
             })
         } catch (error) {
-            if (current()) message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.b9939410'))
+            if (current())
+                message.error(
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.studio.director.director.stage.b9939410')
+                )
         } finally {
             if (current()) setPanoramaUploading(false)
             panoramaUploadInFlight.current = false
         }
     }
 
-    const applyRefreshedModelLinks = useCallback((next: DirectorSceneData) => {
-        if (publishedScene.current === sceneRef.current) publishedScene.current = next
-        replaceScene(next)
-    }, [replaceScene])
+    const applyRefreshedModelLinks = useCallback(
+        (next: DirectorSceneData) => {
+            if (publishedScene.current === sceneRef.current) publishedScene.current = next
+            replaceScene(next)
+        },
+        [replaceScene]
+    )
     const modelLinks = useDirectorManagedResourceRefresh({
-        scene, nodeId, scopeKey, workspaceId: canvasRuntime?.project?.workspace.workspaceId,
-        getScene: getLiveScene, applyScene: applyRefreshedModelLinks,
+        scene,
+        nodeId,
+        scopeKey,
+        workspaceId: canvasRuntime?.project?.workspace.workspaceId,
+        getScene: getLiveScene,
+        applyScene: applyRefreshedModelLinks
     })
 
     const beginTransform = useCallback(() => {
@@ -457,72 +546,106 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         setPast((items) => [...items, transaction.before].slice(-40))
         setFuture([])
     }, [])
-    const applyTransformScene = useCallback((next: DirectorSceneData) => {
-        const transaction = transformTransactionRef.current
-        if (!transaction) {
-            changeScene(next)
-            return
-        }
-        transaction.changed = true
-        replaceScene(next)
-    }, [changeScene, replaceScene])
-    const transformObject = useCallback((id: string, transform: DirectorTransform, companionIds: string[] = [], modelPartId?: string) => {
-        const current = sceneRef.current
-        const object = current.objects.find((item) => item.id === id)
-        if (!object) {
-            const project = projectThreePreviz(current)
-            const model = project.scene.nodes.find(node => node.id === id && !node.directorBinding)
-            if (!model || model.locked) return
-            const frame = Math.min(project.scene.timeline.frameCount - 1, Math.round(useDirectorPlaybackStore.getState().playhead * 30))
-            let graph = project.scene
-            const localTransform = {...model.localTransform}
-            const part = modelPartId ? {...model.assetOverrides?.[modelPartId]} : null
-            for (const channel of ['position', 'rotation', 'scale'] as const) {
-                if (graph.timeline.tracks.some(track => track.nodeId === id && track.objectId === modelPartId && track.channel === channel)) {
-                    graph = applyCommands(graph, [setKey(graph, id, channel, frame, transform[channel], modelPartId)])
-                } else if (part) {
-                    part[channel === 'position' ? 'positionOffset' : channel === 'rotation' ? 'rotationOffset' : 'scaleMultiplier'] = transform[channel]
-                } else localTransform[channel] = transform[channel]
+    const applyTransformScene = useCallback(
+        (next: DirectorSceneData) => {
+            const transaction = transformTransactionRef.current
+            if (!transaction) {
+                changeScene(next)
+                return
             }
-            const patch = part && modelPartId ? {
-                assetOverrides: {
-                    ...model.assetOverrides,
-                    [modelPartId]: part
+            transaction.changed = true
+            replaceScene(next)
+        },
+        [changeScene, replaceScene]
+    )
+    const transformObject = useCallback(
+        (id: string, transform: DirectorTransform, companionIds: string[] = [], modelPartId?: string) => {
+            const current = sceneRef.current
+            const object = current.objects.find((item) => item.id === id)
+            if (!object) {
+                const project = projectThreePreviz(current)
+                const model = project.scene.nodes.find((node) => node.id === id && !node.directorBinding)
+                if (!model || model.locked) return
+                const frame = Math.min(
+                    project.scene.timeline.frameCount - 1,
+                    Math.round(useDirectorPlaybackStore.getState().playhead * 30)
+                )
+                let graph = project.scene
+                const localTransform = {...model.localTransform}
+                const part = modelPartId ? {...model.assetOverrides?.[modelPartId]} : null
+                for (const channel of ['position', 'rotation', 'scale'] as const) {
+                    if (
+                        graph.timeline.tracks.some(
+                            (track) =>
+                                track.nodeId === id && track.objectId === modelPartId && track.channel === channel
+                        )
+                    ) {
+                        graph = applyCommands(graph, [
+                            setKey(graph, id, channel, frame, transform[channel], modelPartId)
+                        ])
+                    } else if (part) {
+                        part[
+                            channel === 'position'
+                                ? 'positionOffset'
+                                : channel === 'rotation'
+                                  ? 'rotationOffset'
+                                  : 'scaleMultiplier'
+                        ] = transform[channel]
+                    } else localTransform[channel] = transform[channel]
                 }
-            } : {localTransform}
-            graph = applyCommands(graph, [{type: 'node.update', id, patch}])
-            applyTransformScene(applyThreePrevizProject(current, {...project, scene: graph}))
-            return
-        }
-        if (JSON.stringify(object.transform) === JSON.stringify(transform)) return
-        const selectedIds = companionIds.includes(id) ? companionIds : [id, ...companionIds]
-        applyTransformScene({
-            ...current,
-            objects: applyDirectorGroupedTransform(current.objects, selectedIds, id, transform),
-            updatedAt: new Date().toISOString()
-        })
-    }, [applyTransformScene])
-    const poseJointObject = useCallback((objectId: string, joint: string, value: number) => {
-        const current = sceneRef.current
-        const object = current.objects.find((item) => item.id === objectId)
-        if (!object || object.pose[joint] === value) return
-        applyTransformScene({
-            ...current,
-            objects: current.objects.map((item) => item.id === objectId
-                ? {...item, pose: {...item.pose, [joint]: value}}
-                : item),
-            updatedAt: new Date().toISOString()
-        })
-    }, [applyTransformScene])
-    const transformCameraEntity = useCallback((id: string, camera: DirectorCamera) => {
-        const current = sceneRef.current
-        const existing = id === 'main-camera'
-            ? current.camera
-            : current.cameraBookmarks?.find((item) => item.id === id)?.camera
-        if (!existing || JSON.stringify(existing) === JSON.stringify(camera)) return
-        const updated = updateDirectorCameraAimObjectId(updateDirectorCameraEntity(current, id, camera), id, undefined)
-        applyTransformScene({...updated, updatedAt: new Date().toISOString()})
-    }, [applyTransformScene])
+                const patch =
+                    part && modelPartId
+                        ? {
+                              assetOverrides: {
+                                  ...model.assetOverrides,
+                                  [modelPartId]: part
+                              }
+                          }
+                        : {localTransform}
+                graph = applyCommands(graph, [{type: 'node.update', id, patch}])
+                applyTransformScene(applyThreePrevizProject(current, {...project, scene: graph}))
+                return
+            }
+            if (JSON.stringify(object.transform) === JSON.stringify(transform)) return
+            const selectedIds = companionIds.includes(id) ? companionIds : [id, ...companionIds]
+            applyTransformScene({
+                ...current,
+                objects: applyDirectorGroupedTransform(current.objects, selectedIds, id, transform),
+                updatedAt: new Date().toISOString()
+            })
+        },
+        [applyTransformScene]
+    )
+    const poseJointObject = useCallback(
+        (objectId: string, joint: string, value: number) => {
+            const current = sceneRef.current
+            const object = current.objects.find((item) => item.id === objectId)
+            if (!object || object.pose[joint] === value) return
+            applyTransformScene({
+                ...current,
+                objects: current.objects.map((item) =>
+                    item.id === objectId ? {...item, pose: {...item.pose, [joint]: value}} : item
+                ),
+                updatedAt: new Date().toISOString()
+            })
+        },
+        [applyTransformScene]
+    )
+    const transformCameraEntity = useCallback(
+        (id: string, camera: DirectorCamera) => {
+            const current = sceneRef.current
+            const existing =
+                id === 'main-camera' ? current.camera : current.cameraBookmarks?.find((item) => item.id === id)?.camera
+            if (!existing || JSON.stringify(existing) === JSON.stringify(camera)) return
+            const updated = updateDirectorCameraAimObjectId(
+                updateDirectorCameraEntity(current, id, camera),
+                id,
+                undefined
+            )
+            applyTransformScene({...updated, updatedAt: new Date().toISOString()})
+        },
+        [applyTransformScene]
+    )
     const previewMonitorCamera = useCallback((id: string, camera: DirectorCamera) => {
         const current = sceneRef.current
         const existing = resolveDirectorCamera(current, id)
@@ -531,7 +654,7 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         const previewLens = syncDirectorLensToCameraFov(
             resolveDirectorCameraLens(current, id),
             preview,
-            resolveDirectorAspectRatio(current.aspectRatio) ?? 16 / 9,
+            resolveDirectorAspectRatio(current.aspectRatio) ?? 16 / 9
         )
         viewportRef.current?.previewCamera(id, preview, previewLens)
         const now = performance.now()
@@ -540,87 +663,103 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             previewDirectorCamera(current.id, id, preview, previewLens)
         }
     }, [])
-    const commitMonitorCamera = useCallback((id: string, camera: DirectorCamera) => {
-        useDirectorPlaybackStore.getState().setEditingObjectId(null)
-        const current = sceneRef.current
-        const existing = resolveDirectorCamera(current, id)
-        if (!existing) {
+    const commitMonitorCamera = useCallback(
+        (id: string, camera: DirectorCamera) => {
+            useDirectorPlaybackStore.getState().setEditingObjectId(null)
+            const current = sceneRef.current
+            const existing = resolveDirectorCamera(current, id)
+            if (!existing) {
+                clearDirectorCameraPreview(current.id, id)
+                return
+            }
+            const committed = {...camera, position: [...existing.position] as DirectorCamera['position']}
+            if (JSON.stringify(existing) === JSON.stringify(committed)) {
+                clearDirectorCameraPreview(current.id, id)
+                return
+            }
+            const lens = syncDirectorLensToCameraFov(
+                resolveDirectorCameraLens(current, id),
+                committed,
+                resolveDirectorAspectRatio(current.aspectRatio) ?? 16 / 9
+            )
+            let next = updateDirectorCameraEntity(current, id, committed)
+            next = updateDirectorCameraLens(next, id, lens)
+            next = updateDirectorCameraAimObjectId(next, id, undefined)
+            changeScene({...next, updatedAt: new Date().toISOString()})
             clearDirectorCameraPreview(current.id, id)
-            return
-        }
-        const committed = {...camera, position: [...existing.position] as DirectorCamera['position']}
-        if (JSON.stringify(existing) === JSON.stringify(committed)) {
-            clearDirectorCameraPreview(current.id, id)
-            return
-        }
-        const lens = syncDirectorLensToCameraFov(
-            resolveDirectorCameraLens(current, id),
-            committed,
-            resolveDirectorAspectRatio(current.aspectRatio) ?? 16 / 9,
-        )
-        let next = updateDirectorCameraEntity(current, id, committed)
-        next = updateDirectorCameraLens(next, id, lens)
-        next = updateDirectorCameraAimObjectId(next, id, undefined)
-        changeScene({...next, updatedAt: new Date().toISOString()})
-        clearDirectorCameraPreview(current.id, id)
-    }, [changeScene])
-    const selectMonitorCamera = useCallback((cameraId: string | null) => {
-        selectObject(cameraId)
-    }, [selectObject])
+        },
+        [changeScene]
+    )
+    const selectMonitorCamera = useCallback(
+        (cameraId: string | null) => {
+            selectObject(cameraId)
+        },
+        [selectObject]
+    )
 
     const requestCameraSetup = useCallback((preset: string) => {
         const current = sceneRef.current
-        const camera = preset === DIRECTOR_CURRENT_VIEW_PRESET_ID
-            ? current.directorCamera ?? current.camera
-            : DIRECTOR_CAMERA_PRESETS[preset] ?? current.directorCamera ?? current.camera
+        const camera =
+            preset === DIRECTOR_CURRENT_VIEW_PRESET_ID
+                ? (current.directorCamera ?? current.camera)
+                : (DIRECTOR_CAMERA_PRESETS[preset] ?? current.directorCamera ?? current.camera)
         setCameraSetupRequest({key: Date.now(), preset, camera: structuredClone(camera)})
     }, [])
 
-    const createCameraFromSetup = useCallback((result: DirectorCameraSetupResult) => {
-        const current = sceneRef.current
-        const bookmarks = current.cameraBookmarks ?? []
-        const bookmark = createDirectorCameraBookmark(
-            bookmarks.length + 1,
-            result.name,
-            result.camera,
-            result.preset,
-            result.lens,
-        )
-        bookmark.aimObjectId = result.aimObjectId
-        const next = {
-            ...current,
-            viewMode: 'director' as const,
-            activeCameraId: bookmark.id,
-            cameraBookmarks: [...bookmarks, bookmark],
-            updatedAt: new Date().toISOString(),
-        }
-        changeScene(next)
-        selectObject(bookmark.id)
-        setCameraSetupRequest(null)
-        message.success(translate('components.studio.director.director.stage.930eb534', {p0: (bookmark.name) ?? ''}))
-    }, [changeScene, selectObject, message, translate])
+    const createCameraFromSetup = useCallback(
+        (result: DirectorCameraSetupResult) => {
+            const current = sceneRef.current
+            const bookmarks = current.cameraBookmarks ?? []
+            const bookmark = createDirectorCameraBookmark(
+                bookmarks.length + 1,
+                result.name,
+                result.camera,
+                result.preset,
+                result.lens
+            )
+            bookmark.aimObjectId = result.aimObjectId
+            const next = {
+                ...current,
+                viewMode: 'director' as const,
+                activeCameraId: bookmark.id,
+                cameraBookmarks: [...bookmarks, bookmark],
+                updatedAt: new Date().toISOString()
+            }
+            changeScene(next)
+            selectObject(bookmark.id)
+            setCameraSetupRequest(null)
+            message.success(translate('components.studio.director.director.stage.930eb534', {p0: bookmark.name ?? ''}))
+        },
+        [changeScene, selectObject, message, translate]
+    )
 
-    const alignCameraToViewport = useCallback((cameraId: string) => {
-        const current = sceneRef.current
-        const directorCamera = current.directorCamera
-        const camera = resolveDirectorCamera(current, cameraId)
-        if (!directorCamera || !camera) return
-        changeScene({
-            ...updateDirectorCameraEntity(current, cameraId, {
-                ...camera,
-                position: [...directorCamera.position],
-                target: [...directorCamera.target],
-                roll: directorCamera.roll ?? 0,
-            }),
-            updatedAt: new Date().toISOString(),
-        })
-        message.success(translate('components.studio.director.director.stage.c8551098'))
-    }, [changeScene, message, translate])
+    const alignCameraToViewport = useCallback(
+        (cameraId: string) => {
+            const current = sceneRef.current
+            const directorCamera = current.directorCamera
+            const camera = resolveDirectorCamera(current, cameraId)
+            if (!directorCamera || !camera) return
+            changeScene({
+                ...updateDirectorCameraEntity(current, cameraId, {
+                    ...camera,
+                    position: [...directorCamera.position],
+                    target: [...directorCamera.target],
+                    roll: directorCamera.roll ?? 0
+                }),
+                updatedAt: new Date().toISOString()
+            })
+            message.success(translate('components.studio.director.director.stage.c8551098'))
+        },
+        [changeScene, message, translate]
+    )
 
-    const jumpToCamera = useCallback((cameraId: string) => {
-        selectObject(cameraId)
-        viewportRef.current?.focusOnCamera(cameraId)
-    }, [selectObject])
+    const jumpToCamera = useCallback(
+        (cameraId: string) => {
+            selectObject(cameraId)
+            viewportRef.current?.focusOnCamera(cameraId)
+        },
+        [selectObject]
+    )
 
     const undo = useCallback(() => {
         const previous = past.at(-1)
@@ -641,60 +780,82 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         setScene(sceneRef.current)
     }, [future])
 
-    const publishSceneToCanvas = useCallback((snapshot: DirectorSceneData, previewImageUrl?: string, sceneOnly = false) => {
-        setDirectorScene(snapshot)
-        const cameraCount = listDirectorAuthoredCameras(snapshot).length
-            + (snapshot.modeling?.project.scene.nodes.filter(node => node.kind === 'CAMERA').length ?? 0)
-        if (!sceneOnly) updateNodeData(nodeId, {
-            directorSceneId: snapshot.id,
-            status: 'success',
-            ...(previewImageUrl ? {mediaKind: 'image' as const, mediaUrl: previewImageUrl} : {}),
-            resultSummary: translate('components.studio.director.director.stage.7d5f9133', {
-                p0: (threePrevizObjectCount(snapshot)) ?? '',
-                p1: (cameraCount) ?? '',
-                p2: (snapshot.captures?.length ?? 0) ?? ''
-            })
-        }, true)
-    }, [nodeId, setDirectorScene, updateNodeData, translate])
+    const publishSceneToCanvas = useCallback(
+        (snapshot: DirectorSceneData, previewImageUrl?: string, sceneOnly = false) => {
+            setDirectorScene(snapshot)
+            const cameraCount =
+                listDirectorAuthoredCameras(snapshot).length +
+                (snapshot.modeling?.project.scene.nodes.filter((node) => node.kind === 'CAMERA').length ?? 0)
+            if (!sceneOnly)
+                updateNodeData(
+                    nodeId,
+                    {
+                        directorSceneId: snapshot.id,
+                        status: 'success',
+                        ...(previewImageUrl ? {mediaKind: 'image' as const, mediaUrl: previewImageUrl} : {}),
+                        resultSummary: translate('components.studio.director.director.stage.7d5f9133', {
+                            p0: threePrevizObjectCount(snapshot) ?? '',
+                            p1: cameraCount ?? '',
+                            p2: snapshot.captures?.length ?? 0
+                        })
+                    },
+                    true
+                )
+        },
+        [nodeId, setDirectorScene, updateNodeData, translate]
+    )
 
-    const prepareSceneForSave = useCallback((previewImageUrl?: string) => {
-        const current = sceneRef.current
-        const draft = {...current, ...(previewImageUrl ? {previewImageUrl} : {}), updatedAt: new Date().toISOString()}
-        return replaceScene(persistentDirectorScene(draft))
-    }, [replaceScene])
+    const prepareSceneForSave = useCallback(
+        (previewImageUrl?: string) => {
+            const current = sceneRef.current
+            const draft = {
+                ...current,
+                ...(previewImageUrl ? {previewImageUrl} : {}),
+                updatedAt: new Date().toISOString()
+            }
+            return replaceScene(persistentDirectorScene(draft))
+        },
+        [replaceScene]
+    )
 
     const capturePreviewUrl = useCallback(() => {
         const fallback = sceneRef.current.previewImageUrl || nodeMediaUrl || undefined
         const viewport = viewportRef.current
         if (viewportStatus !== 'ready' || !viewport) return fallback
         try {
-            const capturedUrl = resolveDirectorActiveCameraId(sceneRef.current) ? viewport.capture() : viewport.captureCurrentView()
+            const capturedUrl = resolveDirectorActiveCameraId(sceneRef.current)
+                ? viewport.capture()
+                : viewport.captureCurrentView()
             return capturedUrl || fallback
         } catch {
             return fallback
         }
     }, [nodeMediaUrl, viewportStatus])
 
-    const saveCompleteScene = useCallback(async (previewImageUrl?: string, adoption?: Omit<CanvasSceneAdoption, 'sceneId'>) => {
-        if (closeInFlight.current) throw new Error(translate('components.studio.director.director.stage.46fa522b'))
-        prepareSceneForSave(previewImageUrl)
-        const snapshot = await saveLocalDocument(Boolean(canvasRuntime?.project))
-        if (!isCurrentDirector(snapshot.id) || closeInFlight.current) throw new Error(translate('components.studio.director.director.stage.3574220f'))
-        publishSceneToCanvas(snapshot, previewImageUrl, Boolean(adoption))
-        if (canvasRuntime?.project) {
-            await canvasRuntime.saveNow(adoption && {...adoption, sceneId: snapshot.id})
-            if (!isCurrentDirector(snapshot.id) || sceneRef.current !== snapshot) return
-            const authoritative = useStudioUiStore.getState().directorScenes[snapshot.id] ?? snapshot
-            if (authoritative !== snapshot) {
-                sceneRef.current = authoritative
-                setScene(authoritative)
+    const saveCompleteScene = useCallback(
+        async (previewImageUrl?: string, adoption?: Omit<CanvasSceneAdoption, 'sceneId'>) => {
+            if (closeInFlight.current) throw new Error(translate('components.studio.director.director.stage.46fa522b'))
+            prepareSceneForSave(previewImageUrl)
+            const snapshot = await saveLocalDocument(Boolean(canvasRuntime?.project))
+            if (!isCurrentDirector(snapshot.id) || closeInFlight.current)
+                throw new Error(translate('components.studio.director.director.stage.3574220f'))
+            publishSceneToCanvas(snapshot, previewImageUrl, Boolean(adoption))
+            if (canvasRuntime?.project) {
+                await canvasRuntime.saveNow(adoption && {...adoption, sceneId: snapshot.id})
+                if (!isCurrentDirector(snapshot.id) || sceneRef.current !== snapshot) return
+                const authoritative = useStudioUiStore.getState().directorScenes[snapshot.id] ?? snapshot
+                if (authoritative !== snapshot) {
+                    sceneRef.current = authoritative
+                    setScene(authoritative)
+                }
+                publishedScene.current = authoritative
+                setSavedCloudScene(authoritative)
+            } else {
+                publishedScene.current = snapshot
             }
-            publishedScene.current = authoritative
-            setSavedCloudScene(authoritative)
-        } else {
-            publishedScene.current = snapshot
-        }
-    }, [canvasRuntime, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, saveLocalDocument, translate])
+        },
+        [canvasRuntime, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, saveLocalDocument, translate]
+    )
 
     const saveScene = useCallback(async (): Promise<boolean> => {
         if (saving || closeInFlight.current) return false
@@ -702,11 +863,19 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         try {
             await saveCompleteScene(capturePreviewUrl())
             if (!isCurrentDirector(sceneRef.current.id) || closeInFlight.current) return false
-            message.success(canvasRuntime?.project ? translate('components.studio.director.director.stage.2a0964c8') : translate('components.studio.director.director.stage.c3fc6c73'))
+            message.success(
+                canvasRuntime?.project
+                    ? translate('components.studio.director.director.stage.2a0964c8')
+                    : translate('components.studio.director.director.stage.c3fc6c73')
+            )
             return true
         } catch (error) {
             if (isCurrentDirector(sceneRef.current.id) && !closeInFlight.current) {
-                message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.81ab5719'))
+                message.error(
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.studio.director.director.stage.81ab5719')
+                )
             }
             return false
         } finally {
@@ -734,22 +903,42 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             publishSceneToCanvas(snapshot, previewImageUrl)
             closeDirector()
         } catch (error) {
-            if (isCurrentDirector(sceneId)) setLocalError(error instanceof Error ? error.message : translate('components.studio.director.director.stage.fb55545b'))
+            if (isCurrentDirector(sceneId))
+                setLocalError(
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.studio.director.director.stage.fb55545b')
+                )
         } finally {
             closeInFlight.current = false
             if (isCurrentDirector(sceneId)) setClosing(false)
         }
-    }, [capturePreviewUrl, closeDirector, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, recording, saveLocalDocument, translate])
-    const setMode = useCallback((mode: DirectorTransformMode) => {
-        const cameraSelected = selectedObjectId === 'main-camera' || sceneRef.current.cameraBookmarks?.some((item) => item.id === selectedObjectId)
-        const nextMode = cameraSelected && mode === 'scale' ? 'translate' : mode
-        if (nextMode !== mode) message.warning(translate('components.studio.director.director.stage.e3a4f1e2'))
-        setTransformMode(nextMode)
-        viewportRef.current?.setTransformMode(nextMode)
-    }, [selectedObjectId, message, translate])
+    }, [
+        capturePreviewUrl,
+        closeDirector,
+        isCurrentDirector,
+        prepareSceneForSave,
+        publishSceneToCanvas,
+        recording,
+        saveLocalDocument,
+        translate
+    ])
+    const setMode = useCallback(
+        (mode: DirectorTransformMode) => {
+            const cameraSelected =
+                selectedObjectId === 'main-camera' ||
+                sceneRef.current.cameraBookmarks?.some((item) => item.id === selectedObjectId)
+            const nextMode = cameraSelected && mode === 'scale' ? 'translate' : mode
+            if (nextMode !== mode) message.warning(translate('components.studio.director.director.stage.e3a4f1e2'))
+            setTransformMode(nextMode)
+            viewportRef.current?.setTransformMode(nextMode)
+        },
+        [selectedObjectId, message, translate]
+    )
 
     useEffect(() => {
-        const cameraSelected = selectedObjectId === 'main-camera' || scene.cameraBookmarks?.some((item) => item.id === selectedObjectId)
+        const cameraSelected =
+            selectedObjectId === 'main-camera' || scene.cameraBookmarks?.some((item) => item.id === selectedObjectId)
         if (cameraSelected && transformMode === 'scale') setMode('translate')
     }, [scene.cameraBookmarks, selectedObjectId, setMode, transformMode])
 
@@ -762,54 +951,79 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         return () => window.clearTimeout(timeout)
     }, [viewportKey, viewportStatus])
 
-    const deleteEntities = useCallback((ids: string[]) => {
-        const current = sceneRef.current
-        const project = projectThreePreviz(current)
-        const entityId = (node: PrevizNode) => node.directorBinding?.id ?? node.id
-        const targets = project.scene.nodes.filter(node => ids.includes(entityId(node)) && (node.kind !== 'LIGHT' || !node.directorBinding))
-        if (!targets.length) return
-        const removedIds = new Set(targets.map(node => node.id))
-        const byId = new Map(project.scene.nodes.map(node => [node.id, node]))
-        for (const node of project.scene.nodes) {
-            if (!node.locked) continue
-            let affected: PrevizNode | undefined = node
-            while (affected) {
-                if (removedIds.has(affected.id)) {
-                    message.warning(translate('components.studio.director.director.stage.21570f2e'))
-                    return
+    const deleteEntities = useCallback(
+        (ids: string[]) => {
+            const current = sceneRef.current
+            const project = projectThreePreviz(current)
+            const entityId = (node: PrevizNode) => node.directorBinding?.id ?? node.id
+            const targets = project.scene.nodes.filter(
+                (node) => ids.includes(entityId(node)) && (node.kind !== 'LIGHT' || !node.directorBinding)
+            )
+            if (!targets.length) return
+            const removedIds = new Set(targets.map((node) => node.id))
+            const byId = new Map(project.scene.nodes.map((node) => [node.id, node]))
+            for (const node of project.scene.nodes) {
+                if (!node.locked) continue
+                let affected: PrevizNode | undefined = node
+                while (affected) {
+                    if (removedIds.has(affected.id)) {
+                        message.warning(translate('components.studio.director.director.stage.21570f2e'))
+                        return
+                    }
+                    affected = affected.parentId ? byId.get(affected.parentId) : undefined
                 }
-                affected = affected.parentId ? byId.get(affected.parentId) : undefined
             }
-        }
-        try {
-            const graph = applyCommands(project.scene, targets.map(node => ({type: 'node.remove', id: node.id})))
-            const remaining = new Set(graph.nodes.map(entityId))
-            const selection = selectedObjectIdsRef.current.filter(id => remaining.has(id))
-            const next = applyThreePrevizProject(current, {
-                ...project,
-                scene: graph,
-                annotations: project.annotations.map(annotation => ({
-                    ...annotation,
-                    nodeIds: annotation.nodeIds.filter(id => graph.nodes.some(node => node.id === id))
-                }))
-            })
-            const deletedPreview = modelingView && modelingView !== '@sequence'
-                && !graph.nodes.some(node => node.id === modelingView)
-            if (changeScene(deletedPreview ? {...next, viewMode: 'director'} : next) === current) return
-            if (deletedPreview) setModelingView(null)
-            if (selection.length !== selectedObjectIdsRef.current.length) {
-                selectedObjectIdsRef.current = selection
-                selectObjects(selection)
+            try {
+                const graph = applyCommands(
+                    project.scene,
+                    targets.map((node) => ({type: 'node.remove', id: node.id}))
+                )
+                const remaining = new Set(graph.nodes.map(entityId))
+                const selection = selectedObjectIdsRef.current.filter((id) => remaining.has(id))
+                const next = applyThreePrevizProject(current, {
+                    ...project,
+                    scene: graph,
+                    annotations: project.annotations.map((annotation) => ({
+                        ...annotation,
+                        nodeIds: annotation.nodeIds.filter((id) => graph.nodes.some((node) => node.id === id))
+                    }))
+                })
+                const deletedPreview =
+                    modelingView &&
+                    modelingView !== '@sequence' &&
+                    !graph.nodes.some((node) => node.id === modelingView)
+                if (changeScene(deletedPreview ? {...next, viewMode: 'director'} : next) === current) return
+                if (deletedPreview) setModelingView(null)
+                if (selection.length !== selectedObjectIdsRef.current.length) {
+                    selectedObjectIdsRef.current = selection
+                    selectObjects(selection)
+                }
+            } catch (error) {
+                message.warning(
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.studio.director.director.stage.542cc48e')
+                )
             }
-        } catch (error) {
-            message.warning(error instanceof Error ? error.message : translate('components.studio.director.director.stage.542cc48e'))
-        }
-    }, [changeScene, modelingView, selectObjects, message, translate])
+        },
+        [changeScene, modelingView, selectObjects, message, translate]
+    )
 
     useEffect(() => {
         const handleKey = (event: KeyboardEvent) => {
-            if (event.defaultPrevented || recording || recordingOpen || cameraSetupRequest || sceneRef.current.viewportPrefs?.pathDrawMode) return
-            if (event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable="true"], .ant-modal, .ant-tour, [role="menu"]')) return
+            if (
+                event.defaultPrevented ||
+                recording ||
+                recordingOpen ||
+                cameraSetupRequest ||
+                sceneRef.current.viewportPrefs?.pathDrawMode
+            )
+                return
+            if (
+                event.target instanceof HTMLElement &&
+                event.target.closest('input, textarea, [contenteditable="true"], .ant-modal, .ant-tour, [role="menu"]')
+            )
+                return
             if (event.key === 'Escape') {
                 void handleClose()
                 return
@@ -823,13 +1037,13 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             }
             const key = event.key.toLowerCase()
             if (key === ' ') {
-                event.preventDefault();
-                const p = useDirectorPlaybackStore.getState();
-                p.setPlaying(!p.isPlaying);
+                event.preventDefault()
+                const p = useDirectorPlaybackStore.getState()
+                p.setPlaying(!p.isPlaying)
                 return
             }
             if (key === 'i') {
-                event.preventDefault();
+                event.preventDefault()
                 try {
                     changeScene(insertDirectorWaypoint(sceneRef.current, selectedObjectIdsRef.current[0] ?? null))
                 } catch (e) {
@@ -842,16 +1056,18 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             if (key === 'r') setMode('rotate')
             if (key === 'f') setMode('scale')
             if (key === 'h') viewportRef.current?.resetView()
-            if (key === 't') changeScene({
-                ...sceneRef.current,
-                directorCamera: {position: [0, 12, 0.01], target: [0, 0, 0], fov: 48},
-                viewMode: 'director'
-            })
-            if (key === 'y') changeScene({
-                ...sceneRef.current,
-                directorCamera: structuredClone(DIRECTOR_CAMERA_PRESETS[DIRECTOR_FRONT_PANORAMA_PRESET_ID]),
-                viewMode: 'director'
-            })
+            if (key === 't')
+                changeScene({
+                    ...sceneRef.current,
+                    directorCamera: {position: [0, 12, 0.01], target: [0, 0, 0], fov: 48},
+                    viewMode: 'director'
+                })
+            if (key === 'y')
+                changeScene({
+                    ...sceneRef.current,
+                    directorCamera: structuredClone(DIRECTOR_CAMERA_PRESETS[DIRECTOR_FRONT_PANORAMA_PRESET_ID]),
+                    viewMode: 'director'
+                })
             if (key === 'x') changeScene({...sceneRef.current, gridSnap: !sceneRef.current.gridSnap})
             if ((event.key === 'Delete' || event.key === 'Backspace') && selectedObjectIdsRef.current.length) {
                 event.preventDefault()
@@ -860,30 +1076,44 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         }
         window.addEventListener('keydown', handleKey)
         return () => window.removeEventListener('keydown', handleKey)
-    }, [cameraSetupRequest, changeScene, deleteEntities, handleClose, redo, setMode, undo, recording, recordingOpen, message])
+    }, [
+        cameraSetupRequest,
+        changeScene,
+        deleteEntities,
+        handleClose,
+        redo,
+        setMode,
+        undo,
+        recording,
+        recordingOpen,
+        message
+    ])
 
-    const handleViewportSelect = useCallback((id: string | null, options?: DirectorViewportSelectOptions) => {
-        const current = sceneRef.current
-        if (isDirectorCameraSelection(current, id)) {
-            selectObject(id)
-            setActiveTool('camera')
-            return
-        }
-        const object = id ? current.objects.find((item) => item.id === id) : undefined
-        const crowdGroupId = object ? resolveDirectorCrowdGroupId(object) : undefined
-        const nextIds = resolveDirectorViewportSelection({
-            currentIds: selectedObjectIdsRef.current,
-            nextId: id,
-            additive: options?.additive,
-            selectCrowdGroup: options?.selectCrowdGroup,
-            crowdMemberIds: crowdGroupId ? listDirectorCrowdMemberIds(current.objects, crowdGroupId) : undefined
-        })
-        selectObjects(nextIds)
-        setActiveTool('scene')
-        if (object && current.viewMode !== 'director') {
-            replaceScene({...current, viewMode: 'director', updatedAt: new Date().toISOString()})
-        }
-    }, [replaceScene, selectObject, selectObjects, setActiveTool])
+    const handleViewportSelect = useCallback(
+        (id: string | null, options?: DirectorViewportSelectOptions) => {
+            const current = sceneRef.current
+            if (isDirectorCameraSelection(current, id)) {
+                selectObject(id)
+                setActiveTool('camera')
+                return
+            }
+            const object = id ? current.objects.find((item) => item.id === id) : undefined
+            const crowdGroupId = object ? resolveDirectorCrowdGroupId(object) : undefined
+            const nextIds = resolveDirectorViewportSelection({
+                currentIds: selectedObjectIdsRef.current,
+                nextId: id,
+                additive: options?.additive,
+                selectCrowdGroup: options?.selectCrowdGroup,
+                crowdMemberIds: crowdGroupId ? listDirectorCrowdMemberIds(current.objects, crowdGroupId) : undefined
+            })
+            selectObjects(nextIds)
+            setActiveTool('scene')
+            if (object && current.viewMode !== 'director') {
+                replaceScene({...current, viewMode: 'director', updatedAt: new Date().toISOString()})
+            }
+        },
+        [replaceScene, selectObject, selectObjects, setActiveTool]
+    )
 
     const modelingSession = useThreePrevizSession({
         scene,
@@ -893,10 +1123,14 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         redo,
         canUndo: !!past.length,
         canRedo: !!future.length,
-        save: adoption => saveCompleteScene(undefined, adoption),
+        save: (adoption) => saveCompleteScene(undefined, adoption),
         cloud: Boolean(canvasRuntime?.project)
     })
-    const sequenceCamera = useDirectorPlaybackStore(state => modelingView === '@sequence' ? shotAt(modelingSession.ref.current.scene, Math.round(state.playhead * 30)).cameraId : undefined)
+    const sequenceCamera = useDirectorPlaybackStore((state) =>
+        modelingView === '@sequence'
+            ? shotAt(modelingSession.ref.current.scene, Math.round(state.playhead * 30)).cameraId
+            : undefined
+    )
     const selectAuthoredObject = (id: string, part?: string) => {
         const binding = modelingSession.ref.current.scene.directorLayer?.bindings[id]
         selectObject(binding?.id ?? (id || null))
@@ -923,12 +1157,13 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     }
     const snapshotAuthoredCamera = (id?: string): Pick<PrevizNode, 'localTransform' | 'camera'> => {
         const modelCamera = id ? viewportRef.current?.getRuntime()?.modelingCameras.get(id) : undefined
-        const authored = id ? modelingSession.ref.current.scene.nodes.find(item => item.id === id) : undefined
+        const authored = id ? modelingSession.ref.current.scene.nodes.find((item) => item.id === id) : undefined
         const source = sceneRef.current.directorCamera ?? sceneRef.current.camera
-        if (authored?.camera) return {
-            localTransform: structuredClone(authored.localTransform),
-            camera: structuredClone(authored.camera)
-        }
+        if (authored?.camera)
+            return {
+                localTransform: structuredClone(authored.localTransform),
+                camera: structuredClone(authored.camera)
+            }
         if (modelCamera instanceof PerspectiveCamera || modelCamera instanceof OrthographicCamera) {
             const position = modelCamera.getWorldPosition(new Vector3())
             return {
@@ -936,12 +1171,15 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
                 camera: {
                     target: position.clone().add(modelCamera.getWorldDirection(new Vector3())).toArray(),
                     fov: modelCamera instanceof PerspectiveCamera ? modelCamera.fov : 50,
-                    near: modelCamera.near, far: modelCamera.far,
-                    ...(modelCamera instanceof OrthographicCamera ? {
-                        projection: 'orthographic',
-                        orthoHeight: modelCamera.top - modelCamera.bottom
-                    } as const : {}),
-                },
+                    near: modelCamera.near,
+                    far: modelCamera.far,
+                    ...(modelCamera instanceof OrthographicCamera
+                        ? ({
+                              projection: 'orthographic',
+                              orthoHeight: modelCamera.top - modelCamera.bottom
+                          } as const)
+                        : {})
+                }
             }
         }
         return {
@@ -951,14 +1189,15 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
                 fov: source.fov,
                 near: 0.1,
                 far: 200,
-                roll: (source.roll ?? 0) * Math.PI / 180
-            },
+                roll: ((source.roll ?? 0) * Math.PI) / 180
+            }
         }
     }
-    const importModelingProject = (project: PrevizProject) => changeScene({
-        ...sceneRef.current,
-        modeling: {schemaVersion: 1, project}
-    })
+    const importModelingProject = (project: PrevizProject) =>
+        changeScene({
+            ...sceneRef.current,
+            modeling: {schemaVersion: 1, project}
+        })
     const openSceneSettings = () => {
         selectObject(null)
         setRightCollapsed(false)
@@ -967,22 +1206,34 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
     const commitModelingPath = (points: Vec3[]) => {
         if (!modelingPath) return
         const graph = modelingSession.ref.current.scene
-        const node = graph.nodes.find(item => item.id === modelingPath.id)
+        const node = graph.nodes.find((item) => item.id === modelingPath.id)
         if (!node || node.locked || node.parentId || node.camera?.followPosition) {
-            setModelingPath(null);
+            setModelingPath(null)
             return
         }
         const frameCount = graph.timeline.frameCount
         const track = {
-            id: uid(), nodeId: node.id, channel: 'position' as const, interpolation: 'linear' as const,
+            id: uid(),
+            nodeId: node.id,
+            channel: 'position' as const,
+            interpolation: 'linear' as const,
             keys: positionPathKeys(points, modelingPath.position[1], frameCount)
         }
-        modelingSession.execute([{
-            type: 'timeline.replace', shots: graph.shots, timeline: {
-                ...graph.timeline,
-                tracks: [...graph.timeline.tracks.filter(item => item.nodeId !== node.id || item.objectId || item.channel !== 'position'), track],
+        modelingSession.execute([
+            {
+                type: 'timeline.replace',
+                shots: graph.shots,
+                timeline: {
+                    ...graph.timeline,
+                    tracks: [
+                        ...graph.timeline.tracks.filter(
+                            (item) => item.nodeId !== node.id || item.objectId || item.channel !== 'position'
+                        ),
+                        track
+                    ]
+                }
             }
-        }])
+        ])
         setModelingPath(null)
         setTimelineOpen(true)
         useDirectorPlaybackStore.getState().setPlayhead(0)
@@ -999,7 +1250,9 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
         const current = sceneRef.current
         const captureItem: DirectorCapture = {
             id: studioId('capture'),
-            name: translate('components.studio.director.director.stage.954da5e6', {p0: (String((current.captures?.length ?? 0) + 1).padStart(2, '0')) ?? ''}),
+            name: translate('components.studio.director.director.stage.954da5e6', {
+                p0: String((current.captures?.length ?? 0) + 1).padStart(2, '0') ?? ''
+            }),
             mediaUrl,
             camera: structuredClone(resolveDirectorActiveCamera(current)),
             createdAt: new Date().toISOString()
@@ -1048,27 +1301,36 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
                 status: 'success',
                 mediaKind: 'image',
                 mediaUrl: next.previewImageUrl,
-                resultSummary: translate('components.studio.director.director.stage.58ccac7e', {p0: (captured.length) ?? ''})
+                resultSummary: translate('components.studio.director.director.stage.58ccac7e', {
+                    p0: captured.length ?? ''
+                })
             })
             if (sendToCanvas) {
-                addDirectorCaptures(nodeId, captured.map((item) => ({
-                    mediaUrl: item.mediaUrl,
-                    title: resolveDirectorShotCanvasTitle(item.name)
-                })))
-                message.success(omitted
-                    ? translate('components.studio.director.director.stage.8e08f8d6', {
-                        p0: (captured.length) ?? '',
-                        p1: (omitted) ?? ''
-                    })
-                    : translate('components.studio.director.director.stage.377b5903', {p0: (captured.length) ?? ''}))
+                addDirectorCaptures(
+                    nodeId,
+                    captured.map((item) => ({
+                        mediaUrl: item.mediaUrl,
+                        title: resolveDirectorShotCanvasTitle(item.name)
+                    }))
+                )
+                message.success(
+                    omitted
+                        ? translate('components.studio.director.director.stage.8e08f8d6', {
+                              p0: captured.length ?? '',
+                              p1: omitted ?? ''
+                          })
+                        : translate('components.studio.director.director.stage.377b5903', {p0: captured.length ?? ''})
+                )
                 return
             }
-            message.success(omitted
-                ? translate('components.studio.director.director.stage.bca8b10e', {
-                    p0: (captured.length) ?? '',
-                    p1: (omitted) ?? ''
-                })
-                : translate('components.studio.director.director.stage.36df832b', {p0: (captured.length) ?? ''}))
+            message.success(
+                omitted
+                    ? translate('components.studio.director.director.stage.bca8b10e', {
+                          p0: captured.length ?? '',
+                          p1: omitted ?? ''
+                      })
+                    : translate('components.studio.director.director.stage.36df832b', {p0: captured.length ?? ''})
+            )
         } finally {
             setBatchCapturing(false)
         }
@@ -1079,13 +1341,16 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             const origin = sceneRef.current
             const originalScope = useStudioUiStore.getState().scopeKey
             const parsed = await readThreePrevizProject(file, origin)
-            if (sceneRef.current !== origin || useStudioUiStore.getState().scopeKey !== originalScope) throw new Error(translate('components.studio.director.director.stage.8be2f65d'))
+            if (sceneRef.current !== origin || useStudioUiStore.getState().scopeKey !== originalScope)
+                throw new Error(translate('components.studio.director.director.stage.8be2f65d'))
             const imported = {...parsed, id: sceneRef.current.id, updatedAt: new Date().toISOString()}
             changeScene(imported)
             selectObject(imported.objects[0]?.id ?? 'main-camera')
             message.success(translate('components.studio.director.director.stage.fa160c80'))
         } catch (error: unknown) {
-            message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.534f27db'))
+            message.error(
+                error instanceof Error ? error.message : translate('components.studio.director.director.stage.534f27db')
+            )
         }
     }
     const exportProject = () => {
@@ -1093,7 +1358,9 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             downloadThreePrevizProject(sceneRef.current)
             message.success(translate('components.studio.director.director.stage.4e72cd13'))
         } catch (error: unknown) {
-            message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.05c6c482'))
+            message.error(
+                error instanceof Error ? error.message : translate('components.studio.director.director.stage.05c6c482')
+            )
         }
     }
     const openFinish = async () => {
@@ -1113,386 +1380,554 @@ function DirectorStageContent({nodeId, document}: { nodeId: string; document: Di
             publishSceneToCanvas(snapshot, previewImageUrl)
             const {hasReferenceImage} = openDirectorFinishComposer(nodeId, snapshot)
             closeDirector()
-            message.success(hasReferenceImage
-                ? translate('components.studio.director.director.stage.7877a031')
-                : translate('components.studio.director.director.stage.b966de7e'))
+            message.success(
+                hasReferenceImage
+                    ? translate('components.studio.director.director.stage.7877a031')
+                    : translate('components.studio.director.director.stage.b966de7e')
+            )
         } catch (error) {
-            message.warning(error instanceof Error ? error.message : translate('components.studio.director.director.stage.93efc1ac'))
+            message.warning(
+                error instanceof Error ? error.message : translate('components.studio.director.director.stage.93efc1ac')
+            )
         } finally {
             finishLock.current = false
             setOpeningFinish(false)
         }
     }
 
-    const nativeSelection = scene.modeling?.project.scene.nodes.find(item => item.id === selectedObjectId)
-    const authoringSelection = modelingSession.project.scene.nodes.find(item => (item.directorBinding?.id ?? item.id) === selectedObjectId)?.id ?? ''
+    const nativeSelection = scene.modeling?.project.scene.nodes.find((item) => item.id === selectedObjectId)
+    const authoringSelection =
+        modelingSession.project.scene.nodes.find((item) => (item.directorBinding?.id ?? item.id) === selectedObjectId)
+            ?.id ?? ''
     const viewMode = scene.viewMode ?? 'director'
     const hasCamera = Boolean(resolveDirectorActiveCameraId(scene))
     const selectedCameraId = isDirectorCameraSelection(scene, selectedObjectId) ? selectedObjectId : null
     const frameRatio = resolveDirectorAspectRatio(scene.aspectRatio)
-    const poseEditMode = characterInspectorTab === 'pose'
-        && Boolean(selectedObjectId && scene.objects.some((item) => item.id === selectedObjectId && item.kind === 'actor'))
+    const poseEditMode =
+        characterInspectorTab === 'pose' &&
+        Boolean(selectedObjectId && scene.objects.some((item) => item.id === selectedObjectId && item.kind === 'actor'))
 
     return (
-        <DirectorModelingTools owner={document.owner} session={modelingSession}
-                               selection={{
-                                   id: authoringSelection,
-                                   objectId: selectedPart?.id === authoringSelection ? selectedPart.part : undefined
-                               }}
-                               onSelect={selectAuthoredObject}
-                               capture={() => viewportRef.current?.captureCurrentView() ?? ''}
-                               getCameraSnapshot={snapshotAuthoredCamera} onPreviewCamera={previewAuthoredCamera}
-                               onOpenInspector={openSceneSettings} onImport={importModelingProject}
-                               onDeleteObject={id => deleteEntities([id])}>
-            {tools => <div className="director-stage" role="dialog" aria-modal="true"
-                           aria-label={translate('components.studio.director.director.stage.2c6bdb8a')}>
-                <header className="director-topbar">
-                    <div className="director-topbar__identity">
-                        <Button type="text" icon={<CloseOutlined/>} loading={closing} onClick={() => void handleClose()}
-                                aria-label={translate('components.studio.director.director.stage.457468f1')}/>
-                        <strong>{translate('components.studio.director.director.stage.2c6bdb8a')}</strong>
-                        <Input value={scene.name}
-                               aria-label={translate('components.studio.director.director.stage.a086dc3a')}
-                               onChange={(event) => replaceScene({...scene, name: event.target.value})}/>
-                    </div>
-                    <Segmented
-                        value={viewMode}
-                        options={[{
-                            value: 'director',
-                            label: translate('components.studio.director.director.stage.531750aa')
-                        }, {
-                            value: 'camera',
-                            label: translate('components.studio.director.director.stage.049c889d'),
-                            disabled: !hasCamera
-                        }]}
-                        onChange={(value) => {
-                            const nextMode = value as DirectorViewMode
-                            setModelingView(null)
-                            if (nextMode === 'camera' && !isDirectorCameraSelection(sceneRef.current, selectedObjectId)) {
-                                selectObject(resolveDirectorActiveCameraId(sceneRef.current) || null)
-                            }
-                            changeScene({...sceneRef.current, viewMode: nextMode})
-                        }}
-                        aria-label={translate('components.studio.director.director.stage.e33393f5')}
-                    />
-                    <div className="director-topbar__actions">
-          <span className="director-save-status" role="status">
-            {closing ? translate('components.studio.director.director.stage.8fd4e7ca') : canvasRuntime?.project && saving ? translate('components.studio.director.director.stage.f179bbf8') : savedCloudScene === scene || (canvasRuntime?.project && publishedScene.current === scene) ? translate('components.studio.director.director.stage.b97f1108') : localStatus}
-          </span>
-                        <Tooltip title={translate('components.studio.director.director.stage.c31d90b0')}><Button
-                            type="text" icon={<UndoOutlined/>} disabled={!past.length} onClick={undo}
-                            aria-label={translate('components.studio.director.director.stage.041da4d4')}/></Tooltip>
-                        <Tooltip title={translate('components.studio.director.director.stage.a3108801')}><Button
-                            type="text" icon={<RedoOutlined/>} disabled={!future.length} onClick={redo}
-                            aria-label={translate('components.studio.director.director.stage.57d02f90')}/></Tooltip>
-                        <Button icon={<SaveOutlined/>}
-                                aria-label={translate('components.studio.director.director.stage.12489ba5')}
-                                data-previz-step="save" loading={saving} disabled={closing}
-                                onClick={() => void saveScene()}>{translate('components.studio.director.director.stage.5b4f366c')}</Button>
-                        <Dropdown
-                            menu={{
-                                items: [
-                                    {
-                                        key: 'import',
-                                        icon: <ImportOutlined/>,
-                                        label: translate('components.studio.director.director.stage.0594752a'),
-                                        onClick: () => projectInputRef.current?.click(),
-                                    },
-                                    {
-                                        key: 'legacy',
-                                        label: translate('components.studio.director.director.stage.8327d4b0'),
-                                        onClick: tools.openProjects
-                                    },
-                                    {
-                                        key: 'versions',
-                                        label: translate('components.studio.director.director.stage.977fb684'),
-                                        onClick: tools.openHistory
-                                    },
-                                    {
-                                        key: 'formats',
-                                        label: translate('components.studio.director.director.stage.b25c6082'),
-                                        onClick: tools.openExport
-                                    },
-                                    {
-                                        key: 'export',
-                                        icon: <ExportOutlined/>,
-                                        label: translate('components.studio.director.director.stage.3734ca01'),
-                                        onClick: () => exportProject(),
-                                    },
-                                ],
+        <DirectorModelingTools
+            owner={document.owner}
+            session={modelingSession}
+            selection={{
+                id: authoringSelection,
+                objectId: selectedPart?.id === authoringSelection ? selectedPart.part : undefined
+            }}
+            onSelect={selectAuthoredObject}
+            capture={() => viewportRef.current?.captureCurrentView() ?? ''}
+            getCameraSnapshot={snapshotAuthoredCamera}
+            onPreviewCamera={previewAuthoredCamera}
+            onOpenInspector={openSceneSettings}
+            onImport={importModelingProject}
+            onDeleteObject={(id) => deleteEntities([id])}
+        >
+            {(tools) => (
+                <div
+                    className="director-stage"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={translate('components.studio.director.director.stage.2c6bdb8a')}
+                >
+                    <header className="director-topbar">
+                        <div className="director-topbar__identity">
+                            <Button
+                                type="text"
+                                icon={<CloseOutlined />}
+                                loading={closing}
+                                onClick={() => void handleClose()}
+                                aria-label={translate('components.studio.director.director.stage.457468f1')}
+                            />
+                            <strong>{translate('components.studio.director.director.stage.2c6bdb8a')}</strong>
+                            <Input
+                                value={scene.name}
+                                aria-label={translate('components.studio.director.director.stage.a086dc3a')}
+                                onChange={(event) => replaceScene({...scene, name: event.target.value})}
+                            />
+                        </div>
+                        <Segmented
+                            value={viewMode}
+                            options={[
+                                {
+                                    value: 'director',
+                                    label: translate('components.studio.director.director.stage.531750aa')
+                                },
+                                {
+                                    value: 'camera',
+                                    label: translate('components.studio.director.director.stage.049c889d'),
+                                    disabled: !hasCamera
+                                }
+                            ]}
+                            onChange={(value) => {
+                                const nextMode = value as DirectorViewMode
+                                setModelingView(null)
+                                if (
+                                    nextMode === 'camera' &&
+                                    !isDirectorCameraSelection(sceneRef.current, selectedObjectId)
+                                ) {
+                                    selectObject(resolveDirectorActiveCameraId(sceneRef.current) || null)
+                                }
+                                changeScene({...sceneRef.current, viewMode: nextMode})
                             }}
-                            trigger={['click']}
-                        >
-                            <Button type="text" icon={<EllipsisOutlined/>}
-                                    aria-label={translate('components.studio.director.director.stage.b4ca2e04')}/>
-                        </Dropdown>
-                        <input ref={projectInputRef} type="file" accept="application/json,.json" hidden
-                               onChange={(event) => {
-                                   void importProject(event.target.files?.[0]);
-                                   event.target.value = ''
-                               }}/>
-                    </div>
-                </header>
-                {localError ? <div className="director-unified-error" role="alert"><span>{localError}</span><Button
-                    onClick={() => void saveLocalDocument().catch(() => undefined)}>{translate('components.studio.director.director.stage.9c65a408')}</Button><Button
-                    onClick={exportProject}>{translate('components.studio.director.director.stage.1d68a67f')}</Button>
-                </div> : null}
-                {tools.status}
-                <DirectorPrevizToolbar scene={scene} onChange={changeScene} recording={recording}
-                                       openingFinish={openingFinish}
-                                       tutorialReady={modelLinks.status === 'ready' && viewportStatus === 'ready'}
-                                       onOpenRecording={() => setRecordingOpen(true)}
-                                       onOpenFinish={() => void openFinish()}
-                                       onOpenTimeline={() => setTimelineOpen(true)}/>
-                <DirectorActionLibraryDialog
-                    open={actionLibraryOpen}
-                    scene={scene}
-                    actorId={selectedObjectId}
-                    onChange={changeScene}
-                    onClose={() => setActionLibraryOpen(false)}
-                    onApplied={id => {
-                        setSelectedObjectIds([id])
-                        setActionLibraryOpen(false)
-                        setTimelineOpen(true)
-                    }}
-                />
-                <main
-                    className={`director-stage__body${timelineOpen ? ' has-timeline' : ''}${leftCollapsed ? ' is-left-collapsed' : ''}${rightCollapsed ? ' is-right-collapsed' : ''}`}>
-                    <DirectorSidebar
-                        scenePrimitives={tools.primitives}
-                        modelingObjects={tools.objects}
-                        modelingCameras={tools.cameras}
-                        assetTools={<div className="director-modeling-controls">{tools.assets}</div>}
-                        onOpenActions={() => setActionLibraryOpen(true)}
-                        onOpenSceneSettings={openSceneSettings}
-                        nodeId={nodeId}
+                            aria-label={translate('components.studio.director.director.stage.e33393f5')}
+                        />
+                        <div className="director-topbar__actions">
+                            <span className="director-save-status" role="status">
+                                {closing
+                                    ? translate('components.studio.director.director.stage.8fd4e7ca')
+                                    : canvasRuntime?.project && saving
+                                      ? translate('components.studio.director.director.stage.f179bbf8')
+                                      : savedCloudScene === scene ||
+                                          (canvasRuntime?.project && publishedScene.current === scene)
+                                        ? translate('components.studio.director.director.stage.b97f1108')
+                                        : localStatus}
+                            </span>
+                            <Tooltip title={translate('components.studio.director.director.stage.c31d90b0')}>
+                                <Button
+                                    type="text"
+                                    icon={<UndoOutlined />}
+                                    disabled={!past.length}
+                                    onClick={undo}
+                                    aria-label={translate('components.studio.director.director.stage.041da4d4')}
+                                />
+                            </Tooltip>
+                            <Tooltip title={translate('components.studio.director.director.stage.a3108801')}>
+                                <Button
+                                    type="text"
+                                    icon={<RedoOutlined />}
+                                    disabled={!future.length}
+                                    onClick={redo}
+                                    aria-label={translate('components.studio.director.director.stage.57d02f90')}
+                                />
+                            </Tooltip>
+                            <Button
+                                icon={<SaveOutlined />}
+                                aria-label={translate('components.studio.director.director.stage.12489ba5')}
+                                data-previz-step="save"
+                                loading={saving}
+                                disabled={closing}
+                                onClick={() => void saveScene()}
+                            >
+                                {translate('components.studio.director.director.stage.5b4f366c')}
+                            </Button>
+                            <Dropdown
+                                menu={{
+                                    items: [
+                                        {
+                                            key: 'import',
+                                            icon: <ImportOutlined />,
+                                            label: translate('components.studio.director.director.stage.0594752a'),
+                                            onClick: () => projectInputRef.current?.click()
+                                        },
+                                        {
+                                            key: 'legacy',
+                                            label: translate('components.studio.director.director.stage.8327d4b0'),
+                                            onClick: tools.openProjects
+                                        },
+                                        {
+                                            key: 'versions',
+                                            label: translate('components.studio.director.director.stage.977fb684'),
+                                            onClick: tools.openHistory
+                                        },
+                                        {
+                                            key: 'formats',
+                                            label: translate('components.studio.director.director.stage.b25c6082'),
+                                            onClick: tools.openExport
+                                        },
+                                        {
+                                            key: 'export',
+                                            icon: <ExportOutlined />,
+                                            label: translate('components.studio.director.director.stage.3734ca01'),
+                                            onClick: () => exportProject()
+                                        }
+                                    ]
+                                }}
+                                trigger={['click']}
+                            >
+                                <Button
+                                    type="text"
+                                    icon={<EllipsisOutlined />}
+                                    aria-label={translate('components.studio.director.director.stage.b4ca2e04')}
+                                />
+                            </Dropdown>
+                            <input
+                                ref={projectInputRef}
+                                type="file"
+                                accept="application/json,.json"
+                                hidden
+                                onChange={(event) => {
+                                    void importProject(event.target.files?.[0])
+                                    event.target.value = ''
+                                }}
+                            />
+                        </div>
+                    </header>
+                    {localError ? (
+                        <div className="director-unified-error" role="alert">
+                            <span>{localError}</span>
+                            <Button onClick={() => void saveLocalDocument().catch(() => undefined)}>
+                                {translate('components.studio.director.director.stage.9c65a408')}
+                            </Button>
+                            <Button onClick={exportProject}>
+                                {translate('components.studio.director.director.stage.1d68a67f')}
+                            </Button>
+                        </div>
+                    ) : null}
+                    {tools.status}
+                    <DirectorPrevizToolbar
                         scene={scene}
-                        activeTool={sidebarTool}
-                        selectedObjectIds={selectedObjectIds}
-                        onToolChange={setSidebarTool}
-                        onSelectObject={selectObject}
-                        onSelectObjects={selectObjects}
-                        onDeleteObjects={deleteEntities}
                         onChange={changeScene}
-                        onUploadPanorama={uploadPanorama}
-                        panoramaUploading={panoramaUploading}
-                        onCreateCameraRequest={requestCameraSetup}
+                        recording={recording}
+                        openingFinish={openingFinish}
+                        tutorialReady={modelLinks.status === 'ready' && viewportStatus === 'ready'}
+                        onOpenRecording={() => setRecordingOpen(true)}
+                        onOpenFinish={() => void openFinish()}
+                        onOpenTimeline={() => setTimelineOpen(true)}
                     />
-                    <div className="director-stage__viewport-wrap" data-recording={recording || undefined}>
-                        {modelLinks.status === 'ready' ? <DirectorViewport
-                            key={viewportKey}
-                            ref={viewportRef}
-                            sceneData={scene}
+                    <DirectorActionLibraryDialog
+                        open={actionLibraryOpen}
+                        scene={scene}
+                        actorId={selectedObjectId}
+                        onChange={changeScene}
+                        onClose={() => setActionLibraryOpen(false)}
+                        onApplied={(id) => {
+                            setSelectedObjectIds([id])
+                            setActionLibraryOpen(false)
+                            setTimelineOpen(true)
+                        }}
+                    />
+                    <main
+                        className={`director-stage__body${timelineOpen ? ' has-timeline' : ''}${leftCollapsed ? ' is-left-collapsed' : ''}${rightCollapsed ? ' is-right-collapsed' : ''}`}
+                    >
+                        <DirectorSidebar
+                            scenePrimitives={tools.primitives}
+                            modelingObjects={tools.objects}
+                            modelingCameras={tools.cameras}
+                            assetTools={<div className="director-modeling-controls">{tools.assets}</div>}
+                            onOpenActions={() => setActionLibraryOpen(true)}
+                            onOpenSceneSettings={openSceneSettings}
+                            nodeId={nodeId}
+                            scene={scene}
+                            activeTool={sidebarTool}
+                            selectedObjectIds={selectedObjectIds}
+                            onToolChange={setSidebarTool}
+                            onSelectObject={selectObject}
+                            onSelectObjects={selectObjects}
+                            onDeleteObjects={deleteEntities}
+                            onChange={changeScene}
+                            onUploadPanorama={uploadPanorama}
+                            panoramaUploading={panoramaUploading}
+                            onCreateCameraRequest={requestCameraSetup}
+                        />
+                        <div className="director-stage__viewport-wrap" data-recording={recording || undefined}>
+                            {modelLinks.status === 'ready' ? (
+                                <DirectorViewport
+                                    key={viewportKey}
+                                    ref={viewportRef}
+                                    sceneData={scene}
+                                    selectedObjectId={selectedObjectId}
+                                    selectedObjectIds={selectedObjectIds}
+                                    viewMode={viewMode}
+                                    modelingCameraId={sequenceCamera ?? modelingView ?? undefined}
+                                    modelingView={modelingView}
+                                    selectedModelPart={
+                                        selectedPart?.id === selectedObjectId ? selectedPart.part : undefined
+                                    }
+                                    poseEditMode={poseEditMode}
+                                    activePoseJoint={activePoseJoint}
+                                    onSelect={(id, options) => {
+                                        if (
+                                            id &&
+                                            sceneRef.current.modeling?.project.scene.nodes.some(
+                                                (item) => item.id === id
+                                            )
+                                        )
+                                            selectAuthoredObject(id, options?.modelPartId)
+                                        else handleViewportSelect(id, options)
+                                    }}
+                                    onCameraChange={(camera) =>
+                                        replaceScene({
+                                            ...updateDirectorCameraEntity(
+                                                sceneRef.current,
+                                                resolveDirectorActiveCameraId(sceneRef.current),
+                                                camera
+                                            ),
+                                            updatedAt: new Date().toISOString()
+                                        })
+                                    }
+                                    onDirectorCameraChange={(directorCamera) =>
+                                        replaceScene({
+                                            ...sceneRef.current,
+                                            directorCamera,
+                                            updatedAt: new Date().toISOString()
+                                        })
+                                    }
+                                    onObjectTransform={transformObject}
+                                    onPoseJointChange={poseJointObject}
+                                    onActivePoseJointChange={setActivePoseJoint}
+                                    onCameraEntityTransform={transformCameraEntity}
+                                    onTransformStart={beginTransform}
+                                    onTransformEnd={finishTransform}
+                                    onReady={() => setViewportStatus('ready')}
+                                    onError={(error) => {
+                                        setViewportError(
+                                            error.message ||
+                                                translate('components.studio.director.director.stage.58ae7d9f')
+                                        )
+                                        setViewportStatus('error')
+                                    }}
+                                />
+                            ) : null}
+                            {scene.modeling ? (
+                                <DirectorModelingRuntime
+                                    viewport={viewportRef}
+                                    scene={scene}
+                                    ready={modelLinks.status === 'ready' && viewportStatus === 'ready'}
+                                    onReady={setModelingReady}
+                                    onError={(error) => {
+                                        setViewportError(error.message)
+                                        setViewportStatus('error')
+                                    }}
+                                />
+                            ) : null}
+                            <DirectorSceneryRuntime
+                                selectedId={selectedObjectId}
+                                viewport={viewportRef}
+                                scene={scene}
+                                ready={modelLinks.status === 'ready' && viewportStatus === 'ready'}
+                            />
+                            <DirectorMonitorPip
+                                viewport={viewportRef}
+                                scene={scene}
+                                getLiveScene={getLiveScene}
+                                nodeId={nodeId}
+                                ready={
+                                    modelLinks.status === 'ready' &&
+                                    viewportStatus === 'ready' &&
+                                    (!scene.modeling || modelingReady)
+                                }
+                                selectedCameraId={selectedCameraId}
+                                recordingOpen={recordingOpen}
+                                captureBusy={recording}
+                                onRecordingOpenChange={setRecordingOpen}
+                                onRecording={setRecording}
+                                motionDuration={playbackEnd}
+                                modelingView={modelingView}
+                                onCameraSelect={selectMonitorCamera}
+                                onModelingCameraSelect={(id) => {
+                                    if (id) previewAuthoredCamera(id)
+                                    else setModelingView(null)
+                                }}
+                                onCameraPreview={previewMonitorCamera}
+                                onCameraCommit={commitMonitorCamera}
+                            />
+                            {viewMode === 'director' && selectedCameraId ? (
+                                <DirectorCameraViewportHud scene={scene} cameraId={selectedCameraId} />
+                            ) : null}
+                            {scene.viewportPrefs?.showNameplates && (
+                                <DirectorNameplates viewport={viewportRef} scene={scene} />
+                            )}
+                            {scene.viewportPrefs?.pathDrawMode && (
+                                <DirectorPathDrawOverlay
+                                    key={`${scene.viewportPrefs.pathDrawMode}:${scene.viewportPrefs.pathDrawPlane ?? 'xz'}:${selectedObjectId}:${scene.viewportPrefs.pathEditClipId ?? ''}`}
+                                    scene={scene}
+                                    targetId={selectedObjectId}
+                                    viewport={viewportRef}
+                                    onChange={changeScene}
+                                />
+                            )}
+                            {modelingPath && (
+                                <DirectorPathDrawOverlay
+                                    key={modelingPath.id}
+                                    scene={scene}
+                                    targetId={modelingPath.id}
+                                    viewport={viewportRef}
+                                    onChange={changeScene}
+                                    modeling={{
+                                        position: modelingPath.position,
+                                        onCommit: commitModelingPath,
+                                        onCancel: () => setModelingPath(null)
+                                    }}
+                                />
+                            )}
+                            {viewMode === 'camera' && frameRatio ? (
+                                <div
+                                    className="director-camera-frame"
+                                    style={{aspectRatio: frameRatio}}
+                                    aria-label={translate('components.studio.director.director.stage.f44d3822', {
+                                        p0: scene.aspectRatio ?? '16:9'
+                                    })}
+                                >
+                                    <span>{scene.aspectRatio ?? '16:9'}</span>
+                                </div>
+                            ) : null}
+                            <div className="director-view-compass" aria-hidden="true">
+                                <i />
+                                <i />
+                                <i />
+                                <i />
+                            </div>
+                            <Button
+                                className="director-reset-view"
+                                size="small"
+                                onClick={() => viewportRef.current?.resetView()}
+                            >
+                                {translate('components.studio.director.director.stage.79ac3a68')}
+                            </Button>
+                            <DirectorBottomBar
+                                scene={scene}
+                                renderDock={tools.assistant}
+                                onAnnotate={tools.openAnnotation}
+                                onFocus={() => {
+                                    if (selectedCameraId) viewportRef.current?.focusOnCamera(selectedCameraId)
+                                    else if (selectedObjectId) viewportRef.current?.focusOnObject(selectedObjectId)
+                                    else viewportRef.current?.resetView()
+                                }}
+                                extraTimelineRows={tools.timeline}
+                                extraTimelineRowCount={modelingSession.project.scene.timeline.tracks.length + 1}
+                                onEditShots={() => {
+                                    selectObject(null)
+                                    setShotProperties(true)
+                                    setRightCollapsed(false)
+                                }}
+                                onPreviewShots={() => {
+                                    setModelingView('@sequence')
+                                    replaceScene({...sceneRef.current, viewMode: 'camera'})
+                                }}
+                                modelingPathAction={
+                                    nativeSelection &&
+                                    !selectedPart &&
+                                    !nativeSelection.locked &&
+                                    !nativeSelection.parentId &&
+                                    !nativeSelection.camera?.followPosition
+                                        ? () => {
+                                              setModelingView(null)
+                                              useDirectorPlaybackStore.getState().setPlaying(false)
+                                              replaceScene({...sceneRef.current, viewMode: 'director'})
+                                              setModelingPath({
+                                                  id: nativeSelection.id,
+                                                  position: nativeSelection.localTransform.position
+                                              })
+                                          }
+                                        : undefined
+                                }
+                                selectedObjectId={selectedObjectId}
+                                onSelectObject={selectObject}
+                                transformMode={transformMode}
+                                timelineOpen={timelineOpen}
+                                batchCapturing={batchCapturing}
+                                onTransformModeChange={setMode}
+                                onTimelineOpenChange={setTimelineOpen}
+                                onCapture={capture}
+                                onBatchCapture={() => captureBatch(undefined, true)}
+                                onSceneChange={changeScene}
+                                onCommitPlayhead={(time) => {
+                                    const current = sceneRef.current
+                                    const timeline = current.timeline ?? normalizeDirectorTimeline()
+                                    if (Math.abs(time - timeline.currentTime) > 0.001)
+                                        replaceScene({
+                                            ...current,
+                                            timeline: {...timeline, currentTime: time}
+                                        })
+                                }}
+                                captureBusy={recording}
+                                onCaptureBusyChange={setRecording}
+                                getViewportCanvas={() => viewportRef.current?.getCanvas() ?? null}
+                                beginViewportRecording={(mode) => {
+                                    if (!viewportRef.current)
+                                        throw new Error(translate('components.studio.director.director.stage.689fd90c'))
+                                    return viewportRef.current.beginVideoCapture(mode)
+                                }}
+                                renderViewportRecordingFrame={(time) => {
+                                    if (!viewportRef.current)
+                                        throw new Error(translate('components.studio.director.director.stage.0c1d9691'))
+                                    return viewportRef.current.renderVideoCaptureFrame(time)
+                                }}
+                            />
+                        </div>
+                        <DirectorInspector
+                            authoringDetails={
+                                nativeSelection || shotProperties ? (
+                                    <div className="director-inspector__scroll director-modeling-controls">
+                                        {tools.inspector}
+                                    </div>
+                                ) : undefined
+                            }
+                            authoringTitle={
+                                nativeSelection
+                                    ? nativeSelection.name
+                                    : shotProperties
+                                      ? translate('components.studio.director.director.stage.47cee22c')
+                                      : undefined
+                            }
+                            exposureControl={tools.exposure}
+                            viewport={viewportRef}
+                            scene={scene}
+                            beforeCameraPair={saveCompleteScene}
+                            workspaceId={useStudioUiStore.getState().scopeKey}
                             selectedObjectId={selectedObjectId}
                             selectedObjectIds={selectedObjectIds}
                             viewMode={viewMode}
-                            modelingCameraId={sequenceCamera ?? modelingView ?? undefined}
-                            modelingView={modelingView}
-                            selectedModelPart={selectedPart?.id === selectedObjectId ? selectedPart.part : undefined}
-                            poseEditMode={poseEditMode}
-                            activePoseJoint={activePoseJoint}
-                            onSelect={(id, options) => {
-                                if (id && sceneRef.current.modeling?.project.scene.nodes.some(item => item.id === id)) selectAuthoredObject(id, options?.modelPartId)
-                                else handleViewportSelect(id, options)
-                            }}
-                            onCameraChange={(camera) => replaceScene({
-                                ...updateDirectorCameraEntity(sceneRef.current, resolveDirectorActiveCameraId(sceneRef.current), camera),
-                                updatedAt: new Date().toISOString()
-                            })}
-                            onDirectorCameraChange={(directorCamera) => replaceScene({
-                                ...sceneRef.current,
-                                directorCamera,
-                                updatedAt: new Date().toISOString()
-                            })}
-                            onObjectTransform={transformObject}
-                            onPoseJointChange={poseJointObject}
-                            onActivePoseJointChange={setActivePoseJoint}
-                            onCameraEntityTransform={transformCameraEntity}
-                            onTransformStart={beginTransform}
-                            onTransformEnd={finishTransform}
-                            onReady={() => setViewportStatus('ready')}
-                            onError={(error) => {
-                                setViewportError(error.message || translate('components.studio.director.director.stage.58ae7d9f'))
-                                setViewportStatus('error')
-                            }}
-                        /> : null}
-                        {scene.modeling ? <DirectorModelingRuntime viewport={viewportRef} scene={scene}
-                                                                   ready={modelLinks.status === 'ready' && viewportStatus === 'ready'}
-                                                                   onReady={setModelingReady} onError={error => {
-                            setViewportError(error.message);
-                            setViewportStatus('error')
-                        }}/> : null}
-                        <DirectorSceneryRuntime selectedId={selectedObjectId} viewport={viewportRef} scene={scene}
-                                                ready={modelLinks.status === 'ready' && viewportStatus === 'ready'}/>
-                        <DirectorMonitorPip
-                            viewport={viewportRef}
-                            scene={scene}
-                            getLiveScene={getLiveScene}
-                            nodeId={nodeId}
-                            ready={modelLinks.status === 'ready' && viewportStatus === 'ready' && (!scene.modeling || modelingReady)}
-                            selectedCameraId={selectedCameraId}
-                            recordingOpen={recordingOpen}
-                            captureBusy={recording}
-                            onRecordingOpenChange={setRecordingOpen}
-                            onRecording={setRecording}
-                            motionDuration={playbackEnd}
-                            modelingView={modelingView}
-                            onCameraSelect={selectMonitorCamera}
-                            onModelingCameraSelect={id => {
-                                if (id) previewAuthoredCamera(id); else setModelingView(null)
-                            }}
-                            onCameraPreview={previewMonitorCamera}
-                            onCameraCommit={commitMonitorCamera}
-                        />
-                        {viewMode === 'director' && selectedCameraId ? (
-                            <DirectorCameraViewportHud scene={scene} cameraId={selectedCameraId}/>
-                        ) : null}
-                        {scene.viewportPrefs?.showNameplates &&
-                            <DirectorNameplates viewport={viewportRef} scene={scene}/>}
-                        {scene.viewportPrefs?.pathDrawMode && <DirectorPathDrawOverlay
-                            key={`${scene.viewportPrefs.pathDrawMode}:${scene.viewportPrefs.pathDrawPlane ?? 'xz'}:${selectedObjectId}:${scene.viewportPrefs.pathEditClipId ?? ''}`}
-                            scene={scene} targetId={selectedObjectId} viewport={viewportRef} onChange={changeScene}/>}
-                        {modelingPath &&
-                            <DirectorPathDrawOverlay key={modelingPath.id} scene={scene} targetId={modelingPath.id}
-                                                     viewport={viewportRef} onChange={changeScene}
-                                                     modeling={{
-                                                         position: modelingPath.position,
-                                                         onCommit: commitModelingPath,
-                                                         onCancel: () => setModelingPath(null)
-                                                     }}/>}
-                        {viewMode === 'camera' && frameRatio ?
-                            <div className="director-camera-frame" style={{aspectRatio: frameRatio}}
-                                 aria-label={translate('components.studio.director.director.stage.f44d3822', {p0: (scene.aspectRatio ?? '16:9') ?? ''})}>
-                                <span>{scene.aspectRatio ?? '16:9'}</span></div> : null}
-                        <div className="director-view-compass" aria-hidden="true"><i/><i/><i/><i/></div>
-                        <Button className="director-reset-view" size="small"
-                                onClick={() => viewportRef.current?.resetView()}>{translate('components.studio.director.director.stage.79ac3a68')}</Button>
-                        <DirectorBottomBar
-                            scene={scene}
-                            renderDock={tools.assistant}
-                            onAnnotate={tools.openAnnotation}
-                            onFocus={() => {
-                                if (selectedCameraId) viewportRef.current?.focusOnCamera(selectedCameraId)
-                                else if (selectedObjectId) viewportRef.current?.focusOnObject(selectedObjectId)
-                                else viewportRef.current?.resetView()
-                            }}
-                            extraTimelineRows={tools.timeline}
-                            extraTimelineRowCount={modelingSession.project.scene.timeline.tracks.length + 1}
-                            onEditShots={() => {
-                                selectObject(null);
-                                setShotProperties(true);
-                                setRightCollapsed(false)
-                            }}
-                            onPreviewShots={() => {
-                                setModelingView('@sequence');
-                                replaceScene({...sceneRef.current, viewMode: 'camera'})
-                            }}
-                            modelingPathAction={nativeSelection && !selectedPart && !nativeSelection.locked && !nativeSelection.parentId && !nativeSelection.camera?.followPosition ? () => {
-                                setModelingView(null)
-                                useDirectorPlaybackStore.getState().setPlaying(false)
-                                replaceScene({...sceneRef.current, viewMode: 'director'})
-                                setModelingPath({
-                                    id: nativeSelection.id,
-                                    position: nativeSelection.localTransform.position
-                                })
-                            } : undefined}
-                            selectedObjectId={selectedObjectId}
-                            onSelectObject={selectObject}
-                            transformMode={transformMode}
-                            timelineOpen={timelineOpen}
                             batchCapturing={batchCapturing}
-                            onTransformModeChange={setMode}
-                            onTimelineOpenChange={setTimelineOpen}
-                            onCapture={capture}
-                            onBatchCapture={() => captureBatch(undefined, true)}
-                            onSceneChange={changeScene}
-                            onCommitPlayhead={time => {
-                                const current = sceneRef.current
-                                const timeline = current.timeline ?? normalizeDirectorTimeline()
-                                if (Math.abs(time - timeline.currentTime) > 0.001) replaceScene({
-                                    ...current,
-                                    timeline: {...timeline, currentTime: time}
-                                })
-                            }}
-                            captureBusy={recording}
-                            onCaptureBusyChange={setRecording}
-                            getViewportCanvas={() => viewportRef.current?.getCanvas() ?? null}
-                            beginViewportRecording={(mode) => {
-                                if (!viewportRef.current) throw new Error(translate('components.studio.director.director.stage.689fd90c'))
-                                return viewportRef.current.beginVideoCapture(mode)
-                            }}
-                            renderViewportRecordingFrame={(time) => {
-                                if (!viewportRef.current) throw new Error(translate('components.studio.director.director.stage.0c1d9691'))
-                                return viewportRef.current.renderVideoCaptureFrame(time)
+                            onSelect={selectObject}
+                            onChange={changeScene}
+                            onPreviewChange={previewPhoneCamera}
+                            getLiveScene={getLiveScene}
+                            onSendCapture={sendCaptureToCanvas}
+                            onBatchCapture={captureBatch}
+                            onFocusObject={(id) => viewportRef.current?.focusOnObject(id)}
+                            onAlignCameraToViewport={alignCameraToViewport}
+                            onJumpToCamera={jumpToCamera}
+                            onCharacterTabChange={setCharacterInspectorTab}
+                            onOpenTimeline={() => setTimelineOpen(true)}
+                            activePoseJoint={activePoseJoint}
+                            onActivePoseJointChange={setActivePoseJoint}
+                            collapsed={rightCollapsed}
+                            onCollapsedChange={setRightCollapsed}
+                        />
+                    </main>
+                    {cameraSetupRequest ? (
+                        <DirectorCameraSetupModal
+                            key={cameraSetupRequest.key}
+                            request={cameraSetupRequest}
+                            scene={scene}
+                            viewport={viewportRef}
+                            onCancel={() => setCameraSetupRequest(null)}
+                            onCreate={createCameraFromSetup}
+                        />
+                    ) : null}
+                    {modelLinks.status === 'loading' ||
+                    (modelLinks.status === 'ready' && viewportStatus === 'loading') ? (
+                        <DirectorStageLoading />
+                    ) : null}
+                    {modelLinks.status === 'error' ? (
+                        <DirectorStageRuntimeError
+                            title={translate('components.studio.director.director.stage.50f66c81')}
+                            retryLabel={translate('components.studio.director.director.stage.42aa8937')}
+                            reason={translate('components.studio.director.director.stage.62d150e3', {
+                                p0: modelLinks.error ?? ''
+                            })}
+                            onClose={() => void handleClose()}
+                            onRetry={() => {
+                                setViewportStatus('loading')
+                                void modelLinks.refresh()
                             }}
                         />
-                    </div>
-                    <DirectorInspector
-                        authoringDetails={nativeSelection || shotProperties ? <div
-                            className="director-inspector__scroll director-modeling-controls">{tools.inspector}</div> : undefined}
-                        authoringTitle={nativeSelection ? nativeSelection.name : shotProperties ? translate('components.studio.director.director.stage.47cee22c') : undefined}
-                        exposureControl={tools.exposure}
-                        viewport={viewportRef}
-                        scene={scene}
-                        beforeCameraPair={saveCompleteScene}
-                        workspaceId={useStudioUiStore.getState().scopeKey}
-                        selectedObjectId={selectedObjectId}
-                        selectedObjectIds={selectedObjectIds}
-                        viewMode={viewMode}
-                        batchCapturing={batchCapturing}
-                        onSelect={selectObject}
-                        onChange={changeScene}
-                        onPreviewChange={previewPhoneCamera}
-                        getLiveScene={getLiveScene}
-                        onSendCapture={sendCaptureToCanvas}
-                        onBatchCapture={captureBatch}
-                        onFocusObject={(id) => viewportRef.current?.focusOnObject(id)}
-                        onAlignCameraToViewport={alignCameraToViewport}
-                        onJumpToCamera={jumpToCamera}
-                        onCharacterTabChange={setCharacterInspectorTab}
-                        onOpenTimeline={() => setTimelineOpen(true)}
-                        activePoseJoint={activePoseJoint}
-                        onActivePoseJointChange={setActivePoseJoint}
-                        collapsed={rightCollapsed}
-                        onCollapsedChange={setRightCollapsed}
-                    />
-                </main>
-                {cameraSetupRequest ? (
-                    <DirectorCameraSetupModal
-                        key={cameraSetupRequest.key}
-                        request={cameraSetupRequest}
-                        scene={scene}
-                        viewport={viewportRef}
-                        onCancel={() => setCameraSetupRequest(null)}
-                        onCreate={createCameraFromSetup}
-                    />
-                ) : null}
-                {modelLinks.status === 'loading' || (modelLinks.status === 'ready' && viewportStatus === 'loading') ?
-                    <DirectorStageLoading/> : null}
-                {modelLinks.status === 'error' ? (
-                    <DirectorStageRuntimeError
-                        title={translate('components.studio.director.director.stage.50f66c81')}
-                        retryLabel={translate('components.studio.director.director.stage.42aa8937')}
-                        reason={translate('components.studio.director.director.stage.62d150e3', {p0: (modelLinks.error) ?? ''})}
-                        onClose={() => void handleClose()}
-                        onRetry={() => {
-                            setViewportStatus('loading')
-                            void modelLinks.refresh()
-                        }}
-                    />
-                ) : viewportStatus === 'error' ? (
-                    <DirectorStageRuntimeError
-                        reason={viewportError}
-                        onClose={() => void handleClose()}
-                        onRetry={() => {
-                            setViewportError('')
-                            setViewportStatus('loading')
-                            setViewportKey((value) => value + 1)
-                            void modelLinks.refresh()
-                        }}
-                    />
-                ) : null}
-            </div>}
+                    ) : viewportStatus === 'error' ? (
+                        <DirectorStageRuntimeError
+                            reason={viewportError}
+                            onClose={() => void handleClose()}
+                            onRetry={() => {
+                                setViewportError('')
+                                setViewportStatus('loading')
+                                setViewportKey((value) => value + 1)
+                                void modelLinks.refresh()
+                            }}
+                        />
+                    ) : null}
+                </div>
+            )}
         </DirectorModelingTools>
     )
 }

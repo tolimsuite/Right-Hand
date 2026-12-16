@@ -13,13 +13,7 @@ import {
     writeStudioFlowPipelineState
 } from '@/utils/studio/flow-pipeline'
 
-export function StudioFlowPipelinePanel({
-                                            projectId,
-                                            episodeId
-                                        }: {
-    projectId: number
-    episodeId: number
-}) {
+export function StudioFlowPipelinePanel({projectId, episodeId}: {projectId: number; episodeId: number}) {
     const translate = useTranslation()
     const [pipeline, setPipeline] = useState<StudioFlowPipelineState | null>(null)
 
@@ -64,11 +58,13 @@ export function StudioFlowPipelinePanel({
     if (!pipeline) {
         return (
             <article className="studio-flow-pipeline">
-                <header><strong>{translate('components.studio.flow.agent.studio.flow.pipeline.panel.eb5632f3')}</strong>
+                <header>
+                    <strong>{translate('components.studio.flow.agent.studio.flow.pipeline.panel.eb5632f3')}</strong>
                 </header>
                 <p>{translate('components.studio.flow.agent.studio.flow.pipeline.panel.d4cddccb')}</p>
-                <Button block type="primary" icon={<PlayCircleOutlined/>} onClick={startPipeline}>
-                    {translate('components.studio.flow.agent.studio.flow.pipeline.panel.58051972')}</Button>
+                <Button block type="primary" icon={<PlayCircleOutlined />} onClick={startPipeline}>
+                    {translate('components.studio.flow.agent.studio.flow.pipeline.panel.58051972')}
+                </Button>
             </article>
         )
     }
@@ -76,15 +72,22 @@ export function StudioFlowPipelinePanel({
     return (
         <article className="studio-flow-pipeline">
             <header>
-                <strong>{translate('components.studio.flow.agent.studio.flow.pipeline.panel.8451dd40', {p0: (currentStage?.title ?? pipeline.stageId) ?? ''})}</strong>
+                <strong>
+                    {translate('components.studio.flow.agent.studio.flow.pipeline.panel.8451dd40', {
+                        p0: currentStage?.title ?? pipeline.stageId ?? ''
+                    })}
+                </strong>
             </header>
             <p>{currentStage?.summary}</p>
             <p className="studio-flow-pipeline__phase">
-                {pipeline.phase === 'completed' ? translate('components.studio.flow.agent.studio.flow.pipeline.panel.ba6d19b1') : translate('components.studio.flow.agent.studio.flow.pipeline.panel.a191abcd')}
+                {pipeline.phase === 'completed'
+                    ? translate('components.studio.flow.agent.studio.flow.pipeline.panel.ba6d19b1')
+                    : translate('components.studio.flow.agent.studio.flow.pipeline.panel.a191abcd')}
             </p>
             {pipeline.phase !== 'completed' ? (
-                <Button block type="primary" icon={<StepForwardOutlined/>} onClick={confirmStage}>
-                    {translate('components.studio.flow.agent.studio.flow.pipeline.panel.40bbac82')}</Button>
+                <Button block type="primary" icon={<StepForwardOutlined />} onClick={confirmStage}>
+                    {translate('components.studio.flow.agent.studio.flow.pipeline.panel.40bbac82')}
+                </Button>
             ) : null}
         </article>
     )

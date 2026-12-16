@@ -1,5 +1,5 @@
 export interface Metadata {
-    title?: string | { default: string; template: string }
+    title?: string | {default: string; template: string}
     description?: string
     keywords?: string[]
     icons?: Record<string, unknown>

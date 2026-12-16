@@ -9,10 +9,7 @@ export async function syncFullVideoExportMediaToStore(store: CreationStore): Pro
     const editorId = Number(store.currentEpisodeEditorId)
     const hasEditor = Number.isFinite(editorId) && editorId > 0
     const hasProjectEpisode =
-        Number.isFinite(projectId) &&
-        projectId > 0 &&
-        Number.isFinite(episodeId) &&
-        episodeId >= 0
+        Number.isFinite(projectId) && projectId > 0 && Number.isFinite(episodeId) && episodeId >= 0
     if (!hasEditor && !hasProjectEpisode) return
 
     const status = await userEpisodeExportStatus({

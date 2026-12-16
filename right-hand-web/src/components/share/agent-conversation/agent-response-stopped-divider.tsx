@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useTranslation} from '@/locales'
 
 export interface AgentResponseStoppedDividerProps {
@@ -8,14 +7,10 @@ export interface AgentResponseStoppedDividerProps {
     className?: string
 }
 
-export function AgentResponseStoppedDivider({
-                                                label,
-                                                className = ''
-                                            }: AgentResponseStoppedDividerProps) {
+export function AgentResponseStoppedDivider({label, className = ''}: AgentResponseStoppedDividerProps) {
     const translate = useTranslation()
     const resolvedLabel =
-        label ??
-        translate('components.share.agent.conversation.agent.response.stopped.divider.c441e324')
+        label ?? translate('components.share.agent.conversation.agent.response.stopped.divider.c441e324')
     return (
         <div
             className={`agent-response-stopped-divider${className ? ` ${className}` : ''}`}

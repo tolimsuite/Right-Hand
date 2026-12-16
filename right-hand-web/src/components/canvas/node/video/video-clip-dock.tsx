@@ -19,8 +19,8 @@ export interface VideoClipDockHandle {
     reposition: (selectionRect: AgentDockRect, viewportRect: AgentDockRect, previewRect?: AgentDockRect | null) => void
 }
 
-export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
-    function VideoClipDock(_, ref) {
+export const VideoClipDock = memo(
+    forwardRef<VideoClipDockHandle>(function VideoClipDock(_, ref) {
         const translate = useTranslation()
         const rootRef = useRef<HTMLDivElement>(null)
         const transformRef = useRef<VideoClipDockHandle>(null)
@@ -32,25 +32,34 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
         const addConnection = useUiStore((state) => state.addConnection)
         const selectNodes = useUiStore((state) => state.selectNodes)
 
-        const reposition = useCallback((selectionRect: AgentDockRect, viewportRect: AgentDockRect, previewRect?: AgentDockRect | null) => {
-            transformRef.current?.reposition(selectionRect, viewportRect, previewRect)
-            const root = rootRef.current
-            if (!root) return
-            const measured = root.getBoundingClientRect()
-            const position = placeImageEditToolbar(selectionRect, viewportRect, {
-                width: measured.width || 520,
-                height: measured.height || 70
-            })
-            root.style.left = `${position.left}px`
-            root.style.top = `${position.top}px`
-        }, [])
+        const reposition = useCallback(
+            (selectionRect: AgentDockRect, viewportRect: AgentDockRect, previewRect?: AgentDockRect | null) => {
+                transformRef.current?.reposition(selectionRect, viewportRect, previewRect)
+                const root = rootRef.current
+                if (!root) return
+                const measured = root.getBoundingClientRect()
+                const position = placeImageEditToolbar(selectionRect, viewportRect, {
+                    width: measured.width || 520,
+                    height: measured.height || 70
+                })
+                root.style.left = `${position.left}px`
+                root.style.top = `${position.top}px`
+            },
+            []
+        )
 
         useImperativeHandle(ref, () => ({reposition}), [reposition])
 
         if (!session || !node || !node.data.mediaUrl) return null
         if (session.mode === 'trim' || session.mode === 'crop') {
-            return <VideoTransformDock key={`${node.id}:${session.mode}`} ref={transformRef} node={node}
-                                       session={session}/>
+            return (
+                <VideoTransformDock
+                    key={`${node.id}:${session.mode}`}
+                    ref={transformRef}
+                    node={node}
+                    session={session}
+                />
+            )
         }
 
         const confirmContinuation = () => {
@@ -68,8 +77,12 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
             )
             const promptContext = videoOperationPromptLead('continuation', source.data.title)
             const targetId = addNode('video', position, {
-                title: translate('components.canvas.node.video.video.clip.dock.f82bd2d6', {p0: (source.data.title) ?? ''}),
-                subtitle: translate('components.canvas.node.video.video.clip.dock.9ff1ba15', {p0: (source.data.title) ?? ''}),
+                title: translate('components.canvas.node.video.video.clip.dock.f82bd2d6', {
+                    p0: source.data.title ?? ''
+                }),
+                subtitle: translate('components.canvas.node.video.video.clip.dock.9ff1ba15', {
+                    p0: source.data.title ?? ''
+                }),
                 zoneId: source.data.zoneId,
                 status: 'empty',
                 mediaKind: 'video',
@@ -109,7 +122,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
                     aria-label={translate('components.canvas.node.video.video.clip.dock.a9028eb6')}
                     onClick={() => closeSession()}
                 >
-                    <CloseOutlined/>
+                    <CloseOutlined />
                 </button>
                 <StudioVideoClipTimeline
                     videoUrl={node.data.mediaUrl}
@@ -117,13 +130,10 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
                     showCount={false}
                     onChange={(range) => patchSession({range})}
                 />
-                <button
-                    type="button"
-                    className="video-clip-dock__confirm"
-                    onClick={confirmContinuation}
-                >
-                    {translate('components.canvas.node.video.video.clip.dock.32b633d0')}</button>
+                <button type="button" className="video-clip-dock__confirm" onClick={confirmContinuation}>
+                    {translate('components.canvas.node.video.video.clip.dock.32b633d0')}
+                </button>
             </div>
         )
-    }
-))
+    })
+)

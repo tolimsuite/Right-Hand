@@ -16,10 +16,7 @@ interface Props {
     inputRequest: UserSkillInputRequest
     savedResponse?: UserSkillInputResponseRequest | null
     disabled?: boolean
-    onSubmit: (
-        inputRequest: UserSkillInputRequest,
-        answers: UserSkillInputAnswer[]
-    ) => boolean | Promise<boolean>
+    onSubmit: (inputRequest: UserSkillInputRequest, answers: UserSkillInputAnswer[]) => boolean | Promise<boolean>
 }
 
 type AnswerValue = UserSkillInputValue | UserSkillInputValue[]
@@ -34,19 +31,21 @@ function initialValue(question: UserSkillInputQuestion): AnswerValue | undefined
 }
 
 export default function StoryScriptAgentInputRequestCard({
-                                                             inputRequest,
-                                                             savedResponse,
-                                                             disabled = false,
-                                                             onSubmit
-                                                         }: Props) {
+    inputRequest,
+    savedResponse,
+    disabled = false,
+    onSubmit
+}: Props) {
     const translate = useTranslation()
     const lockedAnswers = savedResponse?.answers ?? []
     const [values, setValues] = useState<Record<string, AnswerValue | undefined>>(() => {
         const savedByQuestion = new Map(lockedAnswers.map((answer) => [answer.questionId, answer.value]))
-        return Object.fromEntries(inputRequest.questions.map((question) => [
-            question.id,
-            savedByQuestion.has(question.id) ? savedByQuestion.get(question.id) : initialValue(question)
-        ]))
+        return Object.fromEntries(
+            inputRequest.questions.map((question) => [
+                question.id,
+                savedByQuestion.has(question.id) ? savedByQuestion.get(question.id) : initialValue(question)
+            ])
+        )
     })
     const [validationMessage, setValidationMessage] = useState('')
     const [submitted, setSubmitted] = useState(false)
@@ -65,13 +64,11 @@ export default function StoryScriptAgentInputRequestCard({
     }
 
     function toggleMulti(question: UserSkillInputQuestion, optionValue: UserSkillInputValue) {
-        const current = Array.isArray(values[question.id]) ? values[question.id] as UserSkillInputValue[] : []
+        const current = Array.isArray(values[question.id]) ? (values[question.id] as UserSkillInputValue[]) : []
         const exists = current.some((item) => String(item) === String(optionValue))
         setValue(
             question,
-            exists
-                ? current.filter((item) => String(item) !== String(optionValue))
-                : [...current, optionValue]
+            exists ? current.filter((item) => String(item) !== String(optionValue)) : [...current, optionValue]
         )
     }
 
@@ -93,11 +90,13 @@ export default function StoryScriptAgentInputRequestCard({
     async function submit() {
         if (disabled || submitted || submitting) return
         if (missingRequired.length) {
-            setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.3e19bf88', {
-                p0: missingRequired
-                    .map((question) => question.question)
-                    .join(translate('components.shared.bac0ba03'))
-            }))
+            setValidationMessage(
+                translate('components.steps.story.script.agent.story.script.agent.input.request.card.3e19bf88', {
+                    p0: missingRequired
+                        .map((question) => question.question)
+                        .join(translate('components.shared.bac0ba03'))
+                })
+            )
             return
         }
         const answers = inputRequest.questions.flatMap<UserSkillInputAnswer>((question) => {
@@ -107,13 +106,17 @@ export default function StoryScriptAgentInputRequestCard({
         })
         setSubmitting(true)
         try {
-            if (!await onSubmit(inputRequest, answers)) {
-                setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.60d05b68'))
+            if (!(await onSubmit(inputRequest, answers))) {
+                setValidationMessage(
+                    translate('components.steps.story.script.agent.story.script.agent.input.request.card.60d05b68')
+                )
                 return
             }
             setSubmitted(true)
         } catch {
-            setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.52886995'))
+            setValidationMessage(
+                translate('components.steps.story.script.agent.story.script.agent.input.request.card.52886995')
+            )
         } finally {
             setSubmitting(false)
         }
@@ -122,14 +125,28 @@ export default function StoryScriptAgentInputRequestCard({
     return (
         <article className={`story-agent-clarification story-agent-input-request${submitted ? ' is-answered' : ''}`}>
             <header>
-                <span>{submitted ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.ed74abd8') : inputRequest.title || translate('components.steps.story.script.agent.story.script.agent.input.request.card.635e65a2')}</span>
-                <small>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.7bc3009c', {p0: (inputRequest.round) ?? ''})}</small>
+                <span>
+                    {submitted
+                        ? translate(
+                              'components.steps.story.script.agent.story.script.agent.input.request.card.ed74abd8'
+                          )
+                        : inputRequest.title ||
+                          translate(
+                              'components.steps.story.script.agent.story.script.agent.input.request.card.635e65a2'
+                          )}
+                </span>
+                <small>
+                    {translate('components.steps.story.script.agent.story.script.agent.input.request.card.7bc3009c', {
+                        p0: inputRequest.round ?? ''
+                    })}
+                </small>
             </header>
             {inputRequest.assumptions.length ? (
                 <p className="story-agent-input-request__assumption">
                     {translate('components.steps.story.script.agent.story.script.agent.input.request.card.85ee5e72', {
                         p0: inputRequest.assumptions.join(translate('components.shared.9b091a81'))
-                    })}</p>
+                    })}
+                </p>
             ) : null}
             <div className="story-agent-input-request__questions">
                 {inputRequest.questions.map((question, index) => {
@@ -138,8 +155,18 @@ export default function StoryScriptAgentInputRequestCard({
                     return (
                         <section key={question.id} className="story-agent-input-request__question">
                             <div className="story-agent-input-request__question-title">
-                                <strong>{index + 1}. {question.question}</strong>
-                                <span>{question.required ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.ee468a13') : translate('components.steps.story.script.agent.story.script.agent.input.request.card.ddc9e79d')}</span>
+                                <strong>
+                                    {index + 1}. {question.question}
+                                </strong>
+                                <span>
+                                    {question.required
+                                        ? translate(
+                                              'components.steps.story.script.agent.story.script.agent.input.request.card.ee468a13'
+                                          )
+                                        : translate(
+                                              'components.steps.story.script.agent.story.script.agent.input.request.card.ddc9e79d'
+                                          )}
+                                </span>
                             </div>
                             {question.reason ? <p>{question.reason}</p> : null}
                             {question.options.length ? (
@@ -154,28 +181,41 @@ export default function StoryScriptAgentInputRequestCard({
                                                 type="button"
                                                 className={selected ? 'is-active' : ''}
                                                 disabled={disabled || answersLocked || submitted || submitting}
-                                                onClick={() => question.inputType === 'multi_select'
-                                                    ? toggleMulti(question, option.value)
-                                                    : setValue(question, option.value)}
+                                                onClick={() =>
+                                                    question.inputType === 'multi_select'
+                                                        ? toggleMulti(question, option.value)
+                                                        : setValue(question, option.value)
+                                                }
                                             >
                                                 {option.label}
-                                                {question.recommendedValue != null
-                                                && String(question.recommendedValue) === String(option.value) ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.f7e59b62') : ''}
+                                                {question.recommendedValue != null &&
+                                                String(question.recommendedValue) === String(option.value)
+                                                    ? translate(
+                                                          'components.steps.story.script.agent.story.script.agent.input.request.card.f7e59b62'
+                                                      )
+                                                    : ''}
                                             </button>
                                         )
                                     })}
                                 </div>
                             ) : null}
-                            {question.allowCustom || question.inputType === 'number' || question.inputType === 'text' ? (
+                            {question.allowCustom ||
+                            question.inputType === 'number' ||
+                            question.inputType === 'text' ? (
                                 <div className="story-agent-clarification__custom">
-                                    <label
-                                        htmlFor={`skill-input-${inputRequest.requestId}-${question.id}`}>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.4547aaf5')}</label>
+                                    <label htmlFor={`skill-input-${inputRequest.requestId}-${question.id}`}>
+                                        {translate(
+                                            'components.steps.story.script.agent.story.script.agent.input.request.card.4547aaf5'
+                                        )}
+                                    </label>
                                     <div className="story-agent-clarification__custom-input-wrap">
                                         {question.inputType === 'textarea' ? (
                                             <textarea
                                                 id={`skill-input-${inputRequest.requestId}-${question.id}`}
                                                 maxLength={20_000}
-                                                value={Array.isArray(answerValue) || aiSelected ? '' : answerValue ?? ''}
+                                                value={
+                                                    Array.isArray(answerValue) || aiSelected ? '' : (answerValue ?? '')
+                                                }
                                                 disabled={disabled || answersLocked || submitted || submitting}
                                                 onChange={(event) => setValue(question, event.target.value)}
                                             />
@@ -186,18 +226,25 @@ export default function StoryScriptAgentInputRequestCard({
                                                 min={question.min ?? undefined}
                                                 max={question.max ?? undefined}
                                                 maxLength={question.inputType === 'number' ? undefined : 1000}
-                                                value={Array.isArray(answerValue) || aiSelected ? '' : answerValue ?? ''}
+                                                value={
+                                                    Array.isArray(answerValue) || aiSelected ? '' : (answerValue ?? '')
+                                                }
                                                 disabled={disabled || answersLocked || submitted || submitting}
-                                                onChange={(event) => setValue(
-                                                    question,
-                                                    question.inputType === 'number' && event.target.value !== ''
-                                                        ? Number(event.target.value)
-                                                        : event.target.value
-                                                )}
+                                                onChange={(event) =>
+                                                    setValue(
+                                                        question,
+                                                        question.inputType === 'number' && event.target.value !== ''
+                                                            ? Number(event.target.value)
+                                                            : event.target.value
+                                                    )
+                                                }
                                             />
                                         )}
-                                        {question.unit ? <span
-                                            className="story-agent-clarification__custom-input-unit">{question.unit}</span> : null}
+                                        {question.unit ? (
+                                            <span className="story-agent-clarification__custom-input-unit">
+                                                {question.unit}
+                                            </span>
+                                        ) : null}
                                     </div>
                                 </div>
                             ) : null}
@@ -208,7 +255,10 @@ export default function StoryScriptAgentInputRequestCard({
                                     disabled={disabled || answersLocked || submitted || submitting}
                                     onClick={() => setValue(question, USER_SKILL_AI_DECIDE_VALUE)}
                                 >
-                                    {translate('components.steps.story.script.agent.story.script.agent.input.request.card.79dcb355')}</button>
+                                    {translate(
+                                        'components.steps.story.script.agent.story.script.agent.input.request.card.79dcb355'
+                                    )}
+                                </button>
                             ) : null}
                         </section>
                     )
@@ -217,8 +267,15 @@ export default function StoryScriptAgentInputRequestCard({
             {!submitted ? (
                 <footer className="story-agent-input-request__actions">
                     {inputRequest.questions.some((question) => question.allowAiDecide) ? (
-                        <button type="button" disabled={disabled || answersLocked || submitting}
-                                onClick={useAiDefaults}>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.a09b4c0b')}</button>
+                        <button
+                            type="button"
+                            disabled={disabled || answersLocked || submitting}
+                            onClick={useAiDefaults}
+                        >
+                            {translate(
+                                'components.steps.story.script.agent.story.script.agent.input.request.card.a09b4c0b'
+                            )}
+                        </button>
                     ) : null}
                     <button
                         type="button"
@@ -226,7 +283,17 @@ export default function StoryScriptAgentInputRequestCard({
                         disabled={disabled || submitting}
                         onClick={() => void submit()}
                     >
-                        {submitting ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.80b0c975') : answersLocked ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.19d17e2a') : translate('components.steps.story.script.agent.story.script.agent.input.request.card.c5b03ecf')}
+                        {submitting
+                            ? translate(
+                                  'components.steps.story.script.agent.story.script.agent.input.request.card.80b0c975'
+                              )
+                            : answersLocked
+                              ? translate(
+                                    'components.steps.story.script.agent.story.script.agent.input.request.card.19d17e2a'
+                                )
+                              : translate(
+                                    'components.steps.story.script.agent.story.script.agent.input.request.card.c5b03ecf'
+                                )}
                     </button>
                 </footer>
             ) : null}

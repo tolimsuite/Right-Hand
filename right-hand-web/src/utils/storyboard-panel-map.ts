@@ -17,9 +17,7 @@ export function stripStoryboardScriptSkeletonPanels(panels: StoryboardPanel[]): 
 }
 
 export function getPersistedStoryboardScriptPanels(panels: StoryboardPanel[]): StoryboardPanel[] {
-    return stripStoryboardScriptSkeletonPanels(panels).filter(
-        (p) => parseServerStoryboardId(p.id) != null
-    )
+    return stripStoryboardScriptSkeletonPanels(panels).filter((p) => parseServerStoryboardId(p.id) != null)
 }
 
 function mapFinalImageToPanelImages(row: UserStoryboardListRow): StoryboardPanel['images'] {
@@ -39,18 +37,14 @@ function mapFinalImageToPanelImages(row: UserStoryboardListRow): StoryboardPanel
     ]
 }
 
-export function mapStoryboardListRowToPanel(
-    row: UserStoryboardListRow,
-    index: number
-): StoryboardPanel {
+export function mapStoryboardListRowToPanel(row: UserStoryboardListRow, index: number): StoryboardPanel {
     const story = (row.storyScript ?? '').trim()
     const dialogue = row.dialogueText != null ? String(row.dialogueText).trim() : ''
     const subtitle = row.subtitleText != null ? String(row.subtitleText).trim() : ''
     const suffix = extractStoryboardTitleSuffix(row.title)
     const finalImageUrl = (row.finalImageUrl ?? '').trim() || undefined
     const finalVideoUrl = (row.finalVideoUrl ?? '').trim() || undefined
-    const finalVideoId =
-        row.finalVideoId != null && Number(row.finalVideoId) > 0 ? Number(row.finalVideoId) : undefined
+    const finalVideoId = row.finalVideoId != null && Number(row.finalVideoId) > 0 ? Number(row.finalVideoId) : undefined
     const finalComposeVideoUrl = (row.finalComposeVideoUrl ?? '').trim() || undefined
     const referenceImages = normalizeStoryboardReferenceImages(row.referenceImages)
     const speakerRoles = Array.isArray(row.speakerRoles) ? row.speakerRoles : undefined

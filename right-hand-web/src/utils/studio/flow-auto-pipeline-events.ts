@@ -36,7 +36,7 @@ export function readStudioFlowAutoPipelineResume(
     try {
         const raw = window.localStorage.getItem(studioFlowAutoPipelineResumeKey(projectId, episodeId))
         if (!raw) return null
-        const parsed = JSON.parse(raw) as { failedStage?: StudioFlowAutoPipelineStage }
+        const parsed = JSON.parse(raw) as {failedStage?: StudioFlowAutoPipelineStage}
         return parsed.failedStage ?? null
     } catch {
         return null
@@ -74,16 +74,14 @@ export function dispatchStudioFlowAutoPipelinePrepare(detail: StudioFlowAutoPipe
     if (typeof window === 'undefined') return
     clearStudioFlowAutoPipelineResume(detail.projectId, detail.episodeId)
     writeStudioFlowAutoPipelinePending(detail.projectId, detail.episodeId)
-    window.dispatchEvent(new CustomEvent<StudioFlowAutoPipelineStartDetail>(
-        STUDIO_FLOW_AUTO_PIPELINE_PREPARE_EVENT,
-        {detail}
-    ))
+    window.dispatchEvent(
+        new CustomEvent<StudioFlowAutoPipelineStartDetail>(STUDIO_FLOW_AUTO_PIPELINE_PREPARE_EVENT, {detail})
+    )
 }
 
 export function dispatchStudioFlowAutoPipelineStart(detail: StudioFlowAutoPipelineStartDetail): void {
     if (typeof window === 'undefined') return
-    window.dispatchEvent(new CustomEvent<StudioFlowAutoPipelineStartDetail>(
-        STUDIO_FLOW_AUTO_PIPELINE_START_EVENT,
-        {detail}
-    ))
+    window.dispatchEvent(
+        new CustomEvent<StudioFlowAutoPipelineStartDetail>(STUDIO_FLOW_AUTO_PIPELINE_START_EVENT, {detail})
+    )
 }

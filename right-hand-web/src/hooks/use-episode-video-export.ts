@@ -96,11 +96,7 @@ function buildCanonicalTimeline(
     return timeline
 }
 
-function buildExportStatusQuery(payload: {
-    episodeEditorId?: number | null
-    projectId?: number
-    episodeId?: number
-}) {
+function buildExportStatusQuery(payload: {episodeEditorId?: number | null; projectId?: number; episodeId?: number}) {
     const episodeEditorId = Number(payload.episodeEditorId)
     if (Number.isFinite(episodeEditorId) && episodeEditorId > 0) {
         return {episodeEditorId}
@@ -144,10 +140,15 @@ function mapExportStatusToOutcome(status: {
     const episodeEditorId = Number(status.episodeEditorId)
     const exportStatus = Number(status.exportStatus)
     if (exportStatus === 3) {
-        throw new Error(String(status.errorMsg || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.0b4a0201'))
+        throw new Error(
+            String(status.errorMsg || '').trim() ||
+                translateGlobal('components.supporting.hooks.use.episode.video.export.0b4a0201')
+        )
     }
     if (exportStatus !== 2) {
-        throw new EpisodeExportFollowIncompleteError(translateGlobal('components.supporting.hooks.use.episode.video.export.369b9cfe'))
+        throw new EpisodeExportFollowIncompleteError(
+            translateGlobal('components.supporting.hooks.use.episode.video.export.369b9cfe')
+        )
     }
     const videoUrl = resolveExportPlaybackUrl(status)
     if (!videoUrl) throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.a0b3a789'))
@@ -194,8 +195,7 @@ export async function followEpisodeExportViaStatus(payload: {
     onProgress?: (progress: EpisodeVideoExportProgress) => void
     signal?: AbortSignal
 }): Promise<EpisodeVideoExportOutcome> {
-    const hasEditor =
-        Number.isFinite(Number(payload.episodeEditorId)) && Number(payload.episodeEditorId) > 0
+    const hasEditor = Number.isFinite(Number(payload.episodeEditorId)) && Number(payload.episodeEditorId) > 0
     const hasProjectEpisode =
         Number.isFinite(Number(payload.projectId)) &&
         Number(payload.projectId) > 0 &&
@@ -239,7 +239,9 @@ export async function followEpisodeExportViaStatus(payload: {
 
         if (exportStatus === 2) {
             payload.onProgress?.({
-                message: status.needReaudit ? translateGlobal('components.supporting.hooks.use.episode.video.export.d2e0f09a') : translateGlobal('components.supporting.hooks.use.episode.video.export.a1e22007'),
+                message: status.needReaudit
+                    ? translateGlobal('components.supporting.hooks.use.episode.video.export.d2e0f09a')
+                    : translateGlobal('components.supporting.hooks.use.episode.video.export.a1e22007'),
                 exportProgress: 100,
                 exportStatus: 2
             })
@@ -252,22 +254,33 @@ export async function followEpisodeExportViaStatus(payload: {
         }
 
         if (exportStatus === 0) {
-            throw new Error(String(status.errorMsg || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.81fc0ed7'))
+            throw new Error(
+                String(status.errorMsg || '').trim() ||
+                    translateGlobal('components.supporting.hooks.use.episode.video.export.81fc0ed7')
+            )
         }
 
         if (exportStatus !== 1) {
-            throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.c65d7cd3', {p0: (exportStatus) ?? ''}))
+            throw new Error(
+                translateGlobal('components.supporting.hooks.use.episode.video.export.c65d7cd3', {
+                    p0: exportStatus ?? ''
+                })
+            )
         }
 
         const progressText = percent != null ? ` ${Math.floor(percent)}%` : ''
         payload.onProgress?.({
-            message: translateGlobal('components.supporting.hooks.use.episode.video.export.bfa48ac0', {p0: (progressText) ?? ''}),
+            message: translateGlobal('components.supporting.hooks.use.episode.video.export.bfa48ac0', {
+                p0: progressText ?? ''
+            }),
             exportProgress: percent,
             exportStatus: 1
         })
 
         if (Date.now() - startedAt >= EXPORT_STATUS_MAX_WAIT_MS) {
-            throw new EpisodeExportFollowIncompleteError(translateGlobal('components.supporting.hooks.use.episode.video.export.09a87da7'))
+            throw new EpisodeExportFollowIncompleteError(
+                translateGlobal('components.supporting.hooks.use.episode.video.export.09a87da7')
+            )
         }
 
         await sleepWithAbort(EXPORT_STATUS_POLL_MS, payload.signal)
@@ -275,7 +288,7 @@ export async function followEpisodeExportViaStatus(payload: {
 }
 
 export async function followEpisodeExportViaSse(
-    payload: Parameters<typeof followEpisodeExportViaStatus>[0] & { taskId?: number }
+    payload: Parameters<typeof followEpisodeExportViaStatus>[0] & {taskId?: number}
 ): Promise<EpisodeVideoExportOutcome> {
     return followEpisodeExportViaStatus(payload)
 }
@@ -301,11 +314,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
     if (!groups.length) {
         throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.4f742834'))
     }
-    const episodeEditorId = await resolveEpisodeEditorId(
-        ctx.projectId,
-        ctx.episodeId,
-        store.currentEpisodeEditorId
-    )
+    const episodeEditorId = await resolveEpisodeEditorId(ctx.projectId, ctx.episodeId, store.currentEpisodeEditorId)
     const scopeKey = liveGenScopeKeyFromIds(ctx.projectId, ctx.episodeId)
     const forceRecompose = opts.forceRecompose === true
 
@@ -328,8 +337,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
         const acceptedEditorId = Number(accepted.episodeEditorId)
         const reused = Boolean(accepted.reused)
         const acceptedStatus = Number(accepted.exportStatus)
-        const editorId =
-            Number.isFinite(acceptedEditorId) && acceptedEditorId > 0 ? acceptedEditorId : episodeEditorId
+        const editorId = Number.isFinite(acceptedEditorId) && acceptedEditorId > 0 ? acceptedEditorId : episodeEditorId
 
         if (reused && acceptedStatus === 2) {
             const reusedUrl = normalizeMediaUrl(accepted.finalVideoUrl)
@@ -386,8 +394,10 @@ export async function exportEpisodeVideoFromTimeline(opts: {
         }
     } catch (e: unknown) {
         if (shouldKeepEpisodeExportFollowTask(e)) throw e
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.a2e00f1a')
+        const err = e as {msg?: string; message?: string}
+        const msg =
+            String(err?.msg || err?.message || '').trim() ||
+            translateGlobal('components.supporting.hooks.use.episode.video.export.a2e00f1a')
         openRechargeModalFromInsufficientBalance(msg)
         throw e
     }

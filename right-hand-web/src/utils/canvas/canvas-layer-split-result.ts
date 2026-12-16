@@ -12,7 +12,8 @@ function positiveDimension(value: unknown): number | undefined {
 function layerRectFromEdges(value: unknown, canvasWidth: number, canvasHeight: number) {
     if (!Array.isArray(value) || value.length !== 4 || !value.every(Number.isInteger)) return null
     const [left, top, right, bottom] = value
-    if (left < 0 || top < 0 || right > canvasWidth || bottom > canvasHeight || right <= left || bottom <= top) return null
+    if (left < 0 || top < 0 || right > canvasWidth || bottom > canvasHeight || right <= left || bottom <= top)
+        return null
     return {
         x: left / canvasWidth,
         y: top / canvasHeight,
@@ -25,7 +26,8 @@ function layerRect(value: unknown, canvasWidth?: number, canvasHeight?: number) 
     const fullCanvas = {x: 0, y: 0, w: 1, h: 1}
     if (!value || typeof value !== 'object') return fullCanvas
     const box = value as Record<string, unknown>
-    const absoluteRect = canvasWidth && canvasHeight ? layerRectFromEdges(box.absolute, canvasWidth, canvasHeight) : null
+    const absoluteRect =
+        canvasWidth && canvasHeight ? layerRectFromEdges(box.absolute, canvasWidth, canvasHeight) : null
     const officialRect = absoluteRect ?? layerRectFromEdges(box.normalized, 1000, 1000)
     if (officialRect) return officialRect
     if (!canvasWidth || !canvasHeight) return fullCanvas
@@ -54,7 +56,8 @@ export function canvasLayerSplitResult(history: CanvasTaskHistory, taskId: strin
     if (!task || String(task.status).toUpperCase() !== 'SUCCEEDED') return null
     if (!task.results.length || task.results.some((result) => result.persisting)) return null
     const ordered = [...task.results].sort((left, right) => (zIndex(left) ?? Infinity) - (zIndex(right) ?? Infinity))
-    if (ordered.length < 2 || zIndex(ordered[0]!) !== 0) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.04ab5b03'))
+    if (ordered.length < 2 || zIndex(ordered[0]!) !== 0)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.04ab5b03'))
     const seen = new Set<number>()
     for (const result of ordered) {
         const index = zIndex(result)
@@ -75,7 +78,13 @@ export function canvasLayerSplitResult(history: CanvasTaskHistory, taskId: strin
             id: `layer-${result.resultId}`,
             resourceId: String(result.resourceId),
             mediaUrl: result.resultUrl!,
-            label: String(result.metadata?.name || result.metadata?.description || translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.aadc08ef', {p0: (zIndex(result)) ?? ''})),
+            label: String(
+                result.metadata?.name ||
+                    result.metadata?.description ||
+                    translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.aadc08ef', {
+                        p0: zIndex(result) ?? ''
+                    })
+            ),
             rect: layerRect(result.metadata?.boundingBox, canvasWidth, canvasHeight)
         }))
     }

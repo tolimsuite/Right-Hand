@@ -14,14 +14,18 @@ function notificationPost<T>(path: string, data: unknown = {}) {
 }
 
 export const studioNotificationApi = {
-    list: (pageNum: number, isRead?: boolean): Promise<NotificationPage> => notificationPost('list', {
-        pageNum, pageSize: 20, ...(isRead === undefined ? {} : {isRead})
-    }).then(result => result as unknown as NotificationPage),
+    list: (pageNum: number, isRead?: boolean): Promise<NotificationPage> =>
+        notificationPost('list', {
+            pageNum,
+            pageSize: 20,
+            ...(isRead === undefined ? {} : {isRead})
+        }).then((result) => result as unknown as NotificationPage),
     detail: (id: string) => notificationPost<StudioNotificationDetail>('detail', {id}).then(unwrap),
     unread: () => notificationPost<NotificationState>('unread', {}).then(unwrap),
     read: (id: string) => notificationPost<NotificationState>('read', {id}).then(unwrap),
     readAll: () => notificationPost<NotificationState>('read-all', {}).then(unwrap),
-    ticket: (knownStateVersion: string) => notificationPost<NotificationTicket>('ticket', {
-        ...(knownStateVersion ? {knownStateVersion} : {})
-    }).then(unwrap)
+    ticket: (knownStateVersion: string) =>
+        notificationPost<NotificationTicket>('ticket', {
+            ...(knownStateVersion ? {knownStateVersion} : {})
+        }).then(unwrap)
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import {TransformControls} from 'three/examples/jsm/controls/TransformControls.js'
 import {DIRECTOR_POSE_JOINT_HANDLES} from './director-pose-gizmo'
 
-const JOINT_EULER_AXIS: Record<string, { axis: 'x' | 'y' | 'z'; sign: number }> = {
+const JOINT_EULER_AXIS: Record<string, {axis: 'x' | 'y' | 'z'; sign: number}> = {
     spine: {axis: 'z', sign: -1},
     chest: {axis: 'x', sign: 1},
     neck: {axis: 'y', sign: 1},
@@ -59,10 +59,7 @@ export function createDirectorPoseRotateGizmo(
     return {anchor, pivot, controls, activeJoint: null, startValue: 0, dragging: false}
 }
 
-export function configurePoseRotateAxes(
-    controls: TransformControls,
-    joint: string
-): void {
+export function configurePoseRotateAxes(controls: TransformControls, joint: string): void {
     const mapping = JOINT_EULER_AXIS[joint]
     controls.showX = true
     controls.showY = true
@@ -87,10 +84,12 @@ export function rotationEulerToJointDelta(
     const mapping = JOINT_EULER_AXIS[joint]
     if (!mapping) return 0
 
-    const axis = controlAxis ? CONTROL_AXIS_TO_EULER[controlAxis] ?? mapping.axis : mapping.axis
+    const axis = controlAxis ? (CONTROL_AXIS_TO_EULER[controlAxis] ?? mapping.axis) : mapping.axis
     const radians = rotation[axis]
     const sign = controlAxis
-        ? (CONTROL_AXIS_TO_EULER[controlAxis] === mapping.axis ? mapping.sign : mapping.sign * 0.35)
+        ? CONTROL_AXIS_TO_EULER[controlAxis] === mapping.axis
+            ? mapping.sign
+            : mapping.sign * 0.35
         : mapping.sign
     return THREE.MathUtils.radToDeg(radians) * sign * POSE_ROTATION_DRAG_SENSITIVITY
 }
@@ -142,10 +141,7 @@ export function detachDirectorPoseRotateGizmo(runtime: DirectorPoseRotateGizmoRu
     runtime.dragging = false
 }
 
-export function disposeDirectorPoseRotateGizmo(
-    runtime: DirectorPoseRotateGizmoRuntime,
-    scene: THREE.Scene
-): void {
+export function disposeDirectorPoseRotateGizmo(runtime: DirectorPoseRotateGizmoRuntime, scene: THREE.Scene): void {
     detachDirectorPoseRotateGizmo(runtime)
     runtime.controls.dispose()
     if (!runtime.anchor.parent) scene.remove(runtime.anchor)

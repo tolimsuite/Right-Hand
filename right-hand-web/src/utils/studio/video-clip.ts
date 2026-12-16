@@ -2,15 +2,9 @@ import type {VideoClipRange} from '@/types'
 
 export const VIDEO_CLIP_MIN_SECONDS = 0.5
 
-export function createVideoClipRange(
-    durationSeconds = 10,
-    preferredSeconds?: number
-): VideoClipRange {
+export function createVideoClipRange(durationSeconds = 10, preferredSeconds?: number): VideoClipRange {
     const duration = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 10
-    const span = Math.min(duration, Math.max(
-        VIDEO_CLIP_MIN_SECONDS,
-        preferredSeconds ?? duration
-    ))
+    const span = Math.min(duration, Math.max(VIDEO_CLIP_MIN_SECONDS, preferredSeconds ?? duration))
     return {startSeconds: 0, endSeconds: span, durationSeconds: duration}
 }
 
@@ -18,9 +12,8 @@ export function normalizeVideoClipRange(
     range: VideoClipRange,
     durationSeconds = range.durationSeconds
 ): VideoClipRange {
-    const duration = Number.isFinite(durationSeconds) && durationSeconds > 0
-        ? durationSeconds
-        : Math.max(range.endSeconds, 1)
+    const duration =
+        Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : Math.max(range.endSeconds, 1)
     const start = Math.min(duration, Math.max(0, Number(range.startSeconds) || 0))
     const end = Math.min(duration, Math.max(start, Number(range.endSeconds) || start))
     if (end - start >= Math.min(VIDEO_CLIP_MIN_SECONDS, duration)) {
@@ -35,10 +28,7 @@ export function normalizeVideoClipRange(
     }
 }
 
-export function moveVideoClipRange(
-    range: VideoClipRange,
-    startSeconds: number
-): VideoClipRange {
+export function moveVideoClipRange(range: VideoClipRange, startSeconds: number): VideoClipRange {
     const normalized = normalizeVideoClipRange(range)
     const span = normalized.endSeconds - normalized.startSeconds
     const start = Math.min(Math.max(0, startSeconds), Math.max(0, normalized.durationSeconds - span))

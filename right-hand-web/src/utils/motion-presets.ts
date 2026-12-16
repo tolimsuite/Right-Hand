@@ -29,11 +29,7 @@ export type StaggerRevealOverrides = Partial<{
     scaleFrom: number
 }>
 
-export function staggerReveal(
-    gsapInstance: MotionGsap,
-    targets: MotionTarget,
-    overrides: StaggerRevealOverrides = {}
-) {
+export function staggerReveal(gsapInstance: MotionGsap, targets: MotionTarget, overrides: StaggerRevealOverrides = {}) {
     const duration = overrides.duration ?? MOTION_SHOWCASE.duration
     const ease = overrides.ease ?? MOTION_SHOWCASE.ease
     const stagger = overrides.stagger ?? MOTION_SHOWCASE.stagger
@@ -66,11 +62,7 @@ export type FadeUpEnterOverrides = Partial<{
     y: number
 }>
 
-export function fadeUpEnter(
-    gsapInstance: MotionGsap,
-    target: MotionTarget,
-    overrides: FadeUpEnterOverrides = {}
-) {
+export function fadeUpEnter(gsapInstance: MotionGsap, target: MotionTarget, overrides: FadeUpEnterOverrides = {}) {
     const duration = overrides.duration ?? MOTION_CREATE.duration
     const ease = overrides.ease ?? MOTION_CREATE.ease
     const y = overrides.y ?? MOTION_CREATE.y

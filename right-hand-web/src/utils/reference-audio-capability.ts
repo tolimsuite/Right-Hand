@@ -1,8 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 
-
-export const MODEL_NO_REF_AUDIO_TIP_KEY =
-    'components.supporting.utils.reference.audio.capability.no_reference_audio'
+export const MODEL_NO_REF_AUDIO_TIP_KEY = 'components.supporting.utils.reference.audio.capability.no_reference_audio'
 
 export interface ReferenceAudioCapability {
     supportsReferenceAudio: boolean
@@ -18,9 +16,7 @@ export interface ReferenceAudioDurationFormat {
     audioFormat?: string | null
 }
 
-export type ValidateReferenceAudioResult =
-    | { ok: true }
-    | { ok: false; message: string }
+export type ValidateReferenceAudioResult = {ok: true} | {ok: false; message: string}
 
 function readNonNegInt(raw: unknown): number {
     const n = Number(raw)
@@ -35,7 +31,7 @@ function normalizeFormat(raw: string): string {
         .toLowerCase()
 }
 
-function resolveCapabilityRecord(item?: { capability?: unknown } | null): Record<string, unknown> {
+function resolveCapabilityRecord(item?: {capability?: unknown} | null): Record<string, unknown> {
     const raw = item?.capability as unknown
     if (!raw) return {}
     if (typeof raw === 'string') {
@@ -54,9 +50,7 @@ function resolveCapabilityRecord(item?: { capability?: unknown } | null): Record
     return {}
 }
 
-export function parseReferenceAudioCapability(
-    item?: { capability?: unknown } | null
-): ReferenceAudioCapability {
+export function parseReferenceAudioCapability(item?: {capability?: unknown} | null): ReferenceAudioCapability {
     const cap = resolveCapabilityRecord(item)
     const supports = cap.supportsReferenceAudio === true
     if (!supports) {
@@ -71,12 +65,10 @@ export function parseReferenceAudioCapability(
     }
     const formats = Array.isArray(cap.referenceAudioFormats)
         ? [
-            ...new Set(
-                (cap.referenceAudioFormats as unknown[])
-                    .map((f) => normalizeFormat(String(f ?? '')))
-                    .filter(Boolean)
-            )
-        ]
+              ...new Set(
+                  (cap.referenceAudioFormats as unknown[]).map((f) => normalizeFormat(String(f ?? ''))).filter(Boolean)
+              )
+          ]
         : []
     return {
         supportsReferenceAudio: true,

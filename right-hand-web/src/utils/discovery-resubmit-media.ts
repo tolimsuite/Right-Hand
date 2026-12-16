@@ -17,15 +17,13 @@ export function resolveDiscoveryCoverReplacement(
     uploadedCoverUrl: string | null | undefined
 ): DiscoveryCoverReplacementResult {
     const replacement = String(uploadedCoverUrl || '').trim()
-    return replacement
-        ? {coverUrl: replacement, replaced: true}
-        : {coverUrl: previousCoverUrl, replaced: false}
+    return replacement ? {coverUrl: replacement, replaced: true} : {coverUrl: previousCoverUrl, replaced: false}
 }
 
 export async function attemptDiscoveryCoverReplacement(
     previousCoverUrl: string,
     upload: () => Promise<string | null>
-): Promise<DiscoveryCoverReplacementResult & { error?: unknown }> {
+): Promise<DiscoveryCoverReplacementResult & {error?: unknown}> {
     try {
         return resolveDiscoveryCoverReplacement(previousCoverUrl, await upload())
     } catch (error) {
@@ -34,10 +32,7 @@ export async function attemptDiscoveryCoverReplacement(
 }
 
 export function preserveDiscoveryResubmitVideo(
-    item: Pick<
-        UserDiscoveryItem,
-        'mediaUrl' | 'mediaWidth' | 'mediaHeight' | 'previewVideoUrl'
-    >
+    item: Pick<UserDiscoveryItem, 'mediaUrl' | 'mediaWidth' | 'mediaHeight' | 'previewVideoUrl'>
 ): DiscoveryResubmitVideoState {
     return {
         mediaUrl: String(item.mediaUrl || '').trim(),
@@ -49,7 +44,7 @@ export function preserveDiscoveryResubmitVideo(
 
 export function completeDiscoveryVideoReplacement(
     mediaUrl: string,
-    dimensions: { mediaWidth: number; mediaHeight: number }
+    dimensions: {mediaWidth: number; mediaHeight: number}
 ): DiscoveryResubmitVideoState {
     return {
         mediaUrl,

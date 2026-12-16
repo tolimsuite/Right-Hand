@@ -20,14 +20,13 @@ export function useCreateFlowGlobalSettingModal() {
 
     const [showGlobalSettingModal, setShowGlobalSettingModalState] = useState(false)
     const [globalSettingConfirmLoading, setGlobalSettingConfirmLoading] = useState(false)
-    const [creationTitleDraft, setCreationTitleDraftState] = useState(translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082'))
-    const [globalSettingProjectTypeDraft, setGlobalSettingProjectTypeDraftState] = useState<
-        'movie' | 'series'
-    >('movie')
-    const [creationGlobalSettingDraft, setCreationGlobalSettingDraftState] =
-        useState<GlobalSettingData>(() =>
-            JSON.parse(JSON.stringify(useCreationStore.getState().formData.globalSetting))
-        )
+    const [creationTitleDraft, setCreationTitleDraftState] = useState(
+        translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082')
+    )
+    const [globalSettingProjectTypeDraft, setGlobalSettingProjectTypeDraftState] = useState<'movie' | 'series'>('movie')
+    const [creationGlobalSettingDraft, setCreationGlobalSettingDraftState] = useState<GlobalSettingData>(() =>
+        JSON.parse(JSON.stringify(useCreationStore.getState().formData.globalSetting))
+    )
 
     const titleDraftRef = useRef(creationTitleDraft)
     const projectTypeDraftRef = useRef(globalSettingProjectTypeDraft)
@@ -55,10 +54,10 @@ export function useCreateFlowGlobalSettingModal() {
 
     const syncGlobalSettingDraftFromStore = useCallback(() => {
         const store = useCreationStore.getState()
-        setCreationTitleDraft(store.workTitle || translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082'))
-        const nextDraft = JSON.parse(
-            JSON.stringify(store.formData.globalSetting)
-        ) as GlobalSettingData
+        setCreationTitleDraft(
+            store.workTitle || translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082')
+        )
+        const nextDraft = JSON.parse(JSON.stringify(store.formData.globalSetting)) as GlobalSettingData
         setDraft(nextDraft)
         const pt = store.currentProjectType
         if (pt === 'movie' || pt === 'series') {
@@ -110,13 +109,15 @@ export function useCreateFlowGlobalSettingModal() {
     )
 
     const handleGlobalSettingConfirm = useCallback(
-        async (options?: { navigateAfterSave?: boolean; contentConfigLocked?: boolean }) => {
+        async (options?: {navigateAfterSave?: boolean; contentConfigLocked?: boolean}) => {
             if (confirmLoadingRef.current) return false
             confirmLoadingRef.current = true
             setGlobalSettingConfirmLoading(true)
             const creationStore = useCreationStore.getState()
             try {
-                const finalTitle = (titleDraftRef.current || '').trim() || translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082')
+                const finalTitle =
+                    (titleDraftRef.current || '').trim() ||
+                    translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082')
                 const finalGlobalSetting: GlobalSettingData = {
                     ...draftRef.current,
                     title: finalTitle,
@@ -128,20 +129,26 @@ export function useCreateFlowGlobalSettingModal() {
                     : buildProjectVideoStyleFields(finalGlobalSetting.selectedStyle, finalGlobalSetting.style)
                 if (!contentConfigLocked) {
                     if (!videoStylePayload) {
-                        message.warning(translate('components.supporting.hooks.use.create.flow.global.setting.modal.01f4e241'))
+                        message.warning(
+                            translate('components.supporting.hooks.use.create.flow.global.setting.modal.01f4e241')
+                        )
                         return false
                     }
                     if (
                         finalGlobalSetting.styleSelectionTouched === true &&
                         (!videoStylePayload.styleSource || !videoStylePayload.styleAssetId)
                     ) {
-                        message.warning(translate('components.supporting.hooks.use.create.flow.global.setting.modal.1aae1710'))
+                        message.warning(
+                            translate('components.supporting.hooks.use.create.flow.global.setting.modal.1aae1710')
+                        )
                         return false
                     }
                 }
                 const pid = creationStore.currentProjectId
                 if (!pid) {
-                    message.error(translate('components.supporting.hooks.use.create.flow.global.setting.modal.818ab621'))
+                    message.error(
+                        translate('components.supporting.hooks.use.create.flow.global.setting.modal.818ab621')
+                    )
                     return false
                 }
 
@@ -171,18 +178,18 @@ export function useCreateFlowGlobalSettingModal() {
                 if (useCreationStore.getState().currentProjectId !== pid) return false
                 const savedGlobalSetting: GlobalSettingData = contentConfigLocked
                     ? {
-                        ...useCreationStore.getState().formData.globalSetting,
-                        title: finalTitle,
-                        styleSelectionTouched: false
-                    }
+                          ...useCreationStore.getState().formData.globalSetting,
+                          title: finalTitle,
+                          styleSelectionTouched: false
+                      }
                     : {
-                        ...finalGlobalSetting,
-                        styleSelectionTouched: false,
-                        styleLocked:
-                            updatedProject.styleLocked == null
-                                ? finalGlobalSetting.styleLocked === true
-                                : updatedProject.styleLocked === true
-                    }
+                          ...finalGlobalSetting,
+                          styleSelectionTouched: false,
+                          styleLocked:
+                              updatedProject.styleLocked == null
+                                  ? finalGlobalSetting.styleLocked === true
+                                  : updatedProject.styleLocked === true
+                      }
 
                 const storeNow = useCreationStore.getState()
                 storeNow.setWorkTitle(finalTitle)
@@ -207,8 +214,12 @@ export function useCreateFlowGlobalSettingModal() {
                     message.error(projectPublicLockUserHint())
                     return false
                 }
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translate('components.supporting.hooks.use.create.flow.global.setting.modal.c7344e55'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translate('components.supporting.hooks.use.create.flow.global.setting.modal.c7344e55')
+                )
                 return false
             } finally {
                 confirmLoadingRef.current = false

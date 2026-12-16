@@ -38,9 +38,9 @@ function detachAnchorFromExistingGroup(
     if (!oldGroupId) return {nodes, groups}
 
     const trimmed = groups
-        .map((group) => group.id === oldGroupId
-            ? {...group, childIds: group.childIds.filter((id) => id !== anchorId)}
-            : group)
+        .map((group) =>
+            group.id === oldGroupId ? {...group, childIds: group.childIds.filter((id) => id !== anchorId)} : group
+        )
         .filter((group) => group.childIds.length >= 2)
     const validIds = new Set(trimmed.map((group) => group.id))
     const detached = nodes.map((node) => {
@@ -53,11 +53,7 @@ function detachAnchorFromExistingGroup(
     return {nodes: detached, groups: recalculateGroups(detached, trimmed)}
 }
 
-function addEdgeReference(
-    nodes: CanvasNode[],
-    sourceId: string,
-    targetId: string
-): CanvasNode[] {
+function addEdgeReference(nodes: CanvasNode[], sourceId: string, targetId: string): CanvasNode[] {
     const source = nodes.find((node) => node.id === sourceId)
     const target = nodes.find((node) => node.id === targetId)
     if (!source || !target) return nodes
@@ -72,20 +68,23 @@ function addEdgeReference(
         sourceKey: base.sourceKey,
         channel: 'attachment'
     })
-    const generationOptions = target.data.kind === 'video'
-        ? withVideoReference(target.data.generationOptions ?? {}, appended.ref)
-        : target.data.generationOptions
-    return nodes.map((node) => node.id === targetId
-        ? {
-            ...node,
-            data: {
-                ...node.data,
-                composerRefs: appended.refs,
-                generationOptions,
-                updatedAt: new Date().toISOString()
-            }
-        }
-        : node)
+    const generationOptions =
+        target.data.kind === 'video'
+            ? withVideoReference(target.data.generationOptions ?? {}, appended.ref)
+            : target.data.generationOptions
+    return nodes.map((node) =>
+        node.id === targetId
+            ? {
+                  ...node,
+                  data: {
+                      ...node.data,
+                      composerRefs: appended.refs,
+                      generationOptions,
+                      updatedAt: new Date().toISOString()
+                  }
+              }
+            : node
+    )
 }
 
 export function applyEmptyPreset(input: {
@@ -96,14 +95,19 @@ export function applyEmptyPreset(input: {
 }): AppliedEmptyPreset | null {
     const preset = STUDIO_EMPTY_PRESETS[input.presetId]
     const anchor = input.snapshot.nodes.find((node) => node.id === input.anchorNodeId)
-    if (!anchor || anchor.data.kind !== preset.anchorKind || anchor.data.flowBinding || anchor.data.emptyNextStepConsumed) {
+    if (
+        !anchor ||
+        anchor.data.kind !== preset.anchorKind ||
+        anchor.data.flowBinding ||
+        anchor.data.emptyNextStepConsumed
+    ) {
         return null
     }
 
     const detached = detachAnchorFromExistingGroup(input.snapshot.nodes, input.snapshot.groups, anchor.id)
-    let nodes = detached.nodes.map((node) => node.id === anchor.id
-        ? {...node, data: mergeNodePatch(node.data, preset.anchorPatch ?? {})}
-        : node)
+    let nodes = detached.nodes.map((node) =>
+        node.id === anchor.id ? {...node, data: mergeNodePatch(node.data, preset.anchorPatch ?? {})} : node
+    )
     const roles = new Map<string, string>([[preset.anchorRole, anchor.id]])
     const occupied = nodes.map(toNodeRect)
 
@@ -141,9 +145,9 @@ export function applyEmptyPreset(input: {
 
     if (preset.sourceScriptRole) {
         const sourceScriptNodeId = roles.get(preset.sourceScriptRole)
-        nodes = nodes.map((node) => node.id === anchor.id
-            ? {...node, data: {...node.data, sourceScriptNodeId}}
-            : node)
+        nodes = nodes.map((node) =>
+            node.id === anchor.id ? {...node, data: {...node.data, sourceScriptNodeId}} : node
+        )
     }
 
     const childIds = [...roles.values()]

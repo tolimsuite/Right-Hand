@@ -5,8 +5,7 @@ import type {UserProjectCreateRequest, UserProjectRow, UserProjectType} from '@/
 import {buildProjectVideoStyleFields} from '@/utils/build-project-video-style-fields'
 import {userProjectCreate} from '@/utils/business-api'
 
-export class StudioFlowProjectValidationError extends Error {
-}
+export class StudioFlowProjectValidationError extends Error {}
 
 export interface CreateStudioFlowProjectInput {
     title: string
@@ -22,16 +21,16 @@ export interface CreatedStudioFlowProject {
     message: string
 }
 
-export async function createStudioFlowProject(
-    input: CreateStudioFlowProjectInput
-): Promise<CreatedStudioFlowProject> {
-    const styleFields = buildProjectVideoStyleFields(
-        input.globalSetting.selectedStyle,
-        input.globalSetting.style
-    )
-    if (!styleFields) throw new StudioFlowProjectValidationError(translateGlobal('components.utils.studio.flow.project.create.01f4e241'))
+export async function createStudioFlowProject(input: CreateStudioFlowProjectInput): Promise<CreatedStudioFlowProject> {
+    const styleFields = buildProjectVideoStyleFields(input.globalSetting.selectedStyle, input.globalSetting.style)
+    if (!styleFields)
+        throw new StudioFlowProjectValidationError(
+            translateGlobal('components.utils.studio.flow.project.create.01f4e241')
+        )
     if (!styleFields.styleSource || !styleFields.styleAssetId) {
-        throw new StudioFlowProjectValidationError(translateGlobal('components.utils.studio.flow.project.create.1aae1710'))
+        throw new StudioFlowProjectValidationError(
+            translateGlobal('components.utils.studio.flow.project.create.1aae1710')
+        )
     }
 
     const title = input.title.trim() || translateGlobal('components.utils.studio.flow.project.create.9a5f9082')

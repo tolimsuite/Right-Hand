@@ -12,8 +12,8 @@ import {HorizontalScrollTabBar} from '@/components/share/feedback/horizontal-scr
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
 import {HistoryRecordWrap} from '@/components/share/feedback/history-record-wrap'
 import {EllipsisTooltip} from '@/components/share/feedback/ellipsis-tooltip'
-import {BillingQuoteConfirm} from "@/components/share/billing/billing-quote-confirm"
-import {SubmitAreaBilling} from "@/components/share/billing/submit-area-billing"
+import {BillingQuoteConfirm} from '@/components/share/billing/billing-quote-confirm'
+import {SubmitAreaBilling} from '@/components/share/billing/submit-area-billing'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import {SceneSettingModal} from './scene-setting-modal'
 import {resolveSettingEditBlockedTooltip} from './edit-scene-image/setting-edit-permission'
@@ -74,7 +74,7 @@ const deleteIcon = assetUrl(deleteIconRaw)
 const regenerateIcon = assetUrl(regenerateIconRaw)
 const regenerateNorIcon = assetUrl(regenerateNorIconRaw)
 
-const canvasToolbarIconMap: Record<CanvasToolbarKey, { nor: string; sel: string }> = {
+const canvasToolbarIconMap: Record<CanvasToolbarKey, {nor: string; sel: string}> = {
     drawing: {nor: drawingNorIcon, sel: drawingSelIcon},
     regenerate: {nor: regenerateNorIcon, sel: regenerateIcon},
     chat: {nor: chatNorIcon, sel: chatSelIcon},
@@ -92,9 +92,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
 
     const [canvasToolbarHoverKey, setCanvasToolbarHoverKey] = useState<CanvasToolbarKey | null>(null)
     const autoRegenerateSubmittingScopesRef = useRef(new Set<string>())
-    const [autoRegenerateSubmittingScopeKeys, setAutoRegenerateSubmittingScopeKeys] = useState<
-        string[]
-    >([])
+    const [autoRegenerateSubmittingScopeKeys, setAutoRegenerateSubmittingScopeKeys] = useState<string[]>([])
     const getCanvasToolbarIcon = (key: CanvasToolbarKey) =>
         canvasToolbarHoverKey === key ? canvasToolbarIconMap[key].sel : canvasToolbarIconMap[key].nor
 
@@ -108,14 +106,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
     const currentAutoRegenerateScopeKey = `${c.currentModalLiveGenScopeKey()}::${c.buildEditorScopeKeyForSceneIndex(currentSceneIndex)}`
     const showAutoRegenerate = Boolean(
         props.onAutoRegenerateImage &&
-        shouldShowAssetImageRegenerateAction(
-            currentImg,
-            props.canAutoGenerateImage?.(currentSceneIndex) === true
-        )
+        shouldShowAssetImageRegenerateAction(currentImg, props.canAutoGenerateImage?.(currentSceneIndex) === true)
     )
-    const autoRegenerateSubmitting = autoRegenerateSubmittingScopeKeys.includes(
-        currentAutoRegenerateScopeKey
-    )
+    const autoRegenerateSubmitting = autoRegenerateSubmittingScopeKeys.includes(currentAutoRegenerateScopeKey)
     const selectedDialogueModel = c.selectedDialogueModel()
     const selectedDialogueModelCode = String(selectedDialogueModel?.id || '').trim()
     const dialoguePromptMaxLength = resolveModelPromptCharacterLimit(
@@ -123,9 +116,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         storyboardPromptHtmlToPlain(c.dialogueInstructionHtml.value || ''),
         EDIT_ASSET_PROMPT_MAX_CHARS
     )
-    const currentImageFormId = Number(
-        (currentImg as { rpsFormId?: unknown } | null)?.rpsFormId ?? NaN
-    )
+    const currentImageFormId = Number((currentImg as {rpsFormId?: unknown} | null)?.rpsFormId ?? NaN)
     const resolvedCurrentFormId = resolveSceneModalGenerationFormId(
         currentImg as Record<string, unknown> | null,
         c.activeRpsFormIds()
@@ -140,7 +131,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
             .filter(Boolean)
         const settings = c.resolveDialogueOutputSettings()
         const aspectRatio = String(settings.aspectRatio || '').trim() || '1:1'
-        const size = String(settings.quality || '').trim().toUpperCase() || '2K'
+        const size =
+            String(settings.quality || '')
+                .trim()
+                .toUpperCase() || '2K'
         const imageCount = Math.max(1, Math.min(4, Number(settings.count) || 1))
         if (resolvedCurrentFormId != null && prompt) {
             const payload = buildSceneModalGenerateRequest({
@@ -179,14 +173,12 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
     const generationQuote = useBillingQuote(quoteRequest)
     const quoteModel = selectedDialogueModel
     const quoteModelSelected = Boolean(quoteModel?.id)
-    const quoteIdleText = quoteModelSelected && !quoteRequest ? translate('components.steps.edit.scene.image.modal.29541231') : ''
+    const quoteIdleText =
+        quoteModelSelected && !quoteRequest ? translate('components.steps.edit.scene.image.modal.29541231') : ''
     const isAutoRegenerateTaskRunning = (sceneIndex: number) => {
         const hasCurrentImageFormId =
-            sceneIndex === currentSceneIndex &&
-            Number.isFinite(currentImageFormId) &&
-            currentImageFormId > 0
-        const formId =
-            hasCurrentImageFormId ? currentImageFormId : c.resolveFormIdForSceneIndex(sceneIndex)
+            sceneIndex === currentSceneIndex && Number.isFinite(currentImageFormId) && currentImageFormId > 0
+        const formId = hasCurrentImageFormId ? currentImageFormId : c.resolveFormIdForSceneIndex(sceneIndex)
         if (formId != null && isFormIdUnderActiveStep3FormImageTask(formId)) return true
         return c.resolveActiveSceneModalTaskKind(sceneIndex) === 'form-image'
     }
@@ -203,10 +195,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
             !action ||
             autoRegenerateSubmittingScopesRef.current.has(scopeKey) ||
             isAutoRegenerateTaskRunning(sceneIndex) ||
-            !shouldShowAssetImageRegenerateAction(
-                image,
-                props.canAutoGenerateImage?.(sceneIndex) === true
-            )
+            !shouldShowAssetImageRegenerateAction(image, props.canAutoGenerateImage?.(sceneIndex) === true)
         ) {
             return
         }
@@ -218,13 +207,11 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         try {
             await action(sceneIndex, imageIndex, image)
         } catch (error: unknown) {
-            const err = error as { msg?: string; message?: string }
+            const err = error as {msg?: string; message?: string}
             message.error(err?.msg || err?.message || translate('components.steps.edit.scene.image.modal.9f2fb2d0'))
         } finally {
             autoRegenerateSubmittingScopesRef.current.delete(scopeKey)
-            setAutoRegenerateSubmittingScopeKeys((scopeKeys) =>
-                scopeKeys.filter((item) => item !== scopeKey)
-            )
+            setAutoRegenerateSubmittingScopeKeys((scopeKeys) => scopeKeys.filter((item) => item !== scopeKey))
         }
     }
 
@@ -238,14 +225,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
             onMouseEnter={() => setCanvasToolbarHoverKey('regenerate')}
             onMouseLeave={() => setCanvasToolbarHoverKey(null)}
             onClick={props.resolveAutoRegenerateBillingRequest ? undefined : () => void handleAutoRegenerate()}
-            icon={
-                <FlowActionIcon
-                    className="toolbar-tab-icon"
-                    src={getCanvasToolbarIcon('regenerate')}
-                />
-            }
+            icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('regenerate')} />}
         >
-            {translate('components.steps.edit.scene.image.modal.68a267f5')}</Button>
+            {translate('components.steps.edit.scene.image.modal.68a267f5')}
+        </Button>
     )
 
     return (
@@ -262,7 +245,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         >
             <CreateEditorViewport className="edit-scene-image-container">
                 <div className="modal-header">
-                    <Button type="text" className="back-btn" icon={<ArrowLeftOutlined/>} onClick={c.handleCancel}>
+                    <Button type="text" className="back-btn" icon={<ArrowLeftOutlined />} onClick={c.handleCancel}>
                         <span>{translate('components.steps.edit.scene.image.modal.a10537c5')}</span>
                     </Button>
                     <HorizontalScrollTabBar
@@ -275,9 +258,11 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                 key={index}
                                 className={[
                                     'scene-image-tab',
-                                    (c.isSelectingSceneImage.value
-                                        ? c.selectedSceneImageIndex.value === index
-                                        : c.currentSceneIndex.value === index)
+                                    (
+                                        c.isSelectingSceneImage.value
+                                            ? c.selectedSceneImageIndex.value === index
+                                            : c.currentSceneIndex.value === index
+                                    )
                                         ? 'active'
                                         : '',
                                     c.isSelectingSceneImage.value ? 'selecting-mode' : '',
@@ -286,7 +271,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                     .filter(Boolean)
                                     .join(' ')}
                                 onClick={() =>
-                                    c.isSelectingSceneImage.value ? c.selectSceneImageFromTab(index) : c.switchScene(index)
+                                    c.isSelectingSceneImage.value
+                                        ? c.selectSceneImageFromTab(index)
+                                        : c.switchScene(index)
                                 }
                             >
                                 <div className="scene-image-thumbnail">
@@ -299,12 +286,12 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                         />
                                     ) : (
                                         <div className="thumbnail-placeholder">
-                                            <PictureOutlined/>
+                                            <PictureOutlined />
                                         </div>
                                     )}
                                     {c.isSceneModalImageGenerating(index) && (
                                         <div className="scene-tab-generating-mask" role="status" aria-live="polite">
-                                            <LoadingOutlined spin className="scene-tab-generating-mask__icon"/>
+                                            <LoadingOutlined spin className="scene-tab-generating-mask__icon" />
                                         </div>
                                     )}
                                 </div>
@@ -361,7 +348,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         ) : (
                             <div className="figma-stage-layout">
                                 <aside className="stage-history-panel">
-                                    <h4 className="panel-title">{translate('components.steps.edit.scene.image.modal.170e4628')}</h4>
+                                    <h4 className="panel-title">
+                                        {translate('components.steps.edit.scene.image.modal.170e4628')}
+                                    </h4>
                                     <div className="history-list">
                                         {currentSceneImages.map((img, index) => (
                                             <HistoryRecordWrap
@@ -369,8 +358,12 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                 showSetMain={c.canSetMainFromHistory(index)}
                                                 isMain={c.isHistoryItemMain(index)}
                                                 setMainLabel={c.addImageButtonLabel()}
-                                                selectedMainLabel={translate('components.steps.edit.scene.image.modal.3fff8d6e')}
-                                                unsetMainLabel={translate('components.steps.edit.scene.image.modal.8ad1b396')}
+                                                selectedMainLabel={translate(
+                                                    'components.steps.edit.scene.image.modal.3fff8d6e'
+                                                )}
+                                                unsetMainLabel={translate(
+                                                    'components.steps.edit.scene.image.modal.8ad1b396'
+                                                )}
                                                 setMainLoading={c.isAddingSceneImage() || c.isCancellingAdd()}
                                                 onSetMain={() => void c.handleSetMainFromHistory(index)}
                                                 onUnsetMain={() => void c.handleCancelAddImage(index)}
@@ -381,7 +374,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                         'history-item',
                                                         c.currentImageIndex.value === index ? 'active' : '',
                                                         c.isHistoryItemMain(index) ? 'history-item--main' : '',
-                                                        c.isHistoryItemGenerating(index) ? 'history-item--generating' : ''
+                                                        c.isHistoryItemGenerating(index)
+                                                            ? 'history-item--generating'
+                                                            : ''
                                                     ]
                                                         .filter(Boolean)
                                                         .join(' ')}
@@ -390,20 +385,31 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     {img.url ? (
                                                         <ShimmerImage
                                                             src={img.url}
-                                                            alt={translate('components.steps.edit.scene.image.modal.8f0b96d8', {p0: (index + 1)})}
+                                                            alt={translate(
+                                                                'components.steps.edit.scene.image.modal.8f0b96d8',
+                                                                {p0: index + 1}
+                                                            )}
                                                             imgClass="history-item__image"
                                                             objectFit="cover"
                                                             revealDirection="fade"
                                                         />
                                                     ) : !c.isHistoryItemGenerating(index) ? (
-                                                        <div
-                                                            className="history-empty">{translate('components.steps.edit.scene.image.modal.c5713785')}</div>
+                                                        <div className="history-empty">
+                                                            {translate(
+                                                                'components.steps.edit.scene.image.modal.c5713785'
+                                                            )}
+                                                        </div>
                                                     ) : null}
                                                     {c.isHistoryItemGenerating(index) && (
-                                                        <div className="history-generating-mask" role="status"
-                                                             aria-live="polite">
-                                                            <LoadingOutlined spin
-                                                                             className="history-generating-mask__icon"/>
+                                                        <div
+                                                            className="history-generating-mask"
+                                                            role="status"
+                                                            aria-live="polite"
+                                                        >
+                                                            <LoadingOutlined
+                                                                spin
+                                                                className="history-generating-mask__icon"
+                                                            />
                                                         </div>
                                                     )}
                                                     {c.canDeleteHistoryImage(img) && (
@@ -424,8 +430,12 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                                 }
                                                             }}
                                                         >
-                                                            <img src={deleteIcon}
-                                                                 alt={translate('components.steps.edit.scene.image.modal.274c0925')}/>
+                                                            <img
+                                                                src={deleteIcon}
+                                                                alt={translate(
+                                                                    'components.steps.edit.scene.image.modal.274c0925'
+                                                                )}
+                                                            />
                                                         </div>
                                                     )}
                                                 </button>
@@ -433,13 +443,15 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                         ))}
                                     </div>
                                     <div className="history-actions">
-                                        <Button block icon={<UploadOutlined/>} onClick={c.handleUploadLocalImage}>
+                                        <Button block icon={<UploadOutlined />} onClick={c.handleUploadLocalImage}>
                                             <EllipsisTooltip
-                                                title={translate('components.steps.edit.scene.image.modal.14afd08c')}/>
+                                                title={translate('components.steps.edit.scene.image.modal.14afd08c')}
+                                            />
                                         </Button>
-                                        <Button block icon={<FolderOutlined/>} onClick={c.handleOpenAssetLibrary}>
+                                        <Button block icon={<FolderOutlined />} onClick={c.handleOpenAssetLibrary}>
                                             <EllipsisTooltip
-                                                title={translate('components.steps.edit.scene.image.modal.6fe326de')}/>
+                                                title={translate('components.steps.edit.scene.image.modal.6fe326de')}
+                                            />
                                         </Button>
                                     </div>
                                 </aside>
@@ -451,20 +463,29 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                 <Button
                                                     type="text"
                                                     size="small"
-                                                    className={canvasToolbarHoverKey === 'drawing' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'drawing' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('drawing')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                                                     onClick={() => c.handleModifyImage(c.currentImageIndex.value)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('drawing')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('drawing')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.scene.image.modal.06a6e283')}</Button>
+                                                    {translate('components.steps.edit.scene.image.modal.06a6e283')}
+                                                </Button>
                                             )}
                                             {showAutoRegenerate && props.resolveAutoRegenerateBillingRequest ? (
                                                 <BillingQuoteConfirm
                                                     key={currentAutoRegenerateScopeKey}
                                                     disabled={autoRegenerateDisabled}
-                                                    title={translate('components.steps.edit.scene.image.modal.d5f4cbac')}
+                                                    title={translate(
+                                                        'components.steps.edit.scene.image.modal.d5f4cbac'
+                                                    )}
                                                     resolveRequest={() => {
                                                         const sceneIndex = c.currentSceneIndex.get()
                                                         return props.resolveAutoRegenerateBillingRequest!(
@@ -482,19 +503,34 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                             ) : null}
                                             {c.showToolbarSettingCard() && !c.whiteBaseImageReadyForSettingCard() ? (
                                                 <Tooltip
-                                                    title={translate('components.steps.edit.scene.image.modal.0ca9563c')}>
-                          <span className="canvas-toolbar-tooltip-wrap">
-                            <Button
-                                type="text"
-                                size="small"
-                                disabled
-                                className={canvasToolbarHoverKey === 'chat' ? 'toolbar-tab-hover' : ''}
-                                onMouseEnter={() => setCanvasToolbarHoverKey('chat')}
-                                onMouseLeave={() => setCanvasToolbarHoverKey(null)}
-                                icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('chat')}/>}
-                            >
-                              {translate('components.steps.edit.scene.image.modal.bfa7ae97')}</Button>
-                          </span>
+                                                    title={translate(
+                                                        'components.steps.edit.scene.image.modal.0ca9563c'
+                                                    )}
+                                                >
+                                                    <span className="canvas-toolbar-tooltip-wrap">
+                                                        <Button
+                                                            type="text"
+                                                            size="small"
+                                                            disabled
+                                                            className={
+                                                                canvasToolbarHoverKey === 'chat'
+                                                                    ? 'toolbar-tab-hover'
+                                                                    : ''
+                                                            }
+                                                            onMouseEnter={() => setCanvasToolbarHoverKey('chat')}
+                                                            onMouseLeave={() => setCanvasToolbarHoverKey(null)}
+                                                            icon={
+                                                                <FlowActionIcon
+                                                                    className="toolbar-tab-icon"
+                                                                    src={getCanvasToolbarIcon('chat')}
+                                                                />
+                                                            }
+                                                        >
+                                                            {translate(
+                                                                'components.steps.edit.scene.image.modal.bfa7ae97'
+                                                            )}
+                                                        </Button>
+                                                    </span>
                                                 </Tooltip>
                                             ) : c.showToolbarSettingCard() ? (
                                                 <SettingCardImagePopover
@@ -504,16 +540,25 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     generating={c.showSettingCardToolbarLoading()}
                                                     billingImageId={
                                                         Number.isFinite(
-                                                            Number((currentImg as {
-                                                                rpsImageId?: unknown
-                                                            } | null)?.rpsImageId)
-                                                        ) &&
-                                                        Number((currentImg as {
-                                                            rpsImageId?: unknown
-                                                        } | null)?.rpsImageId) > 0
-                                                            ? Number(
-                                                                (currentImg as { rpsImageId?: unknown } | null)?.rpsImageId
+                                                            Number(
+                                                                (
+                                                                    currentImg as {
+                                                                        rpsImageId?: unknown
+                                                                    } | null
+                                                                )?.rpsImageId
                                                             )
+                                                        ) &&
+                                                        Number(
+                                                            (
+                                                                currentImg as {
+                                                                    rpsImageId?: unknown
+                                                                } | null
+                                                            )?.rpsImageId
+                                                        ) > 0
+                                                            ? Number(
+                                                                  (currentImg as {rpsImageId?: unknown} | null)
+                                                                      ?.rpsImageId
+                                                              )
                                                             : undefined
                                                     }
                                                     onSelect={(payload) => void c.handleSettingCardSelect(payload)}
@@ -523,13 +568,20 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                         size="small"
                                                         loading={c.showSettingCardToolbarLoading()}
                                                         disabled={c.showSettingCardToolbarLoading()}
-                                                        className={canvasToolbarHoverKey === 'chat' ? 'toolbar-tab-hover' : ''}
+                                                        className={
+                                                            canvasToolbarHoverKey === 'chat' ? 'toolbar-tab-hover' : ''
+                                                        }
                                                         onMouseEnter={() => setCanvasToolbarHoverKey('chat')}
                                                         onMouseLeave={() => setCanvasToolbarHoverKey(null)}
-                                                        icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                              src={getCanvasToolbarIcon('chat')}/>}
+                                                        icon={
+                                                            <FlowActionIcon
+                                                                className="toolbar-tab-icon"
+                                                                src={getCanvasToolbarIcon('chat')}
+                                                            />
+                                                        }
                                                     >
-                                                        {translate('components.steps.edit.scene.image.modal.bfa7ae97')}</Button>
+                                                        {translate('components.steps.edit.scene.image.modal.bfa7ae97')}
+                                                    </Button>
                                                 </SettingCardImagePopover>
                                             ) : c.isSceneEditMode() ? (
                                                 <Button
@@ -537,26 +589,42 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     size="small"
                                                     loading={c.showSceneSplitToolbarLoading()}
                                                     disabled={c.showSceneSplitToolbarLoading()}
-                                                    className={canvasToolbarHoverKey === 'fourGrid' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'fourGrid' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('fourGrid')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
-                                                    onClick={() => void c.handleSceneSplitFourGrid(c.currentImageIndex.value)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('fourGrid')}/>}
+                                                    onClick={() =>
+                                                        void c.handleSceneSplitFourGrid(c.currentImageIndex.value)
+                                                    }
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('fourGrid')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.scene.image.modal.8de07fec')}</Button>
+                                                    {translate('components.steps.edit.scene.image.modal.8de07fec')}
+                                                </Button>
                                             ) : (
                                                 <Button
                                                     type="text"
                                                     size="small"
-                                                    className={canvasToolbarHoverKey === 'chat' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'chat' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('chat')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                                                     onClick={() => c.handleDialogueImage(c.currentImageIndex.value)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('chat')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('chat')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.scene.image.modal.e0aa7452')}</Button>
+                                                    {translate('components.steps.edit.scene.image.modal.e0aa7452')}
+                                                </Button>
                                             )}
                                             <UpscaleModelPopover
                                                 imageIndex={c.currentImageIndex.value}
@@ -564,18 +632,29 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                 generating={c.showUpscaleToolbarLoading()}
                                                 prefetchedModels={c.upscaleModelPool.value}
                                                 billingTarget={
-                                                    Number.isFinite(Number((currentImg as {
-                                                        rpsImageId?: unknown
-                                                    } | null)?.rpsImageId)) &&
-                                                    Number((currentImg as {
-                                                        rpsImageId?: unknown
-                                                    } | null)?.rpsImageId) > 0
+                                                    Number.isFinite(
+                                                        Number(
+                                                            (
+                                                                currentImg as {
+                                                                    rpsImageId?: unknown
+                                                                } | null
+                                                            )?.rpsImageId
+                                                        )
+                                                    ) &&
+                                                    Number(
+                                                        (
+                                                            currentImg as {
+                                                                rpsImageId?: unknown
+                                                            } | null
+                                                        )?.rpsImageId
+                                                    ) > 0
                                                         ? {
-                                                            kind: 'form',
-                                                            imageId: Number(
-                                                                (currentImg as { rpsImageId?: unknown } | null)?.rpsImageId
-                                                            )
-                                                        }
+                                                              kind: 'form',
+                                                              imageId: Number(
+                                                                  (currentImg as {rpsImageId?: unknown} | null)
+                                                                      ?.rpsImageId
+                                                              )
+                                                          }
                                                         : undefined
                                                 }
                                                 onSelect={(payload) => void c.handleUpscaleModelSelect(payload)}
@@ -585,39 +664,59 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     size="small"
                                                     loading={c.showUpscaleToolbarLoading()}
                                                     disabled={c.showUpscaleToolbarLoading()}
-                                                    className={canvasToolbarHoverKey === 'hd' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'hd' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('hd')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('hd')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('hd')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.scene.image.modal.3fc59932')}</Button>
+                                                    {translate('components.steps.edit.scene.image.modal.3fc59932')}
+                                                </Button>
                                             </UpscaleModelPopover>
                                             <Button
                                                 type="text"
                                                 size="small"
                                                 loading={c.showMultiViewToolbarLoading()}
                                                 disabled={c.showMultiViewToolbarLoading()}
-                                                className={canvasToolbarHoverKey === 'camera' ? 'toolbar-tab-hover' : ''}
+                                                className={
+                                                    canvasToolbarHoverKey === 'camera' ? 'toolbar-tab-hover' : ''
+                                                }
                                                 onMouseEnter={() => setCanvasToolbarHoverKey('camera')}
                                                 onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                                                 onClick={() => c.handleMultiAngle(c.currentImageIndex.value)}
-                                                icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                      src={getCanvasToolbarIcon('camera')}/>}
+                                                icon={
+                                                    <FlowActionIcon
+                                                        className="toolbar-tab-icon"
+                                                        src={getCanvasToolbarIcon('camera')}
+                                                    />
+                                                }
                                             >
-                                                {translate('components.steps.edit.scene.image.modal.681dbb1a')}</Button>
+                                                {translate('components.steps.edit.scene.image.modal.681dbb1a')}
+                                            </Button>
                                             {currentImg?._pending ? (
                                                 <Button
                                                     type="text"
                                                     size="small"
                                                     loading={c.isAddingSceneImage()}
                                                     disabled={c.isAddingSceneImage()}
-                                                    className={canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('add')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                                                     onClick={() => void c.handleAddSceneImage()}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('add')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('add')}
+                                                        />
+                                                    }
                                                 >
                                                     {c.addImageButtonLabel()}
                                                 </Button>
@@ -626,20 +725,38 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     type="text"
                                                     size="small"
                                                     loading={c.isCancellingAdd()}
-                                                    disabled={Boolean(c.cancelAddDisabledTooltip()) || c.isCancellingAdd()}
-                                                    className={canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''}
+                                                    disabled={
+                                                        Boolean(c.cancelAddDisabledTooltip()) || c.isCancellingAdd()
+                                                    }
+                                                    className={
+                                                        canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('add')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
-                                                    onClick={() => void c.handleCancelAddImage(c.currentImageIndex.value)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('add')}/>}
+                                                    onClick={() =>
+                                                        void c.handleCancelAddImage(c.currentImageIndex.value)
+                                                    }
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('add')}
+                                                        />
+                                                    }
                                                 >
                                                     {c.cancelAddDisabledTooltip() ? (
                                                         <Tooltip title={c.cancelAddDisabledTooltip()}>
-                                                            <span>{translate('components.steps.edit.scene.image.modal.bf6dfec2')}</span>
+                                                            <span>
+                                                                {translate(
+                                                                    'components.steps.edit.scene.image.modal.bf6dfec2'
+                                                                )}
+                                                            </span>
                                                         </Tooltip>
                                                     ) : (
-                                                        <>{translate('components.steps.edit.scene.image.modal.bf6dfec2')}</>
+                                                        <>
+                                                            {translate(
+                                                                'components.steps.edit.scene.image.modal.bf6dfec2'
+                                                            )}
+                                                        </>
                                                     )}
                                                 </Button>
                                             ) : (
@@ -648,12 +765,18 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     size="small"
                                                     loading={c.isAddingSceneImage()}
                                                     disabled={c.isAddingSceneImage()}
-                                                    className={canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        canvasToolbarHoverKey === 'add' ? 'toolbar-tab-hover' : ''
+                                                    }
                                                     onMouseEnter={() => setCanvasToolbarHoverKey('add')}
                                                     onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                                                     onClick={() => void c.handleAddSceneImage()}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('add')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('add')}
+                                                        />
+                                                    }
                                                 >
                                                     {c.addImageButtonLabel()}
                                                 </Button>
@@ -668,42 +791,70 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                             onChange={(e) => c.editingImageTitle.set(e.target.value)}
                                                             size="small"
                                                             className="scene-meta-title-input"
-                                                            onBlur={() => void c.handleImageTitleBlur(c.currentImageIndex.value)}
-                                                            onPressEnter={() => void c.handleImageTitleBlur(c.currentImageIndex.value)}
+                                                            onBlur={() =>
+                                                                void c.handleImageTitleBlur(c.currentImageIndex.value)
+                                                            }
+                                                            onPressEnter={() =>
+                                                                void c.handleImageTitleBlur(c.currentImageIndex.value)
+                                                            }
                                                         />
                                                     ) : (
                                                         <span
                                                             className="scene-canvas-meta-title"
-                                                            onClick={() => c.startEditImageTitle(c.currentImageIndex.value)}
+                                                            onClick={() =>
+                                                                c.startEditImageTitle(c.currentImageIndex.value)
+                                                            }
                                                         >
-                              {c.currentImageDisplayTitle()}
-                            </span>
+                                                            {c.currentImageDisplayTitle()}
+                                                        </span>
                                                     )}
                                                 </div>
                                             </div>
                                         )}
                                         <div
-                                            className={`canvas-preview${c.currentImageIndex.value >= 0 ? ' is-selected' : ''}`}>
+                                            className={`canvas-preview${c.currentImageIndex.value >= 0 ? ' is-selected' : ''}`}
+                                        >
                                             <div className="canvas-image-frame canvas-image-frame--enhance-wrap">
                                                 {c.showSceneSplitOverlay() ? (
-                                                    <div className="canvas-upscale-mask" role="status"
-                                                         aria-live="polite">
-                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon"/>
-                                                        <p className="canvas-upscale-mask__text">{c.sceneSplitProgressText.value}</p>
+                                                    <div
+                                                        className="canvas-upscale-mask"
+                                                        role="status"
+                                                        aria-live="polite"
+                                                    >
+                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon" />
+                                                        <p className="canvas-upscale-mask__text">
+                                                            {c.sceneSplitProgressText.value}
+                                                        </p>
                                                     </div>
                                                 ) : c.showCanvasTaskRunningOverlay() ? (
-                                                    <div className="canvas-upscale-mask" role="status"
-                                                         aria-live="polite">
-                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon"/>
-                                                        <p className="canvas-upscale-mask__text">{c.upscaleProgressText.value}</p>
+                                                    <div
+                                                        className="canvas-upscale-mask"
+                                                        role="status"
+                                                        aria-live="polite"
+                                                    >
+                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon" />
+                                                        <p className="canvas-upscale-mask__text">
+                                                            {c.upscaleProgressText.value}
+                                                        </p>
                                                     </div>
                                                 ) : c.showUpscaleFailedOverlay() ? (
-                                                    <div className="canvas-upscale-mask canvas-upscale-mask--failed"
-                                                         role="alert">
-                                                        <p className="canvas-upscale-mask__err">{c.upscaleFailedMessage.value}</p>
-                                                        <Button size="small" type="primary" ghost
-                                                                onClick={c.clearUpscaleOverlay}>
-                                                            {translate('components.steps.edit.scene.image.modal.2dd92c70')}</Button>
+                                                    <div
+                                                        className="canvas-upscale-mask canvas-upscale-mask--failed"
+                                                        role="alert"
+                                                    >
+                                                        <p className="canvas-upscale-mask__err">
+                                                            {c.upscaleFailedMessage.value}
+                                                        </p>
+                                                        <Button
+                                                            size="small"
+                                                            type="primary"
+                                                            ghost
+                                                            onClick={c.clearUpscaleOverlay}
+                                                        >
+                                                            {translate(
+                                                                'components.steps.edit.scene.image.modal.2dd92c70'
+                                                            )}
+                                                        </Button>
                                                     </div>
                                                 ) : null}
                                                 {currentImg?.url ? (
@@ -717,12 +868,15 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     />
                                                 ) : c.showCurrentGeneratingPlaceholder() ? (
                                                     <div className="canvas-empty canvas-generating">
-                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon"/>
-                                                        <p className="canvas-generating__text">{c.sceneGenerateOverlayText()}</p>
+                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon" />
+                                                        <p className="canvas-generating__text">
+                                                            {c.sceneGenerateOverlayText()}
+                                                        </p>
                                                     </div>
                                                 ) : (
-                                                    <div
-                                                        className="canvas-empty">{translate('components.steps.edit.scene.image.modal.a5ec8e97')}</div>
+                                                    <div className="canvas-empty">
+                                                        {translate('components.steps.edit.scene.image.modal.a5ec8e97')}
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -732,7 +886,8 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                 <aside className="stage-config-panel">
                                     <div className="config-tabs">
                                         <button type="button" className="config-tab active">
-                                            {translate('components.steps.edit.scene.image.modal.e0aa7452')}</button>
+                                            {translate('components.steps.edit.scene.image.modal.e0aa7452')}
+                                        </button>
                                     </div>
                                     <div className="scene-config-below-tabs">
                                         <div className="scene-config-scroll create-modal-config-scroll">
@@ -755,7 +910,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     onOpenSourcePicker={() => c.showDialogueImportModal.set(true)}
                                                     onRemoveSourceImage={c.removeDialogueSourceImage}
                                                     onInstructionHtmlChange={(v) => c.dialogueInstructionHtml.set(v)}
-                                                    onModelExpandedChange={(v) => c.dialogueModelDropdownExpanded.set(v)}
+                                                    onModelExpandedChange={(v) =>
+                                                        c.dialogueModelDropdownExpanded.set(v)
+                                                    }
                                                     onSelectModel={c.handleSelectDialogueModel}
                                                     onAspectRatioChange={(v) =>
                                                         c.updateDialogueDimensions({aspectRatio: v})
@@ -763,9 +920,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                     onCountChange={(v) =>
                                                         c.dialogueSettings.set({...c.dialogueSettings.get(), count: v})
                                                     }
-                                                    onQualityChange={(v) =>
-                                                        c.updateDialogueDimensions({quality: v})
-                                                    }
+                                                    onQualityChange={(v) => c.updateDialogueDimensions({quality: v})}
                                                 />
                                             </div>
                                         </div>
@@ -788,7 +943,8 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                                 disabled={c.showGenerateFooterButtonLoading()}
                                                 onClick={() => void c.handleStartDialogueGenerate()}
                                             >
-                                                {translate('components.steps.edit.scene.image.modal.e32e0c2c')}</Button>
+                                                {translate('components.steps.edit.scene.image.modal.e32e0c2c')}
+                                            </Button>
                                         </div>
                                     </div>
                                 </aside>
@@ -802,11 +958,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                 open={c.showSceneSettingModal.value}
                 onOpenChange={(v) => c.showSceneSettingModal.set(v)}
                 settingVariant={
-                    props.imageType === 'character'
-                        ? 'character'
-                        : props.imageType === 'prop'
-                            ? 'prop'
-                            : 'scene'
+                    props.imageType === 'character' ? 'character' : props.imageType === 'prop' ? 'prop' : 'scene'
                 }
                 promptOnly={props.imageType !== 'form'}
                 editable={!settingEditBlockedTooltip}
@@ -846,10 +998,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                 billingTarget={
                     resolvedCurrentFormId != null
                         ? {
-                            kind: 'form',
-                            formId: resolvedCurrentFormId,
-                            aspectRatio: c.dialogueSettings.value.aspectRatio || '1:1'
-                        }
+                              kind: 'form',
+                              formId: resolvedCurrentFormId,
+                              aspectRatio: c.dialogueSettings.value.aspectRatio || '1:1'
+                          }
                         : undefined
                 }
                 onGenerate={(payload) => void c.handleMultiAngleGenerate(payload)}

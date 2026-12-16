@@ -53,9 +53,9 @@ export function useBatchStoryboardModels(options: {
     const [agent, setAgent] = useState('')
     const agentRef = useRef('')
     const [model, setModel] = useState('')
-    const [agentOptions, setAgentOptions] = useState<Array<{ label: string; value: string }>>([])
-    const [modelOptions, setModelOptionsState] = useState<Array<{ label: string; value: string }>>([])
-    const modelOptionsRef = useRef<Array<{ label: string; value: string }>>([])
+    const [agentOptions, setAgentOptions] = useState<Array<{label: string; value: string}>>([])
+    const [modelOptions, setModelOptionsState] = useState<Array<{label: string; value: string}>>([])
+    const modelOptionsRef = useRef<Array<{label: string; value: string}>>([])
     const [agentsLoading, setAgentsLoading] = useState(false)
     const [videoModel, setVideoModelState] = useState('')
     const videoModelRef = useRef('')
@@ -92,7 +92,7 @@ export function useBatchStoryboardModels(options: {
         videoModelRef.current = v
         setVideoModelState(v)
     }
-    const setModelOptions = (list: Array<{ label: string; value: string }>) => {
+    const setModelOptions = (list: Array<{label: string; value: string}>) => {
         modelOptionsRef.current = list
         setModelOptionsState(list)
     }
@@ -134,8 +134,7 @@ export function useBatchStoryboardModels(options: {
         }
     })
 
-    const videoConfigShowDuration =
-        shouldPassStoryboardVideoDuration(projectCreationMode) && modelSupportsDuration
+    const videoConfigShowDuration = shouldPassStoryboardVideoDuration(projectCreationMode) && modelSupportsDuration
 
     function handleSelectVideoModel(option: ModelOption) {
         setVideoModel(option.id)
@@ -185,16 +184,18 @@ export function useBatchStoryboardModels(options: {
                 try {
                     const cfg = await getProjectGenConfigBySceneCode(projectId, STORYBOARD_GEN_CONFIG_SCENE_CODES.image)
                     defaultAgent = String(cfg?.agentCode || '').trim()
-                } catch {
-                }
+                } catch {}
             }
-            const nextAgent =
-                defaultAgent && opts.some((o) => o.id === defaultAgent) ? defaultAgent : ''
+            const nextAgent = defaultAgent && opts.some((o) => o.id === defaultAgent) ? defaultAgent : ''
             agentRef.current = nextAgent
             setAgent(nextAgent)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.b84604b6'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.b84604b6')
+            )
             setAgentOptions([])
             agentRef.current = ''
             setAgent('')
@@ -221,7 +222,10 @@ export function useBatchStoryboardModels(options: {
         }
         setModelOptions(
             list.map((item) => ({
-                label: item.modelName || item.modelCode || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.8e2fa3fb'),
+                label:
+                    item.modelName ||
+                    item.modelCode ||
+                    translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.8e2fa3fb'),
                 value: String(item.modelCode || item.id)
             }))
         )
@@ -235,8 +239,7 @@ export function useBatchStoryboardModels(options: {
             try {
                 const cfg = await getProjectGenConfigBySceneCode(projectId, STORYBOARD_GEN_CONFIG_SCENE_CODES.image)
                 cfgModel = String(cfg?.modelCode || '').trim()
-            } catch {
-            }
+            } catch {}
         }
         const scope = modelListScope()
         const agentDefaultModelCode = await fetchAgentDefaultModelCode({
@@ -284,8 +287,12 @@ export function useBatchStoryboardModels(options: {
             setVideoModelOptions(list.map(mapVideoModelOption))
         } catch (e: unknown) {
             if (gen !== videoModelLoadGenRef.current) return
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.802cbecf'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.802cbecf')
+            )
             setVideoRawModelList([])
             setVideoModelOptions([])
         } finally {
@@ -369,7 +376,11 @@ export function useBatchStoryboardModels(options: {
         initImageModelSelection,
         videoModel,
         projectAspectRatio,
-        videoAspectRatio: pickMatchedOption(projectAspectRatio, capabilitySnapshot.aspectRatioOptions, capabilitySnapshot.defaultAspectRatio),
+        videoAspectRatio: pickMatchedOption(
+            projectAspectRatio,
+            capabilitySnapshot.aspectRatioOptions,
+            capabilitySnapshot.defaultAspectRatio
+        ),
         videoModelOptions,
         videoModelsLoading,
         videoModelDropdownExpanded,

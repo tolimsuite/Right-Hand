@@ -45,11 +45,7 @@ export function panelHasStoryboardVideoUrl(vPanels: StoryboardVideoPanel[], idx:
     return !!getPanelStoryboardVideoUrl(panel)
 }
 
-export function formatDubbingSceneTabLabel(
-    title: string,
-    hasStoryboardVideo: boolean,
-    index: number
-): string {
+export function formatDubbingSceneTabLabel(title: string, hasStoryboardVideo: boolean, index: number): string {
     const raw = (title || '').trim()
     if (hasStoryboardVideo) {
         return (
@@ -65,29 +61,24 @@ export function formatDubbingSceneTabLabel(
         return replaceLegacyStoryboardGenerating(raw, unsetLabel)
     }
     const base = stripLegacyTrailingColon(raw).trim() || raw
-    if (!base) return translateGlobal('components.steps.edit.storyboard.dubbing.helpers.47873373', {p0: (index + 1)})
+    if (!base) return translateGlobal('components.steps.edit.storyboard.dubbing.helpers.47873373', {p0: index + 1})
     return base.includes(unsetLabel) || hasLegacyUnsetStoryboardLabel(base)
         ? base
         : translateGlobal('components.steps.edit.storyboard.dubbing.helpers.90fd9224', {p0: base})
 }
 
-export function formatDubbingSceneTabPrimaryLabel(
-    title: string,
-    hasStoryboardVideo: boolean,
-    index: number
-): string {
+export function formatDubbingSceneTabPrimaryLabel(title: string, hasStoryboardVideo: boolean, index: number): string {
     const label = formatDubbingSceneTabLabel(title, hasStoryboardVideo, index)
     if (hasStoryboardVideo) return label
-    return stripStoryboardUnsetSuffix(
-        label,
-        translateGlobal('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
-    ) || label
+    return (
+        stripStoryboardUnsetSuffix(
+            label,
+            translateGlobal('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
+        ) || label
+    )
 }
 
-export function resolveEmotionApiCode(
-    emotionNameToCode: Map<string, string>,
-    label: string
-): string {
+export function resolveEmotionApiCode(emotionNameToCode: Map<string, string>, label: string): string {
     const raw = (label || '').trim()
     if (!raw) return 'neutral'
     const hit = emotionNameToCode.get(raw)
@@ -123,7 +114,8 @@ export function loadAudioDurationSec(url: string): Promise<number> {
             if (Number.isFinite(d) && d > 0) resolve(d)
             else reject(new Error(translateGlobal('components.steps.edit.storyboard.dubbing.helpers.6b3c1de7')))
         }
-        a.onerror = () => reject(new Error(translateGlobal('components.steps.edit.storyboard.dubbing.helpers.a79c11b6')))
+        a.onerror = () =>
+            reject(new Error(translateGlobal('components.steps.edit.storyboard.dubbing.helpers.a79c11b6')))
         a.src = url
     })
 }

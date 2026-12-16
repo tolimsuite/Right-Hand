@@ -19,7 +19,7 @@ export function collectStoryboardPanelsForFlowNodes(
 
 export function collectFormIdsForRpsFlowNodes(
     nodes: StudioCanvasNode[],
-    options?: { missingImageOnly?: boolean }
+    options?: {missingImageOnly?: boolean}
 ): number[] {
     const formIds = new Set<number>()
     for (const node of nodes) {

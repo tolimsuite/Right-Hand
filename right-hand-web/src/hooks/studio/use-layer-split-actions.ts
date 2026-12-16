@@ -30,12 +30,14 @@ async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
     const result = new Array<R>(items.length)
     let cursor = 0
-    await Promise.all(Array.from({length: Math.min(concurrency, items.length)}, async () => {
-        while (cursor < items.length) {
-            const index = cursor++
-            result[index] = await mapper(items[index]!, index)
-        }
-    }))
+    await Promise.all(
+        Array.from({length: Math.min(concurrency, items.length)}, async () => {
+            while (cursor < items.length) {
+                const index = cursor++
+                result[index] = await mapper(items[index]!, index)
+            }
+        })
+    )
     return result
 }
 
@@ -81,7 +83,9 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
         const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
         const resultId = addNode('image', position, {
             title: translate('components.supporting.hooks.studio.use.layer.split.actions.b24494e8'),
-            subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.2ab4dc16', {p0: (sourceNode.data.title) ?? ''}),
+            subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.2ab4dc16', {
+                p0: sourceNode.data.title ?? ''
+            }),
             zoneId: sourceNode.data.zoneId,
             status: 'generating',
             mediaKind: 'image',
@@ -115,11 +119,17 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             ) {
                 const currentResult = store.nodes.find((item) => item.id === resultId)
                 if (currentResult?.data.operationRunId === operationRunId) {
-                    store.updateNodeData(resultId, {
-                        operationRunId: undefined,
-                        status: currentResult.data.mediaUrl ? 'success' : 'empty',
-                        resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.ab65c2ab')
-                    }, false)
+                    store.updateNodeData(
+                        resultId,
+                        {
+                            operationRunId: undefined,
+                            status: currentResult.data.mediaUrl ? 'success' : 'empty',
+                            resultSummary: translate(
+                                'components.supporting.hooks.studio.use.layer.split.actions.ab65c2ab'
+                            )
+                        },
+                        false
+                    )
                 }
                 const currentSource = store.nodes.find((item) => item.id === sourceNode.id)
                 if (currentSource?.data.operationRunId === operationRunId) {
@@ -132,19 +142,24 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
                 if (data.taskId) {
                     const remoteTaskId = Number(data.taskId)
                     const localTaskId = `layer-split-${remoteTaskId}`
-                    const task = createTask(translate('components.supporting.hooks.studio.use.layer.split.actions.8bc74bac', {p0: (sourceNode.data.title) ?? ''}), {
-                        id: localTaskId,
-                        nodeId: resultId,
-                        targetNodeIds: [sourceNode.id, resultId],
-                        runId: operationRunId,
-                        remoteTaskId,
-                        resultKind: 'layer_split',
-                        inputSnapshotHash,
-                        inputNodeIds,
-                        stage: translate('components.supporting.hooks.studio.use.layer.split.actions.a1888caf'),
-                        progress: 0,
-                        status: 'running'
-                    })
+                    const task = createTask(
+                        translate('components.supporting.hooks.studio.use.layer.split.actions.8bc74bac', {
+                            p0: sourceNode.data.title ?? ''
+                        }),
+                        {
+                            id: localTaskId,
+                            nodeId: resultId,
+                            targetNodeIds: [sourceNode.id, resultId],
+                            runId: operationRunId,
+                            remoteTaskId,
+                            resultKind: 'layer_split',
+                            inputSnapshotHash,
+                            inputNodeIds,
+                            stage: translate('components.supporting.hooks.studio.use.layer.split.actions.a1888caf'),
+                            progress: 0,
+                            status: 'running'
+                        }
+                    )
                     store.upsertTask(task)
                     store.updateNodeData(resultId, {
                         status: 'generating',
@@ -185,7 +200,10 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             if (canvasRuntime) {
                 const register = async (url: string, name: string) => {
                     const blob = await fetchMediaBlob(url)
-                    if (!blob) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.3b7c870c'))
+                    if (!blob)
+                        throw new Error(
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.3b7c870c')
+                        )
                     const file = new File([blob], name + '.png', {type: blob.type || 'image/png'})
                     return canvasRuntime.uploadResource(file, 'IMAGE')
                 }
@@ -232,8 +250,11 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             if (
                 store.scopeKey !== scopeKey ||
                 !store.nodes.some((item) => item.id === resultId && item.data.operationRunId === operationRunId)
-            ) return
-            const errorMessage = (error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.25587b33')
+            )
+                return
+            const errorMessage =
+                (error as Error)?.message ||
+                translate('components.supporting.hooks.studio.use.layer.split.actions.25587b33')
             store.updateNodeData(resultId, {
                 status: 'failed',
                 operationRunId: undefined,
@@ -254,130 +275,176 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
         focusNode,
         projectId,
         selectNodes,
-        sourceNode, translate
+        sourceNode,
+        translate
     ])
 
-    const cancelSplit = useCallback((resultNodeId: string) => {
-        updateNodeData(resultNodeId, {
-            status: 'failed',
-            errorMessage: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b'),
-            resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b')
-        })
-    }, [updateNodeData, translate])
+    const cancelSplit = useCallback(
+        (resultNodeId: string) => {
+            updateNodeData(resultNodeId, {
+                status: 'failed',
+                errorMessage: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b'),
+                resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b')
+            })
+        },
+        [updateNodeData, translate]
+    )
 
-    const mergeLayers = useCallback(async (resultNode: CanvasNode) => {
-        const state = resultNode.data.layerSeparation
-        if (!state || state.layers.length === 0) {
-            message.warning(translate('components.supporting.hooks.studio.use.layer.split.actions.c8c8989d'))
-            return false
-        }
-        const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:layer-merge`
-        return runRequestSingleFlight(operationKey, async () => {
-            try {
-                if (canvasRuntime) {
-                    if (!canvasRuntime.canMutate) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87'))
-                    const data = await canvasRuntime.mergeImageLayers(resultNode.id)
-                    const current = useUiStore.getState().nodes.find((item) => item.id === resultNode.id)
-                    if (!current?.data.layerSeparation) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.9ebc39d1'))
-                    const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
-                    const desired = {x: current.position.x + 310, y: current.position.y}
-                    const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
-                    const newId = addNode('image', position, {
-                        title: current.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.6915a5c6'),
-                        subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') + current.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.5655e53e'),
-                        zoneId: current.data.zoneId,
-                        storyboardId: current.data.storyboardId,
-                        status: 'success',
-                        mediaKind: 'image',
-                        imagePurpose: 'generic',
-                        prompt: current.data.prompt,
-                        composerHidden: true,
-                        mediaUrl: data.resourceUrl,
-                        canvasResourceIds: [String(data.resourceId)],
-                        canvasPrimaryResourceId: String(data.resourceId),
-                        resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.bb9478de')
-                    })
-                    addConnection({
-                        source: current.id,
-                        target: newId,
-                        sourceHandle: null,
-                        targetHandle: null
-                    }, 'reference')
-                    selectNodes([newId])
-                    window.requestAnimationFrame(() => focusNode(newId))
-                    await canvasRuntime.saveNow()
-                    message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9'))
-                    return true
-                }
-                const data = await userLayerMerge({
-                    backgroundUrl: state.backgroundUrl,
-                    layers: state.layers.map((layer) => ({
-                        id: layer.id,
-                        mediaUrl: layer.mediaUrl,
-                        transform: {
-                            rect: {...layer.transform.rect},
-                            rotationDeg: layer.transform.rotationDeg,
-                            flipX: layer.transform.flipX,
-                            flipY: layer.transform.flipY
-                        }
-                    }))
-                })
-                if (!data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.a858e69a'))
-                updateNodeData(resultNode.id, {
-                    mediaUrl: data.mediaUrl,
-                    mediaKind: 'image',
-                    status: 'success',
-                    layerSeparation: undefined,
-                    imagePurpose: 'generic',
-                    composerHidden: true,
-                    resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.bb9478de'),
-                    errorMessage: undefined
-                })
-                message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9'))
-                return true
-            } catch (error: unknown) {
-                message.error((error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.349883db'))
+    const mergeLayers = useCallback(
+        async (resultNode: CanvasNode) => {
+            const state = resultNode.data.layerSeparation
+            if (!state || state.layers.length === 0) {
+                message.warning(translate('components.supporting.hooks.studio.use.layer.split.actions.c8c8989d'))
                 return false
             }
-        })
-    }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes, updateNodeData, translate])
+            const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:layer-merge`
+            return runRequestSingleFlight(operationKey, async () => {
+                try {
+                    if (canvasRuntime) {
+                        if (!canvasRuntime.canMutate)
+                            throw new Error(
+                                translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87')
+                            )
+                        const data = await canvasRuntime.mergeImageLayers(resultNode.id)
+                        const current = useUiStore.getState().nodes.find((item) => item.id === resultNode.id)
+                        if (!current?.data.layerSeparation)
+                            throw new Error(
+                                translate('components.supporting.hooks.studio.use.layer.split.actions.9ebc39d1')
+                            )
+                        const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
+                        const desired = {x: current.position.x + 310, y: current.position.y}
+                        const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
+                        const newId = addNode('image', position, {
+                            title:
+                                current.data.title +
+                                translate('components.supporting.hooks.studio.use.layer.split.actions.6915a5c6'),
+                            subtitle:
+                                translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') +
+                                current.data.title +
+                                translate('components.supporting.hooks.studio.use.layer.split.actions.5655e53e'),
+                            zoneId: current.data.zoneId,
+                            storyboardId: current.data.storyboardId,
+                            status: 'success',
+                            mediaKind: 'image',
+                            imagePurpose: 'generic',
+                            prompt: current.data.prompt,
+                            composerHidden: true,
+                            mediaUrl: data.resourceUrl,
+                            canvasResourceIds: [String(data.resourceId)],
+                            canvasPrimaryResourceId: String(data.resourceId),
+                            resultSummary: translate(
+                                'components.supporting.hooks.studio.use.layer.split.actions.bb9478de'
+                            )
+                        })
+                        addConnection(
+                            {
+                                source: current.id,
+                                target: newId,
+                                sourceHandle: null,
+                                targetHandle: null
+                            },
+                            'reference'
+                        )
+                        selectNodes([newId])
+                        window.requestAnimationFrame(() => focusNode(newId))
+                        await canvasRuntime.saveNow()
+                        message.success(
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9')
+                        )
+                        return true
+                    }
+                    const data = await userLayerMerge({
+                        backgroundUrl: state.backgroundUrl,
+                        layers: state.layers.map((layer) => ({
+                            id: layer.id,
+                            mediaUrl: layer.mediaUrl,
+                            transform: {
+                                rect: {...layer.transform.rect},
+                                rotationDeg: layer.transform.rotationDeg,
+                                flipX: layer.transform.flipX,
+                                flipY: layer.transform.flipY
+                            }
+                        }))
+                    })
+                    if (!data.mediaUrl)
+                        throw new Error(
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.a858e69a')
+                        )
+                    updateNodeData(resultNode.id, {
+                        mediaUrl: data.mediaUrl,
+                        mediaKind: 'image',
+                        status: 'success',
+                        layerSeparation: undefined,
+                        imagePurpose: 'generic',
+                        composerHidden: true,
+                        resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.bb9478de'),
+                        errorMessage: undefined
+                    })
+                    message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9'))
+                    return true
+                } catch (error: unknown) {
+                    message.error(
+                        (error as Error)?.message ||
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.349883db')
+                    )
+                    return false
+                }
+            })
+        },
+        [addConnection, addNode, canvasRuntime, focusNode, selectNodes, updateNodeData, translate]
+    )
 
-    const extractLayerToNode = useCallback(async (resultNode: CanvasNode, layerId: string) => {
-        const layer = resultNode.data.layerSeparation?.layers.find((item) => item.id === layerId)
-        if (!layer?.mediaUrl) return null
-        if (canvasRuntime && !layer.resourceId) {
-            message.error(translate('components.supporting.hooks.studio.use.layer.split.actions.a995f04b'))
-            return null
-        }
-        const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:${layerId}:layer-extract`
-        return runRequestSingleFlight(operationKey, async () => {
-            try {
-                if (canvasRuntime && !canvasRuntime.canMutate) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87'))
-                const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
-                const desired = {x: resultNode.position.x + 310, y: resultNode.position.y}
-                const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
-                const newId = addNode('image', position, {
-                    ...buildLayerExtractNodeData(layer),
-                    zoneId: resultNode.data.zoneId,
-                    storyboardId: resultNode.data.storyboardId,
-                    subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') + resultNode.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.39164493')
-                })
-                addConnection({
-                    source: resultNode.id,
-                    target: newId,
-                    sourceHandle: null,
-                    targetHandle: null
-                }, 'reference')
-                selectNodes([newId])
-                window.requestAnimationFrame(() => focusNode(newId))
-                if (canvasRuntime) await canvasRuntime.saveNow()
-                return newId
-            } catch (error: unknown) {
-                message.error((error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.1fd65731'))
+    const extractLayerToNode = useCallback(
+        async (resultNode: CanvasNode, layerId: string) => {
+            const layer = resultNode.data.layerSeparation?.layers.find((item) => item.id === layerId)
+            if (!layer?.mediaUrl) return null
+            if (canvasRuntime && !layer.resourceId) {
+                message.error(translate('components.supporting.hooks.studio.use.layer.split.actions.a995f04b'))
                 return null
             }
-        })
-    }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes, translate])
+            const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:${layerId}:layer-extract`
+            return runRequestSingleFlight(operationKey, async () => {
+                try {
+                    if (canvasRuntime && !canvasRuntime.canMutate)
+                        throw new Error(
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87')
+                        )
+                    const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
+                    const desired = {x: resultNode.position.x + 310, y: resultNode.position.y}
+                    const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
+                    const newId = addNode('image', position, {
+                        ...buildLayerExtractNodeData(layer),
+                        zoneId: resultNode.data.zoneId,
+                        storyboardId: resultNode.data.storyboardId,
+                        subtitle:
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') +
+                            resultNode.data.title +
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.39164493')
+                    })
+                    addConnection(
+                        {
+                            source: resultNode.id,
+                            target: newId,
+                            sourceHandle: null,
+                            targetHandle: null
+                        },
+                        'reference'
+                    )
+                    selectNodes([newId])
+                    window.requestAnimationFrame(() => focusNode(newId))
+                    if (canvasRuntime) await canvasRuntime.saveNow()
+                    return newId
+                } catch (error: unknown) {
+                    message.error(
+                        (error as Error)?.message ||
+                            translate('components.supporting.hooks.studio.use.layer.split.actions.1fd65731')
+                    )
+                    return null
+                }
+            })
+        },
+        [addConnection, addNode, canvasRuntime, focusNode, selectNodes, translate]
+    )
 
     return {
         startSplit,

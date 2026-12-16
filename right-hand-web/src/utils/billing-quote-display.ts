@@ -5,15 +5,22 @@ import {matchLocalizedPattern, replaceLocalizedPattern} from '@/utils/localized-
 export function billingQuoteAmountForDisplay(quote: BillingQuoteVO | null | undefined): string | null {
     if (!quote) return null
     const raw = quote.preHoldAmount ?? quote.amount
-    const amount = raw == null
-        ? Number(matchLocalizedPattern(String(quote.displayText || ''), 'components.utils.match.billing_quote.amount_capture', 'i')?.[1] ?? NaN)
-        : Number(raw)
+    const amount =
+        raw == null
+            ? Number(
+                  matchLocalizedPattern(
+                      String(quote.displayText || ''),
+                      'components.utils.match.billing_quote.amount_capture',
+                      'i'
+                  )?.[1] ?? NaN
+              )
+            : Number(raw)
     return Number.isFinite(amount)
         ? i18n.formatNumber(amount, {
-            useGrouping: false,
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        })
+              useGrouping: false,
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+          })
         : null
 }
 
@@ -26,9 +33,12 @@ export function billingQuoteTextForDisplay(quote: BillingQuoteVO | null | undefi
     return text
         ? replaceLocalizedPattern(text, 'components.utils.match.billing_quote.amount_replace', amount, 'i')
         : translateGlobal('components.supporting.utils.billing.quote.display.55a1cd39', {
-            p0: (quote.estimated ? translateGlobal('components.supporting.utils.billing.quote.display.f7993488') : '') ?? '',
-            p1: (amount) ?? ''
-        })
+              p0:
+                  (quote.estimated
+                      ? translateGlobal('components.supporting.utils.billing.quote.display.f7993488')
+                      : '') ?? '',
+              p1: amount ?? ''
+          })
 }
 
 export function billingQuoteCreditsForDisplay(quote: BillingQuoteVO | null | undefined): number | null {

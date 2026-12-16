@@ -40,11 +40,20 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
             if (!current() || inflight) return
             inflight = true
             try {
-                if (!/^[1-9]\d*$/.test(id!)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.8be93f94'))
+                if (!/^[1-9]\d*$/.test(id!))
+                    throw new Error(
+                        translate('components.supporting.hooks.studio.use.canvas.publication.workspace.8be93f94')
+                    )
                 const detail = await (history ? canvasPublicationVersionDetail(id!) : canvasPublicationDetail(id!))
                 if (!current()) return
-                if (detail.publicationId !== id || !detail.canvas) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.3dbee4c4'))
-                if (!history && !canViewCanvasPublicationProcess(detail)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.f9b560d7'))
+                if (detail.publicationId !== id || !detail.canvas)
+                    throw new Error(
+                        translate('components.supporting.hooks.studio.use.canvas.publication.workspace.3dbee4c4')
+                    )
+                if (!history && !canViewCanvasPublicationProcess(detail))
+                    throw new Error(
+                        translate('components.supporting.hooks.studio.use.canvas.publication.workspace.f9b560d7')
+                    )
                 const nextFingerprint = stableCanvasJson(detail)
                 if (fingerprint === nextFingerprint) return
                 const nextAccess = createCanvasResourceAccess()
@@ -52,7 +61,7 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
                 try {
                     const resources = await nextAccess.prepare(detail.canvas.resources, detail.canvas.sceneDocument)
                     if (!current()) {
-                        nextAccess.dispose();
+                        nextAccess.dispose()
                         return
                     }
                     const workspace = hydrateCanvasWorkspace({
@@ -64,13 +73,17 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
                             resourceUrl: canvasPublicationFileUrl(resource.resourceUrl)
                         })),
                         currentResults: detail.canvas.currentResults,
-                        sceneDocument: detail.canvas.sceneDocument,
+                        sceneDocument: detail.canvas.sceneDocument
                     })
                     const contents = new Map(detail.canvas.objects.map((object) => [object.objectId, object.content]))
                     const media = new Map(detail.canvas.resources.map((resource) => [resource.resourceId, resource]))
                     workspace.nodes = workspace.nodes.map((node) => {
                         const resourceId = node.data.canvasPrimaryResourceId || node.data.canvasResourceIds?.[0]
-                        const presentation = canvasPublicationNodePresentation(node.data, contents.get(node.id), resourceId ? media.get(resourceId)?.mediaType : undefined)
+                        const presentation = canvasPublicationNodePresentation(
+                            node.data,
+                            contents.get(node.id),
+                            resourceId ? media.get(resourceId)?.mediaType : undefined
+                        )
                         return {
                             ...node,
                             data: {...node.data, mediaKind: presentation.mediaKind, documentContent: presentation.text}
@@ -93,7 +106,16 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
                     access = createCanvasResourceAccess()
                     fingerprint = ''
                     useStudioUiStore.getState().beginLoad(scopeKey, {readOnly: true})
-                    useStudioUiStore.getState().setLoadError(apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.publication.workspace.a3c480c8')))
+                    useStudioUiStore
+                        .getState()
+                        .setLoadError(
+                            apiErrorMessage(
+                                error,
+                                translate(
+                                    'components.supporting.hooks.studio.use.canvas.publication.workspace.a3c480c8'
+                                )
+                            )
+                        )
                     setSettledKey(accessKey)
                 }
             } finally {

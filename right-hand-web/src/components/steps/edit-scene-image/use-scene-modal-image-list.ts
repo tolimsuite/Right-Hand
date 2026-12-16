@@ -12,7 +12,7 @@ export interface SceneModalImageListApi {
         formId?: number
         imageType: 'scene' | 'character' | 'prop' | 'form'
     }) => Promise<boolean>
-    reserveUnsetRpsForm: (payload: { imageId?: number; formId?: number }) => Promise<boolean>
+    reserveUnsetRpsForm: (payload: {imageId?: number; formId?: number}) => Promise<boolean>
     resolveImageIdFromFormImageList: (payload: {
         formId?: number
         imageId?: number
@@ -25,24 +25,21 @@ export interface SceneModalImageListApi {
         imageTitle: string,
         sourceType: 'upload' | 'official' | 'ai',
         currentImage?: any
-    ) => Promise<{ formId?: number; imageId?: number } | null>
+    ) => Promise<{formId?: number; imageId?: number} | null>
     emitSceneTabUpdate: (images: any[], tabIndex?: number) => void
-    syncLocalSceneImagesFromSceneIndex: (
-        sceneIdx: number,
-        opts?: { preservePending?: boolean }
-    ) => void
+    syncLocalSceneImagesFromSceneIndex: (sceneIdx: number, opts?: {preservePending?: boolean}) => void
     scenesForImportModal: () => EditSceneImageModalScene[]
     syncAddedImageIdsFromParentScenes: () => void
     isCurrentImageCancelAddVisible: () => boolean
     currentSceneMainImageCount: () => number
     cancelAddDisabledTooltip: () => string
-    canDeleteHistoryImage: (img: { rpsImageId?: number } | null | undefined) => boolean
+    canDeleteHistoryImage: (img: {rpsImageId?: number} | null | undefined) => boolean
     isHistoryItemMain: (imageIndex: number) => boolean
     canSetMainFromHistory: (imageIndex: number) => boolean
     buildInitFormImageListKey: () => string
-    initFormImageListOnOpen: (options?: { focusImageId?: number | null }) => Promise<void>
+    initFormImageListOnOpen: (options?: {focusImageId?: number | null}) => Promise<void>
     refreshAfterEditChatGenerate: (
-        items: Array<{ imageId: number; imageUrl: string }>,
+        items: Array<{imageId: number; imageUrl: string}>,
         modalScope?: ModalScopeSnapshot
     ) => Promise<void>
     refreshFormImageListAfterTask: (
@@ -68,7 +65,11 @@ export function mapFormImageRowToLocalImage(row: any, formIdFallback: number, or
         id,
         url,
         thumbnail: url,
-        title: String(row?.name || '').trim() || translateGlobal('components.steps.edit.scene.image.use.scene.modal.image.list.10a20fe6', {p0: (orderIndex + 1)}),
+        title:
+            String(row?.name || '').trim() ||
+            translateGlobal('components.steps.edit.scene.image.use.scene.modal.image.list.10a20fe6', {
+                p0: orderIndex + 1
+            }),
         source: 'server',
         importDate: String(row?.updateTime || row?.createTime || '') || '',
         angles: [],
@@ -121,7 +122,10 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
                     id: img.id,
                     url: img.url,
                     thumbnail: img.thumbnail || img.url,
-                    title: img.title || img.name || translate('components.steps.edit.scene.image.use.scene.modal.image.list.697a70dd', {p0: (i + 1)}),
+                    title:
+                        img.title ||
+                        img.name ||
+                        translate('components.steps.edit.scene.image.use.scene.modal.image.list.697a70dd', {p0: i + 1}),
                     source: img.source,
                     importDate: img.importDate
                 }))
@@ -133,18 +137,16 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
         const si = ctx.currentSceneIndex.get()
         const sceneImages = ctx.props().scenes[si]?.images || []
         const next = new Set<string>()
-        const visibleImages = isSinglePrimaryImageEditor(ctx.props())
-            ? sceneImages.slice(-1)
-            : sceneImages
+        const visibleImages = isSinglePrimaryImageEditor(ctx.props()) ? sceneImages.slice(-1) : sceneImages
         for (const im of visibleImages) {
             const key = normalizeImageId(im?.id)
-            if (key && !(im as { _pending?: boolean })?._pending) next.add(key)
+            if (key && !(im as {_pending?: boolean})?._pending) next.add(key)
         }
         ctx.addedImageIds.set(next)
     }
 
     const isCurrentImageCancelAddVisible = () => {
-        const img = ctx.currentImg() as { id?: unknown } | null
+        const img = ctx.currentImg() as {id?: unknown} | null
         const key = normalizeImageId(img?.id)
         return Boolean(key && ctx.addedImageIds.get().has(key))
     }
@@ -153,7 +155,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
         const sceneImages = ctx.props().scenes[ctx.currentSceneIndex.get()]?.images || []
         let count = 0
         for (const im of sceneImages) {
-            const key = normalizeImageId((im as { id?: unknown })?.id)
+            const key = normalizeImageId((im as {id?: unknown})?.id)
             if (key && ctx.addedImageIds.get().has(key)) count += 1
         }
         return count
@@ -167,18 +169,18 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
         return ''
     }
 
-    function canDeleteHistoryImage(img: { rpsImageId?: number } | null | undefined): boolean {
+    function canDeleteHistoryImage(img: {rpsImageId?: number} | null | undefined): boolean {
         const rpsImageId = Number(img?.rpsImageId)
         return Number.isFinite(rpsImageId)
     }
 
     function isHistoryItemMain(imageIndex: number): boolean {
-        const img = ctx.localSceneImages.get()[imageIndex] as { _isSet?: boolean } | undefined
+        const img = ctx.localSceneImages.get()[imageIndex] as {_isSet?: boolean} | undefined
         return img?._isSet === true
     }
 
     function canSetMainFromHistory(imageIndex: number): boolean {
-        const img = ctx.localSceneImages.get()[imageIndex] as { url?: string } | undefined
+        const img = ctx.localSceneImages.get()[imageIndex] as {url?: string} | undefined
         if (!img?.url || ctx.isHistoryItemGenerating(imageIndex) || isHistoryItemMain(imageIndex)) return false
         return true
     }
@@ -188,7 +190,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
         return `${ctx.props().imageType}|${ctx.currentSceneIndex.get()}|${ctx.activeRpsAssetId() ?? ''}|${Array.isArray(formIds) ? formIds.join(',') : ''}`
     }
 
-    async function initFormImageListOnOpen(options?: { focusImageId?: number | null }) {
+    async function initFormImageListOnOpen(options?: {focusImageId?: number | null}) {
         if (!ctx.props().open) return
         const seq = ++ctx.initFormImageListSeq.current
         const expectedSceneIdx = ctx.currentSceneIndex.get()
@@ -205,9 +207,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
 
         function applyFocusIndex() {
             if (focusImageId == null) return
-            const idx = ctx.localSceneImages
-                .get()
-                .findIndex((img: any) => Number(img?.rpsImageId) === focusImageId)
+            const idx = ctx.localSceneImages.get().findIndex((img: any) => Number(img?.rpsImageId) === focusImageId)
             if (idx >= 0) ctx.currentImageIndex.set(idx)
         }
 
@@ -227,7 +227,9 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
                 const list = await userAssetRpsFormImageList({formId: fid, isUse: null})
                 if (seq !== ctx.initFormImageListSeq.current || !canApply()) return
                 const images = normalizeMainImageFlags(
-                    (Array.isArray(list) ? list : []).map((r: any, i: number) => mapFormImageRowToLocalImage(r, fid, i)),
+                    (Array.isArray(list) ? list : []).map((r: any, i: number) =>
+                        mapFormImageRowToLocalImage(r, fid, i)
+                    ),
                     focusImageId
                 )
                 ctx.localSceneImages.set(ctx.finalizeLocalImagesWhileGenerating([...images, ...pendingOnly]))
@@ -236,8 +238,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
                 } else {
                     ctx.currentImageIndex.set(images.length ? 0 : Math.max(0, pendingOnly.length - 1))
                 }
-            } catch {
-            }
+            } catch {}
             return
         }
 
@@ -246,7 +247,12 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
 
             if (formIds.length === 0) {
                 const assetId = ctx.activeRpsAssetId()
-                const assetType = ctx.props().imageType === 'scene' ? 'scene' : ctx.props().imageType === 'character' ? 'character' : 'prop'
+                const assetType =
+                    ctx.props().imageType === 'scene'
+                        ? 'scene'
+                        : ctx.props().imageType === 'character'
+                          ? 'character'
+                          : 'prop'
 
                 const list = await userAssetRpsFormImageList({
                     formId: undefined,
@@ -259,9 +265,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
                 const arr = Array.isArray(list) ? list : []
                 for (const [idx, r] of arr.entries()) {
                     const fidFallback = Number(r?.formId)
-                    images.push(
-                        mapFormImageRowToLocalImage(r, Number.isFinite(fidFallback) ? fidFallback : 0, idx)
-                    )
+                    images.push(mapFormImageRowToLocalImage(r, Number.isFinite(fidFallback) ? fidFallback : 0, idx))
                 }
             } else {
                 const results = await Promise.all(
@@ -296,17 +300,16 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
             } else {
                 ctx.currentImageIndex.set(images.length ? 0 : Math.max(0, pendingOnly.length - 1))
             }
-        } catch {
-        }
+        } catch {}
     }
 
     async function refreshAfterEditChatGenerate(
-        items: Array<{ imageId: number; imageUrl: string }>,
+        items: Array<{imageId: number; imageUrl: string}>,
         modalScope?: ModalScopeSnapshot
     ) {
         ctx.preserveDialogueComposer.current = true
         if (modalScope && !ctx.isSameModalScope(modalScope)) return
-        const focusImageId = items.length ? items[items.length - 1]?.imageId ?? null : null
+        const focusImageId = items.length ? (items[items.length - 1]?.imageId ?? null) : null
         await refreshFormImageListAfterTask(focusImageId, {
             isCurrent: modalScope ? () => ctx.isSameModalScope(modalScope) : undefined
         })
@@ -323,8 +326,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
         }
     ) {
         const isCurrent = opts?.isCurrent ?? (() => true)
-        const fid =
-            focusImageId != null && Number.isFinite(Number(focusImageId)) ? Number(focusImageId) : null
+        const fid = focusImageId != null && Number.isFinite(Number(focusImageId)) ? Number(focusImageId) : null
         const imageUrl = String(opts?.imageUrl || '').trim()
         const delays = opts?.retryDelaysMs ?? [450, 900, 1500]
 
@@ -366,7 +368,9 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
 
         const formIds = ctx.activeRpsFormIds() ?? []
         const rawFormId =
-            ctx.props().imageType === 'form' ? formIds[ctx.currentSceneIndex.get()] : formIds[ctx.currentSceneIndex.get()]
+            ctx.props().imageType === 'form'
+                ? formIds[ctx.currentSceneIndex.get()]
+                : formIds[ctx.currentSceneIndex.get()]
         const fid = Number(rawFormId)
         const newRow = {
             id:
@@ -386,9 +390,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
             canSplit: false
         }
         const currentImages = isSinglePrimaryImageEditor(ctx.props())
-            ? ctx.localSceneImages
-                .get()
-                .map((image) => (image._isSet ? {...image, _isSet: false} : image))
+            ? ctx.localSceneImages.get().map((image) => (image._isSet ? {...image, _isSet: false} : image))
             : ctx.localSceneImages.get()
         ctx.localSceneImages.set([...currentImages, newRow])
         return ctx.localSceneImages.get().length - 1

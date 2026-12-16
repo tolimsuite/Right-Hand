@@ -30,7 +30,9 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
         const timer = globalThis.setTimeout(() => finish(resolve), ms)
         const abort = () => {
             globalThis.clearTimeout(timer)
-            finish(() => reject(new DOMException(translateGlobal('components.utils.studio.mock.api.44e60ec3'), 'AbortError')))
+            finish(() =>
+                reject(new DOMException(translateGlobal('components.utils.studio.mock.api.44e60ec3'), 'AbortError'))
+            )
         }
         if (signal?.aborted) {
             abort()
@@ -61,12 +63,12 @@ function getStorage(): Storage | null {
     }
 }
 
-type WorkspaceRevisionEnvelope = { revision: number; writerId?: string; savedAt?: string }
+type WorkspaceRevisionEnvelope = {revision: number; writerId?: string; savedAt?: string}
 
 function readRevisionEnvelope(storage: Storage | null, scopeKey: string): WorkspaceRevisionEnvelope {
     try {
         const raw = storage?.getItem(revisionKey(scopeKey))
-        const parsed = raw ? JSON.parse(raw) as Partial<WorkspaceRevisionEnvelope> : null
+        const parsed = raw ? (JSON.parse(raw) as Partial<WorkspaceRevisionEnvelope>) : null
         const revision = Number(parsed?.revision)
         return {
             revision: Number.isSafeInteger(revision) && revision >= 0 ? revision : 0,
@@ -79,25 +81,26 @@ function readRevisionEnvelope(storage: Storage | null, scopeKey: string): Worksp
 }
 
 export class WorkspaceConflictError extends Error {
-    constructor(public readonly expectedRevision: number, public readonly actualRevision: number) {
+    constructor(
+        public readonly expectedRevision: number,
+        public readonly actualRevision: number
+    ) {
         super(translateGlobal('components.utils.studio.mock.api.54ce9d08'))
         this.name = 'StudioWorkspaceConflictError'
     }
 }
 
-function parseValidatedWorkspace(
-    raw: string | null,
-    scopeKey: string,
-    requestedMode?: Mode
-): WorkspaceData | null {
+function parseValidatedWorkspace(raw: string | null, scopeKey: string, requestedMode?: Mode): WorkspaceData | null {
     if (!raw || raw.length > MAX_WORKSPACE_JSON_LENGTH) return null
     try {
-        return validateWorkspace(
-            JSON.parse(raw),
-            scopeKey,
-            requestedMode,
-            createEmptyWorkspace(scopeKey, requestedMode ?? 'flow')
-        )?.workspace ?? null
+        return (
+            validateWorkspace(
+                JSON.parse(raw),
+                scopeKey,
+                requestedMode,
+                createEmptyWorkspace(scopeKey, requestedMode ?? 'flow')
+            )?.workspace ?? null
+        )
     } catch {
         return null
     }
@@ -107,10 +110,7 @@ export function getWorkspaceStorageKeys(scopeKey: string) {
     return {data: storageKey(scopeKey), revision: revisionKey(scopeKey), backup: backupKey(scopeKey)}
 }
 
-export function createEmptyWorkspace(
-    scopeKey: string,
-    canvasMode: Mode = 'flow'
-): WorkspaceData {
+export function createEmptyWorkspace(scopeKey: string, canvasMode: Mode = 'flow'): WorkspaceData {
     return {
         version: 3,
         scopeKey,
@@ -149,10 +149,12 @@ export const mockApi = {
         if (!raw && requestedMode === 'flow' && scopeKey.endsWith(':mode-flow')) {
             const exactLegacyScopeKey = scopeKey.slice(0, -':mode-flow'.length)
             const defaultEpisodeScopeKey = exactLegacyScopeKey.replace(/:episode-[^:]+$/, ':episode-default')
-            const legacyScopeKeys = Array.from(new Set([
-                exactLegacyScopeKey,
-                ...(exactLegacyScopeKey.endsWith(':episode-0') ? [defaultEpisodeScopeKey] : [])
-            ]))
+            const legacyScopeKeys = Array.from(
+                new Set([
+                    exactLegacyScopeKey,
+                    ...(exactLegacyScopeKey.endsWith(':episode-0') ? [defaultEpisodeScopeKey] : [])
+                ])
+            )
             for (const legacyScopeKey of legacyScopeKeys) {
                 const legacyRaw = storage?.getItem(storageKey(legacyScopeKey)) ?? null
                 if (!legacyRaw) continue
@@ -175,8 +177,13 @@ export const mockApi = {
         }
         if (!raw) return createEmptyWorkspace(scopeKey, requestedMode ?? 'flow')
         try {
-            const parsed = parseValidatedWorkspace(raw, sourceScopeKey, requestedMode)
-                ?? parseValidatedWorkspace(storage?.getItem(backupKey(sourceScopeKey)) ?? null, sourceScopeKey, requestedMode)
+            const parsed =
+                parseValidatedWorkspace(raw, sourceScopeKey, requestedMode) ??
+                parseValidatedWorkspace(
+                    storage?.getItem(backupKey(sourceScopeKey)) ?? null,
+                    sourceScopeKey,
+                    requestedMode
+                )
             if (!parsed) return createEmptyWorkspace(scopeKey, requestedMode ?? 'flow')
             const legacyFlowMigration = sourceScopeKey !== scopeKey
             if (legacyFlowMigration && parsed.canvasMode !== 'flow') return createEmptyWorkspace(scopeKey, 'flow')
@@ -192,7 +199,8 @@ export const mockApi = {
             const flowMode = resolvedMode === 'flow'
             const remoteTargetIds = new Set(
                 (parsed.tasks ?? []).flatMap((task) =>
-                    task.remoteTaskId && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting')
+                    task.remoteTaskId &&
+                    (task.status === 'running' || task.status === 'queued' || task.status === 'waiting')
                         ? [...(task.targetNodeIds ?? []), ...(task.nodeId ? [task.nodeId] : [])]
                         : []
                 )
@@ -202,47 +210,52 @@ export const mockApi = {
                 scopeKey,
                 canvasMode: resolvedMode,
                 nodes: (parsed.nodes ?? []).map((node) =>
-                    !flowMode && (node.data.status === 'generating' || node.data.status === 'queued') && !remoteTargetIds.has(node.id)
+                    !flowMode &&
+                    (node.data.status === 'generating' || node.data.status === 'queued') &&
+                    !remoteTargetIds.has(node.id)
                         ? {
-                            ...node,
-                            data: {
-                                ...node.data,
-                                status: 'failed' as const,
-                                operationRunId: undefined,
-                                audioRunId: undefined,
-                                errorMessage: translateGlobal('components.utils.studio.mock.api.04fdd608')
-                            }
-                        }
+                              ...node,
+                              data: {
+                                  ...node.data,
+                                  status: 'failed' as const,
+                                  operationRunId: undefined,
+                                  audioRunId: undefined,
+                                  errorMessage: translateGlobal('components.utils.studio.mock.api.04fdd608')
+                              }
+                          }
                         : node
                 ),
-                zones: resolvedMode === 'free'
-                    ? []
-                    : parsed.zones?.length ? parsed.zones : structuredClone(DEFAULT_STUDIO_ZONES),
+                zones:
+                    resolvedMode === 'free'
+                        ? []
+                        : parsed.zones?.length
+                          ? parsed.zones
+                          : structuredClone(DEFAULT_STUDIO_ZONES),
                 groups: parsed.groups ?? [],
                 tasks: (parsed.tasks ?? []).map((task) =>
                     !flowMode && (task.status === 'running' || task.status === 'queued') && !task.remoteTaskId
                         ? {
-                            ...task,
-                            status: 'failed' as const,
-                            errorMessage: translateGlobal('components.utils.studio.mock.api.8c1b3e36'),
-                            updatedAt: new Date().toISOString()
-                        }
+                              ...task,
+                              status: 'failed' as const,
+                              errorMessage: translateGlobal('components.utils.studio.mock.api.8c1b3e36'),
+                              updatedAt: new Date().toISOString()
+                          }
                         : !flowMode && task.remoteTaskId && (task.status === 'running' || task.status === 'queued')
-                            ? {
+                          ? {
                                 ...task,
                                 status: 'waiting' as const,
                                 stage: translateGlobal('components.utils.studio.mock.api.58db7c49'),
                                 updatedAt: new Date().toISOString()
                             }
-                            : task
+                          : task
                 ),
                 messages: (parsed.messages ?? []).map((item) =>
                     !flowMode && (item.status === 'thinking' || item.status === 'generating')
                         ? {
-                            ...item,
-                            status: 'failed' as const,
-                            content: item.content || translateGlobal('components.utils.studio.mock.api.8f91e451')
-                        }
+                              ...item,
+                              status: 'failed' as const,
+                              content: item.content || translateGlobal('components.utils.studio.mock.api.8f91e451')
+                          }
                         : item
                 ),
                 conversation: parsed.conversation ?? structuredClone(DEFAULT_CONVERSATION),
@@ -252,10 +265,7 @@ export const mockApi = {
                 personalSkills: parsed.personalSkills ?? []
             }
             if (legacyFlowMigration) {
-                storage?.setItem(
-                    storageKey(scopeKey),
-                    JSON.stringify(serializeFlowLayoutWorkspace(workspace))
-                )
+                storage?.setItem(storageKey(scopeKey), JSON.stringify(serializeFlowLayoutWorkspace(workspace)))
             }
             return workspace
         } catch {
@@ -269,16 +279,16 @@ export const mockApi = {
 
     async saveWorkspace(
         workspace: WorkspaceData,
-        options?: { expectedRevision?: number; writerId?: string }
-    ): Promise<{ savedAt: string; revision: number }> {
+        options?: {expectedRevision?: number; writerId?: string}
+    ): Promise<{savedAt: string; revision: number}> {
         await wait(130)
         return this.saveWorkspaceSync(workspace, options)
     },
 
     saveWorkspaceSync(
         workspace: WorkspaceData,
-        options?: { expectedRevision?: number; writerId?: string }
-    ): { savedAt: string; revision: number } {
+        options?: {expectedRevision?: number; writerId?: string}
+    ): {savedAt: string; revision: number} {
         const storage = getStorage()
         const current = readRevisionEnvelope(storage, workspace.scopeKey)
         if (options?.expectedRevision != null && current.revision !== options.expectedRevision) {
@@ -290,18 +300,18 @@ export const mockApi = {
         if (previous) storage?.setItem(backupKey(workspace.scopeKey), previous)
         storage?.setItem(key, JSON.stringify({...workspace, savedAt}))
         const revision = current.revision + 1
-        storage?.setItem(revisionKey(workspace.scopeKey), JSON.stringify({
-            revision,
-            writerId: options?.writerId,
-            savedAt
-        } satisfies WorkspaceRevisionEnvelope))
+        storage?.setItem(
+            revisionKey(workspace.scopeKey),
+            JSON.stringify({
+                revision,
+                writerId: options?.writerId,
+                savedAt
+            } satisfies WorkspaceRevisionEnvelope)
+        )
         return {savedAt, revision}
     },
 
-    async generateNode(
-        node: CanvasNode,
-        signal?: AbortSignal
-    ): Promise<GenerationResult> {
+    async generateNode(node: CanvasNode, signal?: AbortSignal): Promise<GenerationResult> {
         await wait(MOCK_DELAY_MS + Math.round(Math.random() * 420), signal)
         if (matchesLocalizedPattern(node.data.prompt, 'components.utils.match.mock_api.failure', 'i')) {
             throw new Error(translateGlobal('components.utils.studio.mock.api.8df6be0a'))
@@ -309,16 +319,18 @@ export const mockApi = {
         const mediaKind = node.data.mediaKind
         return {
             summary: generationSummary(node.data.title, mediaKind),
-            mediaUrl: mediaKind === 'image' || mediaKind === 'video'
-                ? createMockMediaDataUrl(node.data.title, mediaKind)
-                : undefined
+            mediaUrl:
+                mediaKind === 'image' || mediaKind === 'video'
+                    ? createMockMediaDataUrl(node.data.title, mediaKind)
+                    : undefined
         }
     },
 
-    async planPipeline(prompt: string, signal?: AbortSignal): Promise<{ summary: string }> {
+    async planPipeline(prompt: string, signal?: AbortSignal): Promise<{summary: string}> {
         await wait(680, signal)
-        if (matchesLocalizedPattern(prompt, 'components.utils.match.mock_api.failure', 'i')) throw new Error(translateGlobal('components.utils.studio.mock.api.2bdbe04d'))
-        return {summary: translateGlobal('components.utils.studio.mock.api.bdaf7008', {p0: (prompt.slice(0, 32)) ?? ''})}
+        if (matchesLocalizedPattern(prompt, 'components.utils.match.mock_api.failure', 'i'))
+            throw new Error(translateGlobal('components.utils.studio.mock.api.2bdbe04d'))
+        return {summary: translateGlobal('components.utils.studio.mock.api.bdaf7008', {p0: prompt.slice(0, 32) ?? ''})}
     },
 
     async saveDirectorScene(scene: DirectorSceneData): Promise<DirectorSceneData> {
@@ -326,12 +338,12 @@ export const mockApi = {
         return {...structuredClone(scene), updatedAt: new Date().toISOString()}
     },
 
-    async generateDirectorPanorama(prompt: string): Promise<{ mediaUrl: string }> {
+    async generateDirectorPanorama(prompt: string): Promise<{mediaUrl: string}> {
         await wait(720)
         return {mediaUrl: createDirectorPanoramaDataUrl(prompt)}
     },
 
-    async recognizeDirectorReference(_mediaUrl: string): Promise<{ actorCount: number; useAsPanorama: boolean }> {
+    async recognizeDirectorReference(_mediaUrl: string): Promise<{actorCount: number; useAsPanorama: boolean}> {
         await wait(760)
         return {actorCount: 3, useAsPanorama: true}
     },
@@ -340,10 +352,10 @@ export const mockApi = {
 }
 
 function generationSummary(title: string, mediaKind?: MediaKind): string {
-    if (mediaKind === 'video') return translateGlobal('components.utils.studio.mock.api.951cfb3f', {p0: (title) ?? ''})
-    if (mediaKind === 'audio') return translateGlobal('components.utils.studio.mock.api.2bfda755', {p0: (title) ?? ''})
-    if (mediaKind === 'text') return translateGlobal('components.utils.studio.mock.api.35fa7e76', {p0: (title) ?? ''})
-    return translateGlobal('components.utils.studio.mock.api.52bcee31', {p0: (title) ?? ''})
+    if (mediaKind === 'video') return translateGlobal('components.utils.studio.mock.api.951cfb3f', {p0: title ?? ''})
+    if (mediaKind === 'audio') return translateGlobal('components.utils.studio.mock.api.2bfda755', {p0: title ?? ''})
+    if (mediaKind === 'text') return translateGlobal('components.utils.studio.mock.api.35fa7e76', {p0: title ?? ''})
+    return translateGlobal('components.utils.studio.mock.api.52bcee31', {p0: title ?? ''})
 }
 
 function createMockMediaDataUrl(title: string, mediaKind: 'image' | 'video'): string {

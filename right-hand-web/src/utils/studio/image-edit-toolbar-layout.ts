@@ -6,8 +6,8 @@ export const IMAGE_EDIT_TOOLBAR_GAP_PX = 14
 export function placeImageEditToolbar(
     selection: AgentDockRect,
     viewport: AgentDockRect,
-    size: { width: number; height: number }
-): { left: number; top: number; width: number; height: number } {
+    size: {width: number; height: number}
+): {left: number; top: number; width: number; height: number} {
     const width = Math.min(size.width, Math.max(1, viewport.width - VIEWPORT_MARGIN * 2))
     const height = size.height
     const centeredLeft = selection.left + selection.width / 2 - width / 2

@@ -1,7 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
 import {MathUtils, PerspectiveCamera, Vector3} from 'three'
-import type {DirectorCamera} from "@/types"
-import {resolveDirectorCameraOrientation} from "@/utils/studio/director-camera-pose"
+import type {DirectorCamera} from '@/types'
+import {resolveDirectorCameraOrientation} from '@/utils/studio/director-camera-pose'
 
 interface DirectorFixedCameraControlsOptions {
     onStart?: (cameraId: string) => void
@@ -48,11 +48,14 @@ export class DirectorFixedCameraControls {
     constructor(
         private readonly camera: PerspectiveCamera,
         private readonly canvas: HTMLCanvasElement,
-        private readonly options: DirectorFixedCameraControlsOptions,
+        private readonly options: DirectorFixedCameraControlsOptions
     ) {
         canvas.tabIndex = 0
         canvas.setAttribute('role', 'application')
-        canvas.setAttribute('aria-label', translateGlobal('components.studio.director.director.fixed.camera.controls.8b7f2001'))
+        canvas.setAttribute(
+            'aria-label',
+            translateGlobal('components.studio.director.director.fixed.camera.controls.8b7f2001')
+        )
         canvas.addEventListener('pointerdown', this.handlePointerDown)
         canvas.addEventListener('pointermove', this.handlePointerMove)
         canvas.addEventListener('pointerup', this.handlePointerUp)
@@ -89,7 +92,8 @@ export class DirectorFixedCameraControls {
 
     update(now = performance.now()): boolean {
         if (!this.cameraId) return false
-        const deltaSeconds = this.lastUpdateAt > 0 ? Math.min(0.05, Math.max(0.001, (now - this.lastUpdateAt) / 1000)) : 1 / 60
+        const deltaSeconds =
+            this.lastUpdateAt > 0 ? Math.min(0.05, Math.max(0.001, (now - this.lastUpdateAt) / 1000)) : 1 / 60
         this.lastUpdateAt = now
         const alpha = 1 - Math.exp(-18 * deltaSeconds)
         const previousYaw = this.yaw
@@ -109,7 +113,8 @@ export class DirectorFixedCameraControls {
             if (this.enabled && this.transactionActive && this.cameraId) this.options.onChange?.(this.cameraId, camera)
         }
         const settled = this.yaw === this.desiredYaw && this.pitch === this.desiredPitch && this.fov === this.desiredFov
-        if (this.transactionActive && this.pointerId === null && settled && now >= this.settleAfter) this.finishInteraction(false)
+        if (this.transactionActive && this.pointerId === null && settled && now >= this.settleAfter)
+            this.finishInteraction(false)
         return changed
     }
 
@@ -118,7 +123,7 @@ export class DirectorFixedCameraControls {
             position: cameraTuple(this.fixedPosition),
             target: cameraTuple(this.target),
             fov: Number(this.fov.toFixed(4)),
-            roll: Number(this.roll.toFixed(2)),
+            roll: Number(this.roll.toFixed(2))
         }
     }
 
@@ -186,8 +191,10 @@ export class DirectorFixedCameraControls {
         if (event.key === 'ArrowRight') this.desiredYaw -= 4
         if (event.key === 'ArrowUp') this.desiredPitch = clampPitch(this.desiredPitch + 3)
         if (event.key === 'ArrowDown') this.desiredPitch = clampPitch(this.desiredPitch - 3)
-        if (event.key === '+' || event.key === '=') this.desiredFov = MathUtils.clamp(this.desiredFov - 2, MIN_FOV, MAX_FOV)
-        if (event.key === '-' || event.key === '_') this.desiredFov = MathUtils.clamp(this.desiredFov + 2, MIN_FOV, MAX_FOV)
+        if (event.key === '+' || event.key === '=')
+            this.desiredFov = MathUtils.clamp(this.desiredFov - 2, MIN_FOV, MAX_FOV)
+        if (event.key === '-' || event.key === '_')
+            this.desiredFov = MathUtils.clamp(this.desiredFov + 2, MIN_FOV, MAX_FOV)
         this.settleAfter = performance.now() + 140
     }
 
@@ -222,7 +229,7 @@ export class DirectorFixedCameraControls {
         this.target.set(
             this.fixedPosition.x + Math.sin(yaw) * cosPitch * this.targetDistance,
             this.fixedPosition.y + Math.sin(pitch) * this.targetDistance,
-            this.fixedPosition.z - Math.cos(yaw) * cosPitch * this.targetDistance,
+            this.fixedPosition.z - Math.cos(yaw) * cosPitch * this.targetDistance
         )
         this.camera.position.copy(this.fixedPosition)
         this.camera.fov = this.fov

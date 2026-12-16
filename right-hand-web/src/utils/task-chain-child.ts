@@ -1,6 +1,5 @@
 import {parseTaskResultPayload} from '@/utils/task-chain-outcome'
 
-
 function pushPositiveId(ids: number[], raw: unknown) {
     const n = Number(raw)
     if (Number.isFinite(n) && n > 0) ids.push(n)

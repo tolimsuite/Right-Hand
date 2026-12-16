@@ -191,4 +191,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-video/edit-storyboard-video-canvas-skeleton-config-tabs-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-video/edit-storyboard-video-canvas-skeleton-config-tabs-styles',
+    OwnStyles
+)

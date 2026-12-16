@@ -60,23 +60,13 @@ import {request} from '@/utils/api'
 import {unwrap} from '@/utils/business/shared'
 import {userTaskResume} from '@/utils/business/task'
 
-export async function userVideoOperation(
-    body: VideoOperationRequest
-): Promise<VideoOperationData> {
-    const res = await request.post<ApiEnvelope<VideoOperationData>>(
-        '/api/user/studio/video/operation',
-        body
-    )
+export async function userVideoOperation(body: VideoOperationRequest): Promise<VideoOperationData> {
+    const res = await request.post<ApiEnvelope<VideoOperationData>>('/api/user/studio/video/operation', body)
     return unwrap(res)
 }
 
-export async function userVideoAudioOperation(
-    body: VideoAudioOperationRequest
-): Promise<VideoAudioOperationData> {
-    const res = await request.post<ApiEnvelope<VideoAudioOperationData>>(
-        '/api/user/studio/video/audio-operation',
-        body
-    )
+export async function userVideoAudioOperation(body: VideoAudioOperationRequest): Promise<VideoAudioOperationData> {
+    const res = await request.post<ApiEnvelope<VideoAudioOperationData>>('/api/user/studio/video/audio-operation', body)
     return unwrap(res)
 }
 
@@ -90,20 +80,13 @@ export async function userStoryboardGenerateMultiViewGridImage(
     return unwrap(res)
 }
 
-export async function userTouchEditPointDetect(
-    body: TouchEditPointDetectRequest
-): Promise<TouchEditPointDetectData> {
+export async function userTouchEditPointDetect(body: TouchEditPointDetectRequest): Promise<TouchEditPointDetectData> {
     const res = await request.post<ApiEnvelope<TouchEditPointDetectData>>('/api/user/media/touch/edit/point', body)
     return unwrap(res)
 }
 
-export async function userTouchEditGenerate(
-    body: TouchEditGenerateRequest
-): Promise<TouchEditGenerateData> {
-    const res = await request.post<ApiEnvelope<TouchEditGenerateData>>(
-        '/api/user/media/touch/edit/generate',
-        body
-    )
+export async function userTouchEditGenerate(body: TouchEditGenerateRequest): Promise<TouchEditGenerateData> {
+    const res = await request.post<ApiEnvelope<TouchEditGenerateData>>('/api/user/media/touch/edit/generate', body)
     return unwrap(res)
 }
 

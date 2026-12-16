@@ -4,7 +4,7 @@ export type VideoSubjectMode = 'remove' | 'modify' | 'replace' | 'matting'
 export type VideoSubjectTool = 'point' | 'rectangle' | 'brush' | 'eraser'
 
 export interface SubjectPoint {
-    x: number;
+    x: number
     y: number
 }
 

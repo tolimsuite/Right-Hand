@@ -3,7 +3,7 @@ import type {ImagePurpose as StudioImagePurpose, NodeKind as StudioNodeKind} fro
 export function mapLegacyStudioNodeKind(
     kind: string,
     mediaKind?: string
-): { kind: StudioNodeKind; imagePurpose?: StudioImagePurpose } {
+): {kind: StudioNodeKind; imagePurpose?: StudioImagePurpose} {
     switch (kind) {
         case 'role':
             return {kind: 'image', imagePurpose: 'character'}
@@ -18,9 +18,7 @@ export function mapLegacyStudioNodeKind(
         case 'script':
             return {kind: 'storyboard_script'}
         case 'result':
-            return mediaKind === 'video'
-                ? {kind: 'video'}
-                : {kind: 'image', imagePurpose: 'generic'}
+            return mediaKind === 'video' ? {kind: 'video'} : {kind: 'image', imagePurpose: 'generic'}
         case 'image':
         case 'video':
         case 'text':
@@ -38,8 +36,8 @@ export function mapLegacyStudioNodeKind(
 
 type MigratableWorkspace = {
     version?: number
-    nodes: Array<{ data: Record<string, unknown> }>
-    savedAssets?: Array<{ kind?: unknown; mediaKind?: unknown }>
+    nodes: Array<{data: Record<string, unknown>}>
+    savedAssets?: Array<{kind?: unknown; mediaKind?: unknown}>
 }
 
 export function migrateStudioWorkspaceData<T extends MigratableWorkspace>(workspace: T): T {
@@ -62,11 +60,13 @@ export function migrateStudioWorkspaceData<T extends MigratableWorkspace>(worksp
                 }
             }
         }),
-        ...(workspace.savedAssets ? {
-            savedAssets: workspace.savedAssets.map((asset) => ({
-                ...asset,
-                kind: asset.mediaKind === 'video' || asset.kind === 'video' ? 'video' : 'image'
-            }))
-        } : {})
+        ...(workspace.savedAssets
+            ? {
+                  savedAssets: workspace.savedAssets.map((asset) => ({
+                      ...asset,
+                      kind: asset.mediaKind === 'video' || asset.kind === 'video' ? 'video' : 'image'
+                  }))
+              }
+            : {})
     } as T
 }

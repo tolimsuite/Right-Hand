@@ -49,18 +49,10 @@ export function CaptureVideoFrameModal(props: CaptureVideoFrameModalProps) {
     return <CaptureVideoFrameSession key={`${props.projectId}:${props.episodeId ?? ''}`} {...props} />
 }
 
-function CaptureVideoFrameSession({
-                                      open,
-                                      zIndex = 1200,
-                                      onOpenChange,
-                                      onCaptured
-                                  }: CaptureVideoFrameModalProps) {
+function CaptureVideoFrameSession({open, zIndex = 1200, onOpenChange, onCaptured}: CaptureVideoFrameModalProps) {
     const translate = useTranslation()
     const panels = useCreationStore((s) => s.formData.storyboardVideo.panels)
-    const videos = useMemo<StoryboardVideoPick[]>(
-        () => collectOriginalStoryboardVideosFromPanels(panels),
-        [panels]
-    )
+    const videos = useMemo<StoryboardVideoPick[]>(() => collectOriginalStoryboardVideosFromPanels(panels), [panels])
 
     const [selectedVideoId, setSelectedVideoId] = useState(() => videos[0]?.id || '')
     const selectedVideo = videos.find((video) => video.id === selectedVideoId) || null
@@ -82,9 +74,7 @@ function CaptureVideoFrameSession({
     const [canScrollRight, setCanScrollRight] = useState(false)
     const [timelineFrames, setTimelineFrames] = useState<string[]>([])
     const [timelineLoading, setTimelineLoading] = useState(false)
-    const timelineProgress = !duration
-        ? 0
-        : Math.min(100, Math.max(0, (currentTime / duration) * 100))
+    const timelineProgress = !duration ? 0 : Math.min(100, Math.max(0, (currentTime / duration) * 100))
     const canTogglePlaybackWithSpace = open && videoReady && !videoError && !confirming
     useVideoPlaybackSpaceShortcut(canTogglePlaybackWithSpace, togglePlayback)
     const resizeObserverRef = useRef<ResizeObserver | null>(null)
@@ -181,8 +171,7 @@ function CaptureVideoFrameSession({
         try {
             const frames = await captureVideoTimelineFrames(sourceUrl, {
                 count: 10,
-                shouldContinue: () =>
-                    generation === timelineFrameGenerationRef.current && openRef.current
+                shouldContinue: () => generation === timelineFrameGenerationRef.current && openRef.current
             })
             if (generation === timelineFrameGenerationRef.current) setTimelineFrames(frames)
         } catch (error) {
@@ -377,8 +366,10 @@ function CaptureVideoFrameSession({
             <div className="cvfm-content">
                 {videos.length > 0 ? (
                     <>
-                        <section className="cvfm-picker"
-                                 aria-label={translate('components.steps.capture.video.frame.modal.7d829fce')}>
+                        <section
+                            className="cvfm-picker"
+                            aria-label={translate('components.steps.capture.video.frame.modal.7d829fce')}
+                        >
                             {canScrollLeft && (
                                 <button
                                     type="button"
@@ -386,7 +377,7 @@ function CaptureVideoFrameSession({
                                     aria-label={translate('components.steps.capture.video.frame.modal.1929b977')}
                                     onClick={() => scrollVideoStrip(-1)}
                                 >
-                                    <LeftOutlined/>
+                                    <LeftOutlined />
                                 </button>
                             )}
                             <div ref={setVideoStripElement} className="cvfm-video-strip" onScroll={updateScrollState}>
@@ -418,7 +409,7 @@ function CaptureVideoFrameSession({
                                     aria-label={translate('components.steps.capture.video.frame.modal.f1fcb1b1')}
                                     onClick={() => scrollVideoStrip(1)}
                                 >
-                                    <RightOutlined/>
+                                    <RightOutlined />
                                 </button>
                             )}
                         </section>
@@ -457,24 +448,33 @@ function CaptureVideoFrameSession({
                             )}
                             {videoError && (
                                 <div className="cvfm-preview__error">
-                                    <img src={emptyImageIconUrl} alt=""
-                                         className="empty-image-icon empty-image-icon--md"/>
+                                    <img
+                                        src={emptyImageIconUrl}
+                                        alt=""
+                                        className="empty-image-icon empty-image-icon--md"
+                                    />
                                     <span>{translate('components.steps.capture.video.frame.modal.f45e854a')}</span>
                                 </div>
                             )}
                         </section>
 
-                        <section className="cvfm-timeline"
-                                 aria-label={translate('components.steps.capture.video.frame.modal.aa2ae338')}>
+                        <section
+                            className="cvfm-timeline"
+                            aria-label={translate('components.steps.capture.video.frame.modal.aa2ae338')}
+                        >
                             <div className="cvfm-timeline__main">
                                 <button
                                     type="button"
                                     className="cvfm-play-btn"
                                     disabled={!videoReady || videoError}
-                                    aria-label={isPlaying ? translate('components.steps.capture.video.frame.modal.0185c61e') : translate('components.steps.capture.video.frame.modal.c5c8eda8')}
+                                    aria-label={
+                                        isPlaying
+                                            ? translate('components.steps.capture.video.frame.modal.0185c61e')
+                                            : translate('components.steps.capture.video.frame.modal.c5c8eda8')
+                                    }
                                     onClick={togglePlayback}
                                 >
-                                    {isPlaying ? <PauseCircleOutlined/> : <PlayCircleOutlined/>}
+                                    {isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
                                 </button>
                                 <div
                                     className={`cvfm-filmstrip${!videoReady || videoError ? ' is-disabled' : ''}${timelineLoading ? ' is-loading' : ''}`}
@@ -491,7 +491,7 @@ function CaptureVideoFrameSession({
                                             className={`cvfm-filmstrip__placeholder${timelineLoading ? ' is-loading' : ''}`}
                                         />
                                     )}
-                                    <span className="cvfm-filmstrip__playhead" style={{left: `${timelineProgress}%`}}/>
+                                    <span className="cvfm-filmstrip__playhead" style={{left: `${timelineProgress}%`}} />
                                     <input
                                         className="cvfm-filmstrip__input"
                                         type="range"
@@ -514,20 +514,22 @@ function CaptureVideoFrameSession({
                                     disabled={!videoReady || videoError}
                                     onClick={() => seekToBoundary('start')}
                                 >
-                                    {translate('components.steps.capture.video.frame.modal.b562915a')}</button>
+                                    {translate('components.steps.capture.video.frame.modal.b562915a')}
+                                </button>
                                 <button
                                     type="button"
                                     className="cvfm-boundary-btn"
                                     disabled={!videoReady || videoError}
                                     onClick={() => seekToBoundary('end')}
                                 >
-                                    {translate('components.steps.capture.video.frame.modal.f38a87a5')}</button>
+                                    {translate('components.steps.capture.video.frame.modal.f38a87a5')}
+                                </button>
                             </div>
                         </section>
                     </>
                 ) : (
                     <div className="cvfm-empty">
-                        <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl"/>
+                        <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
                         <p>{translate('components.steps.capture.video.frame.modal.6086abfe')}</p>
                         <span>{translate('components.steps.capture.video.frame.modal.4b36d154')}</span>
                     </div>
@@ -535,7 +537,8 @@ function CaptureVideoFrameSession({
 
                 <footer className="cvfm-footer">
                     <Button className="cvfm-cancel-btn" disabled={confirming} onClick={closeModal}>
-                        {translate('components.steps.capture.video.frame.modal.000894d0')}</Button>
+                        {translate('components.steps.capture.video.frame.modal.000894d0')}
+                    </Button>
                     <Button
                         type="primary"
                         className="cvfm-confirm-btn"
@@ -543,7 +546,8 @@ function CaptureVideoFrameSession({
                         disabled={!selectedVideo || !videoReady || videoError}
                         onClick={confirmCapture}
                     >
-                        {translate('components.steps.capture.video.frame.modal.499885b9')}</Button>
+                        {translate('components.steps.capture.video.frame.modal.499885b9')}
+                    </Button>
                 </footer>
             </div>
         </Modal>

@@ -2,14 +2,7 @@ import {translate as translateGlobal} from '@/locales'
 import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export type AgentThinkingStepKind =
-    | 'read_document'
-    | 'read_skill'
-    | 'brainstorm'
-    | 'read_file'
-    | 'edit_file'
-    | 'organize'
-    | 'analyze'
-    | 'generic'
+    'read_document' | 'read_skill' | 'brainstorm' | 'read_file' | 'edit_file' | 'organize' | 'analyze' | 'generic'
 
 export type AgentThinkingStepStatus = 'active' | 'done'
 
@@ -106,29 +99,25 @@ export function resolveAgentThinkingTrace(input: AgentThinkingTraceInput): Agent
     const startedAt = toTimestamp(input.startedAt) ?? Date.now()
     const completedAt = toTimestamp(input.completedAt)
     const now = Date.now()
-    const elapsedMs = input.live
-        ? now - startedAt
-        : (completedAt ?? now) - startedAt
-    const activeStep = input.live
-        ? steps.find((step) => step.status === 'active') ?? steps.at(-1) ?? null
-        : null
-    const showOrganizing = input.live && (
-        !steps.length
-        || activeStep?.kind === 'organize'
-        || matchesLocalizedPattern(activeStep?.label ?? '', 'components.utils.match.agent_thinking.organizing_short', 'i')
-    )
+    const elapsedMs = input.live ? now - startedAt : (completedAt ?? now) - startedAt
+    const activeStep = input.live ? (steps.find((step) => step.status === 'active') ?? steps.at(-1) ?? null) : null
+    const showOrganizing =
+        input.live &&
+        (!steps.length ||
+            activeStep?.kind === 'organize' ||
+            matchesLocalizedPattern(
+                activeStep?.label ?? '',
+                'components.utils.match.agent_thinking.organizing_short',
+                'i'
+            ))
 
     return {
         steps,
         elapsedSeconds: formatAgentThinkingSeconds(elapsedMs),
-        totalSeconds: formatAgentThinkingSeconds(
-            completedAt != null ? completedAt - startedAt : elapsedMs
-        ),
+        totalSeconds: formatAgentThinkingSeconds(completedAt != null ? completedAt - startedAt : elapsedMs),
         activeStep,
         showOrganizing,
-        operationCount: input.live
-            ? steps.filter((step) => step.status === 'done').length
-            : steps.length
+        operationCount: input.live ? steps.filter((step) => step.status === 'done').length : steps.length
     }
 }
 
@@ -145,13 +134,20 @@ export function buildAgentThinkingSteps(
     }
 
     if (referenceCount > 0) {
-        push('read_document', translateGlobal('components.supporting.utils.agent.thinking.steps.50454c1b', {p0: (referenceCount) ?? ''}))
+        push(
+            'read_document',
+            translateGlobal('components.supporting.utils.agent.thinking.steps.50454c1b', {p0: referenceCount ?? ''})
+        )
     }
     push('read_skill', translateGlobal('components.supporting.utils.agent.thinking.steps.22836595'))
-    push('analyze', translateGlobal('components.supporting.utils.agent.thinking.steps.38e25d60', {p0: (subject) ?? ''}))
+    push('analyze', translateGlobal('components.supporting.utils.agent.thinking.steps.38e25d60', {p0: subject ?? ''}))
     if (generatedCount > 0) {
         push('brainstorm', translateGlobal('components.supporting.utils.agent.thinking.steps.e2d9728d'))
-        push('organize', translateGlobal('components.supporting.utils.agent.thinking.steps.f12f9c10', {p0: (generatedCount) ?? ''}), 'active')
+        push(
+            'organize',
+            translateGlobal('components.supporting.utils.agent.thinking.steps.f12f9c10', {p0: generatedCount ?? ''}),
+            'active'
+        )
     } else {
         push('brainstorm', translateGlobal('components.supporting.utils.agent.thinking.steps.a999f2a1'))
         push('organize', translateGlobal('components.supporting.utils.agent.thinking.steps.c9d9df01'), 'active')
@@ -160,21 +156,19 @@ export function buildAgentThinkingSteps(
 }
 
 export function buildFlowAgentPreflightStep(skillName: string): AgentThinkingStep {
-    const label = String(skillName || '').trim() || translateGlobal('components.supporting.utils.agent.thinking.steps.5f0a8e26')
+    const label =
+        String(skillName || '').trim() || translateGlobal('components.supporting.utils.agent.thinking.steps.5f0a8e26')
     return {
         id: 'flow-preflight-skill',
         kind: 'read_skill',
-        label: translateGlobal('components.supporting.utils.agent.thinking.steps.ecb25e65', {p0: (label) ?? ''}),
+        label: translateGlobal('components.supporting.utils.agent.thinking.steps.ecb25e65', {p0: label ?? ''}),
         status: 'active'
     }
 }
 
-export function advanceAgentThinkingStep(
-    steps: AgentThinkingStep[],
-    nextIndex: number
-): AgentThinkingStep[] {
+export function advanceAgentThinkingStep(steps: AgentThinkingStep[], nextIndex: number): AgentThinkingStep[] {
     return steps.map((step, index) => ({
         ...step,
-        status: index < nextIndex ? 'done' as const : index === nextIndex ? 'active' as const : step.status
+        status: index < nextIndex ? ('done' as const) : index === nextIndex ? ('active' as const) : step.status
     }))
 }

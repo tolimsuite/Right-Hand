@@ -5,7 +5,6 @@ import {FlowActionIcon} from '@/components/share/feedback/flow-action-icon'
 
 import {CreateEditorViewport} from '@/components/share/viewport/create-editor-viewport'
 
-
 import {Button, Input, Modal} from 'antd'
 import {useMemo} from 'react'
 import {ArrowLeftOutlined, FolderOutlined, LoadingOutlined, PictureOutlined, UploadOutlined} from '@ant-design/icons'
@@ -13,7 +12,7 @@ import {HorizontalScrollTabBar} from '@/components/share/feedback/horizontal-scr
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
 import {HistoryRecordWrap} from '@/components/share/feedback/history-record-wrap'
 import {EllipsisTooltip} from '@/components/share/feedback/ellipsis-tooltip'
-import {SubmitAreaBilling} from "@/components/share/billing/submit-area-billing"
+import {SubmitAreaBilling} from '@/components/share/billing/submit-area-billing'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import {ImportScriptModal} from '@/components/steps/import-script-modal'
 import {DialogueDrawPanel} from '@/components/steps/dialogue-draw-panel'
@@ -67,7 +66,7 @@ const cameraSelIcon = assetUrl(cameraSelIconRaw)
 const addIcon = assetUrl(addIconRaw)
 const addSelIcon = assetUrl(addSelIconRaw)
 const deleteIcon = assetUrl(deleteIconRaw)
-const canvasToolbarIconMap: Record<CanvasToolbarKey, { nor: string; sel: string }> = {
+const canvasToolbarIconMap: Record<CanvasToolbarKey, {nor: string; sel: string}> = {
     drawing: {nor: drawingNorIcon, sel: drawingSelIcon},
     chat: {nor: chatNorIcon, sel: chatSelIcon},
     hd: {nor: hdNorIcon, sel: hdSelIcon},
@@ -83,9 +82,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
     const referenceImport = useStoryboardReferenceImport(ctx, props.open)
 
     const getCanvasToolbarIcon = (key: CanvasToolbarKey) =>
-        ctx.canvasToolbarHoverKey.value === key
-            ? canvasToolbarIconMap[key].sel
-            : canvasToolbarIconMap[key].nor
+        ctx.canvasToolbarHoverKey.value === key ? canvasToolbarIconMap[key].sel : canvasToolbarIconMap[key].nor
 
     const currentSceneIndex = ctx.currentSceneIndex.value
     const storyboardPromptMaxLength = resolveModelPromptCharacterLimit(
@@ -109,9 +106,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
     const selectedGenerateModelCode = String(selectedGenerateModel?.id || '').trim()
     const selectedDialogueModelCode = String(selectedDialogueModel?.id || '').trim()
     const imageAgentCode = String(
-        ctx.store().storyboardStylistGenerateSettings?.agentId ||
-        ctx.store().storyboardStylistAgent?.id ||
-        ''
+        ctx.store().storyboardStylistGenerateSettings?.agentId || ctx.store().storyboardStylistAgent?.id || ''
     ).trim()
     const quoteRequest = useMemo<BillingQuoteRequest | null>(() => {
         if (!props.open) return null
@@ -122,7 +117,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
             if (!modelName) return null
             const settings = ctx.generationSettings.value
             const aspectRatio = String(settings.aspectRatio || '').trim() || '16:9'
-            const size = String(settings.quality || '').trim().toUpperCase() || '2K'
+            const size =
+                String(settings.quality || '')
+                    .trim()
+                    .toUpperCase() || '2K'
             const imageCount = Math.max(1, Math.min(8, Number(settings.count) || 1))
             if (storyboardId && imagePrompt) {
                 const payload = buildStoryboardModalGenerateRequest({
@@ -157,7 +155,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         if (!modelCode) return null
         const settings = ctx.dialogueSettings.value
         const aspectRatio = String(settings.aspectRatio || '').trim() || '16:9'
-        const size = String(settings.quality || '2k').trim().toUpperCase() || '2K'
+        const size =
+            String(settings.quality || '2k')
+                .trim()
+                .toUpperCase() || '2K'
         const imageCount = Math.max(1, Math.min(4, Number(settings.count) || 1))
         if (storyboardId && referenceImage && prompt) {
             const payload = buildStoryboardModalEditRequest({
@@ -200,13 +201,12 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
     const generationQuote = useBillingQuote(quoteRequest)
     const quoteModel = leftActiveTab === 'generate' ? selectedGenerateModel : selectedDialogueModel
     const quoteModelSelected = Boolean(quoteModel?.id)
-    const quoteIdleText = quoteModelSelected && !quoteRequest ? translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.29541231') : ''
-    const promptAgentCode = resolveStoryboardPromptAgentCode(
-        ctx.store().storyboardStylistGenerateSettings
-    )
-    const promptModelCode = resolveStoryboardPromptModelCode(
-        ctx.store().storyboardStylistGenerateSettings
-    )
+    const quoteIdleText =
+        quoteModelSelected && !quoteRequest
+            ? translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.29541231')
+            : ''
+    const promptAgentCode = resolveStoryboardPromptAgentCode(ctx.store().storyboardStylistGenerateSettings)
+    const promptModelCode = resolveStoryboardPromptModelCode(ctx.store().storyboardStylistGenerateSettings)
     const promptQuoteRequest = useMemo(() => {
         if (!props.open) return null
         const storyboardId = ctx.currentStoryboardId()
@@ -248,13 +248,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         >
             <CreateEditorViewport className="edit-scene-image-container">
                 <div className="modal-header">
-                    <Button
-                        type="text"
-                        className="back-btn"
-                        icon={<ArrowLeftOutlined/>}
-                        onClick={ctx.handleCancel}
-                    >
-                        <span>{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.a10537c5')}</span>
+                    <Button type="text" className="back-btn" icon={<ArrowLeftOutlined />} onClick={ctx.handleCancel}>
+                        <span>
+                            {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.a10537c5')}
+                        </span>
                     </Button>
                     <HorizontalScrollTabBar
                         ref={ctx.sceneTabBarRef}
@@ -283,12 +280,12 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                         />
                                     ) : (
                                         <div className="thumbnail-placeholder">
-                                            <PictureOutlined/>
+                                            <PictureOutlined />
                                         </div>
                                     )}
                                     {ctx.isSceneModalImageGenerating(index) && (
                                         <div className="scene-tab-generating-mask" role="status" aria-live="polite">
-                                            <LoadingOutlined spin className="scene-tab-generating-mask__icon"/>
+                                            <LoadingOutlined spin className="scene-tab-generating-mask__icon" />
                                         </div>
                                     )}
                                 </div>
@@ -301,20 +298,30 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                 <div className="main-content-wrapper">
                     <div className="right-panel storyboard-right-panel">
                         {ctx.leftPanelLoading.value || ctx.rightPanelLoading.value ? (
-                            <StoryboardModalSkeleton/>
+                            <StoryboardModalSkeleton />
                         ) : (
                             <div className="figma-stage-layout storyboard-figma-stage">
                                 <aside className="stage-history-panel">
-                                    <h4 className="panel-title">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.170e4628')}</h4>
+                                    <h4 className="panel-title">
+                                        {translate(
+                                            'components.steps.edit.storyboard.image.edit.storyboard.image.modal.170e4628'
+                                        )}
+                                    </h4>
                                     <div className="history-list">
                                         {currentSceneImages.map((img, index) => (
                                             <HistoryRecordWrap
                                                 key={`history-${index}`}
                                                 showSetMain={ctx.canSetMainFromHistory(index)}
                                                 isMain={ctx.isHistoryItemMain(index)}
-                                                setMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4')}
-                                                selectedMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fff8d6e')}
-                                                unsetMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.8ad1b396')}
+                                                setMainLabel={translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4'
+                                                )}
+                                                selectedMainLabel={translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fff8d6e'
+                                                )}
+                                                unsetMainLabel={translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.8ad1b396'
+                                                )}
                                                 setMainLoading={ctx.isSettingFinalImage.value}
                                                 onSetMain={() => void ctx.handleSetMainFromHistory(index)}
                                                 onUnsetMain={() => void ctx.handleCancelAddImage(index)}
@@ -325,7 +332,9 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                         'history-item',
                                                         currentImageIndex === index ? 'active' : '',
                                                         ctx.isHistoryItemMain(index) ? 'history-item--main' : '',
-                                                        ctx.isHistoryItemGenerating(index) ? 'history-item--generating' : ''
+                                                        ctx.isHistoryItemGenerating(index)
+                                                            ? 'history-item--generating'
+                                                            : ''
                                                     ]
                                                         .filter(Boolean)
                                                         .join(' ')}
@@ -334,20 +343,31 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     {img.url ? (
                                                         <ShimmerImage
                                                             src={img.url}
-                                                            alt={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.8f0b96d8', {p0: (index + 1)})}
+                                                            alt={translate(
+                                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.8f0b96d8',
+                                                                {p0: index + 1}
+                                                            )}
                                                             imgClass="history-item__image"
                                                             objectFit="cover"
                                                             revealDirection="fade"
                                                         />
                                                     ) : !ctx.isHistoryItemGenerating(index) ? (
-                                                        <div
-                                                            className="history-empty">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.c5713785')}</div>
+                                                        <div className="history-empty">
+                                                            {translate(
+                                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.c5713785'
+                                                            )}
+                                                        </div>
                                                     ) : null}
                                                     {ctx.isHistoryItemGenerating(index) && (
-                                                        <div className="history-generating-mask" role="status"
-                                                             aria-live="polite">
-                                                            <LoadingOutlined spin
-                                                                             className="history-generating-mask__icon"/>
+                                                        <div
+                                                            className="history-generating-mask"
+                                                            role="status"
+                                                            aria-live="polite"
+                                                        >
+                                                            <LoadingOutlined
+                                                                spin
+                                                                className="history-generating-mask__icon"
+                                                            />
                                                         </div>
                                                     )}
                                                     {ctx.canDeleteHistoryImage(img) && (
@@ -367,8 +387,12 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                                 ctx.handleDeleteImage(index)
                                                             }}
                                                         >
-                                                            <img src={deleteIcon}
-                                                                 alt={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.274c0925')}/>
+                                                            <img
+                                                                src={deleteIcon}
+                                                                alt={translate(
+                                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.274c0925'
+                                                                )}
+                                                            />
                                                         </div>
                                                     )}
                                                 </button>
@@ -380,15 +404,21 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                             block
                                             loading={ctx.isUploadingLocalImage()}
                                             disabled={ctx.isUploadingLocalImage()}
-                                            icon={<UploadOutlined/>}
+                                            icon={<UploadOutlined />}
                                             onClick={ctx.handleUploadLocalImage}
                                         >
                                             <EllipsisTooltip
-                                                title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.14afd08c')}/>
+                                                title={translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.14afd08c'
+                                                )}
+                                            />
                                         </Button>
-                                        <Button block icon={<FolderOutlined/>} onClick={ctx.handleOpenAssetLibrary}>
+                                        <Button block icon={<FolderOutlined />} onClick={ctx.handleOpenAssetLibrary}>
                                             <EllipsisTooltip
-                                                title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.6fe326de')}/>
+                                                title={translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.6fe326de'
+                                                )}
+                                            />
                                         </Button>
                                     </div>
                                 </aside>
@@ -404,31 +434,49 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     type="text"
                                                     size="small"
                                                     className={
-                                                        ctx.canvasToolbarHoverKey.value === 'drawing' ? 'toolbar-tab-hover' : ''
+                                                        ctx.canvasToolbarHoverKey.value === 'drawing'
+                                                            ? 'toolbar-tab-hover'
+                                                            : ''
                                                     }
                                                     onMouseEnter={() => ctx.canvasToolbarHoverKey.set('drawing')}
                                                     onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                                                     onClick={() => ctx.handleModifyImage(currentImageIndex)}
                                                     icon={
-                                                        <FlowActionIcon className="toolbar-tab-icon"
-                                                                        src={getCanvasToolbarIcon('drawing')}/>
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('drawing')}
+                                                        />
                                                     }
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.06a6e283')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.06a6e283'
+                                                    )}
+                                                </Button>
                                             )}
                                             <Button
                                                 type="text"
                                                 size="small"
                                                 loading={ctx.showDialogueToolbarLoading()}
                                                 disabled={ctx.showDialogueToolbarLoading()}
-                                                className={ctx.canvasToolbarHoverKey.value === 'chat' ? 'toolbar-tab-hover' : ''}
+                                                className={
+                                                    ctx.canvasToolbarHoverKey.value === 'chat'
+                                                        ? 'toolbar-tab-hover'
+                                                        : ''
+                                                }
                                                 onMouseEnter={() => ctx.canvasToolbarHoverKey.set('chat')}
                                                 onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                                                 onClick={() => ctx.handleDialogueImage(currentImageIndex)}
-                                                icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                      src={getCanvasToolbarIcon('chat')}/>}
+                                                icon={
+                                                    <FlowActionIcon
+                                                        className="toolbar-tab-icon"
+                                                        src={getCanvasToolbarIcon('chat')}
+                                                    />
+                                                }
                                             >
-                                                {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452')}</Button>
+                                                {translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452'
+                                                )}
+                                            </Button>
                                             <UpscaleModelPopover
                                                 imageIndex={currentImageIndex}
                                                 resolutionFormat="upper"
@@ -446,53 +494,97 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     size="small"
                                                     loading={ctx.showUpscaleToolbarLoading()}
                                                     disabled={ctx.showUpscaleToolbarLoading()}
-                                                    className={ctx.canvasToolbarHoverKey.value === 'hd' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        ctx.canvasToolbarHoverKey.value === 'hd'
+                                                            ? 'toolbar-tab-hover'
+                                                            : ''
+                                                    }
                                                     onMouseEnter={() => ctx.canvasToolbarHoverKey.set('hd')}
                                                     onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('hd')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('hd')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fc59932')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fc59932'
+                                                    )}
+                                                </Button>
                                             </UpscaleModelPopover>
                                             <Button
                                                 type="text"
                                                 size="small"
                                                 loading={ctx.showMultiViewToolbarLoading()}
                                                 disabled={ctx.showMultiViewToolbarLoading()}
-                                                className={ctx.canvasToolbarHoverKey.value === 'camera' ? 'toolbar-tab-hover' : ''}
+                                                className={
+                                                    ctx.canvasToolbarHoverKey.value === 'camera'
+                                                        ? 'toolbar-tab-hover'
+                                                        : ''
+                                                }
                                                 onMouseEnter={() => ctx.canvasToolbarHoverKey.set('camera')}
                                                 onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                                                 onClick={() => ctx.handleMultiAngle(currentImageIndex)}
-                                                icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                      src={getCanvasToolbarIcon('camera')}/>}
+                                                icon={
+                                                    <FlowActionIcon
+                                                        className="toolbar-tab-icon"
+                                                        src={getCanvasToolbarIcon('camera')}
+                                                    />
+                                                }
                                             >
-                                                {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.681dbb1a')}</Button>
+                                                {translate(
+                                                    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.681dbb1a'
+                                                )}
+                                            </Button>
                                             {ctx.showCancelAddStoryboardImage() ? (
                                                 <Button
                                                     type="text"
                                                     size="small"
                                                     loading={ctx.isSettingFinalImage.value}
                                                     disabled={ctx.isSettingFinalImage.value}
-                                                    className={ctx.canvasToolbarHoverKey.value === 'add' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        ctx.canvasToolbarHoverKey.value === 'add'
+                                                            ? 'toolbar-tab-hover'
+                                                            : ''
+                                                    }
                                                     onMouseEnter={() => ctx.canvasToolbarHoverKey.set('add')}
                                                     onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                                                     onClick={() => void ctx.handleCancelAddImage(currentImageIndex)}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('add')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('add')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.bf6dfec2')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.bf6dfec2'
+                                                    )}
+                                                </Button>
                                             ) : (
                                                 <Button
                                                     type="text"
                                                     size="small"
-                                                    className={ctx.canvasToolbarHoverKey.value === 'add' ? 'toolbar-tab-hover' : ''}
+                                                    className={
+                                                        ctx.canvasToolbarHoverKey.value === 'add'
+                                                            ? 'toolbar-tab-hover'
+                                                            : ''
+                                                    }
                                                     onMouseEnter={() => ctx.canvasToolbarHoverKey.set('add')}
                                                     onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                                                     onClick={() => void ctx.handleAddStoryboardImage()}
-                                                    icon={<FlowActionIcon className="toolbar-tab-icon"
-                                                                          src={getCanvasToolbarIcon('add')}/>}
+                                                    icon={
+                                                        <FlowActionIcon
+                                                            className="toolbar-tab-icon"
+                                                            src={getCanvasToolbarIcon('add')}
+                                                        />
+                                                    }
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4'
+                                                    )}
+                                                </Button>
                                             )}
                                         </div>
 
@@ -506,36 +598,46 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                             size="small"
                                                             className="storyboard-meta-title-input"
                                                             onBlur={() => ctx.handleImageTitleBlur(currentImageIndex)}
-                                                            onPressEnter={() => ctx.handleImageTitleBlur(currentImageIndex)}
+                                                            onPressEnter={() =>
+                                                                ctx.handleImageTitleBlur(currentImageIndex)
+                                                            }
                                                         />
                                                     ) : (
                                                         <span
                                                             className="storyboard-canvas-meta-title"
                                                             onClick={() => ctx.startEditImageTitle(currentImageIndex)}
                                                         >
-                              {currentImg.title || translate(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY)}
-                            </span>
+                                                            {currentImg.title ||
+                                                                translate(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY)}
+                                                        </span>
                                                     )}
                                                     {currentImg.source && (
                                                         <span className="image-source">
-                              {resolveMediaSourceLabel(currentImg.source, translate)}
-                            </span>
+                                                            {resolveMediaSourceLabel(currentImg.source, translate)}
+                                                        </span>
                                                     )}
                                                     {currentImg.importDate && (
-                                                        <span
-                                                            className="image-date">{ctx.formatDate(currentImg.importDate)}</span>
+                                                        <span className="image-date">
+                                                            {ctx.formatDate(currentImg.importDate)}
+                                                        </span>
                                                     )}
                                                 </div>
                                             </div>
                                         )}
 
                                         <div
-                                            className={['canvas-preview', currentImageIndex >= 0 ? 'is-selected' : ''].filter(Boolean).join(' ')}>
+                                            className={['canvas-preview', currentImageIndex >= 0 ? 'is-selected' : '']
+                                                .filter(Boolean)
+                                                .join(' ')}
+                                        >
                                             <div className="canvas-image-frame canvas-image-frame--enhance-wrap">
                                                 {ctx.showCanvasImageGenMask() || ctx.showUpscaleRunningOverlay() ? (
-                                                    <div className="canvas-upscale-mask" role="status"
-                                                         aria-live="polite">
-                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon"/>
+                                                    <div
+                                                        className="canvas-upscale-mask"
+                                                        role="status"
+                                                        aria-live="polite"
+                                                    >
+                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon" />
                                                         <p className="canvas-upscale-mask__text">
                                                             {ctx.showCanvasImageGenMask()
                                                                 ? ctx.sceneImageGenMaskText()
@@ -543,12 +645,23 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                         </p>
                                                     </div>
                                                 ) : ctx.showUpscaleFailedOverlay() ? (
-                                                    <div className="canvas-upscale-mask canvas-upscale-mask--failed"
-                                                         role="alert">
-                                                        <p className="canvas-upscale-mask__err">{ctx.upscaleFailedMessage.value}</p>
-                                                        <Button size="small" type="primary" ghost
-                                                                onClick={ctx.clearUpscaleOverlay}>
-                                                            {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.2dd92c70')}</Button>
+                                                    <div
+                                                        className="canvas-upscale-mask canvas-upscale-mask--failed"
+                                                        role="alert"
+                                                    >
+                                                        <p className="canvas-upscale-mask__err">
+                                                            {ctx.upscaleFailedMessage.value}
+                                                        </p>
+                                                        <Button
+                                                            size="small"
+                                                            type="primary"
+                                                            ghost
+                                                            onClick={ctx.clearUpscaleOverlay}
+                                                        >
+                                                            {translate(
+                                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.2dd92c70'
+                                                            )}
+                                                        </Button>
                                                     </div>
                                                 ) : null}
                                                 {currentImg?.angles && currentImg.angles.length === 4 ? (
@@ -578,12 +691,17 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     />
                                                 ) : ctx.showCurrentGeneratingPlaceholder() ? (
                                                     <div className="canvas-empty canvas-generating">
-                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon"/>
-                                                        <p className="canvas-generating__text">{ctx.storyboardGenerateOverlayText()}</p>
+                                                        <LoadingOutlined spin className="canvas-upscale-mask__icon" />
+                                                        <p className="canvas-generating__text">
+                                                            {ctx.storyboardGenerateOverlayText()}
+                                                        </p>
                                                     </div>
                                                 ) : (
-                                                    <div
-                                                        className="canvas-empty">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.a5ec8e97')}</div>
+                                                    <div className="canvas-empty">
+                                                        {translate(
+                                                            'components.steps.edit.storyboard.image.edit.storyboard.image.modal.a5ec8e97'
+                                                        )}
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -594,21 +712,30 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                     <div className="config-tabs">
                                         <button
                                             type="button"
-                                            className={['config-tab', leftActiveTab === 'generate' ? 'active' : ''].filter(Boolean).join(' ')}
+                                            className={['config-tab', leftActiveTab === 'generate' ? 'active' : '']
+                                                .filter(Boolean)
+                                                .join(' ')}
                                             onClick={() => ctx.leftActiveTab.set('generate')}
                                         >
-                                            {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.d445acb5')}</button>
+                                            {translate(
+                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.d445acb5'
+                                            )}
+                                        </button>
                                         <button
                                             type="button"
-                                            className={['config-tab', leftActiveTab === 'dialogue' ? 'active' : ''].filter(Boolean).join(' ')}
+                                            className={['config-tab', leftActiveTab === 'dialogue' ? 'active' : '']
+                                                .filter(Boolean)
+                                                .join(' ')}
                                             onClick={() => ctx.leftActiveTab.set('dialogue')}
                                         >
-                                            {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452')}</button>
+                                            {translate(
+                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452'
+                                            )}
+                                        </button>
                                     </div>
                                     <div className="storyboard-config-below-tabs">
                                         <div className="storyboard-config-scroll create-modal-config-scroll">
-                                            <div
-                                                className="config-body storyboard-config-body create-modal-config-body">
+                                            <div className="config-body storyboard-config-body create-modal-config-body">
                                                 {leftActiveTab === 'generate' && (
                                                     <div className="storyboard-left create-modal-tab-panel">
                                                         <StoryboardGeneratePanel
@@ -616,8 +743,20 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                             mode="storyboard"
                                                             usePreciseLayout={false}
                                                             useParamSettingsModal={referenceImport.enabled}
-                                                            referenceImportLabel={referenceImport.busy ? translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.697a137e') : translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353')}
-                                                            onImportReference={referenceImport.enabled ? referenceImport.openPicker : undefined}
+                                                            referenceImportLabel={
+                                                                referenceImport.busy
+                                                                    ? translate(
+                                                                          'components.steps.edit.storyboard.image.edit.storyboard.image.modal.697a137e'
+                                                                      )
+                                                                    : translate(
+                                                                          'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353'
+                                                                      )
+                                                            }
+                                                            onImportReference={
+                                                                referenceImport.enabled
+                                                                    ? referenceImport.openPicker
+                                                                    : undefined
+                                                            }
                                                             suppressPromptReactiveSync={
                                                                 ctx.storyboardPromptProgrammaticSyncDepth.value > 0
                                                             }
@@ -631,14 +770,18 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                             prompt={ctx.storyboardPrompt.value}
                                                             promptMaxLength={storyboardPromptMaxLength}
                                                             onPromptChange={ctx.handleStoryboardPromptEditorChange}
-                                                            promptPlaceholder={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.84432b10')}
+                                                            promptPlaceholder={translate(
+                                                                'components.steps.edit.storyboard.image.edit.storyboard.image.modal.84432b10'
+                                                            )}
                                                             sceneImages={ctx.sceneImages.value}
                                                             characterImages={ctx.characterImages.value}
                                                             propImages={ctx.propImages.value}
                                                             otherImages={ctx.otherImages.value}
                                                             extraPromptAssets={ctx.resolvedPromptAssets.value}
                                                             isSettingExpanded={ctx.isSettingExpanded.value}
-                                                            onIsSettingExpandedChange={(v) => ctx.isSettingExpanded.set(v)}
+                                                            onIsSettingExpandedChange={(v) =>
+                                                                ctx.isSettingExpanded.set(v)
+                                                            }
                                                             selectedComposition={ctx.selectedComposition.value}
                                                             selectedShotSize={ctx.selectedShotSize.value}
                                                             selectedCameraAngle={ctx.selectedCameraAngle.value}
@@ -649,24 +792,42 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                             compositionDesc={ctx.compositionDesc.value}
                                                             activeSettingKey={ctx.activeSettingKey.value}
                                                             onActiveSettingKeyChange={(v) =>
-                                                                ctx.activeSettingKey.set(v as typeof ctx.activeSettingKey.value)
+                                                                ctx.activeSettingKey.set(
+                                                                    v as typeof ctx.activeSettingKey.value
+                                                                )
                                                             }
                                                             onOpenScript={ctx.openStoryboardScriptEditor}
                                                             promptBillingRequest={promptQuoteRequest}
                                                             onGeneratePrompt={() => void ctx.handleGeneratePrompt()}
                                                             onOpenSelectModal={ctx.openSelectModal}
                                                             onRemoveOtherImage={ctx.removeOtherImage}
-                                                            onRemoveMultiParamAssetReference={ctx.removeStoryboardAssetReference}
+                                                            onRemoveMultiParamAssetReference={
+                                                                ctx.removeStoryboardAssetReference
+                                                            }
                                                             onPreviewAssetImage={ctx.previewAssetImage}
                                                             onCopyPrompt={ctx.copyStoryboardPrompt}
                                                             onCopyCompositionDesc={ctx.copyCompositionDesc}
-                                                            onSelectedCompositionChange={(v) => ctx.selectedComposition.set(v)}
-                                                            onSelectedShotSizeChange={(v) => ctx.selectedShotSize.set(v)}
-                                                            onSelectedCameraAngleChange={(v) => ctx.selectedCameraAngle.set(v)}
-                                                            onSelectedFocalLengthChange={(v) => ctx.selectedFocalLength.set(v)}
-                                                            onSelectedColorToneChange={(v) => ctx.selectedColorTone.set(v)}
-                                                            onSelectedLightingChange={(v) => ctx.selectedLighting.set(v)}
-                                                            onSelectedTechniqueChange={(v) => ctx.selectedTechnique.set(v)}
+                                                            onSelectedCompositionChange={(v) =>
+                                                                ctx.selectedComposition.set(v)
+                                                            }
+                                                            onSelectedShotSizeChange={(v) =>
+                                                                ctx.selectedShotSize.set(v)
+                                                            }
+                                                            onSelectedCameraAngleChange={(v) =>
+                                                                ctx.selectedCameraAngle.set(v)
+                                                            }
+                                                            onSelectedFocalLengthChange={(v) =>
+                                                                ctx.selectedFocalLength.set(v)
+                                                            }
+                                                            onSelectedColorToneChange={(v) =>
+                                                                ctx.selectedColorTone.set(v)
+                                                            }
+                                                            onSelectedLightingChange={(v) =>
+                                                                ctx.selectedLighting.set(v)
+                                                            }
+                                                            onSelectedTechniqueChange={(v) =>
+                                                                ctx.selectedTechnique.set(v)
+                                                            }
                                                             onCompositionDescChange={(v) => ctx.compositionDesc.set(v)}
                                                             onParamSettingsConfirm={ctx.applyParamSettingsConfirm}
                                                         >
@@ -699,9 +860,13 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                                         options={ctx.modelOptions}
                                                                         expanded={ctx.modelDropdownExpanded.value}
                                                                         onToggle={() =>
-                                                                            ctx.modelDropdownExpanded.set(!ctx.modelDropdownExpanded.get())
+                                                                            ctx.modelDropdownExpanded.set(
+                                                                                !ctx.modelDropdownExpanded.get()
+                                                                            )
                                                                         }
-                                                                        onClose={() => ctx.modelDropdownExpanded.set(false)}
+                                                                        onClose={() =>
+                                                                            ctx.modelDropdownExpanded.set(false)
+                                                                        }
                                                                         onSelect={ctx.handleSelectModel}
                                                                     />
                                                                 }
@@ -727,8 +892,12 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                         qualityOptions={ctx.dialogueQualitySelectOptions}
                                                         onOpenSourcePicker={() => ctx.showDialogueImportModal.set(true)}
                                                         onRemoveSourceImage={ctx.removeDialogueSourceImage}
-                                                        onInstructionHtmlChange={(v) => ctx.dialogueInstructionHtml.set(v)}
-                                                        onModelExpandedChange={(v) => ctx.dialogueModelDropdownExpanded.set(v)}
+                                                        onInstructionHtmlChange={(v) =>
+                                                            ctx.dialogueInstructionHtml.set(v)
+                                                        }
+                                                        onModelExpandedChange={(v) =>
+                                                            ctx.dialogueModelDropdownExpanded.set(v)
+                                                        }
                                                         onSelectModel={ctx.handleSelectDialogueModel}
                                                         onAspectRatioChange={(v) =>
                                                             ctx.updateDialogueDimensions({aspectRatio: v})
@@ -769,7 +938,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     }
                                                     onClick={() => void ctx.handleStartGenerate()}
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e32e0c2c')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e32e0c2c'
+                                                    )}
+                                                </Button>
                                             </div>
                                         ) : leftActiveTab === 'dialogue' ? (
                                             <div className="storyboard-config-footer">
@@ -790,7 +962,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                                     disabled={ctx.showGeneratingDialogueButton()}
                                                     onClick={() => void ctx.handleStartDialogueDraw()}
                                                 >
-                                                    {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.810e3a2b')}</Button>
+                                                    {translate(
+                                                        'components.steps.edit.storyboard.image.edit.storyboard.image.modal.810e3a2b'
+                                                    )}
+                                                </Button>
                                             </div>
                                         ) : null}
                                     </div>
@@ -832,18 +1007,30 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                 open={ctx.selectAssetModalOpen.value}
                 onOpenChange={(v) => ctx.selectAssetModalOpen.set(v)}
                 type={ctx.selectAssetModalType.value}
-                stepTabName={currentScene.name?.trim() || translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', {p0: (currentSceneIndex + 1)})}
+                stepTabName={
+                    currentScene.name?.trim() ||
+                    translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', {
+                        p0: currentSceneIndex + 1
+                    })
+                }
                 stepPanelImages={currentSceneImages}
                 onConfirm={ctx.onSelectAssetConfirm}
             />
-            {referenceImport.enabled ? <SelectAssetImageModal
-                open={referenceImport.pickerOpen}
-                onOpenChange={referenceImport.onOpenChange}
-                type="reference"
-                stepPanelImages={currentSceneImages}
-                stepTabName={currentScene.name?.trim() || translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', {p0: (currentSceneIndex + 1)})}
-                onConfirm={items => void referenceImport.onConfirm(items)}
-            /> : null}
+            {referenceImport.enabled ? (
+                <SelectAssetImageModal
+                    open={referenceImport.pickerOpen}
+                    onOpenChange={referenceImport.onOpenChange}
+                    type="reference"
+                    stepPanelImages={currentSceneImages}
+                    stepTabName={
+                        currentScene.name?.trim() ||
+                        translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', {
+                            p0: currentSceneIndex + 1
+                        })
+                    }
+                    onConfirm={(items) => void referenceImport.onConfirm(items)}
+                />
+            ) : null}
 
             <StoryboardScriptModal
                 key={`sb-img-${currentSceneIndex}-${ctx.scriptEditorKey.value}`}
@@ -867,10 +1054,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                 billingTarget={
                     ctx.currentStoryboardId()
                         ? {
-                            kind: 'storyboard',
-                            storyboardId: ctx.currentStoryboardId()!,
-                            aspectRatio: ctx.nineGridAspectRatio.value || '1:1'
-                        }
+                              kind: 'storyboard',
+                              storyboardId: ctx.currentStoryboardId()!,
+                              aspectRatio: ctx.nineGridAspectRatio.value || '1:1'
+                          }
                         : undefined
                 }
                 onGenerate={(payload) => void ctx.handleMultiAngleGenerate(payload)}

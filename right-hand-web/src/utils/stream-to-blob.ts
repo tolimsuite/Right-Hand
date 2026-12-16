@@ -1,7 +1,4 @@
-export async function readableStreamToBlob(
-    stream: ReadableStream<Uint8Array>,
-    mimeType: string
-): Promise<Blob> {
+export async function readableStreamToBlob(stream: ReadableStream<Uint8Array>, mimeType: string): Promise<Blob> {
     const reader = stream.getReader()
     const chunks: BlobPart[] = []
     try {
@@ -15,8 +12,7 @@ export async function readableStreamToBlob(
     } finally {
         try {
             reader.releaseLock()
-        } catch {
-        }
+        } catch {}
     }
     return new Blob(chunks, {type: mimeType})
 }

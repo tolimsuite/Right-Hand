@@ -36,7 +36,7 @@ export interface SceneModalGenerationSettings {
 export interface SceneModalModelsApi {
     dialogueSettings: Mirrored<SceneModalGenerationSettings>
     resolveDialogueOutputSettings: () => Pick<SceneModalGenerationSettings, 'aspectRatio' | 'quality' | 'count'>
-    multiViewSettings: Mirrored<{ model: string }>
+    multiViewSettings: Mirrored<{model: string}>
     dialogueModelDropdownExpanded: Mirrored<boolean>
     multiViewModelDropdownExpanded: Mirrored<boolean>
     dialogueModelOptions: ModelOption[]
@@ -47,7 +47,7 @@ export interface SceneModalModelsApi {
     selectedDialogueRawModel: () => UserModelListItem | null
     multiViewSelectedModel: () => ModelOption
     dialogueAspectRatioSelectOptions: SelectOption<string>[]
-    updateDialogueDimensions: (patch: { aspectRatio?: string; quality?: string }) => void
+    updateDialogueDimensions: (patch: {aspectRatio?: string; quality?: string}) => void
     dialogueCountSelectOptions: SelectOption<number>[]
     dialogueQualitySelectOptions: SelectOption<string>[]
     handleSelectDialogueModel: (model: ModelOption) => void
@@ -101,8 +101,12 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
         fallback: fallbackModelOptions,
         mapItem: mapSceneModalModelItem,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.scene.image.use.scene.modal.models.0d176fc5'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.scene.image.use.scene.modal.models.0d176fc5')
+            )
         }
     })
 
@@ -116,19 +120,21 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
         fallback: fallbackMultiViewModelOptions,
         mapItem: (item) => mapUserModelListItemToModelOption(item, {iconBg: 'var(--ant-blue-5)'}),
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.scene.image.use.scene.modal.models.066b6447'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.scene.image.use.scene.modal.models.066b6447')
+            )
         }
     })
 
-    const multiViewSettings = useMirrored<{ model: string }>({model: ''})
+    const multiViewSettings = useMirrored<{model: string}>({model: ''})
     const multiViewModelDropdownExpanded = useMirrored(false)
 
     const upscaleModelPool = useMirrored<UserModelListItem[]>([])
 
-    function applySceneModalDialogueModelPool(
-        groups: Awaited<ReturnType<typeof userModelListByFuncCodes>>
-    ) {
+    function applySceneModalDialogueModelPool(groups: Awaited<ReturnType<typeof userModelListByFuncCodes>>) {
         const list = modelsFromListByFuncGroups(groups, AI_MODEL_FUNC_CODE.IMAGE_EDIT)
         if (list.length > 0) {
             setDialogueRawModelList(list)
@@ -138,9 +144,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
         return false
     }
 
-    function applySceneModalMultiViewModelPool(
-        groups: Awaited<ReturnType<typeof userModelListByFuncCodes>>
-    ) {
+    function applySceneModalMultiViewModelPool(groups: Awaited<ReturnType<typeof userModelListByFuncCodes>>) {
         const list = modelsFromListByFuncGroups(groups, AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW)
         if (list.length > 0) {
             setMultiViewModelOptions(
@@ -175,16 +179,19 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
             fetchAgentDefaultModelCodes(agentPayloads),
             userModelListByFuncCodes(funcCodes, listScope)
         ])
-        if (version !== modelLoadVersion.current || !ctx.props().open
-            || JSON.stringify(buildAgentListScopeParams(ctx.store())) !== JSON.stringify(listScope)
-            || ctx.resolveSceneModalAssetType() !== assetType) return
+        if (
+            version !== modelLoadVersion.current ||
+            !ctx.props().open ||
+            JSON.stringify(buildAgentListScopeParams(ctx.store())) !== JSON.stringify(listScope) ||
+            ctx.resolveSceneModalAssetType() !== assetType
+        )
+            return
         if (modelResult.status === 'rejected') {
             message.warning(translate('components.steps.edit.scene.image.use.scene.modal.models.30415753'))
             return
         }
         const modelGroups = modelResult.value
         const agentCodes = agentResult.status === 'fulfilled' ? agentResult.value : {}
-
 
         if (!applySceneModalDialogueModelPool(modelGroups)) {
             setDialogueRawModelList([])
@@ -196,8 +203,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
 
         upscaleModelPool.set(modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.IMAGE_UPSCALE))
 
-        const agentDefaultModelCode =
-            agentCodes[getAgentDefaultModelCacheKey(formImageBiz, agentCode, listScope)] || ''
+        const agentDefaultModelCode = agentCodes[getAgentDefaultModelCacheKey(formImageBiz, agentCode, listScope)] || ''
         const multiViewAgentDefault =
             agentCodes[
                 getAgentDefaultModelCacheKey(
@@ -205,20 +211,27 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
                     IMAGE_MULTI_VIEW_AGENT_CODE,
                     listScope
                 )
-                ] || ''
+            ] || ''
 
         dialogueSettings.set({
             ...dialogueSettings.get(),
             model: resolvePreferredModelIdFromAgentCodes(getDialogueModelOptions(), {
                 savedId: dialogueSettings.get().model,
-                agentDefaultCodes: [modelGroups.find(group => group.funcCode === AI_MODEL_FUNC_CODE.IMAGE_EDIT)?.defaultModelCode, agentDefaultModelCode]
+                agentDefaultCodes: [
+                    modelGroups.find((group) => group.funcCode === AI_MODEL_FUNC_CODE.IMAGE_EDIT)?.defaultModelCode,
+                    agentDefaultModelCode
+                ]
             })
         })
         syncDialogueSettingsToModel()
         multiViewSettings.set({
             model: resolvePreferredModelIdFromAgentCodes(getMultiViewModelOptions(), {
                 savedId: multiViewSettings.get().model,
-                agentDefaultCodes: [modelGroups.find(group => group.funcCode === AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW)?.defaultModelCode, multiViewAgentDefault]
+                agentDefaultCodes: [
+                    modelGroups.find((group) => group.funcCode === AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW)
+                        ?.defaultModelCode,
+                    multiViewAgentDefault
+                ]
             })
         })
     }

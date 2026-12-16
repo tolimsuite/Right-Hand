@@ -6,7 +6,7 @@ import {Button, message, Modal, Select} from 'antd'
 import {AppstoreOutlined, LoadingOutlined} from '@ant-design/icons'
 import ModalTitleWatermark from '@/components/modal-title-watermark'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {ModelFreeBadge} from "@/components/share/billing/model-free-badge"
+import {ModelFreeBadge} from '@/components/share/billing/model-free-badge'
 import {type AgentOption, AgentPickerModal} from '@/components/steps/agent-picker-modal'
 import type {ProjectGenConfigVO, UserModelListItem} from '@/types/business-api'
 import {useCreationStore} from '@/stores/canvas/creation'
@@ -77,9 +77,12 @@ function sceneLabelLines(label: string): string[] {
     return lines
 }
 
-function configSourceMeta(source: string | undefined, translate: ReturnType<typeof useTranslation>): {
-    label: string;
-    className: string;
+function configSourceMeta(
+    source: string | undefined,
+    translate: ReturnType<typeof useTranslation>
+): {
+    label: string
+    className: string
     title: string
 } {
     if (source === 'project') {
@@ -159,23 +162,18 @@ function pickDefaultModelCode(
 
     const agent = (agentOptionsByScene[sceneCode] ?? []).find((a) => a.id === agentCode)
     const agentDefault = String(agent?.defaultModelCode || '').trim()
-    if (
-        agentDefault &&
-        availableModels.some((m) => String(m.modelCode || '').trim() === agentDefault)
-    ) {
+    if (agentDefault && availableModels.some((m) => String(m.modelCode || '').trim() === agentDefault)) {
         return agentDefault
     }
 
-    const sorted = [...availableModels].sort(
-        (a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0)
-    )
+    const sorted = [...availableModels].sort((a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0))
     return String(sorted[0]?.modelCode || '').trim()
 }
 
 function applyImageParamDefaults(
     kind: ProjectGenConfigSceneKind,
     draft: SceneRowDraft,
-    opts?: { forceModelDefaults?: boolean }
+    opts?: {forceModelDefaults?: boolean}
 ): SceneRowDraft {
     if (kind !== 'image') return draft
 
@@ -185,10 +183,7 @@ function applyImageParamDefaults(
     return {...draft, ...params}
 }
 
-function applyAgentImageParamDefaults(
-    kind: ProjectGenConfigSceneKind,
-    draft: SceneRowDraft
-): SceneRowDraft {
+function applyAgentImageParamDefaults(kind: ProjectGenConfigSceneKind, draft: SceneRowDraft): SceneRowDraft {
     if (kind !== 'image') return draft
 
     const modelCode = String(draft.modelCode || '').trim()
@@ -250,28 +245,25 @@ function seedSceneRowDefaults(
         modelCode = pickDefaultModelCode(sceneCode, agentCode, availableModels, agentOptionsByScene)
     }
 
-    rows[sceneCode] = applyAgentImageParamDefaults(
-        kind,
-        {
-            agentCode,
-            agentName,
-            agentIconUrl,
-            modelCode,
-            resolution: cur.resolution,
-            aspectRatio: cur.aspectRatio,
-            source: cur.source,
-            availableModels
-        }
-    )
+    rows[sceneCode] = applyAgentImageParamDefaults(kind, {
+        agentCode,
+        agentName,
+        agentIconUrl,
+        modelCode,
+        resolution: cur.resolution,
+        aspectRatio: cur.aspectRatio,
+        source: cur.source,
+        availableModels
+    })
 }
 
 export function ProjectGenConfigModal({
-                                          open,
-                                          projectId,
-                                          episodeId = null,
-                                          onOpenChange,
-                                          onSaved
-                                      }: ProjectGenConfigModalProps) {
+    open,
+    projectId,
+    episodeId = null,
+    onOpenChange,
+    onSaved
+}: ProjectGenConfigModalProps) {
     const translate = useTranslation()
     const [loading, setLoading] = useState(false)
     const [saving, setSaving] = useState(false)
@@ -411,7 +403,7 @@ export function ProjectGenConfigModal({
             setRows(nextRows)
             setApplicableSceneCodes(sceneCodes)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
+            const err = e as {msg?: string; message?: string}
             message.error(err?.msg || err?.message || translate('components.steps.project.gen.config.modal.26af1bfa'))
         } finally {
             setLoading(false)
@@ -436,13 +428,11 @@ export function ProjectGenConfigModal({
     }
 
     function sceneKindFor(sceneCode: string): ProjectGenConfigSceneKind {
-        const hit = visibleSceneGroups
-            .flatMap((g) => g.scenes)
-            .find((s) => String(s.sceneCode) === sceneCode)
+        const hit = visibleSceneGroups.flatMap((g) => g.scenes).find((s) => String(s.sceneCode) === sceneCode)
         return hit?.kind ?? 'text'
     }
 
-    function onAgentPicked(payload: { agent?: AgentOption; modelCode?: string }) {
+    function onAgentPicked(payload: {agent?: AgentOption; modelCode?: string}) {
         const sceneCode = pickerSceneCode
         if (!sceneCode) return
         const cur = {...rowValue(sceneCode)}
@@ -517,7 +507,7 @@ export function ProjectGenConfigModal({
         setSaving(true)
         try {
             await saveProjectGenConfigItems(pid, configs)
-            const imageCodes: { scene?: string; character?: string; prop?: string } = {}
+            const imageCodes: {scene?: string; character?: string; prop?: string} = {}
             for (const item of configs) {
                 const code = String(item.modelCode || '').trim()
                 if (!code) continue
@@ -532,7 +522,7 @@ export function ProjectGenConfigModal({
             onSaved?.()
             onOpenChange(false)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
+            const err = e as {msg?: string; message?: string}
             message.error(err?.msg || err?.message || translate('components.steps.project.gen.config.modal.bf2ff699'))
         } finally {
             setSaving(false)
@@ -563,24 +553,31 @@ export function ProjectGenConfigModal({
                     padding: '20px 24px'
                 }
             }}
-            title={<ModalTitleWatermark title={translate('components.steps.project.gen.config.modal.7d3f99fd')}
-                                        watermark="CONFIGURATION"/>}
+            title={
+                <ModalTitleWatermark
+                    title={translate('components.steps.project.gen.config.modal.7d3f99fd')}
+                    watermark="CONFIGURATION"
+                />
+            }
         >
             <div className="pgc-shell">
                 <div className="pgc-body">
-                    <p className="pgc-desc">
-                        {translate('components.steps.project.gen.config.modal.94bd4f19')}</p>
+                    <p className="pgc-desc">{translate('components.steps.project.gen.config.modal.94bd4f19')}</p>
                     {loading ? (
                         <div className="pgc-loading" role="status" aria-live="polite" aria-busy="true">
-                            <LoadingOutlined spin className="pgc-loading__icon"/>
-                            <p className="pgc-loading__text">{translate('components.steps.project.gen.config.modal.78e33dd4')}</p>
+                            <LoadingOutlined spin className="pgc-loading__icon" />
+                            <p className="pgc-loading__text">
+                                {translate('components.steps.project.gen.config.modal.78e33dd4')}
+                            </p>
                         </div>
                     ) : (
                         <>
                             <div className="header-tabs">
                                 <div className="import-tab-bar__inner">
-                                    <nav className="import-tab-inner"
-                                         aria-label={translate('components.steps.project.gen.config.modal.4d820cbe')}>
+                                    <nav
+                                        className="import-tab-inner"
+                                        aria-label={translate('components.steps.project.gen.config.modal.4d820cbe')}
+                                    >
                                         {visibleSceneGroups.map((group, index) => (
                                             <button
                                                 key={group.title}
@@ -602,8 +599,8 @@ export function ProjectGenConfigModal({
                                             <div className="pgc-scene-label">
                                                 {sceneLabelLines(scene.label).map((line, lineIndex) => (
                                                     <span key={lineIndex} className="pgc-scene-label__line">
-                            {line}
-                          </span>
+                                                        {line}
+                                                    </span>
                                                 ))}
                                             </div>
 
@@ -612,8 +609,11 @@ export function ProjectGenConfigModal({
                                             >
                                                 <div className="pgc-config-head-row">
                                                     <div className="pgc-config-head">
-                                                        <span
-                                                            className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.fed56e9c')}</span>
+                                                        <span className="pgc-config-head__text">
+                                                            {translate(
+                                                                'components.steps.project.gen.config.modal.fed56e9c'
+                                                            )}
+                                                        </span>
                                                         {(() => {
                                                             const source = configSourceMeta(
                                                                 rowValue(String(scene.sceneCode)).source,
@@ -624,27 +624,33 @@ export function ProjectGenConfigModal({
                                                                     className={`pgc-config-source ${source.className}`}
                                                                     title={source.title}
                                                                 >
-                                  {source.label}
-                                </span>
+                                                                    {source.label}
+                                                                </span>
                                                             )
                                                         })()}
                                                         <span className="pgc-config-head__ico" aria-hidden="true">
-                              <img
-                                  onClick={() => openAgentPicker(String(scene.sceneCode))}
-                                  src={subtractIconUrl}
-                                  alt=""
-                              />
-                            </span>
+                                                            <img
+                                                                onClick={() => openAgentPicker(String(scene.sceneCode))}
+                                                                src={subtractIconUrl}
+                                                                alt=""
+                                                            />
+                                                        </span>
                                                     </div>
                                                     {scene.kind === 'image' ? (
                                                         <>
                                                             <div className="pgc-config-head pgc-config-head--param">
-                                                                <span
-                                                                    className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.fc11012b')}</span>
+                                                                <span className="pgc-config-head__text">
+                                                                    {translate(
+                                                                        'components.steps.project.gen.config.modal.fc11012b'
+                                                                    )}
+                                                                </span>
                                                             </div>
                                                             <div className="pgc-config-head pgc-config-head--param">
-                                                                <span
-                                                                    className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.e0b9174a')}</span>
+                                                                <span className="pgc-config-head__text">
+                                                                    {translate(
+                                                                        'components.steps.project.gen.config.modal.e0b9174a'
+                                                                    )}
+                                                                </span>
                                                             </div>
                                                         </>
                                                     ) : null}
@@ -669,8 +675,7 @@ export function ProjectGenConfigModal({
                                                                         minShimmerMs={280}
                                                                     />
                                                                 ) : (
-                                                                    <AppstoreOutlined
-                                                                        className="pgc-agent-model-card__avatar-ico"/>
+                                                                    <AppstoreOutlined className="pgc-agent-model-card__avatar-ico" />
                                                                 )}
                                                             </div>
                                                             <div className="pgc-agent-model-card__info">
@@ -684,12 +689,11 @@ export function ProjectGenConfigModal({
                                                         </div>
 
                                                         <span className="pgc-agent-model-card__sep" aria-hidden="true">
-                              /
-                            </span>
+                                                            /
+                                                        </span>
 
                                                         <div className="pgc-agent-model-card__model">
-                                                            <div
-                                                                className="pgc-agent-model-card__avatar pgc-agent-model-card__avatar--model">
+                                                            <div className="pgc-agent-model-card__avatar pgc-agent-model-card__avatar--model">
                                                                 {modelDisplayLogo(String(scene.sceneCode)) ? (
                                                                     <img
                                                                         src={modelDisplayLogo(String(scene.sceneCode))}
@@ -697,7 +701,9 @@ export function ProjectGenConfigModal({
                                                                         className="pgc-agent-model-card__avatar-img"
                                                                     />
                                                                 ) : (
-                                                                    <span>{modelDisplayInitial(String(scene.sceneCode))}</span>
+                                                                    <span>
+                                                                        {modelDisplayInitial(String(scene.sceneCode))}
+                                                                    </span>
                                                                 )}
                                                             </div>
                                                             <div className="pgc-agent-model-card__info">
@@ -708,7 +714,7 @@ export function ProjectGenConfigModal({
                                                                     {shouldShowModelFreeBadge(
                                                                         selectedModelItem(String(scene.sceneCode)) || {}
                                                                     ) ? (
-                                                                        <ModelFreeBadge/>
+                                                                        <ModelFreeBadge />
                                                                     ) : null}
                                                                 </div>
                                                             </div>
@@ -720,26 +726,52 @@ export function ProjectGenConfigModal({
                                                             <div className="pgc-param-field">
                                                                 <Select
                                                                     className="pgc-select pgc-select--param"
-                                                                    value={rowValue(String(scene.sceneCode)).resolution || undefined}
-                                                                    placeholder={translate('components.steps.project.gen.config.modal.fc11012b')}
-                                                                    options={resolutionOptionsFor(String(scene.sceneCode))}
-                                                                    disabled={!resolutionOptionsFor(String(scene.sceneCode)).length}
+                                                                    value={
+                                                                        rowValue(String(scene.sceneCode)).resolution ||
+                                                                        undefined
+                                                                    }
+                                                                    placeholder={translate(
+                                                                        'components.steps.project.gen.config.modal.fc11012b'
+                                                                    )}
+                                                                    options={resolutionOptionsFor(
+                                                                        String(scene.sceneCode)
+                                                                    )}
+                                                                    disabled={
+                                                                        !resolutionOptionsFor(String(scene.sceneCode))
+                                                                            .length
+                                                                    }
                                                                     classNames={{popup: {root: 'pgc-select-popup'}}}
                                                                     onChange={(v) =>
-                                                                        onResolutionChange(String(scene.sceneCode), String(v ?? ''))
+                                                                        onResolutionChange(
+                                                                            String(scene.sceneCode),
+                                                                            String(v ?? '')
+                                                                        )
                                                                     }
                                                                 />
                                                             </div>
                                                             <div className="pgc-param-field">
                                                                 <Select
                                                                     className="pgc-select pgc-select--param"
-                                                                    value={rowValue(String(scene.sceneCode)).aspectRatio || undefined}
-                                                                    placeholder={translate('components.steps.project.gen.config.modal.e0b9174a')}
-                                                                    options={aspectRatioOptionsFor(String(scene.sceneCode))}
-                                                                    disabled={!aspectRatioOptionsFor(String(scene.sceneCode)).length}
+                                                                    value={
+                                                                        rowValue(String(scene.sceneCode)).aspectRatio ||
+                                                                        undefined
+                                                                    }
+                                                                    placeholder={translate(
+                                                                        'components.steps.project.gen.config.modal.e0b9174a'
+                                                                    )}
+                                                                    options={aspectRatioOptionsFor(
+                                                                        String(scene.sceneCode)
+                                                                    )}
+                                                                    disabled={
+                                                                        !aspectRatioOptionsFor(String(scene.sceneCode))
+                                                                            .length
+                                                                    }
                                                                     classNames={{popup: {root: 'pgc-select-popup'}}}
                                                                     onChange={(v) =>
-                                                                        onAspectRatioChange(String(scene.sceneCode), String(v ?? ''))
+                                                                        onAspectRatioChange(
+                                                                            String(scene.sceneCode),
+                                                                            String(v ?? '')
+                                                                        )
                                                                     }
                                                                 />
                                                             </div>
@@ -751,7 +783,8 @@ export function ProjectGenConfigModal({
                                     ))}
                                 </div>
                                 <p className="pgc-fallback-note">
-                                    {translate('components.steps.project.gen.config.modal.773692a1')}</p>
+                                    {translate('components.steps.project.gen.config.modal.773692a1')}
+                                </p>
                             </div>
                         </>
                     )}
@@ -759,8 +792,9 @@ export function ProjectGenConfigModal({
 
                 <div className="pgc-footer">
                     <Button size="large" className="pgc-btn-cancel" disabled={loading} onClick={handleCancel}>
-                        <div
-                            className="text-gradient">{translate('components.steps.project.gen.config.modal.000894d0')}</div>
+                        <div className="text-gradient">
+                            {translate('components.steps.project.gen.config.modal.000894d0')}
+                        </div>
                     </Button>
                     <Button
                         type="primary"
@@ -770,7 +804,8 @@ export function ProjectGenConfigModal({
                         disabled={loading}
                         onClick={handleSave}
                     >
-                        {translate('components.steps.project.gen.config.modal.276b46df')}</Button>
+                        {translate('components.steps.project.gen.config.modal.276b46df')}
+                    </Button>
                 </div>
             </div>
 

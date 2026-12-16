@@ -8,9 +8,7 @@ import {createInitialCreationState} from '@/stores/canvas/creation/state'
 
 type CreationStore = ReturnType<typeof useCreationStore>
 
-export function mapProjectAspectRatio(
-    value?: string | null
-): GlobalSettingData['aspectRatio'] {
+export function mapProjectAspectRatio(value?: string | null): GlobalSettingData['aspectRatio'] {
     const v = String(value || '').trim()
     if (v === '16:9' || v === '9:16' || v === '4:3' || v === '3:4' || v === '1:1' || v === '21:9') {
         return v
@@ -18,9 +16,7 @@ export function mapProjectAspectRatio(
     return '16:9'
 }
 
-export function mapProjectModelStrategy(
-    value?: string | null
-): GlobalSettingData['modelStrategy'] {
+export function mapProjectModelStrategy(value?: string | null): GlobalSettingData['modelStrategy'] {
     if (value === 'performance') return 'performance'
     return 'economy'
 }
@@ -32,9 +28,7 @@ export function mapProjectCreationMode(
     return resolveProjectCreationMode(value, previous)
 }
 
-export function mapProjectScriptType(
-    value?: string | null
-): GlobalSettingData['scriptType'] {
+export function mapProjectScriptType(value?: string | null): GlobalSettingData['scriptType'] {
     const normalized = normalizeScriptTypeValue(String(value || '').trim())
     if (normalized) return normalized
     return 'plot'
@@ -51,18 +45,19 @@ export function buildSelectedStyleFromProjectDetail(
     if (!type && !value) return null
 
     const isUrl = /^https?:\/\//i.test(value)
-    const name = type || (isUrl ? translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.a76af170') : value) || translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.ca070d14')
-    const source = detail.styleSource === 'official' || detail.styleSource === 'custom'
-        ? detail.styleSource
-        : null
+    const name =
+        type ||
+        (isUrl
+            ? translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.a76af170')
+            : value) ||
+        translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.ca070d14')
+    const source = detail.styleSource === 'official' || detail.styleSource === 'custom' ? detail.styleSource : null
     const assetId = Number(detail.styleAssetId)
     const stableSource = source && Number.isFinite(assetId) && assetId > 0 ? source : null
     return {
-        id: stableSource
-            ? `${stableSource.toUpperCase()}-${assetId}`
-            : `project-${detail.id}-style`,
+        id: stableSource ? `${stableSource.toUpperCase()}-${assetId}` : `project-${detail.id}-style`,
         name,
-        thumbnail: isUrl ? value : (stableSource ? '' : String(detail.coverUrl || '').trim()),
+        thumbnail: isUrl ? value : stableSource ? '' : String(detail.coverUrl || '').trim(),
         ...(stableSource ? {assetId, sourceFlag: stableSource} : {}),
         ...(type ? {assetName: type} : {}),
         ...(!isUrl && value ? {promptText: value} : {})
@@ -100,35 +95,40 @@ export function applyProjectDetailToCreationStore(
         preservePreviousProjectStyle?: boolean
     }
 ) {
-    const currentSetting = options?.preservePreviousProjectStyle === false
-        ? {
-            ...createInitialCreationState().formData.globalSetting,
-            myStyles: store.formData.globalSetting.myStyles ?? []
-        }
-        : store.formData.globalSetting
+    const currentSetting =
+        options?.preservePreviousProjectStyle === false
+            ? {
+                  ...createInitialCreationState().formData.globalSetting,
+                  myStyles: store.formData.globalSetting.myStyles ?? []
+              }
+            : store.formData.globalSetting
     const nextSetting = buildGlobalSettingFromProjectDetail(detail, currentSetting)
 
-    store.setWorkTitle(detail.projectName || translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.9a5f9082'))
+    store.setWorkTitle(
+        detail.projectName ||
+            translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.9a5f9082')
+    )
     store.updateFormData({globalSetting: nextSetting})
     store.setCurrentProjectType(detail.projectType)
     store.setCurrentProjectContext({
         projectId,
-        episodeId: detail.projectType === 'movie'
-            ? 0
-            : (Number(options?.explicitSeriesEpisodeId) > 0
-                ? Number(options?.explicitSeriesEpisodeId)
-                : null)
+        episodeId:
+            detail.projectType === 'movie'
+                ? 0
+                : Number(options?.explicitSeriesEpisodeId) > 0
+                  ? Number(options?.explicitSeriesEpisodeId)
+                  : null
     })
     store.setCurrentMediaContext({
         projectStatus: detail.status ?? null,
         projectStatusReason: detail.statusReason ?? null,
         projectIsPublic: detail.isPublic ?? null,
-        episodeStatus: detail.projectType === 'movie' ? detail.status ?? null : null,
-        episodeStatusReason: detail.projectType === 'movie' ? detail.statusReason ?? null : null,
-        episodeEditorId: detail.projectType === 'movie' ? detail.episodeEditorId ?? null : null,
-        finalVideoUrl: detail.projectType === 'movie' ? detail.finalVideoUrl ?? null : null,
-        pendingVideoUrl: detail.projectType === 'movie' ? detail.pendingVideoUrl ?? null : null,
-        exportStatus: detail.projectType === 'movie' ? detail.exportStatus ?? null : null
+        episodeStatus: detail.projectType === 'movie' ? (detail.status ?? null) : null,
+        episodeStatusReason: detail.projectType === 'movie' ? (detail.statusReason ?? null) : null,
+        episodeEditorId: detail.projectType === 'movie' ? (detail.episodeEditorId ?? null) : null,
+        finalVideoUrl: detail.projectType === 'movie' ? (detail.finalVideoUrl ?? null) : null,
+        pendingVideoUrl: detail.projectType === 'movie' ? (detail.pendingVideoUrl ?? null) : null,
+        exportStatus: detail.projectType === 'movie' ? (detail.exportStatus ?? null) : null
     })
     if (detail.projectType === 'series') {
         store.setSeriesFlowEnteredStoryScript(true)

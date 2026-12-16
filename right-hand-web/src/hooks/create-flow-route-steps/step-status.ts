@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {message} from 'antd'
 import {useCreationStore} from '@/stores/canvas/creation'
@@ -34,11 +33,8 @@ import {
 
 export function applyServerStepState(
     ctx: RouteStepsCtx,
-    payload:
-        | { currentStep?: number; steps?: Array<{ step: number; status: string }> }
-        | null
-        | undefined,
-    options?: { syncRoute?: boolean }
+    payload: {currentStep?: number; steps?: Array<{step: number; status: string}>} | null | undefined,
+    options?: {syncRoute?: boolean}
 ): void {
     const steps = ctx.steps
     const currentStepValue = Number(payload?.currentStep)
@@ -63,10 +59,7 @@ export function applyServerStepState(
     setBox(ctx, ctx.serverStepStatus, mapped)
     if (options?.syncRoute) {
         let stepKey = steps[safeCurrentStep - 1]?.key
-        if (
-            useCreationStore.getState().currentProjectType === 'series' &&
-            stepKey === 'global-setting'
-        ) {
+        if (useCreationStore.getState().currentProjectType === 'series' && stepKey === 'global-setting') {
             stepKey = 'story-script'
         }
         if (stepKey) {
@@ -89,7 +82,7 @@ export function applyServerStepState(
 
 export async function reconcileAdvanceLoop(
     ctx: RouteStepsCtx,
-    params: { projectId: number; episodeId?: number },
+    params: {projectId: number; episodeId?: number},
     statusData: CreationStepState
 ): Promise<CreationStepState> {
     const steps = ctx.steps
@@ -109,8 +102,12 @@ export async function reconcileAdvanceLoop(
                 : Math.min(serv + 1, steps.length)
         }
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.16bb2f07'))
+        const err = e as {msg?: string; message?: string}
+        message.warning(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.16bb2f07')
+        )
         return statusData
     }
     if (last && Number.isFinite(Number(last.currentStep))) {
@@ -165,10 +162,7 @@ export async function ensureRouteWithinUnlockedSteps(
     return true
 }
 
-export async function fetchCreationStepStatus(
-    ctx: RouteStepsCtx,
-    navigator: RouteLikeNavigator
-): Promise<void> {
+export async function fetchCreationStepStatus(ctx: RouteStepsCtx, navigator: RouteLikeNavigator): Promise<void> {
     const steps = ctx.steps
     if (ctx.stepApiLoading.value) {
         ctx.stepStatusPendingRerun.value = true
@@ -236,8 +230,12 @@ export async function fetchCreationStepStatus(
                     )
                 }
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.3437ecfa'))
+                const err = e as {msg?: string; message?: string}
+                message.warning(
+                    err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.3437ecfa')
+                )
             }
         }
 
@@ -257,8 +255,12 @@ export async function fetchCreationStepStatus(
                     data = next
                 }
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.cb24b8a7'))
+                const err = e as {msg?: string; message?: string}
+                message.warning(
+                    err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.cb24b8a7')
+                )
             }
         }
 
@@ -266,8 +268,7 @@ export async function fetchCreationStepStatus(
 
         const serverStep = Math.min(Math.max(Math.floor(Number(data.currentStep)), 1), steps.length)
         const localRouteStep = Math.min(Math.max(getFlowStepIndex(ctx) + 1, 1), steps.length)
-        const merged =
-            localRouteStep <= serverStep ? await reconcileAdvanceLoop(ctx, params, data) : data
+        const merged = localRouteStep <= serverStep ? await reconcileAdvanceLoop(ctx, params, data) : data
         if (!isStepStatusFetchCurrent(ctx, gen, contextSig)) return
         const toApply = merged && Number.isFinite(Number(merged.currentStep)) ? merged : data
         applyServerStepState(ctx, toApply)
@@ -275,8 +276,7 @@ export async function fetchCreationStepStatus(
 
         if (needAdvanceBeforeStatus && !routeReplaced && isStepStatusFetchCurrent(ctx, gen, contextSig)) {
             const routeNow = ctx.getRoute()
-            const hasInitQuery =
-                routeNow.query.stepInitAdvance != null || routeNow.query.stepInitTarget != null
+            const hasInitQuery = routeNow.query.stepInitAdvance != null || routeNow.query.stepInitTarget != null
             if (hasInitQuery) {
                 await ctx.replace({path: routeNow.path, query: cleanQuery})
             }
@@ -292,8 +292,12 @@ export async function fetchCreationStepStatus(
             })
             return
         }
-        const err = error as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.6a952b9a'))
+        const err = error as {msg?: string; message?: string}
+        message.error(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.6a952b9a')
+        )
     } finally {
         setBox(ctx, ctx.stepApiLoading, false)
         if (ctx.stepStatusPendingRerun.value) {

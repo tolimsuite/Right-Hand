@@ -6,7 +6,7 @@ type DynamicOptions = {
 }
 
 export default function dynamic<P extends object = Record<string, unknown>>(
-    loader: () => Promise<ComponentType<P> | { default: ComponentType<P> }>,
+    loader: () => Promise<ComponentType<P> | {default: ComponentType<P>}>,
     options?: DynamicOptions
 ) {
     const LazyComponent = lazy(async () => {
@@ -15,7 +15,7 @@ export default function dynamic<P extends object = Record<string, unknown>>(
     })
     const loading = options?.loading
     const LoadingFallback = typeof loading === 'function' ? loading : null
-    const fallback = LoadingFallback ? <LoadingFallback/> : loading as ReactNode
+    const fallback = LoadingFallback ? <LoadingFallback /> : (loading as ReactNode)
 
     return function DynamicComponent(props: P) {
         return (

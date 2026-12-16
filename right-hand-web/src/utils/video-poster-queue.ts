@@ -113,9 +113,7 @@ export function createVideoPosterQueue(opts: {
         },
 
         cancel(videoUrls: string[]) {
-            const keys = new Set(
-                videoUrls.map((u) => normalizeVideoPosterKey(u)).filter(Boolean)
-            )
+            const keys = new Set(videoUrls.map((u) => normalizeVideoPosterKey(u)).filter(Boolean))
             if (!keys.size) return
             for (const job of pending) {
                 if (keys.has(job.key)) job.cancelled = true

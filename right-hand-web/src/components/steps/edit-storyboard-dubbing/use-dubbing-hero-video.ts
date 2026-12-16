@@ -7,10 +7,7 @@ import type {ShimmerVideoHandle} from '@/components/share/media/shimmer-video'
 import {downloadMediaFileWithToast} from '@/utils/media-file-download'
 import {useMirrored} from './use-mirrored'
 
-export function useDubbingHeroVideo(options: {
-    getPreviewUrl: () => string
-    getDownloadName: () => string
-}) {
+export function useDubbingHeroVideo(options: {getPreviewUrl: () => string; getDownloadName: () => string}) {
     const translate = useTranslation()
     const heroVideoComponentRef = useRef<ShimmerVideoHandle | null>(null)
     const heroVideoPlaying = useMirrored(false)
@@ -105,7 +102,11 @@ export function useDubbingHeroVideo(options: {
             message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.fe462855'))
             return
         }
-        void downloadMediaFileWithToast(url, optionsRef.current.getDownloadName(), translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.f0387568'))
+        void downloadMediaFileWithToast(
+            url,
+            optionsRef.current.getDownloadName(),
+            translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.f0387568')
+        )
     }
 
     return {

@@ -2,8 +2,10 @@ import type {SVGProps} from 'react'
 
 const paths = {
     model: 'M8 5h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM9 9h6v6H9V9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
-    cameraMove: 'M5 4h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm11 4 5-2v7l-5-2M4 20h14m-3-3 3 3-3 3',
-    cameraShot: 'M5 5h3l2-2h4l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm11 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    cameraMove:
+        'M5 4h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm11 4 5-2v7l-5-2M4 20h14m-3-3 3 3-3 3',
+    cameraShot:
+        'M5 5h3l2-2h4l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm11 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     importText: 'M8 7V5a2 2 0 0 1 2-2h5l5 5v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-2M15 3v5h5M2 12h11m-3-3 3 3-3 3M13 17h3',
     videoMode: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm5 4 6 4-6 4V8Z',
     agentChat: 'M7 4h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H9l-5 4v-5a4 4 0 0 1-1-3V8a4 4 0 0 1 4-4Zm1 5h8m-8 4h5',
@@ -15,7 +17,8 @@ const paths = {
         'M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
     reference: 'M11 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6M13 13l8 3-3.5 1.5L16 21l-3-8Z',
     promptPreset: 'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4V4Zm4 4h4m-4 4h2',
-    fitView: 'M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4M8 9h4v3H8V9Zm4 3h4v3h-4v-3Z',
+    fitView:
+        'M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4M8 9h4v3H8V9Zm4 3h4v3h-4v-3Z',
     lens: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-2.2 3.2A2.5 2.5 0 0 1 12 9',
     focalLength: 'M8 7h8v10H8V7ZM3 12h3m12 0h3M4.5 10.5 3 12l1.5 1.5m15-3L21 12l-1.5 1.5',
     shotSize: 'M3 5h18v14H3V5Zm9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 10a4 4 0 0 1 8 0',
@@ -58,8 +61,7 @@ const paths = {
     videoCrop: 'M5 3v15h16M3 6h15v15M10 10h4v4h-4z',
     audioVideoSeparate: 'M3 4h12v7H3V4Zm3 12h2l2-3 2 6 2-3h2m2-8 3-2v7l-3-2M3 21h18',
     vocals: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 10a6 6 0 0 0 12 0m-6 6v5m-4 0h8',
-    backgroundAudio:
-        'M8 17V5l11-2v12M8 8l11-2M8 17a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
+    backgroundAudio: 'M8 17V5l11-2v12M8 8l11-2M8 17a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
     reshoot: 'M4 5h16v14H4V5Zm4 0v14m8-14v14M4 10h4m8 0h4m-11 4 3-3 3 3m-3-3v5',
     continuation: 'M3 5h13v14H3V5Zm4 0v14m5-9 3 2-3 2m5-2h5m-3-3 3 3-3 3',
     subjectEdit: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM5 19c0-4 3-6 7-6s7 2 7 6m0-11 3 3-4 4-2-1 1-2 4-4Z',
@@ -84,8 +86,7 @@ const paths = {
     upload: 'M5 13v7h14v-7M12 16V3m-4 4 4-4 4 4M5 13h3m8 0h3',
     summary: 'M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1V5Zm8 1v14M7 9h2m-2 4h2m6-4h2m-2 4h2',
     outline: 'M4 4h6v4H4V4Zm10 6h6v4h-6v-4ZM4 16h6v4H4v-4Zm3-8v4h7m3 2v4h-7',
-    characters:
-        'M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2',
+    characters: 'M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2',
     scene: 'M4 6h16v14H4V6Zm0 0 14-3 1 3M7 5l2 2m3-3 2 2M4 10h16m-10 3 5 3-5 3v-6Z',
     polish: 'M4 20h10M6 15l8-8 3 3-8 8H6v-3Zm7-7 3 3M19 2v6m-3-3h6',
     rewrite: 'M4 4h10v16H4V4Zm3 4h4m-4 4h3m-3 4h4m6-10h4l-2-2m2 2-2 2m2 10h-4l2 2m-2-2 2-2',
@@ -94,8 +95,7 @@ const paths = {
     addNode: 'M4 4h9v9H4V4Zm3 9v7h13v-7M16 7h6m-3-3v6',
     newChat: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H9l-5 2V7a3 3 0 0 1 3-3Zm5 4v8m-4-4h8',
     history: 'M4 8a9 9 0 1 1-1 7M4 3v5h5m3-1v6l4 2',
-    nodeImage:
-        'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 13 5-5 4 4 4-6 5 7M7 7h.01',
+    nodeImage: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 13 5-5 4 4 4-6 5 7M7 7h.01',
     nodeVideo: 'M4 6.5h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm12 3.2 5-2.9v10.4l-5-2.9',
     nodeFrames: 'M3 5h18v14H3V5Zm6 0v14m6-14v14M5 8h2m4 7h2m4-7h2',
     nodeEdit: 'M4 4h16v16H4V4Zm4 0v16M4 8h4m-4 8h4m4-7 6 6m0-6-6 6',
@@ -111,10 +111,7 @@ const paths = {
 
 export type StudioIconName = keyof typeof paths
 
-export function StudioIconGlyph({
-                                    name,
-                                    ...props
-                                }: Omit<SVGProps<SVGSVGElement>, 'name'> & { name: StudioIconName }) {
+export function StudioIconGlyph({name, ...props}: Omit<SVGProps<SVGSVGElement>, 'name'> & {name: StudioIconName}) {
     return (
         <svg
             width="1em"
@@ -130,7 +127,7 @@ export function StudioIconGlyph({
             data-studio-icon={name}
             {...props}
         >
-            <path d={paths[name]}/>
+            <path d={paths[name]} />
         </svg>
     )
 }

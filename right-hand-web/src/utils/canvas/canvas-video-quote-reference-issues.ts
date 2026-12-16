@@ -14,8 +14,14 @@ export type VideoQuoteReferenceIssue = {
 export function videoQuoteReferenceIssues(reason: unknown): VideoQuoteReferenceIssue[] {
     const data = canvasQuoteErrorData(reason)
     if (!Array.isArray(data?.referenceImageIssues)) return []
-    return data.referenceImageIssues.filter((item): item is VideoQuoteReferenceIssue =>
-        item != null && typeof item.resourceId === 'string' && /^\d+$/.test(item.resourceId)
-        && Number.isInteger(item.index) && item.index > 0 && Number.isFinite(item.actual)
-        && (item.kind === 'ASPECT_RATIO' || item.kind === 'FILE_SIZE'))
+    return data.referenceImageIssues.filter(
+        (item): item is VideoQuoteReferenceIssue =>
+            item != null &&
+            typeof item.resourceId === 'string' &&
+            /^\d+$/.test(item.resourceId) &&
+            Number.isInteger(item.index) &&
+            item.index > 0 &&
+            Number.isFinite(item.actual) &&
+            (item.kind === 'ASPECT_RATIO' || item.kind === 'FILE_SIZE')
+    )
 }

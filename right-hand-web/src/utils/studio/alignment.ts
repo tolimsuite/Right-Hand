@@ -29,13 +29,9 @@ const Y_ANCHORS = [
     ['bottom', (rect: AlignmentRect) => rect.y + rect.height]
 ] as const
 
-export function findAlignment(
-    moving: AlignmentRect,
-    candidates: AlignmentRect[],
-    threshold: number
-): AlignmentResult {
-    let bestX: { delta: number; guide: number; anchor: AlignmentResult['verticalAnchor'] } | null = null
-    let bestY: { delta: number; guide: number; anchor: AlignmentResult['horizontalAnchor'] } | null = null
+export function findAlignment(moving: AlignmentRect, candidates: AlignmentRect[], threshold: number): AlignmentResult {
+    let bestX: {delta: number; guide: number; anchor: AlignmentResult['verticalAnchor']} | null = null
+    let bestY: {delta: number; guide: number; anchor: AlignmentResult['horizontalAnchor']} | null = null
 
     for (const candidate of candidates) {
         for (const [anchor, read] of X_ANCHORS) {
@@ -53,16 +49,24 @@ export function findAlignment(
     }
 
     const verticalGuides = bestX
-        ? uniqueGuides(candidates.flatMap((candidate) => X_ANCHORS.flatMap(([, read]) => {
-            const delta = read(candidate) - read(moving)
-            return Math.abs(delta - bestX.delta) < 0.01 ? [read(candidate)] : []
-        })))
+        ? uniqueGuides(
+              candidates.flatMap((candidate) =>
+                  X_ANCHORS.flatMap(([, read]) => {
+                      const delta = read(candidate) - read(moving)
+                      return Math.abs(delta - bestX.delta) < 0.01 ? [read(candidate)] : []
+                  })
+              )
+          )
         : []
     const horizontalGuides = bestY
-        ? uniqueGuides(candidates.flatMap((candidate) => Y_ANCHORS.flatMap(([, read]) => {
-            const delta = read(candidate) - read(moving)
-            return Math.abs(delta - bestY.delta) < 0.01 ? [read(candidate)] : []
-        })))
+        ? uniqueGuides(
+              candidates.flatMap((candidate) =>
+                  Y_ANCHORS.flatMap(([, read]) => {
+                      const delta = read(candidate) - read(moving)
+                      return Math.abs(delta - bestY.delta) < 0.01 ? [read(candidate)] : []
+                  })
+              )
+          )
         : []
 
     return {

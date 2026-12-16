@@ -22,7 +22,11 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                 id: Date.now().toString(),
                 url: url,
                 thumbnail: url,
-                title: file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', {p0: (ctx.currentSceneImages().length + 1)}),
+                title:
+                    file.name.replace(/\.[^/.]+$/, '') ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', {
+                        p0: ctx.currentSceneImages().length + 1
+                    }),
                 createdAt: now.toISOString(),
                 source: MEDIA_SOURCE.UPLOAD,
                 importDate: now.toISOString(),
@@ -32,13 +36,9 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                 angles: []
             }
 
-            ctx.localSceneImages.set([
-                ...ctx.localSceneImages.get(),
-                {...ctx.pendingImage.current, _pending: true}
-            ])
+            ctx.localSceneImages.set([...ctx.localSceneImages.get(), {...ctx.pendingImage.current, _pending: true}])
 
             ctx.currentImageIndex.set(ctx.localSceneImages.get().length - 1)
-
 
             const createdResult = await ctx.syncImageToRpsApi(
                 url,
@@ -56,7 +56,10 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                         })
                         const hit =
                             (Array.isArray(list) &&
-                                list.find((x: any) => Number.isFinite(Number(x?.id)) && Number(x.id) === Number(createdResult.imageId))) ||
+                                list.find(
+                                    (x: any) =>
+                                        Number.isFinite(Number(x?.id)) && Number(x.id) === Number(createdResult.imageId)
+                                )) ||
                             (Array.isArray(list) &&
                                 list.find((x: any) => String(x?.imageUrl || '').trim() === String(url).trim())) ||
                             null
@@ -81,7 +84,9 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                             ctx.pendingImage.current = null
 
                             ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-                            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4'))
+                            message.success(
+                                translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4')
+                            )
                         } else {
                             ctx.pendingImage.current = {
                                 ...ctx.pendingImage.current,
@@ -95,7 +100,12 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                                 ...(createdResult.imageId != null ? {rpsImageId: createdResult.imageId} : {})
                             }
                             ctx.localSceneImages.set(arr)
-                            message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+                            message.info(
+                                translateGlobal(
+                                    'components.steps.edit.scene.image.scene.modal.import.images.11db7a4e',
+                                    {p0: ctx.addImageButtonLabel() ?? ''}
+                                )
+                            )
                         }
                     } catch {
                         ctx.pendingImage.current = {
@@ -112,7 +122,11 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                             }
                             ctx.localSceneImages.set(arr)
                         }
-                        message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+                        message.info(
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {
+                                p0: ctx.addImageButtonLabel() ?? ''
+                            })
+                        )
                     }
                 } else {
                     ctx.pendingImage.current = {
@@ -130,7 +144,11 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                         }
                         ctx.localSceneImages.set(arr)
                     }
-                    message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+                    message.info(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {
+                            p0: ctx.addImageButtonLabel() ?? ''
+                        })
+                    )
                 }
             }
 
@@ -152,7 +170,11 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
         id: Date.now().toString(),
         url: imageUrl,
         thumbnail: imageUrl,
-        title: asset.name || translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', {p0: (ctx.currentSceneImages().length + 1)}),
+        title:
+            asset.name ||
+            translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', {
+                p0: ctx.currentSceneImages().length + 1
+            }),
         createdAt: now.toISOString(),
         source: MEDIA_SOURCE.RESOURCE_LIBRARY,
         importDate: now.toISOString(),
@@ -162,13 +184,9 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
         angles: []
     }
 
-    ctx.localSceneImages.set([
-        ...ctx.localSceneImages.get(),
-        {...ctx.pendingImage.current, _pending: true}
-    ])
+    ctx.localSceneImages.set([...ctx.localSceneImages.get(), {...ctx.pendingImage.current, _pending: true}])
 
     ctx.currentImageIndex.set(ctx.localSceneImages.get().length - 1)
-
 
     const createdResult = await ctx.syncImageToRpsApi(
         imageUrl,
@@ -212,7 +230,9 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
 
                     ctx.pendingImage.current = null
                     ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-                    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4'))
+                    message.success(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4')
+                    )
                 } else {
                     ctx.pendingImage.current = {
                         ...ctx.pendingImage.current,
@@ -226,7 +246,11 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
                         ...(createdResult.imageId != null ? {rpsImageId: createdResult.imageId} : {})
                     }
                     ctx.localSceneImages.set(arr)
-                    message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+                    message.info(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {
+                            p0: ctx.addImageButtonLabel() ?? ''
+                        })
+                    )
                 }
             } catch {
                 ctx.pendingImage.current = {
@@ -241,7 +265,11 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
                     ...(createdResult.imageId != null ? {rpsImageId: createdResult.imageId} : {})
                 }
                 ctx.localSceneImages.set(arr)
-                message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+                message.info(
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {
+                        p0: ctx.addImageButtonLabel() ?? ''
+                    })
+                )
             }
         } else {
             ctx.pendingImage.current = {
@@ -256,7 +284,11 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
                 ...(createdResult.imageId != null ? {rpsImageId: createdResult.imageId} : {})
             }
             ctx.localSceneImages.set(arr)
-            message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+            message.info(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', {
+                    p0: ctx.addImageButtonLabel() ?? ''
+                })
+            )
         }
     }
 

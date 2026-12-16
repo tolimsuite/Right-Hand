@@ -16,31 +16,14 @@ import type {SceneGenerationStatus, Step4PlusLiveGenSnapshot} from './types'
 export interface Step4Actions {
     persistStep4PlusLiveGenForScopeKey: (key: string) => void
     restoreStep4PlusLiveGenForScopeKey: (key: string) => void
-    mergeStep4PlusLiveGenForScopeKey: (
-        scopeKey: string,
-        partial: Partial<Step4PlusLiveGenSnapshot>
-    ) => void
+    mergeStep4PlusLiveGenForScopeKey: (scopeKey: string, partial: Partial<Step4PlusLiveGenSnapshot>) => void
     syncStep4PlusLiveGenToCurrentScope: () => void
     setDubbingBatchGeneratingIndices: (indices: number[]) => void
     removeDubbingBatchIndexFromScope: (scopeKey: string, index: number) => void
-    setStoryboardGenerateSettings: (settings: {
-        agentId?: string
-        shotDensity?: string
-        modelCode?: string
-    }) => void
-    updateStoryboardAgent: (agent: {
-        id: string
-        name: string
-        desc: string
-        thumbnail?: string
-    }) => void
-    setStoryboardStylistGenerateSettings: (settings: { agentId?: string; modelCode?: string }) => void
-    updateStoryboardStylistAgent: (agent: {
-        id: string
-        name: string
-        desc: string
-        thumbnail?: string
-    }) => void
+    setStoryboardGenerateSettings: (settings: {agentId?: string; shotDensity?: string; modelCode?: string}) => void
+    updateStoryboardAgent: (agent: {id: string; name: string; desc: string; thumbnail?: string}) => void
+    setStoryboardStylistGenerateSettings: (settings: {agentId?: string; modelCode?: string}) => void
+    updateStoryboardStylistAgent: (agent: {id: string; name: string; desc: string; thumbnail?: string}) => void
     setStoryboardVideoGenerateSettings: (settings: {
         agentId?: string
         videoModel?: string
@@ -50,19 +33,10 @@ export interface Step4Actions {
         durationSeconds?: number | null
         soundEffects?: 'none' | 'with-sound'
     }) => void
-    updateStoryboardVideoAgent: (agent: {
-        id: string
-        name: string
-        desc: string
-        thumbnail?: string
-    }) => void
+    updateStoryboardVideoAgent: (agent: {id: string; name: string; desc: string; thumbnail?: string}) => void
     setStoryboardGenerating: (flag: boolean) => void
     clearStoryboardScriptGenerationOutcome: () => void
-    setStoryboardPartialFailedOutcome: (
-        message: string,
-        taskId: number,
-        data: TaskPartialFailedData | null
-    ) => void
+    setStoryboardPartialFailedOutcome: (message: string, taskId: number, data: TaskPartialFailedData | null) => void
     setStoryboardScriptActiveTaskId: (taskId: number | null) => void
     setStoryboardScriptPartialFailedData: (data: TaskPartialFailedData | null) => void
     setStoryboardProgress: (completed: number, total: number) => void
@@ -105,9 +79,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                         storyboardPanelImageGenStatusByStoryboardId: {
                             ...get().storyboardPanelImageGenStatusByStoryboardId
                         },
-                        storyboardImageBatchTargetStoryboardIds: [
-                            ...get().storyboardImageBatchTargetStoryboardIds
-                        ],
+                        storyboardImageBatchTargetStoryboardIds: [...get().storyboardImageBatchTargetStoryboardIds],
                         isGeneratingStoryboardVideo: get().isGeneratingStoryboardVideo,
                         storyboardVideoBatchProgress: {...get().storyboardVideoBatchProgress},
                         storyboardVideoBatchError: get().storyboardVideoBatchError,
@@ -119,9 +91,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                         storyboardPanelVideoGenErrorByStoryboardId: {
                             ...get().storyboardPanelVideoGenErrorByStoryboardId
                         },
-                        storyboardVideoBatchTargetStoryboardIds: [
-                            ...get().storyboardVideoBatchTargetStoryboardIds
-                        ],
+                        storyboardVideoBatchTargetStoryboardIds: [...get().storyboardVideoBatchTargetStoryboardIds],
                         dubbingBatchGeneratingIndices: [...get().dubbingBatchGeneratingIndices],
                         storyboardScriptActiveTaskId: get().storyboardScriptActiveTaskId,
                         storyboardScriptPartialFailedData: get().storyboardScriptPartialFailedData,
@@ -152,9 +122,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             const modalImageTaskIds = collectModalOwnedTaskIds(s.storyboardImageGenTasksByStoryboardId)
             const imageGenBatchTid = Number(s.storyboardImageBatchActiveImageTaskId)
             const restoredImageGenBatchTid =
-                Number.isFinite(imageGenBatchTid) &&
-                imageGenBatchTid > 0 &&
-                !modalImageTaskIds.has(imageGenBatchTid)
+                Number.isFinite(imageGenBatchTid) && imageGenBatchTid > 0 && !modalImageTaskIds.has(imageGenBatchTid)
                     ? imageGenBatchTid
                     : null
             const restoredImagePanelStatus = sanitizeLegacyModalPanelGenerating(
@@ -165,9 +133,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             const modalVideoTaskIds = collectModalOwnedTaskIds(s.storyboardVideoGenTasksByStoryboardId)
             const videoBatchTid = Number(s.storyboardVideoBatchActiveVideoTaskId)
             const restoredVideoBatchTid =
-                Number.isFinite(videoBatchTid) &&
-                videoBatchTid > 0 &&
-                !modalVideoTaskIds.has(videoBatchTid)
+                Number.isFinite(videoBatchTid) && videoBatchTid > 0 && !modalVideoTaskIds.has(videoBatchTid)
                     ? videoBatchTid
                     : null
             const restoredVideoPanelStatus = sanitizeLegacyModalPanelGenerating(
@@ -193,12 +159,10 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                     Number.isFinite(imageBatchTid) && imageBatchTid > 0 ? imageBatchTid : null,
                 storyboardImageBatchActiveImageTaskId: restoredImageGenBatchTid,
                 storyboardPanelImageGenStatusByStoryboardId: restoredImagePanelStatus,
-                storyboardImageBatchTargetStoryboardIds: Array.isArray(
-                    s.storyboardImageBatchTargetStoryboardIds
-                )
+                storyboardImageBatchTargetStoryboardIds: Array.isArray(s.storyboardImageBatchTargetStoryboardIds)
                     ? s.storyboardImageBatchTargetStoryboardIds
-                        .map((id) => Number(id))
-                        .filter((id) => Number.isFinite(id) && id > 0)
+                          .map((id) => Number(id))
+                          .filter((id) => Number.isFinite(id) && id > 0)
                     : [],
                 isGeneratingStoryboardVideo: Boolean(
                     s.isGeneratingStoryboardVideo &&
@@ -210,20 +174,16 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                 storyboardVideoBatchProgress: {...s.storyboardVideoBatchProgress},
                 storyboardVideoBatchError: s.storyboardVideoBatchError,
                 storyboardVideoBatchActivePromptTaskId:
-                    Number.isFinite(videoPromptBatchTid) && videoPromptBatchTid > 0
-                        ? videoPromptBatchTid
-                        : null,
+                    Number.isFinite(videoPromptBatchTid) && videoPromptBatchTid > 0 ? videoPromptBatchTid : null,
                 storyboardVideoBatchActiveVideoTaskId: restoredVideoBatchTid,
                 storyboardPanelVideoGenStatusByStoryboardId: restoredVideoPanelStatus,
                 storyboardPanelVideoGenErrorByStoryboardId: {
                     ...(s.storyboardPanelVideoGenErrorByStoryboardId || {})
                 },
-                storyboardVideoBatchTargetStoryboardIds: Array.isArray(
-                    s.storyboardVideoBatchTargetStoryboardIds
-                )
+                storyboardVideoBatchTargetStoryboardIds: Array.isArray(s.storyboardVideoBatchTargetStoryboardIds)
                     ? s.storyboardVideoBatchTargetStoryboardIds
-                        .map((id) => Number(id))
-                        .filter((id) => Number.isFinite(id) && id > 0)
+                          .map((id) => Number(id))
+                          .filter((id) => Number.isFinite(id) && id > 0)
                     : [],
                 dubbingBatchGeneratingIndices: [...s.dubbingBatchGeneratingIndices],
                 storyboardScriptActiveTaskId: Number.isFinite(tid) && tid > 0 ? tid : null,
@@ -242,23 +202,23 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                         storyboardGenerationProgress:
                             partial.storyboardGenerationProgress != null
                                 ? normalizeCountProgress({
-                                    ...base.storyboardGenerationProgress,
-                                    ...partial.storyboardGenerationProgress
-                                })
+                                      ...base.storyboardGenerationProgress,
+                                      ...partial.storyboardGenerationProgress
+                                  })
                                 : base.storyboardGenerationProgress,
                         storyboardImageBatchProgress:
                             partial.storyboardImageBatchProgress != null
                                 ? normalizeCountProgress({
-                                    ...base.storyboardImageBatchProgress,
-                                    ...partial.storyboardImageBatchProgress
-                                })
+                                      ...base.storyboardImageBatchProgress,
+                                      ...partial.storyboardImageBatchProgress
+                                  })
                                 : base.storyboardImageBatchProgress,
                         storyboardVideoBatchProgress:
                             partial.storyboardVideoBatchProgress != null
                                 ? normalizeCountProgress({
-                                    ...base.storyboardVideoBatchProgress,
-                                    ...partial.storyboardVideoBatchProgress
-                                })
+                                      ...base.storyboardVideoBatchProgress,
+                                      ...partial.storyboardVideoBatchProgress
+                                  })
                                 : base.storyboardVideoBatchProgress,
                         storyboardPanelImageGenStatusByStoryboardId:
                             partial.storyboardPanelImageGenStatusByStoryboardId != null
@@ -267,8 +227,8 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                         storyboardImageBatchTargetStoryboardIds:
                             partial.storyboardImageBatchTargetStoryboardIds != null
                                 ? partial.storyboardImageBatchTargetStoryboardIds
-                                    .map((id) => Number(id))
-                                    .filter((id) => Number.isFinite(id) && id > 0)
+                                      .map((id) => Number(id))
+                                      .filter((id) => Number.isFinite(id) && id > 0)
                                 : [...(base.storyboardImageBatchTargetStoryboardIds || [])],
                         storyboardPanelVideoGenStatusByStoryboardId:
                             partial.storyboardPanelVideoGenStatusByStoryboardId != null
@@ -281,8 +241,8 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
                         storyboardVideoBatchTargetStoryboardIds:
                             partial.storyboardVideoBatchTargetStoryboardIds != null
                                 ? partial.storyboardVideoBatchTargetStoryboardIds
-                                    .map((id) => Number(id))
-                                    .filter((id) => Number.isFinite(id) && id > 0)
+                                      .map((id) => Number(id))
+                                      .filter((id) => Number.isFinite(id) && id > 0)
                                 : [...(base.storyboardVideoBatchTargetStoryboardIds || [])],
                         dubbingBatchGeneratingIndices:
                             partial.dubbingBatchGeneratingIndices != null
@@ -328,11 +288,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().mergeStep4PlusLiveGenForScopeKey(scopeKey, {dubbingBatchGeneratingIndices: next})
         },
 
-        setStoryboardGenerateSettings(settings: {
-            agentId?: string
-            shotDensity?: string
-            modelCode?: string
-        }) {
+        setStoryboardGenerateSettings(settings: {agentId?: string; shotDensity?: string; modelCode?: string}) {
             const next = {...get().storyboardGenerateSettings}
             if (settings.agentId !== undefined) next.agentId = settings.agentId
             if (settings.shotDensity !== undefined) next.shotDensity = settings.shotDensity
@@ -343,7 +299,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().syncOptionalModelCodesToCurrentScope()
         },
 
-        updateStoryboardAgent(agent: { id: string; name: string; desc: string; thumbnail?: string }) {
+        updateStoryboardAgent(agent: {id: string; name: string; desc: string; thumbnail?: string}) {
             set({
                 storyboardAgent: {
                     id: agent.id,
@@ -356,7 +312,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().syncOptionalModelCodesToCurrentScope()
         },
 
-        setStoryboardStylistGenerateSettings(settings: { agentId?: string; modelCode?: string }) {
+        setStoryboardStylistGenerateSettings(settings: {agentId?: string; modelCode?: string}) {
             const next = {...get().storyboardStylistGenerateSettings}
             if (settings.agentId !== undefined) {
                 next.agentId = String(settings.agentId || '').trim()
@@ -368,12 +324,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().syncOptionalModelCodesToCurrentScope()
         },
 
-        updateStoryboardStylistAgent(agent: {
-            id: string
-            name: string
-            desc: string
-            thumbnail?: string
-        }) {
+        updateStoryboardStylistAgent(agent: {id: string; name: string; desc: string; thumbnail?: string}) {
             set({
                 storyboardStylistAgent: {
                     id: agent.id,
@@ -418,12 +369,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().syncStoryboardVideoSettingsToCurrentScope()
         },
 
-        updateStoryboardVideoAgent(agent: {
-            id: string
-            name: string
-            desc: string
-            thumbnail?: string
-        }) {
+        updateStoryboardVideoAgent(agent: {id: string; name: string; desc: string; thumbnail?: string}) {
             set({
                 storyboardVideoAgent: {
                     id: agent.id,
@@ -453,11 +399,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
             get().syncStep4PlusLiveGenToCurrentScope()
         },
 
-        setStoryboardPartialFailedOutcome(
-            message: string,
-            taskId: number,
-            data: TaskPartialFailedData | null
-        ) {
+        setStoryboardPartialFailedOutcome(message: string, taskId: number, data: TaskPartialFailedData | null) {
             set({
                 storyboardGenerationError: message,
                 storyboardScriptActiveTaskId: taskId,
@@ -491,10 +433,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
 
         applyStoryboardScriptSseProgress(p: TaskSseProgressInput) {
             set({
-                storyboardGenerationProgress: mergeCountProgressFromSse(
-                    get().storyboardGenerationProgress,
-                    p
-                )
+                storyboardGenerationProgress: mergeCountProgressFromSse(get().storyboardGenerationProgress, p)
             })
             get().syncStep4PlusLiveGenToCurrentScope()
         },
@@ -551,10 +490,7 @@ export function createStep4Slice(set: CreationSet, get: CreationGet): Step4Actio
 
         applyStoryboardImageBatchSseProgress(p: TaskSseProgressInput) {
             set({
-                storyboardImageBatchProgress: mergeCountProgressFromSse(
-                    get().storyboardImageBatchProgress,
-                    p
-                )
+                storyboardImageBatchProgress: mergeCountProgressFromSse(get().storyboardImageBatchProgress, p)
             })
             get().syncStep4PlusLiveGenToCurrentScope()
         },

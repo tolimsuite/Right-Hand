@@ -103,7 +103,10 @@ function useStudioFreeThemeController(enabled: boolean, syncWithSiteTheme = fals
         const scheduleBoundary = () => {
             if (boundaryTimer != null) window.clearTimeout(boundaryTimer)
             syncAutomaticTheme()
-            boundaryTimer = window.setTimeout(scheduleBoundary, millisecondsUntilNextStudioThemeBoundary(new Date()) + 50)
+            boundaryTimer = window.setTimeout(
+                scheduleBoundary,
+                millisecondsUntilNextStudioThemeBoundary(new Date()) + 50
+            )
         }
         const handleVisible = () => {
             if (document.visibilityState === 'visible') scheduleBoundary()
@@ -119,16 +122,19 @@ function useStudioFreeThemeController(enabled: boolean, syncWithSiteTheme = fals
         }
     }, [enabled, syncWithSiteTheme, preference, syncAutomaticTheme])
 
-    const selectTheme = useCallback((nextTheme: StudioFreeTheme) => {
-        if (syncWithSiteTheme) {
-            setV10Theme(siteThemeFromCanvas(nextTheme))
-            return
-        }
-        preferenceRef.current = nextTheme
-        setPreference(nextTheme)
-        setTheme(nextTheme)
-        writeStudioFreeThemePreference(browserThemeStorage(), nextTheme)
-    }, [syncWithSiteTheme])
+    const selectTheme = useCallback(
+        (nextTheme: StudioFreeTheme) => {
+            if (syncWithSiteTheme) {
+                setV10Theme(siteThemeFromCanvas(nextTheme))
+                return
+            }
+            preferenceRef.current = nextTheme
+            setPreference(nextTheme)
+            setTheme(nextTheme)
+            writeStudioFreeThemePreference(browserThemeStorage(), nextTheme)
+        },
+        [syncWithSiteTheme]
+    )
 
     const toggleTheme = useCallback(() => {
         if (syncWithSiteTheme) {
@@ -149,20 +155,23 @@ function useStudioFreeThemeController(enabled: boolean, syncWithSiteTheme = fals
         selectTheme('soft-mist')
     }, [syncWithSiteTheme, preference, selectTheme])
 
-    return useMemo<StudioFreeThemeContextValue>(() => ({
-        theme,
-        isAutomatic: !syncWithSiteTheme && preference == null,
-        siteSynced: syncWithSiteTheme,
-        selectTheme,
-        toggleTheme
-    }), [syncWithSiteTheme, preference, selectTheme, theme, toggleTheme])
+    return useMemo<StudioFreeThemeContextValue>(
+        () => ({
+            theme,
+            isAutomatic: !syncWithSiteTheme && preference == null,
+            siteSynced: syncWithSiteTheme,
+            selectTheme,
+            toggleTheme
+        }),
+        [syncWithSiteTheme, preference, selectTheme, theme, toggleTheme]
+    )
 }
 
 export function StudioFreeThemeProvider({
-                                            enabled,
-                                            syncWithSiteTheme = false,
-                                            children
-                                        }: {
+    enabled,
+    syncWithSiteTheme = false,
+    children
+}: {
     enabled: boolean
     syncWithSiteTheme?: boolean
     children: ReactNode
@@ -170,10 +179,7 @@ export function StudioFreeThemeProvider({
     const value = useStudioFreeThemeController(enabled, syncWithSiteTheme)
     const {theme} = value
     const reducedMotion = useReducedMotion()
-    const componentTheme = useMemo(
-        () => studioThemeConfig(theme, !reducedMotion),
-        [reducedMotion, theme]
-    )
+    const componentTheme = useMemo(() => studioThemeConfig(theme, !reducedMotion), [reducedMotion, theme])
 
     useBrowserLayoutEffect(() => {
         const root = document.documentElement
@@ -197,17 +203,19 @@ export function StudioFreeThemeProvider({
                 <ThemeProvider appearance={theme === 'opal' ? 'light' : 'dark'} theme={componentTheme}>
                     {children}
                 </ThemeProvider>
-            ) : children}
+            ) : (
+                children
+            )}
         </StudioFreeThemeContext.Provider>
     )
 }
 
 export function StudioFreeThemeScope({
-                                         enabled = true,
-                                         className,
-                                         themeOverride,
-                                         children
-                                     }: {
+    enabled = true,
+    className,
+    themeOverride,
+    children
+}: {
     enabled?: boolean
     className?: string
     themeOverride?: StudioFreeTheme
@@ -215,16 +223,14 @@ export function StudioFreeThemeScope({
 }) {
     const value = useStudioFreeThemeController(enabled && !themeOverride)
     const theme = themeOverride ?? value.theme
-    const scopedValue = useMemo(() => themeOverride
-        ? {...defaultStudioFreeThemeContext, theme: themeOverride, isAutomatic: false}
-        : value, [themeOverride, value])
+    const scopedValue = useMemo(
+        () => (themeOverride ? {...defaultStudioFreeThemeContext, theme: themeOverride, isAutomatic: false} : value),
+        [themeOverride, value]
+    )
     const scopeRef = useRef<HTMLDivElement>(null)
     const getPopupContainer = useCallback(() => scopeRef.current ?? document.body, [])
     const reducedMotion = useReducedMotion()
-    const componentTheme = useMemo(
-        () => studioThemeConfig(theme, !reducedMotion),
-        [reducedMotion, theme]
-    )
+    const componentTheme = useMemo(() => studioThemeConfig(theme, !reducedMotion), [reducedMotion, theme])
     const scopeClassName = enabled
         ? ['studio-free-theme-scope', `studio-free-theme-scope--${theme}`, className].filter(Boolean).join(' ')
         : className

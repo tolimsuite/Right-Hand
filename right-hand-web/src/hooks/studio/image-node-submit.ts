@@ -40,17 +40,14 @@ export type ImageSubmitPools = {
 export async function loadImageSubmitPools(): Promise<ImageSubmitPools> {
     const projectId = Number(useCreationStore.getState().currentProjectId)
     const episodeId = Number(useCreationStore.getState().currentEpisodeId)
-    const codes = uniqueTrimmedCodes([
-        ...STORYBOARD_IMAGE_FUNC_CODE_FALLBACKS,
-        AI_MODEL_FUNC_CODE.IMAGE_EDIT
-    ])
+    const codes = uniqueTrimmedCodes([...STORYBOARD_IMAGE_FUNC_CODE_FALLBACKS, AI_MODEL_FUNC_CODE.IMAGE_EDIT])
     const groups = await userModelListByFuncCodes(
         codes,
         Number.isFinite(projectId) && projectId > 0
             ? {
-                projectId,
-                ...(Number.isFinite(episodeId) && episodeId >= 0 ? {episodeId} : {})
-            }
+                  projectId,
+                  ...(Number.isFinite(episodeId) && episodeId >= 0 ? {episodeId} : {})
+              }
             : undefined
     )
     return {
@@ -59,10 +56,7 @@ export async function loadImageSubmitPools(): Promise<ImageSubmitPools> {
     }
 }
 
-export function clearImageNodeSurfaceError(
-    store: ReturnType<typeof useUiStore.getState>,
-    nodeId: string
-) {
+export function clearImageNodeSurfaceError(store: ReturnType<typeof useUiStore.getState>, nodeId: string) {
     const node = store.nodes.find((item) => item.id === nodeId)
     const hasMedia = Boolean(node?.data.mediaUrl?.trim())
     store.updateNodeData(nodeId, {
@@ -87,7 +81,7 @@ type ExecuteResult = {
     deferred?: boolean
     imageUrl?: string | null
     recordId?: number | null
-    items?: Array<{ imageUrl?: string; recordId?: number; imageId?: number }>
+    items?: Array<{imageUrl?: string; recordId?: number; imageId?: number}>
 }
 
 export async function runImageActionTask(input: {
@@ -96,8 +90,8 @@ export async function runImageActionTask(input: {
     targetId: string
     label: string
     execute: (callbacks: {
-        onSubmitted: (info: { taskId: number }) => void
-        onProgress: (info: TaskSseProgressInput & { percent?: number }) => void
+        onSubmitted: (info: {taskId: number}) => void
+        onProgress: (info: TaskSseProgressInput & {percent?: number}) => void
     }) => Promise<ExecuteResult>
 }): Promise<boolean> {
     const scopeKey = useUiStore.getState().scopeKey
@@ -114,7 +108,8 @@ export async function runImageActionTask(input: {
         if (!operationRunId) return false
         const inputNodeIds = [input.sourceNodeId, input.targetId]
         const inputSnapshotHash = createOperationInputHash(scopeKey, inputNodeIds)
-        const live = () => isOperationRunCurrent(scopeKey, operationRunId, [input.targetId]) &&
+        const live = () =>
+            isOperationRunCurrent(scopeKey, operationRunId, [input.targetId]) &&
             isOperationInputCurrent(scopeKey, inputSnapshotHash, inputNodeIds)
         let localTaskId = ''
         const discardStaleResult = () => {
@@ -157,7 +152,12 @@ export async function runImageActionTask(input: {
         } catch (error: unknown) {
             const store = useUiStore.getState()
             if (!live()) return discardStaleResult()
-            const errorMessage = safeImageTaskError(error, translateGlobal('components.supporting.hooks.studio.image.node.submit.367ddd32', {p0: (input.label) ?? ''}))
+            const errorMessage = safeImageTaskError(
+                error,
+                translateGlobal('components.supporting.hooks.studio.image.node.submit.367ddd32', {
+                    p0: input.label ?? ''
+                })
+            )
             clearImageNodeSurfaceError(store, input.targetId)
             if (localTaskId) {
                 store.patchTask(localTaskId, {
@@ -180,36 +180,44 @@ export async function runImageActionTask(input: {
                     status: 'generating',
                     resultSummary: translateGlobal('components.supporting.hooks.studio.image.node.submit.b2ec53b7')
                 })
-                if (localTaskId) store.patchTask(localTaskId, {
-                    status: 'waiting',
-                    stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.56884456')
-                })
+                if (localTaskId)
+                    store.patchTask(localTaskId, {
+                        status: 'waiting',
+                        stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.56884456')
+                    })
                 return false
             }
-            const errorMessage = result.errorMessage || translateGlobal('components.supporting.hooks.studio.image.node.submit.e4124a8e', {p0: (input.label) ?? ''})
+            const errorMessage =
+                result.errorMessage ||
+                translateGlobal('components.supporting.hooks.studio.image.node.submit.e4124a8e', {
+                    p0: input.label ?? ''
+                })
             clearImageNodeSurfaceError(store, input.targetId)
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.dff35996'),
-                errorMessage
-            })
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.dff35996'),
+                    errorMessage
+                })
             message.error(errorMessage)
             openRechargeModalFromInsufficientBalance(errorMessage)
             settleOperationRun(scopeKey, operationRunId, [input.targetId])
             return false
         }
 
-        const item = result.items?.findLast?.((entry) => Boolean(entry.imageUrl))
-            ?? [...(result.items ?? [])].reverse().find((entry) => Boolean(entry.imageUrl))
+        const item =
+            result.items?.findLast?.((entry) => Boolean(entry.imageUrl)) ??
+            [...(result.items ?? [])].reverse().find((entry) => Boolean(entry.imageUrl))
         const imageUrl = String(result.imageUrl || item?.imageUrl || '').trim()
         if (!imageUrl) {
             const errorMessage = translateGlobal('components.supporting.hooks.studio.image.node.submit.c08ba379')
             clearImageNodeSurfaceError(store, input.targetId)
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.536c74e5'),
-                errorMessage
-            })
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.536c74e5'),
+                    errorMessage
+                })
             message.warning(errorMessage)
             settleOperationRun(scopeKey, operationRunId, [input.targetId])
             return false
@@ -217,25 +225,34 @@ export async function runImageActionTask(input: {
         const resultMediaProblem = remoteMediaUrlProblem(imageUrl)
         if (resultMediaProblem) {
             clearImageNodeSurfaceError(store, input.targetId)
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.ab1e4f87'),
-                errorMessage: resultMediaProblem
-            })
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.ab1e4f87'),
+                    errorMessage: resultMediaProblem
+                })
             message.warning(resultMediaProblem)
             settleOperationRun(scopeKey, operationRunId, [input.targetId])
             return false
         }
-        applyImageResults(input.targetId,
-            result.items?.length ? result.items : [{
-                imageUrl,
-                recordId: result.recordId ?? undefined
-            }], translateGlobal('components.supporting.hooks.studio.image.node.submit.ef2212d9', {p0: (input.label) ?? ''}))
-        if (localTaskId) store.patchTask(localTaskId, {
-            status: 'succeeded',
-            stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.5e7b376a'),
-            progress: 100
-        })
+        applyImageResults(
+            input.targetId,
+            result.items?.length
+                ? result.items
+                : [
+                      {
+                          imageUrl,
+                          recordId: result.recordId ?? undefined
+                      }
+                  ],
+            translateGlobal('components.supporting.hooks.studio.image.node.submit.ef2212d9', {p0: input.label ?? ''})
+        )
+        if (localTaskId)
+            store.patchTask(localTaskId, {
+                status: 'succeeded',
+                stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.5e7b376a'),
+                progress: 100
+            })
         return true
     })
 }
@@ -255,12 +272,7 @@ async function resolveStoryboardIdForNode(node: CanvasNode): Promise<number | nu
     return ensured.storyboardId
 }
 
-function resolveSubmitTarget(
-    source: CanvasNode,
-    label: string,
-    prompt: string,
-    purpose?: ImagePurpose
-): string | null {
+function resolveSubmitTarget(source: CanvasNode, label: string, prompt: string, purpose?: ImagePurpose): string | null {
     const store = useUiStore.getState()
     if (source.data.storyboardCompositionId && !String(source.data.mediaUrl || '').trim()) {
         store.updateNodeData(source.id, {
@@ -282,10 +294,7 @@ function resolveSubmitTarget(
     )
 }
 
-export async function submitImageNode(
-    nodeId: string,
-    pools: ImageSubmitPools
-): Promise<boolean> {
+export async function submitImageNode(nodeId: string, pools: ImageSubmitPools): Promise<boolean> {
     const store = useUiStore.getState()
     const node = store.nodes.find((item) => item.id === nodeId)
     if (!node || node.data.kind !== 'image') return false
@@ -303,7 +312,10 @@ export async function submitImageNode(
         const composition = getStoryboardComposition(latest.data.storyboardCompositionId)
         const model = resolveComposerModelFromNode(pools.edit, latest) ?? pools.edit[0]
         if (!model) return false
-        const label = plan.label || composition?.label || translateGlobal('components.supporting.hooks.studio.image.node.submit.9716ad94')
+        const label =
+            plan.label ||
+            composition?.label ||
+            translateGlobal('components.supporting.hooks.studio.image.node.submit.9716ad94')
         const targetId = resolveSubmitTarget(latest, label, plan.finalPrompt, plan.purpose)
         if (!targetId) return false
         const targetNode = useUiStore.getState().nodes.find((item) => item.id === targetId) ?? latest
@@ -365,12 +377,14 @@ export async function submitImageNode(
         sourceTitle: latest.data.title,
         targetId,
         label,
-        execute: (callbacks) => runStoryboardImageGenerateTask({
-            body: submission.body,
-            projectEpisode: Number.isFinite(projectId) && projectId > 0 && Number.isFinite(episodeId) && episodeId >= 0
-                ? {projectId, episodeId}
-                : null,
-            ...callbacks
-        })
+        execute: (callbacks) =>
+            runStoryboardImageGenerateTask({
+                body: submission.body,
+                projectEpisode:
+                    Number.isFinite(projectId) && projectId > 0 && Number.isFinite(episodeId) && episodeId >= 0
+                        ? {projectId, episodeId}
+                        : null,
+                ...callbacks
+            })
     })
 }

@@ -15,10 +15,11 @@ const PREFIX = '/api/user/diagnostics/'
 const REDACTED_KEY = 'components.supporting.utils.error.diagnostics.redacted'
 const INLINE_MEDIA_OMITTED_KEY = 'components.supporting.utils.error.diagnostics.inlineMediaOmitted'
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-const PRIVATE_FIELD = /^(authorization|proxyauthorization|cookie|setcookie|password|passwd|secret|clientsecret|credential|credentials|apikey|apitoken|xapikey|xapitoken|accesskey|secretkey|privatekey|aeskey|token|accesstoken|refreshtoken|captchatoken|xencryptkey|xencryptiv|xencryptts)$/i
+const PRIVATE_FIELD =
+    /^(authorization|proxyauthorization|cookie|setcookie|password|passwd|secret|clientsecret|credential|credentials|apikey|apitoken|xapikey|xapitoken|accesskey|secretkey|privatekey|aeskey|token|accesstoken|refreshtoken|captchatoken|xencryptkey|xencryptiv|xencryptts)$/i
 const PROMPT_FIELD = /^(systemprompt|systeminstruction|developerprompt|agentprompt|promptcontent)$/i
 let post: Post | undefined
-let status: { identity: string; until: number; enabled: boolean } | undefined
+let status: {identity: string; until: number; enabled: boolean} | undefined
 let statusRequest: Promise<boolean> | undefined
 let statusIdentity = ''
 let active = 0
@@ -33,7 +34,9 @@ export function configureErrorDiagnostics(transport: Post): void {
 }
 
 export function isDiagnosticUrl(url?: string): boolean {
-    return String(url || '').split(/[?#]/)[0].includes(PREFIX)
+    return String(url || '')
+        .split(/[?#]/)[0]
+        .includes(PREFIX)
 }
 
 export function newDiagnosticRequestId(): string {
@@ -59,17 +62,20 @@ async function enabled(): Promise<boolean> {
     if (status?.identity === token && status.until > Date.now()) return status.enabled
     if (statusRequest && statusIdentity === token) return statusRequest
     statusIdentity = token
-    const pending = post(`${PREFIX}status`, {}).then((value) => {
-        const result = value as { code?: number; data?: { enabled?: boolean } }
-        const allowed = result.code === 200 && result.data?.enabled === true
-        status = {identity: token, enabled: allowed, until: Date.now() + 30_000}
-        return allowed
-    }).catch(() => {
-        status = {identity: token, enabled: false, until: Date.now() + 30_000}
-        return false
-    }).finally(() => {
-        if (statusRequest === pending) statusRequest = undefined
-    })
+    const pending = post(`${PREFIX}status`, {})
+        .then((value) => {
+            const result = value as {code?: number; data?: {enabled?: boolean}}
+            const allowed = result.code === 200 && result.data?.enabled === true
+            status = {identity: token, enabled: allowed, until: Date.now() + 30_000}
+            return allowed
+        })
+        .catch(() => {
+            status = {identity: token, enabled: false, until: Date.now() + 30_000}
+            return false
+        })
+        .finally(() => {
+            if (statusRequest === pending) statusRequest = undefined
+        })
     statusRequest = pending
     return pending
 }
@@ -84,24 +90,39 @@ function cleanText(value: string): string {
             url.password = ''
             url.hash = ''
             for (const [key, item] of url.searchParams) {
-                if (PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || /signature|^x-amz-|^q-sign|credential|^(key|sign|ossaccesskeyid|securitytoken)$/i.test(key)) {
+                if (
+                    PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) ||
+                    /signature|^x-amz-|^q-sign|credential|^(key|sign|ossaccesskeyid|securitytoken)$/i.test(key)
+                ) {
                     url.searchParams.set(key, redacted)
                 } else if (/^https?:\/\//i.test(item)) {
                     url.searchParams.set(key, cleanText(item))
                 }
             }
             return absolute ? url.toString() : `${url.pathname}${url.search}${url.hash}`
-        } catch {
-        }
+        } catch {}
     }
     const unescaped = value.replace(/\\(["'])/g, '$1')
-    if (/["']role["']\s*:\s*["'](?:system|developer)["']/i.test(unescaped)) return translateGlobal('components.supporting.utils.error.diagnostics.f137392c')
-    if (unescaped !== value && Array.from(unescaped.matchAll(/["']([\w-]+)["']\s*:/g)).some(([, key]) => PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || PROMPT_FIELD.test(key.replace(/[-_]/g, '')))) return translateGlobal('components.supporting.utils.error.diagnostics.79c17aec')
+    if (/["']role["']\s*:\s*["'](?:system|developer)["']/i.test(unescaped))
+        return translateGlobal('components.supporting.utils.error.diagnostics.f137392c')
+    if (
+        unescaped !== value &&
+        Array.from(unescaped.matchAll(/["']([\w-]+)["']\s*:/g)).some(
+            ([, key]) => PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || PROMPT_FIELD.test(key.replace(/[-_]/g, ''))
+        )
+    )
+        return translateGlobal('components.supporting.utils.error.diagnostics.79c17aec')
     return value
         .replace(/^([ \t]*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gim, '$1' + redacted)
         .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi, '$1 ' + redacted)
-        .replace(/([?&](?:token|key|api[_-]?key|signature|sign|credential|x-amz-[^=\s&]+|q-signature)=)[^&\s"']*/gi, '$1' + redacted)
-        .replace(/(["']?(?:password|passwd|secret|client[_-]?secret|credentials?|api[_-]?(?:key|token)|x[_-]?api[_-]?(?:key|token)|access[_-]?key|secret[_-]?key|private[_-]?key|aes[_-]?key|token|access[_-]?token|refresh[_-]?token|captcha[_-]?token|x[_-]?encrypt[_-]?(?:key|iv|ts)|authorization|proxy[_-]?authorization|cookie|set[_-]?cookie|system[_-]?prompt|system[_-]?instruction|developer[_-]?prompt|agent[_-]?prompt|prompt[_-]?content|base64|b64[_-]?json)["']?\s*[:=]\s*)(?:"(?:\\[\s\S]|[^"\\])*(?:"|$)|'(?:\\[\s\S]|[^'\\])*(?:'|$)|[^\r\n]+)/gi, '$1' + redacted)
+        .replace(
+            /([?&](?:token|key|api[_-]?key|signature|sign|credential|x-amz-[^=\s&]+|q-signature)=)[^&\s"']*/gi,
+            '$1' + redacted
+        )
+        .replace(
+            /(["']?(?:password|passwd|secret|client[_-]?secret|credentials?|api[_-]?(?:key|token)|x[_-]?api[_-]?(?:key|token)|access[_-]?key|secret[_-]?key|private[_-]?key|aes[_-]?key|token|access[_-]?token|refresh[_-]?token|captcha[_-]?token|x[_-]?encrypt[_-]?(?:key|iv|ts)|authorization|proxy[_-]?authorization|cookie|set[_-]?cookie|system[_-]?prompt|system[_-]?instruction|developer[_-]?prompt|agent[_-]?prompt|prompt[_-]?content|base64|b64[_-]?json)["']?\s*[:=]\s*)(?:"(?:\\[\s\S]|[^"\\])*(?:"|$)|'(?:\\[\s\S]|[^'\\])*(?:'|$)|[^\r\n]+)/gi,
+            '$1' + redacted
+        )
         .replace(/data:[^;\s]+;base64,[A-Za-z0-9+/=\r\n]+/gi, translateGlobal(INLINE_MEDIA_OMITTED_KEY))
         .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, '$1' + redacted + '@')
 }
@@ -114,8 +135,7 @@ export function sanitizeBrowserDiagnostic(value: unknown, seen = new WeakSet<obj
                 const parsed = JSON.parse(value)
                 const sanitized = sanitizeBrowserDiagnostic(parsed, seen)
                 return JSON.stringify(sanitized) === JSON.stringify(parsed) ? value : JSON.stringify(sanitized)
-            } catch {
-            }
+            } catch {}
         }
         return cleanText(value)
     }
@@ -123,37 +143,54 @@ export function sanitizeBrowserDiagnostic(value: unknown, seen = new WeakSet<obj
     if (seen.has(value)) return translateGlobal('components.supporting.utils.error.diagnostics.6093526d')
     seen.add(value)
     try {
-        if (value instanceof Error) return {
-            name: value.name,
-            message: cleanText(value.message),
-            stack: cleanText(value.stack || '')
-        }
+        if (value instanceof Error)
+            return {
+                name: value.name,
+                message: cleanText(value.message),
+                stack: cleanText(value.stack || '')
+            }
         if (value instanceof Date) return value.toISOString()
-        if (typeof Blob !== 'undefined' && value instanceof Blob) return {
-            omitted: 'media',
-            size: value.size,
-            type: value.type, ...('name' in value ? {name: value.name} : {})
-        }
+        if (typeof Blob !== 'undefined' && value instanceof Blob)
+            return {
+                omitted: 'media',
+                size: value.size,
+                type: value.type,
+                ...('name' in value ? {name: value.name} : {})
+            }
         if (typeof FormData !== 'undefined' && value instanceof FormData) {
-            return {formFields: Array.from(value.entries()).map(([name, item]) => sanitizeBrowserDiagnostic({[name]: item}, seen))}
+            return {
+                formFields: Array.from(value.entries()).map(([name, item]) =>
+                    sanitizeBrowserDiagnostic({[name]: item}, seen)
+                )
+            }
         }
         if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) return {omitted: 'binary'}
         if (Array.isArray(value)) return value.map((item) => sanitizeBrowserDiagnostic(item, seen))
         const record = value as Record<string, unknown>
         const system = /^(system|developer)$/i.test(String(record.role || ''))
-        return Object.fromEntries(Object.entries(record).map(([key, item]) => {
-            const normalized = key.replace(/[-_]/g, '')
-            if (PRIVATE_FIELD.test(normalized)) return [key, translateGlobal('components.supporting.utils.error.diagnostics.1101c0a2')]
-            if (PROMPT_FIELD.test(normalized) || (system && key === 'content')) return [key, translateGlobal('components.supporting.utils.error.diagnostics.b9bbd3da')]
-            if (/^(base64|inlinedata|audiobase64|imagebase64|b64json)$/i.test(normalized)) return [key, {omitted: 'media'}]
-            return [key, sanitizeBrowserDiagnostic(item, seen)]
-        }))
+        return Object.fromEntries(
+            Object.entries(record).map(([key, item]) => {
+                const normalized = key.replace(/[-_]/g, '')
+                if (PRIVATE_FIELD.test(normalized))
+                    return [key, translateGlobal('components.supporting.utils.error.diagnostics.1101c0a2')]
+                if (PROMPT_FIELD.test(normalized) || (system && key === 'content'))
+                    return [key, translateGlobal('components.supporting.utils.error.diagnostics.b9bbd3da')]
+                if (/^(base64|inlinedata|audiobase64|imagebase64|b64json)$/i.test(normalized))
+                    return [key, {omitted: 'media'}]
+                return [key, sanitizeBrowserDiagnostic(item, seen)]
+            })
+        )
     } finally {
         seen.delete(value)
     }
 }
 
-export function createDiagnosticRequest(url: string, method: string, body?: unknown, requestId?: string): DiagnosticRequest {
+export function createDiagnosticRequest(
+    url: string,
+    method: string,
+    body?: unknown,
+    requestId?: string
+): DiagnosticRequest {
     const request = {
         url,
         method: method.toUpperCase(),
@@ -165,7 +202,12 @@ export function createDiagnosticRequest(url: string, method: string, body?: unkn
     return request
 }
 
-export function captureBrowserFailure(request: DiagnosticRequest | undefined, response: unknown, exception?: unknown, serverRequestId?: string): void {
+export function captureBrowserFailure(
+    request: DiagnosticRequest | undefined,
+    response: unknown,
+    exception?: unknown,
+    serverRequestId?: string
+): void {
     if (!request || isDiagnosticUrl(request.url) || !identity()) return
     if (requestIdentities.get(request) !== identity()) return
     const requestId = /^[0-9a-f-]{36}$/i.test(serverRequestId || '') ? serverRequestId! : request.requestId
@@ -178,8 +220,10 @@ export function captureBrowserFailure(request: DiagnosticRequest | undefined, re
         void (async () => {
             if (identity() !== token || !(await enabled()) || identity() !== token || !post) return
             const diagnostic = sanitizeBrowserDiagnostic({
-                source: 'browser', request: {url: request.url, method: request.method, body: request.body},
-                response: response ?? {received: false}, exception,
+                source: 'browser',
+                request: {url: request.url, method: request.method, body: request.body},
+                response: response ?? {received: false},
+                exception,
                 capture: {
                     source: 'browser',
                     authoritative: false,
@@ -194,11 +238,12 @@ export function captureBrowserFailure(request: DiagnosticRequest | undefined, re
                 requestTime: request.requestTime,
                 diagnostic
             })
-        })().catch(() => {
-        }).finally(() => {
-            active--
-            pending.shift()?.()
-        })
+        })()
+            .catch(() => {})
+            .finally(() => {
+                active--
+                pending.shift()?.()
+            })
     }
     if (active < 2) send()
     else if (pending.length < 32) pending.push(send)
@@ -222,8 +267,7 @@ async function responseEvidence(response: Response): Promise<unknown> {
     } catch (error) {
         return {body, interrupted: true, exception: error}
     } finally {
-        void reader.cancel().catch(() => {
-        })
+        void reader.cancel().catch(() => {})
         reader.releaseLock()
     }
 }
@@ -233,7 +277,10 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
     const headers = new Headers(init?.headers)
     if (typeof window !== 'undefined') {
         const resolved = new URL(url, window.location.href)
-        if (resolved.origin === window.location.origin && /\/(?:right-hand\/|url\/)?api\/user\//.test(resolved.pathname)) {
+        if (
+            resolved.origin === window.location.origin &&
+            /\/(?:right-hand\/|url\/)?api\/user\//.test(resolved.pathname)
+        ) {
             headers.set('X-Request-ID', context.requestId)
         }
     }
@@ -246,23 +293,27 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
             const copy = response.clone()
             void (async () => {
                 if (!(await enabled())) {
-                    void copy.body?.cancel().catch(() => {
-                    })
+                    void copy.body?.cancel().catch(() => {})
                     return
                 }
-                const evidence = await responseEvidence(copy) as { body?: string }
+                const evidence = (await responseEvidence(copy)) as {body?: string}
                 let failed = !response.ok
                 if (evidence.body && contentType.includes('application/json')) {
                     try {
-                        const payload = JSON.parse(evidence.body) as { code?: number }
+                        const payload = JSON.parse(evidence.body) as {code?: number}
                         failed ||= payload.code !== undefined && payload.code !== 0 && payload.code !== 200
                     } catch {
                         failed = true
                     }
                 }
-                if (failed) captureBrowserFailure(context, {status: response.status, ...evidence}, undefined, response.headers.get('X-Request-ID') || undefined)
-            })().catch(() => {
-            })
+                if (failed)
+                    captureBrowserFailure(
+                        context,
+                        {status: response.status, ...evidence},
+                        undefined,
+                        response.headers.get('X-Request-ID') || undefined
+                    )
+            })().catch(() => {})
         }
         return response
     } catch (error) {
@@ -273,6 +324,10 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
 
 export function captureStreamFailure(response: Response | undefined, rawEvent: unknown, error?: unknown): void {
     if (!response) return
-    captureBrowserFailure(responses.get(response), {status: response.status, stream: true, rawEvent}, error,
-        response.headers.get('X-Request-ID') || undefined)
+    captureBrowserFailure(
+        responses.get(response),
+        {status: response.status, stream: true, rawEvent},
+        error,
+        response.headers.get('X-Request-ID') || undefined
+    )
 }

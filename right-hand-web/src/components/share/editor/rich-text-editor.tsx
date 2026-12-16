@@ -90,7 +90,7 @@ export interface RichTextEditorProps {
     maxLengthWarning?: string
     onPromptParamChange?: (payload: {
         paramType: PromptParamType
-        selection: { key: string; value: string } | null
+        selection: {key: string; value: string} | null
     }) => void
     onTextSelectionChange?: (selection: EditorTextSelectionChange | null) => void
     className?: string
@@ -122,10 +122,7 @@ export interface RichTextEditorHandle {
     }) => void
     togglePromptAssetRef: (item: PromptAssetItem, selected: boolean) => void
     syncMissingPromptAssetRefs: (overrideAssets?: PromptAssetItem[]) => void
-    syncPromptParamRef: (
-        paramType: PromptParamType,
-        selection: { key: string; value: string } | null | undefined
-    ) => void
+    syncPromptParamRef: (paramType: PromptParamType, selection: {key: string; value: string} | null | undefined) => void
     hydratePromptRefEmbeds: () => void
     replaceTextSelection: (
         selection: EditorTextSelection,
@@ -179,17 +176,13 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
         const [pickerOpen, setPickerOpen] = useState(false)
         const [pickerAnchorRect, setPickerAnchorRect] = useState<DOMRect | null>(null)
-        const [pickerSelectedAssetId, setPickerSelectedAssetId] = useState<string | undefined>(
-            undefined
-        )
+        const [pickerSelectedAssetId, setPickerSelectedAssetId] = useState<string | undefined>(undefined)
         const activeAssetBlotIndexRef = useRef<number | null>(null)
 
         const [paramPickerOpen, setParamPickerOpen] = useState(false)
         const [paramPickerAnchorRect, setParamPickerAnchorRect] = useState<DOMRect | null>(null)
         const [paramPickerOptions, setParamPickerOptions] = useState<PromptParamOption[]>([])
-        const [paramPickerSelectedKey, setParamPickerSelectedKey] = useState<string | undefined>(
-            undefined
-        )
+        const [paramPickerSelectedKey, setParamPickerSelectedKey] = useState<string | undefined>(undefined)
         const activeParamBlotIndexRef = useRef<number | null>(null)
         const activeParamTypeRef = useRef<PromptParamType | null>(null)
 
@@ -201,7 +194,6 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 return htmlPureTextCharCount(props.value)
             }
             return htmlPlainTextLength(props.value)
-
         }, [props.value, props.enablePromptAssetRefs, props.countPureTextOnly])
 
         const pickerPromptAssets = useMemo(() => {
@@ -211,7 +203,6 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 return all.filter((a) => a.assetType === selected.assetType)
             }
             return all.filter((a) => a.assetType !== 'audio' && a.assetType !== 'video')
-
         }, [props.promptAssets, pickerSelectedAssetId])
 
         function isQuillTextEmpty(q: QuillInstance): boolean {
@@ -255,9 +246,9 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             const limit = new Intl.NumberFormat(localeRef.current).format(p.maxLength)
             message.warning(
                 p.maxLengthWarning ??
-                translateRef.current('components.share.editor.rich.text.editor.9b549cff', {
-                    p0: limit
-                })
+                    translateRef.current('components.share.editor.rich.text.editor.9b549cff', {
+                        p0: limit
+                    })
             )
             window.setTimeout(() => {
                 maxLengthWarnCooldownRef.current = false
@@ -294,9 +285,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             const quill = quillRef.current
             if (!quill || isComposingRef.current) return
             const restoreFocus =
-                typeof quill.hasFocus === 'function'
-                    ? quill.hasFocus()
-                    : document.activeElement === quill.root
+                typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
             const selectionToRestore = resolveEditorSelection({
                 liveRange: restoreFocus ? quill.getSelection(false) : null,
                 savedRange: lastSelectionRef.current,
@@ -314,10 +303,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 syncingFromPropRef.current = false
             }
             propsRef.current.onTextSelectionChange?.(null)
-            const clampedSelection = clampEditorSelection(
-                selectionToRestore,
-                Math.max(0, quill.getLength() - 1)
-            )
+            const clampedSelection = clampEditorSelection(selectionToRestore, Math.max(0, quill.getLength() - 1))
             lastSelectionRef.current = clampedSelection
             restoreEditorScrollTop(scrollRoot, preservedScrollTop)
             const selectionRevisionAfterApply = selectionRevisionRef.current
@@ -342,16 +328,14 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
         function restoreEditorSelection(
             range: EditorSelectionRange | null,
-            options: { focus?: boolean; scrollIntoView?: boolean } = {}
+            options: {focus?: boolean; scrollIntoView?: boolean} = {}
         ) {
             const quill = quillRef.current
             if (!quill || range == null) return
             const selection = clampEditorSelection(range, Math.max(0, quill.getLength() - 1))
             lastSelectionRef.current = selection
             const hasFocus =
-                typeof quill.hasFocus === 'function'
-                    ? quill.hasFocus()
-                    : document.activeElement === quill.root
+                typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
             const focus = options.focus === true
             const scrollIntoView = options.scrollIntoView === true
             if (!focus && !hasFocus) return
@@ -425,10 +409,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             if (!quill || !isReadyRef.current) return
             const p = propsRef.current
             const next = props.value || ''
-            const controlledValue = controlledValueCoordinatorRef.current.receive(
-                next,
-                isComposingRef.current
-            )
+            const controlledValue = controlledValueCoordinatorRef.current.receive(next, isComposingRef.current)
             if (controlledValue.decision === 'defer') return
             const valueToApply = controlledValue.value ?? next
             const cur = getEmittedHtml(quill)
@@ -499,9 +480,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             const quill = quillRef.current
             if (!quill) return {index: 0, length: 0}
             const hasFocus =
-                typeof quill.hasFocus === 'function'
-                    ? quill.hasFocus()
-                    : document.activeElement === quill.root
+                typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
             return resolveEditorSelection({
                 liveRange: hasFocus ? quill.getSelection(false) : null,
                 savedRange: lastSelectionRef.current,
@@ -549,7 +528,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
         function syncPromptParamRef(
             paramType: PromptParamType,
-            selection: { key: string; value: string } | null | undefined
+            selection: {key: string; value: string} | null | undefined
         ) {
             const quill = quillRef.current
             if (!quill || !propsRef.current.enablePromptParamRefs) return
@@ -563,9 +542,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             const explicitNone = selection?.key === 'none'
             const selectionBefore = getEditorSelection()
             const editorHadFocus =
-                typeof quill.hasFocus === 'function'
-                    ? quill.hasFocus()
-                    : document.activeElement === quill.root
+                typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
             let selectionAfter = selectionBefore
             let insertedAtCaret = false
 
@@ -674,9 +651,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             if (idx != null) {
                 const selectionBefore = getEditorSelection()
                 const editorHadFocus =
-                    typeof quill.hasFocus === 'function'
-                        ? quill.hasFocus()
-                        : document.activeElement === quill.root
+                    typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
                 quill.deleteText(idx, 1, 'silent')
                 quill.insertEmbed(idx, 'promptAssetRef', refValue, 'silent')
                 restoreEditorSelection(selectionBefore, {
@@ -696,21 +671,16 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             if (idx == null) return false
             const selectionBefore = getEditorSelection()
             const editorHadFocus =
-                typeof quill.hasFocus === 'function'
-                    ? quill.hasFocus()
-                    : document.activeElement === quill.root
+                typeof quill.hasFocus === 'function' ? quill.hasFocus() : document.activeElement === quill.root
             quill.deleteText(idx, 1, 'silent')
-            restoreEditorSelection(
-                mapSelectionThroughReplace(selectionBefore, idx, 1, 0),
-                {focus: editorHadFocus, scrollIntoView: false}
-            )
+            restoreEditorSelection(mapSelectionThroughReplace(selectionBefore, idx, 1, 0), {
+                focus: editorHadFocus,
+                scrollIntoView: false
+            })
             return true
         }
 
-        function applyPromptAssetRefChanges(changes: {
-            remove?: PromptAssetMatchHint[]
-            upsert?: PromptAssetItem[]
-        }) {
+        function applyPromptAssetRefChanges(changes: {remove?: PromptAssetMatchHint[]; upsert?: PromptAssetItem[]}) {
             const quill = quillRef.current
             if (!quill || !propsRef.current.enablePromptAssetRefs) return
             const before = getEmittedHtml(quill)
@@ -739,12 +709,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 syncingFromPropRef,
                 () => {
                     for (const item of items) {
-                        insertPromptEmbedAtCaret(
-                            'promptAssetRef',
-                            promptAssetItemToRefValue(item),
-                            'silent',
-                            false
-                        )
+                        insertPromptEmbedAtCaret('promptAssetRef', promptAssetItemToRefValue(item), 'silent', false)
                     }
                     return getEmittedHtml(quill)
                 },
@@ -892,11 +857,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                             continue
                         }
 
-                        const apiPlaceholder = formatPromptAssetPlaceholder(
-                            item.assetType,
-                            item.imageIndex,
-                            item.name
-                        )
+                        const apiPlaceholder = formatPromptAssetPlaceholder(item.assetType, item.imageIndex, item.name)
                         const plainRange =
                             findPlainTagQuillRange(quill, apiPlaceholder) ||
                             findPlainTagQuillRange(quill, item.label || item.name)
@@ -908,19 +869,9 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                                 ? quill.hasFocus()
                                 : document.activeElement === quill.root
                         quill.deleteText(plainRange.index, plainRange.length, 'silent')
-                        quill.insertEmbed(
-                            plainRange.index,
-                            'promptAssetRef',
-                            promptAssetItemToRefValue(item),
-                            'silent'
-                        )
+                        quill.insertEmbed(plainRange.index, 'promptAssetRef', promptAssetItemToRefValue(item), 'silent')
                         restoreEditorSelection(
-                            mapSelectionThroughReplace(
-                                selectionBefore,
-                                plainRange.index,
-                                plainRange.length,
-                                1
-                            ),
+                            mapSelectionThroughReplace(selectionBefore, plainRange.index, plainRange.length, 1),
                             {focus: editorHadFocus, scrollIntoView: false}
                         )
                     }
@@ -934,8 +885,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
         useImperativeHandle(ref, () => ({
             focus: () => quillRef.current?.focus(),
-            getHtml: () =>
-                quillRef.current ? getEmittedHtml(quillRef.current) : propsRef.current.value || '',
+            getHtml: () => (quillRef.current ? getEmittedHtml(quillRef.current) : propsRef.current.value || ''),
             getPlainPrompt,
             insertPromptAssetRef,
             insertPromptAssetRefs,
@@ -967,7 +917,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
         return (
             <div className={rootClass} style={rootStyle}>
-                <div ref={(el) => void (hostRef.current = el)} className="rich-text-editor__host"/>
+                <div ref={(el) => void (hostRef.current = el)} className="rich-text-editor__host" />
                 {props.showCount && props.maxLength != null ? (
                     <div className="rich-text-editor__footer">
                         {props.footerHint ? (

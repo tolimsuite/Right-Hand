@@ -23,8 +23,8 @@ export function estimateCredits(input: {
 
 export function creditPresentation(
     credits: number,
-    options?: { isFree?: boolean; authoritative?: boolean }
-): { visible: string; ariaLabel: string } {
+    options?: {isFree?: boolean; authoritative?: boolean}
+): {visible: string; ariaLabel: string} {
     if (options?.isFree) {
         return {
             visible: translateGlobal('components.utils.studio.credit.estimate.1cbbbe94'),
@@ -38,11 +38,11 @@ export function creditPresentation(
     if (options?.authoritative) {
         return {
             visible: String(amount),
-            ariaLabel: translateGlobal('components.utils.studio.credit.estimate.17befbea', {p0: (amount) ?? ''})
+            ariaLabel: translateGlobal('components.utils.studio.credit.estimate.17befbea', {p0: amount ?? ''})
         }
     }
     return {
-        visible: translateGlobal('components.utils.studio.credit.estimate.b1b0970e', {p0: (amount) ?? ''}),
-        ariaLabel: translateGlobal('components.utils.studio.credit.estimate.7169bd78', {p0: (amount) ?? ''})
+        visible: translateGlobal('components.utils.studio.credit.estimate.b1b0970e', {p0: amount ?? ''}),
+        ariaLabel: translateGlobal('components.utils.studio.credit.estimate.7169bd78', {p0: amount ?? ''})
     }
 }

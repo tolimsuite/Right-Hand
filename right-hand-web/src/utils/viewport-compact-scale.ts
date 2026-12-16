@@ -121,11 +121,13 @@ export function computeViewportScalePlan(input: {
 
 export function isCompactViewport(): boolean {
     if (typeof window === 'undefined') return false
-    return computeViewportScalePlan({
-        cssWidth: getViewportCssWidth(),
-        osScale: getWindowsOsScaleFactor(),
-        compactEnabled: true
-    }).mode === 'compact'
+    return (
+        computeViewportScalePlan({
+            cssWidth: getViewportCssWidth(),
+            osScale: getWindowsOsScaleFactor(),
+            compactEnabled: true
+        }).mode === 'compact'
+    )
 }
 
 export function isDesignClampViewport(): boolean {
@@ -220,8 +222,7 @@ export function writeViewportCompactScalePreference(enabled: boolean): void {
     if (typeof window === 'undefined') return
     try {
         localStorage.setItem(VIEWPORT_COMPACT_SCALE_STORAGE_KEY, enabled ? '1' : '0')
-    } catch {
-    }
+    } catch {}
     window.dispatchEvent(new CustomEvent(VIEWPORT_COMPACT_SCALE_CHANGED_EVENT))
 }
 

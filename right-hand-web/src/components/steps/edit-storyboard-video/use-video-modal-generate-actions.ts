@@ -32,7 +32,9 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     }) {
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
 
@@ -41,7 +43,9 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
 
         const modelName = String(ctx.imageToVideoModel.get() || '').trim()
         if (!modelName) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.2e469a7c'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.2e469a7c')
+            )
             return
         }
 
@@ -83,13 +87,17 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     }) {
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
 
         const modelName = String(ctx.multiParamVideoModel.get() || '').trim()
         if (!modelName) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.01e241fa'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.01e241fa')
+            )
             return
         }
         const referenceVideoCheck = validateReferenceVideoCount(
@@ -151,13 +159,17 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     }) {
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
 
         const modelName = String(ctx.gridVideoModel.get() || '').trim()
         if (!modelName) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.3d77d9fe'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.3d77d9fe')
+            )
             return
         }
 
@@ -197,7 +209,9 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     }) {
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
 
@@ -229,9 +243,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
             ...buildStoryboardVideoResolutionField(ctx.videoQuality.get()),
             count,
             generateAudio: ctx.resolveCurrentGenerateAudio(),
-            ...(opts.userInputText?.trim()
-                ? {userInputText: opts.userInputText.trim().slice(0, 500)}
-                : {})
+            ...(opts.userInputText?.trim() ? {userInputText: opts.userInputText.trim().slice(0, 500)} : {})
         }
 
         if (modelName) persistVideoGenerateSettings(modelName)
@@ -246,8 +258,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
 
     function persistVideoGenerateSettings(modelName: string) {
         const ar = ctx.videoAspectRatio.get()
-        const savedAspect =
-            ar === '16:9' || ar === '9:16' || ar === '4:3' || ar === '1:1' ? ar : undefined
+        const savedAspect = ar === '16:9' || ar === '9:16' || ar === '4:3' || ar === '1:1' ? ar : undefined
         const savedResolution = String(ctx.videoQuality.get() || '')
             .trim()
             .toLowerCase()
@@ -265,18 +276,16 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         })
     }
 
-
     async function handleImageToVideoStartGenerate() {
         if (ctx.showImageToVideoGenerateLoadingGet()) return
         const promptPlain = ctx.imageToVideoPromptPlain().trim()
         if (!promptPlain) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5')
+            )
             return
         }
-        const validation = validateImageToVideoPromptPlain(
-            promptPlain,
-            ctx.activeVideoPromptMaxLength(promptPlain)
-        )
+        const validation = validateImageToVideoPromptPlain(promptPlain, ctx.activeVideoPromptMaxLength(promptPlain))
         if (validation.ok === false) {
             message.warning(validation.message)
             return
@@ -284,8 +293,12 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         const supplementary = ctx.cameraMovementDesc.get().trim().slice(0, 500)
         await runStoryboardImageVideoGenerateTaskForScene({
             sceneIdx: ctx.currentSceneIndex.get(),
-            progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6436b979'),
-            progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.a05f89f0'),
+            progressSubmit: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.6436b979'
+            ),
+            progressRunning: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.a05f89f0'
+            ),
             videoPrompt: promptPlain,
             userInputText: supplementary || undefined
         })
@@ -295,13 +308,12 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         if (ctx.showGridVideoGenerateLoadingGet()) return
         const promptPlain = ctx.imageToVideoPromptPlain().trim()
         if (!promptPlain) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5')
+            )
             return
         }
-        const validation = validateGridVideoPromptPlain(
-            promptPlain,
-            ctx.activeVideoPromptMaxLength(promptPlain)
-        )
+        const validation = validateGridVideoPromptPlain(promptPlain, ctx.activeVideoPromptMaxLength(promptPlain))
         if (validation.ok === false) {
             message.warning(validation.message)
             return
@@ -309,8 +321,12 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         const supplementary = ctx.cameraMovementDesc.get().trim().slice(0, 500)
         await runStoryboardGridVideoGenerateTaskForScene({
             sceneIdx: ctx.currentSceneIndex.get(),
-            progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.63990cc9'),
-            progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.4bbc66a9'),
+            progressSubmit: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.63990cc9'
+            ),
+            progressRunning: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.4bbc66a9'
+            ),
             videoPrompt: promptPlain,
             userInputText: supplementary || undefined
         })
@@ -320,26 +336,31 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         if (ctx.showMultiParamGenerateLoadingGet()) return
         const promptPlain = ctx.multiParamPromptPlain().trim()
         if (!promptPlain) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.51a3bf01'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.51a3bf01')
+            )
             return
         }
-        const validation = validateMultiParamVideoPromptPlain(
-            promptPlain,
-            ctx.activeVideoPromptMaxLength(promptPlain)
-        )
+        const validation = validateMultiParamVideoPromptPlain(promptPlain, ctx.activeVideoPromptMaxLength(promptPlain))
         if (validation.ok === false) {
             message.warning(validation.message)
             return
         }
         if (!ctx.currentStoryboardId()) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
         const supplementary = ctx.multiParamShootingTechnique.get()?.value?.trim().slice(0, 500)
         await runStoryboardMultiVideoGenerateTaskForScene({
             sceneIdx: ctx.currentSceneIndex.get(),
-            progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.f1dee15c'),
-            progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.cf16cea5'),
+            progressSubmit: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.f1dee15c'
+            ),
+            progressRunning: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.cf16cea5'
+            ),
             videoPrompt: promptPlain,
             userInputText: supplementary || undefined
         })
@@ -349,23 +370,26 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
         if (ctx.showEdgeVideoGenerateLoadingGet()) return
         const promptPlain = ctx.edgeVideoPromptPlain().trim()
         if (promptPlain) {
-            const validation = validateEdgeVideoPromptPlain(
-                promptPlain,
-                ctx.activeVideoPromptMaxLength(promptPlain)
-            )
+            const validation = validateEdgeVideoPromptPlain(promptPlain, ctx.activeVideoPromptMaxLength(promptPlain))
             if (validation.ok === false) {
                 message.warning(validation.message)
                 return
             }
         }
         if (!ctx.currentStoryboardId()) {
-            message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
+            message.warning(
+                translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92')
+            )
             return
         }
         await runStoryboardEdgeVideoGenerateTaskForScene({
             sceneIdx: ctx.currentSceneIndex.get(),
-            progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.14d53f58'),
-            progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.cba5174a'),
+            progressSubmit: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.14d53f58'
+            ),
+            progressRunning: translate(
+                'components.steps.edit.storyboard.video.use.video.modal.generate.actions.cba5174a'
+            ),
             videoPrompt: promptPlain || undefined
         })
     }

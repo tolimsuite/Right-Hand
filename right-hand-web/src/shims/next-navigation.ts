@@ -1,11 +1,13 @@
 import {history, useLocation, useParams as useUmiParams} from '@umijs/max'
 import {useMemo} from 'react'
 
-type NavigationHref = string | {
-    pathname?: string
-    query?: Record<string, string | number | boolean | null | undefined | Array<string | number | boolean>>
-    hash?: string
-}
+type NavigationHref =
+    | string
+    | {
+          pathname?: string
+          query?: Record<string, string | number | boolean | null | undefined | Array<string | number | boolean>>
+          hash?: string
+      }
 
 type NavigationOptions = {
     scroll?: boolean
@@ -27,14 +29,17 @@ function hrefToString(href: NavigationHref) {
 }
 
 export function useRouter() {
-    return useMemo(() => ({
-        push: (href: NavigationHref, _options?: NavigationOptions) => history.push(hrefToString(href)),
-        replace: (href: NavigationHref, _options?: NavigationOptions) => history.replace(hrefToString(href)),
-        back: () => history.back(),
-        forward: () => history.forward(),
-        refresh: () => history.go(0),
-        prefetch: (_href: NavigationHref) => undefined,
-    }), [])
+    return useMemo(
+        () => ({
+            push: (href: NavigationHref, _options?: NavigationOptions) => history.push(hrefToString(href)),
+            replace: (href: NavigationHref, _options?: NavigationOptions) => history.replace(hrefToString(href)),
+            back: () => history.back(),
+            forward: () => history.forward(),
+            refresh: () => history.go(0),
+            prefetch: (_href: NavigationHref) => undefined
+        }),
+        []
+    )
 }
 
 export function usePathname() {
@@ -47,7 +52,7 @@ export function useSearchParams() {
 }
 
 export function useParams<
-    T extends Record<string, string | string[] | undefined> = Record<string, string | string[] | undefined>,
+    T extends Record<string, string | string[] | undefined> = Record<string, string | string[] | undefined>
 >() {
     return useUmiParams() as T
 }

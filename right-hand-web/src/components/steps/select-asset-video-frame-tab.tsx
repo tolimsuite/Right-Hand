@@ -39,13 +39,13 @@ export interface SelectAssetVideoFrameTabProps {
 }
 
 export function SelectAssetVideoFrameTab({
-                                             open,
-                                             projectId,
-                                             episodeId = null,
-                                             isSelected = () => false,
-                                             modalZIndex = 1200,
-                                             onToggle
-                                         }: SelectAssetVideoFrameTabProps) {
+    open,
+    projectId,
+    episodeId = null,
+    isSelected = () => false,
+    modalZIndex = 1200,
+    onToggle
+}: SelectAssetVideoFrameTabProps) {
     const translate = useTranslation()
     const locale = useLocale()
     const [frames, setFrames] = useState<VideoFrameLocalItem[]>([])
@@ -146,7 +146,7 @@ export function SelectAssetVideoFrameTab({
             <div className="savft-scroll">
                 <div className="savft-grid">
                     <button type="button" className="savft-add-card" onClick={openCaptureModal}>
-                        <PlusOutlined className="savft-add-card__icon"/>
+                        <PlusOutlined className="savft-add-card__icon" />
                         <span>{translate('components.steps.select.asset.video.frame.tab.2a42d629')}</span>
                     </button>
 

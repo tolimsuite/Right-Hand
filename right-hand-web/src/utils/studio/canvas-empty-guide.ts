@@ -4,14 +4,14 @@ import type {FlowStep, NodeKind, Template} from '@/types'
 
 export type StudioCanvasEmptyShortcutAction =
     | {
-    type: 'add-node';
-    kind: NodeKind;
-    title?: string;
-    imagePurpose?: 'character' | 'scene' | 'storyboard' | 'generic'
-}
-    | { type: 'apply-template'; templateId: string }
-    | { type: 'open-chat'; hint?: string }
-    | { type: 'open-flow-step'; step: FlowStep }
+          type: 'add-node'
+          kind: NodeKind
+          title?: string
+          imagePurpose?: 'character' | 'scene' | 'storyboard' | 'generic'
+      }
+    | {type: 'apply-template'; templateId: string}
+    | {type: 'open-chat'; hint?: string}
+    | {type: 'open-flow-step'; step: FlowStep}
 
 export interface StudioCanvasEmptyShortcut {
     id: string
@@ -105,10 +105,7 @@ export function studioCanvasFlowShortcuts(): StudioCanvasEmptyShortcut[] {
     ]
 }
 
-export function resolveStudioCanvasTemplate(
-    templates: Template[],
-    templateId: string
-): Template | undefined {
+export function resolveStudioCanvasTemplate(templates: Template[], templateId: string): Template | undefined {
     return templates.find((item) => item.id === templateId)
 }
 
@@ -127,25 +124,31 @@ const FLOW_SHORTCUT_EMPTY_HINT_KEYS: Record<string, string> = {
 }
 
 export function resolveFlowShortcutSkillCode(
-    skills: Array<{ skillCode: string; name?: string | null; description?: string | null; capability?: string | null }>,
+    skills: Array<{skillCode: string; name?: string | null; description?: string | null; capability?: string | null}>,
     hint?: string
 ): string | undefined {
     const patternKey = hint ? FLOW_SHORTCUT_SKILL_PATTERN_KEYS[hint] : undefined
     if (!patternKey) return undefined
     return skills.find((skill) =>
-        matchesLocalizedPattern(`${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`, patternKey, 'i')
+        matchesLocalizedPattern(
+            `${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`,
+            patternKey,
+            'i'
+        )
     )?.skillCode
 }
 
 export function resolveFlowShortcutEmptyHint(
-    skills: Array<{ skillCode: string; name?: string | null; description?: string | null; capability?: string | null }>,
+    skills: Array<{skillCode: string; name?: string | null; description?: string | null; capability?: string | null}>,
     selectedSkillCode: string,
     fallback: string
 ): string {
     const skill = skills.find((item) => item.skillCode === selectedSkillCode)
     if (!skill) return fallback
     const blob = `${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`
-    const matchedHint = Object.entries(FLOW_SHORTCUT_SKILL_PATTERN_KEYS).find(([, patternKey]) => matchesLocalizedPattern(blob, patternKey, 'i'))?.[0]
+    const matchedHint = Object.entries(FLOW_SHORTCUT_SKILL_PATTERN_KEYS).find(([, patternKey]) =>
+        matchesLocalizedPattern(blob, patternKey, 'i')
+    )?.[0]
     const hintKey = matchedHint ? FLOW_SHORTCUT_EMPTY_HINT_KEYS[matchedHint] : undefined
     return (hintKey && translateGlobal(hintKey)) || fallback
 }

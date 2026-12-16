@@ -6,15 +6,14 @@ import {resolveCapabilityRecord} from '@/utils/model-capability'
 import {canvasVideoCapabilityLabel} from './canvas-generation-models'
 import type {CanvasGenerationReferenceCandidate} from './canvas-generation'
 
-export class CanvasGenerationInputError extends Error {
-}
+export class CanvasGenerationInputError extends Error {}
 
 type Capability = Record<string, unknown>
 
 interface ReferenceContext {
     mode: string
     sources: Capability[]
-    inputs: { media: string; role: UserGenerationReference['role'] }[]
+    inputs: {media: string; role: UserGenerationReference['role']}[]
 }
 
 type ReferenceRule = (context: ReferenceContext) => string | undefined
@@ -32,8 +31,9 @@ function modeLabel(code: string): string | undefined {
 }
 
 function limits(sources: Capability[], field: string): number[] {
-    return sources.map(source => source[field]).filter((n): n is number =>
-        typeof n === 'number' && Number.isInteger(n) && n >= 0)
+    return sources
+        .map((source) => source[field])
+        .filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0)
 }
 
 const referenceCounts: ReferenceRule = ({inputs, sources, mode}) => {
@@ -42,33 +42,55 @@ const referenceCounts: ReferenceRule = ({inputs, sources, mode}) => {
         if (media === 'IMAGE' || media === 'VIDEO' || media === 'AUDIO') counts[media]++
     }
     const maximums = [
-        ['maxReferenceImages', counts.IMAGE, translateGlobal('components.utils.studio.canvas.model.input.validation.044b17cd'), translateGlobal('components.utils.studio.canvas.model.input.validation.78a9c81d')],
-        ['maxReferenceVideos', counts.VIDEO, translateGlobal('components.utils.studio.canvas.model.input.validation.5035bce6'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')],
-        ['maxReferenceAudios', counts.AUDIO, translateGlobal('components.utils.studio.canvas.model.input.validation.af088f31'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')],
-        ['maxReferenceMaterials', counts.IMAGE + counts.VIDEO + counts.AUDIO, translateGlobal('components.utils.studio.canvas.model.input.validation.b7a3ff19'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')]
+        [
+            'maxReferenceImages',
+            counts.IMAGE,
+            translateGlobal('components.utils.studio.canvas.model.input.validation.044b17cd'),
+            translateGlobal('components.utils.studio.canvas.model.input.validation.78a9c81d')
+        ],
+        [
+            'maxReferenceVideos',
+            counts.VIDEO,
+            translateGlobal('components.utils.studio.canvas.model.input.validation.5035bce6'),
+            translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')
+        ],
+        [
+            'maxReferenceAudios',
+            counts.AUDIO,
+            translateGlobal('components.utils.studio.canvas.model.input.validation.af088f31'),
+            translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')
+        ],
+        [
+            'maxReferenceMaterials',
+            counts.IMAGE + counts.VIDEO + counts.AUDIO,
+            translateGlobal('components.utils.studio.canvas.model.input.validation.b7a3ff19'),
+            translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')
+        ]
     ] as const
     for (const [field, count, label, unit] of maximums) {
         const max = Math.min(...limits(sources, field))
-        if (count > max) return max === 0
-            ? translateGlobal('components.utils.studio.canvas.model.input.validation.70690170', {
-                p0: (mode) ?? '',
-                p1: (label) ?? ''
-            })
-            : translateGlobal('components.utils.studio.canvas.model.input.validation.3b528ec4', {
-                p0: (mode) ?? '',
-                p1: (max) ?? '',
-                p2: (unit) ?? '',
-                p3: (label) ?? '',
-                p4: (count) ?? '',
-                p5: (unit) ?? ''
-            })
+        if (count > max)
+            return max === 0
+                ? translateGlobal('components.utils.studio.canvas.model.input.validation.70690170', {
+                      p0: mode ?? '',
+                      p1: label ?? ''
+                  })
+                : translateGlobal('components.utils.studio.canvas.model.input.validation.3b528ec4', {
+                      p0: mode ?? '',
+                      p1: max ?? '',
+                      p2: unit ?? '',
+                      p3: label ?? '',
+                      p4: count ?? '',
+                      p5: unit ?? ''
+                  })
     }
     const minimum = Math.max(...limits(sources, 'minReferenceImages'))
-    if (counts.IMAGE < minimum) return translateGlobal('components.utils.studio.canvas.model.input.validation.c17ff995', {
-        p0: (mode) ?? '',
-        p1: (minimum) ?? '',
-        p2: (counts.IMAGE) ?? ''
-    })
+    if (counts.IMAGE < minimum)
+        return translateGlobal('components.utils.studio.canvas.model.input.validation.c17ff995', {
+            p0: mode ?? '',
+            p1: minimum ?? '',
+            p2: counts.IMAGE ?? ''
+        })
 }
 
 const MEDIA_LABEL_KEYS: Record<string, string> = {
@@ -94,13 +116,17 @@ const referenceTypes: ReferenceRule = ({inputs, sources, mode}) => {
         if (!mediaLabelKey) continue
         const mediaLabel = translateGlobal(mediaLabelKey)
         for (const source of sources) {
-            const allowed = Array.isArray(source.allowedInputs) ? source.allowedInputs.filter((v): v is string => typeof v === 'string').map(inputName) : []
-            if ((name === 'video' && source.supportsVideoInput === false)
-                || (name === 'audio' && source.supportsReferenceAudio === false)
-                || (allowed.length > 0 && !allowed.includes(name) && !(frame && allowed.includes('image')))) {
+            const allowed = Array.isArray(source.allowedInputs)
+                ? source.allowedInputs.filter((v): v is string => typeof v === 'string').map(inputName)
+                : []
+            if (
+                (name === 'video' && source.supportsVideoInput === false) ||
+                (name === 'audio' && source.supportsReferenceAudio === false) ||
+                (allowed.length > 0 && !allowed.includes(name) && !(frame && allowed.includes('image')))
+            ) {
                 return translateGlobal('components.utils.studio.canvas.model.input.validation.6f3cd16b', {
-                    p0: (mode) ?? '',
-                    p1: (mediaLabel) ?? ''
+                    p0: mode ?? '',
+                    p1: mediaLabel ?? ''
                 })
             }
         }
@@ -110,28 +136,34 @@ const referenceTypes: ReferenceRule = ({inputs, sources, mode}) => {
 const referenceRules: ReferenceRule[] = [referenceCounts, referenceTypes]
 
 export function validateCanvasGenerationReferenceLimits(
-    model: UserModelListItem | undefined, code: string,
-    references: UserGenerationReference[], candidates: CanvasGenerationReferenceCandidate[]
+    model: UserModelListItem | undefined,
+    code: string,
+    references: UserGenerationReference[],
+    candidates: CanvasGenerationReferenceCandidate[]
 ) {
     if (!model) return
     const capability = resolveCapabilityRecord(model)
-    const option = model.availableCapabilities?.find(item => item.code === code)
+    const option = model.availableCapabilities?.find((item) => item.code === code)
     const modeCode = option?.generateMode || code
     const scene = modeCode.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())
     const sceneRule = (capability.sceneRules as Record<string, Capability> | undefined)?.[scene]
     const defaultCode = model.capabilityCode || model.generateMode
-    const sources = [!defaultCode || defaultCode === code ? capability : undefined, sceneRule, option?.presentation]
-        .filter((source): source is Capability => source != null)
+    const sources = [
+        !defaultCode || defaultCode === code ? capability : undefined,
+        sceneRule,
+        option?.presentation
+    ].filter((source): source is Capability => source != null)
     const label = modeLabel(modeCode) ?? canvasVideoCapabilityLabel(modeCode, option?.label)
     const modeSuffixes = localeMessageValues('components.utils.studio.canvas.model.input.validation.mode_suffix')
     const hasModeSuffix = modeSuffixes.some((suffix) => label.toLowerCase().endsWith(suffix.toLowerCase()))
-    const mode = !label || label === modeCode
-        ? translateGlobal('components.utils.studio.canvas.model.input.validation.ca225a43')
-        : hasModeSuffix
-            ? label
-            : translateGlobal('components.utils.studio.canvas.model.input.validation.b1832c7c', {p0: label})
-    const media = new Map(candidates.map(item => [item.resourceId, item.mediaType]))
-    const inputs = references.map(ref => ({media: media.get(ref.resourceId) ?? '', role: ref.role}))
+    const mode =
+        !label || label === modeCode
+            ? translateGlobal('components.utils.studio.canvas.model.input.validation.ca225a43')
+            : hasModeSuffix
+              ? label
+              : translateGlobal('components.utils.studio.canvas.model.input.validation.b1832c7c', {p0: label})
+    const media = new Map(candidates.map((item) => [item.resourceId, item.mediaType]))
+    const inputs = references.map((ref) => ({media: media.get(ref.resourceId) ?? '', role: ref.role}))
     for (const rule of referenceRules) {
         const message = rule({mode, sources, inputs})
         if (message) throw new CanvasGenerationInputError(message)
@@ -139,8 +171,9 @@ export function validateCanvasGenerationReferenceLimits(
 }
 
 export function canvasModelPromptPolicy(model: UserModelListItem | null | undefined, code?: string | null) {
-    const presentation = model?.availableCapabilities?.find(option => option.code === code)?.presentation
+    const presentation = model?.availableCapabilities?.find((option) => option.code === code)?.presentation
     const acceptsText = (presentation?.supportsTextInput ?? model?.supportsTextInput) !== false
-    const optional = !acceptsText || (presentation?.promptOptional ?? resolveCapabilityRecord(model).promptOptional) === true
+    const optional =
+        !acceptsText || (presentation?.promptOptional ?? resolveCapabilityRecord(model).promptOptional) === true
     return {acceptsText, optional}
 }

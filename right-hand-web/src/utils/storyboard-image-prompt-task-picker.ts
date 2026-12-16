@@ -32,9 +32,7 @@ export function pickOngoingStoryboardImagePromptBatchTask(
     const ongoing = tasks
         .filter(
             (task) =>
-                task &&
-                isStoryboardImagePromptBatchTask(task.taskType) &&
-                isOngoingImageBatchTaskStatus(task.status)
+                task && isStoryboardImagePromptBatchTask(task.taskType) && isOngoingImageBatchTaskStatus(task.status)
         )
         .sort((left, right) => Number(right.id || 0) - Number(left.id || 0))
     if (!ongoing.length) return null

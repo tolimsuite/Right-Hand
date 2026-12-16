@@ -153,27 +153,81 @@ function directorCameraPresetId(labelKey: string): string {
 }
 
 export const DIRECTOR_CAMERA_PRESETS: Record<string, DirectorCamera> = {
-    [directorCameraPresetId('components.studio.director.director.sidebar.dcb5dd8b')]: {position: [0, 1.55, 5.4], target: [0, 1.05, 0], fov: 50},
-    [directorCameraPresetId('components.studio.director.director.label.keys.430f6dbc')]: {position: [0, 2.5, 7.2], target: [0, 1.35, 0], fov: 42},
-    [directorCameraPresetId('components.studio.director.director.label.keys.0e88cec9')]: {position: [0, 2.15, 3.5], target: [0, 1.65, 0], fov: 36},
-    [directorCameraPresetId('components.studio.director.director.label.keys.0276ad4d')]: {position: [0, 3.3, 11.5], target: [0, 1.25, 0], fov: 46},
-    [directorCameraPresetId('components.studio.director.director.label.keys.9819c4d2')]: {position: [8.5, 2.7, 0], target: [0, 1.35, 0], fov: 42},
-    [directorCameraPresetId('components.studio.director.director.label.keys.5b359022')]: {position: [4.2, 2.2, 0], target: [0, 1.55, 0], fov: 36},
-    [directorCameraPresetId('components.studio.director.director.label.keys.c7e6b6d7')]: {position: [0, 2.6, -7.2], target: [0, 1.35, 0], fov: 42},
-    [directorCameraPresetId('components.studio.director.director.label.keys.57b147e8')]: {position: [0, 3.4, -11.5], target: [0, 1.25, 0], fov: 46},
+    [directorCameraPresetId('components.studio.director.director.sidebar.dcb5dd8b')]: {
+        position: [0, 1.55, 5.4],
+        target: [0, 1.05, 0],
+        fov: 50
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.430f6dbc')]: {
+        position: [0, 2.5, 7.2],
+        target: [0, 1.35, 0],
+        fov: 42
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.0e88cec9')]: {
+        position: [0, 2.15, 3.5],
+        target: [0, 1.65, 0],
+        fov: 36
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.0276ad4d')]: {
+        position: [0, 3.3, 11.5],
+        target: [0, 1.25, 0],
+        fov: 46
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.9819c4d2')]: {
+        position: [8.5, 2.7, 0],
+        target: [0, 1.35, 0],
+        fov: 42
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.5b359022')]: {
+        position: [4.2, 2.2, 0],
+        target: [0, 1.55, 0],
+        fov: 36
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.c7e6b6d7')]: {
+        position: [0, 2.6, -7.2],
+        target: [0, 1.35, 0],
+        fov: 42
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.57b147e8')]: {
+        position: [0, 3.4, -11.5],
+        target: [0, 1.25, 0],
+        fov: 46
+    },
     [DIRECTOR_LEGACY_OBLIQUE_PRESET_ID]: {position: [6.2, 3.1, 6.2], target: [0, 1.45, 0], fov: 40},
-    [directorCameraPresetId('components.studio.director.director.label.keys.ab06b235')]: {position: [4.8, 0.7, 5.5], target: [0, 1.85, 0], fov: 48},
-    [directorCameraPresetId('components.studio.director.director.label.keys.f291521a')]: {position: [5.5, 0.55, 6.8], target: [0, 1.65, 0], fov: 64},
-    [directorCameraPresetId('components.studio.director.director.label.keys.14b9b98f')]: {position: [2.2, 2.0, 3.2], target: [-0.5, 1.55, -0.6], fov: 38},
-    [directorCameraPresetId('components.studio.director.director.label.keys.456713ea')]: {position: [0, 1.72, 1.4], target: [0, 1.62, -3], fov: 52},
-    [directorCameraPresetId('components.studio.director.director.label.keys.b5cd2e7a')]: {position: [5.8, 3.2, 6.5], target: [0, 1.4, 0], fov: 44}
+    [directorCameraPresetId('components.studio.director.director.label.keys.ab06b235')]: {
+        position: [4.8, 0.7, 5.5],
+        target: [0, 1.85, 0],
+        fov: 48
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.f291521a')]: {
+        position: [5.5, 0.55, 6.8],
+        target: [0, 1.65, 0],
+        fov: 64
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.14b9b98f')]: {
+        position: [2.2, 2.0, 3.2],
+        target: [-0.5, 1.55, -0.6],
+        fov: 38
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.456713ea')]: {
+        position: [0, 1.72, 1.4],
+        target: [0, 1.62, -3],
+        fov: 52
+    },
+    [directorCameraPresetId('components.studio.director.director.label.keys.b5cd2e7a')]: {
+        position: [5.8, 3.2, 6.5],
+        target: [0, 1.4, 0],
+        fov: 44
+    }
 }
 
-export const DIRECTOR_ASPECT_RATIOS: Array<{ value: DirectorAspectRatio; label: string; ratio: number | null }> = [
+export const DIRECTOR_ASPECT_RATIOS: Array<{value: DirectorAspectRatio; label: string; ratio: number | null}> = [
     {
-        value: 'adaptive', get label() {
+        value: 'adaptive',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.468a17c0')
-        }, ratio: null
+        },
+        ratio: null
     },
     {value: '21:9', label: '21:9', ratio: 21 / 9},
     {value: '16:9', label: '16:9', ratio: 16 / 9},
@@ -183,39 +237,46 @@ export const DIRECTOR_ASPECT_RATIOS: Array<{ value: DirectorAspectRatio; label: 
     {value: '9:16', label: '9:16', ratio: 9 / 16}
 ]
 
-export const DIRECTOR_PROP_SHAPES: Array<{ value: DirectorPropShape; label: string }> = [
+export const DIRECTOR_PROP_SHAPES: Array<{value: DirectorPropShape; label: string}> = [
     {
-        value: 'box', get label() {
+        value: 'box',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.d9bf71d0')
         }
     },
     {
-        value: 'sphere', get label() {
+        value: 'sphere',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.64218ac9')
         }
     },
     {
-        value: 'cylinder', get label() {
+        value: 'cylinder',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.9c352395')
         }
     },
     {
-        value: 'torus', get label() {
+        value: 'torus',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.08d66a44')
         }
     },
     {
-        value: 'cone', get label() {
+        value: 'cone',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.2cc5c214')
         }
     },
     {
-        value: 'pyramid', get label() {
+        value: 'pyramid',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.5dd3651c')
         }
     },
     {
-        value: 'capsule', get label() {
+        value: 'capsule',
+        get label() {
             return translateGlobal('components.utils.studio.director-scene.c20bbe6a')
         }
     }
@@ -268,32 +329,38 @@ export function normalizeDirectorScene(input: DirectorSceneData): DirectorSceneD
         visible: bookmark.visible ?? true,
         locked: bookmark.locked ?? false
     }))
-    const directorCamera = resolveDirectorObserverCamera(
-        input.directorCamera ?? defaults.directorCamera,
-        [...(input.mainCameraPresent === false ? [] : [mainCamera]), ...cameraBookmarks.map((bookmark) => bookmark.camera)],
-    )
+    const directorCamera = resolveDirectorObserverCamera(input.directorCamera ?? defaults.directorCamera, [
+        ...(input.mainCameraPresent === false ? [] : [mainCamera]),
+        ...cameraBookmarks.map((bookmark) => bookmark.camera)
+    ])
     const scene: DirectorSceneData = {
         ...defaults,
         ...cloneDirectorScene(input),
         weather: input.environmentPreset === 'studio' ? undefined : input.weather,
         viewportPrefs: {
-            ...defaults.viewportPrefs!, ...input.viewportPrefs,
+            ...defaults.viewportPrefs!,
+            ...input.viewportPrefs,
             pathDrawMode: false,
             pathDrawPlane: normalizeDirectorPathPlane(input.viewportPrefs?.pathDrawPlane)
         },
-        objects: (input.objects ?? defaults.objects).filter(o => o.kind !== "scenery" || o.scenery).map((object) => ({
-            ...object,
-            kind: ['actor', 'prop', 'scenery'].includes(object.kind) ? object.kind : 'prop' as const,
-            ...(object.kind === 'actor' ? {
-                actorMeta: {
-                    heightMeters: Math.min(2.2, Math.max(0.8, directorActorHeight(object))),
-                    locomotion: 'idle' as const,
-                    identifyColor: object.color, ...object.actorMeta
-                }
-            } : {}),
-            visible: object.visible ?? true,
-            locked: object.locked ?? false
-        })),
+        objects: (input.objects ?? defaults.objects)
+            .filter((o) => o.kind !== 'scenery' || o.scenery)
+            .map((object) => ({
+                ...object,
+                kind: ['actor', 'prop', 'scenery'].includes(object.kind) ? object.kind : ('prop' as const),
+                ...(object.kind === 'actor'
+                    ? {
+                          actorMeta: {
+                              heightMeters: Math.min(2.2, Math.max(0.8, directorActorHeight(object))),
+                              locomotion: 'idle' as const,
+                              identifyColor: object.color,
+                              ...object.actorMeta
+                          }
+                      }
+                    : {}),
+                visible: object.visible ?? true,
+                locked: object.locked ?? false
+            })),
         lights: input.lights ?? defaults.lights,
         camera: mainCamera,
         directorCamera,
@@ -315,7 +382,11 @@ export function normalizeDirectorScene(input: DirectorSceneData): DirectorSceneD
     return pruneDirectorPaths(scene)
 }
 
-export function resolveDirectorObjectSpawnPosition(index: number, kind: 'actor' | 'prop', shape: DirectorPropShape = 'box'): [number, number, number] {
+export function resolveDirectorObjectSpawnPosition(
+    index: number,
+    kind: 'actor' | 'prop',
+    shape: DirectorPropShape = 'box'
+): [number, number, number] {
     const y = kind === 'prop' ? DIRECTOR_PROP_HEIGHT[shape] / 2 : 0
     if (index <= 1) return [0, y, 0]
     const slot = index - 1
@@ -326,7 +397,10 @@ export function resolveDirectorObjectSpawnPosition(index: number, kind: 'actor' 
     return [x, y, z]
 }
 
-export function createDirectorActor(index: number, preset = translateGlobal('components.utils.studio.director-scene.0927fbe4')): DirectorObject {
+export function createDirectorActor(
+    index: number,
+    preset = translateGlobal('components.utils.studio.director-scene.0927fbe4')
+): DirectorObject {
     const scale = directorActorPresetScale(preset)
     return {
         id: createId('actor'),
@@ -345,7 +419,10 @@ export function createDirectorActor(index: number, preset = translateGlobal('com
     }
 }
 
-export function createDirectorProp(index: number, shape: DirectorPropShape = index % 3 === 0 ? 'sphere' : index % 2 === 0 ? 'cylinder' : 'box'): DirectorObject {
+export function createDirectorProp(
+    index: number,
+    shape: DirectorPropShape = index % 3 === 0 ? 'sphere' : index % 2 === 0 ? 'cylinder' : 'box'
+): DirectorObject {
     return {
         id: createId('prop'),
         kind: 'prop',
@@ -394,7 +471,7 @@ export function createDirectorCameraBookmark(
     name: string,
     camera: DirectorCamera,
     preset?: string,
-    lens?: DirectorCameraBookmark['lens'],
+    lens?: DirectorCameraBookmark['lens']
 ): DirectorCameraBookmark {
     return {
         id: createId('camera'),
@@ -460,16 +537,18 @@ export function applyDirectorLightPreset(
     scene: DirectorSceneData,
     preset: 'cinematic' | 'soft' | 'night'
 ): DirectorSceneData {
-    const colors = preset === 'night'
-        ? ['#6f8dff', '#5377ff', '#85b6ff', '#ed55c7']
-        : preset === 'soft'
-            ? ['#d6e8ff', '#fff1dd', '#cce4ff', '#ffd4df']
-            : ['#9cc8ff', '#fff1d4', '#8bcaff', '#ff7ea8']
-    const intensities = preset === 'night' ? [0.28, 1.4, 0.45, 2.8] : preset === 'soft' ? [0.85, 1.2, 0.95, 0.8] : [0.65, 2.2, 0.8, 2.4]
+    const colors =
+        preset === 'night'
+            ? ['#6f8dff', '#5377ff', '#85b6ff', '#ed55c7']
+            : preset === 'soft'
+              ? ['#d6e8ff', '#fff1dd', '#cce4ff', '#ffd4df']
+              : ['#9cc8ff', '#fff1d4', '#8bcaff', '#ff7ea8']
+    const intensities =
+        preset === 'night' ? [0.28, 1.4, 0.45, 2.8] : preset === 'soft' ? [0.85, 1.2, 0.95, 0.8] : [0.65, 2.2, 0.8, 2.4]
     const ids = ['ambient', 'key', 'fill', 'rim']
     return {
         ...scene,
-        lights: scene.lights.map(light => {
+        lights: scene.lights.map((light) => {
             const index = ids.indexOf(light.id)
             return index === -1 ? light : {...light, color: colors[index], intensity: intensities[index], enabled: true}
         }),
@@ -477,26 +556,21 @@ export function applyDirectorLightPreset(
     }
 }
 
-export function applyDirectorEnvironment(
-    scene: DirectorSceneData,
-    preset: DirectorEnvironment
-): DirectorSceneData {
+export function applyDirectorEnvironment(scene: DirectorSceneData, preset: DirectorEnvironment): DirectorSceneData {
     const defaults = createDirectorEnvironmentLights(preset)
-    const builtinIds = new Set(defaults.map(light => light.id))
+    const builtinIds = new Set(defaults.map((light) => light.id))
     return {
         ...scene,
         environmentPreset: preset,
         environmentColor: DIRECTOR_ENVIRONMENT_COLORS[preset],
         weather: preset === 'studio' ? undefined : scene.weather,
-        lights: [...defaults, ...scene.lights.filter(light => !builtinIds.has(light.id))],
+        lights: [...defaults, ...scene.lights.filter((light) => !builtinIds.has(light.id))],
         updatedAt: new Date().toISOString()
     }
 }
 
 export function applyDirectorWeather(scene: DirectorSceneData, weather: DirectorWeather): DirectorSceneData {
-    const outdoor = (scene.environmentPreset ?? 'studio') === 'studio'
-        ? applyDirectorEnvironment(scene, 'day')
-        : scene
+    const outdoor = (scene.environmentPreset ?? 'studio') === 'studio' ? applyDirectorEnvironment(scene, 'day') : scene
     return {...outdoor, weather: weather === 'clear' ? undefined : weather, updatedAt: new Date().toISOString()}
 }
 

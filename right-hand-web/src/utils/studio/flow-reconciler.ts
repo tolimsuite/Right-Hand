@@ -33,13 +33,13 @@ export function reconcileStudioFlowGraph(
         }
         return preserveMissingSteps.has(binding.step)
     }
-    const incomingBindings = new Set(incoming.nodes.flatMap((node) =>
-        node.data.flowBinding ? [node.data.flowBinding.bindingKey] : []
-    ))
+    const incomingBindings = new Set(
+        incoming.nodes.flatMap((node) => (node.data.flowBinding ? [node.data.flowBinding.bindingKey] : []))
+    )
     const directExistingByBinding = new Map(
-        current.nodes.flatMap((node) => node.data.flowBinding
-            ? [[node.data.flowBinding.bindingKey, node] as const]
-            : [])
+        current.nodes.flatMap((node) =>
+            node.data.flowBinding ? [[node.data.flowBinding.bindingKey, node] as const] : []
+        )
     )
     const legacyBusinessNodes = new Set(current.nodes.filter(isLegacyStudioFlowBusinessNode).map((node) => node.id))
     const existingByBinding = new Map(directExistingByBinding)
@@ -66,21 +66,16 @@ export function reconcileStudioFlowGraph(
         }
         incomingIdToResolvedId.set(serverNode.id, local.id)
         return mergeServerNodeWithLocalLayout(serverNode, local, {
-            status: options?.preserveTaskStatus && !local.data.flowLayoutOnly
-                ? local.data.status
-                : serverNode.data.status,
+            status:
+                options?.preserveTaskStatus && !local.data.flowLayoutOnly ? local.data.status : serverNode.data.status,
             flowLayoutOnly: undefined
         })
     })
-    const canvasOnlyNodes = current.nodes.filter((node) =>
-        !node.data.flowBinding && !legacyBusinessNodes.has(node.id)
-    )
+    const canvasOnlyNodes = current.nodes.filter((node) => !node.data.flowBinding && !legacyBusinessNodes.has(node.id))
     const preservedFailedStepNodes = current.nodes.flatMap((node) => {
         const binding = node.data.flowBinding
         if (!binding || !shouldPreserveBinding(binding) || incomingBindings.has(binding.bindingKey)) return []
-        return [node.data.flowLayoutOnly
-            ? {...node, data: {...node.data, ...unavailableFlowData(node.data)}}
-            : node]
+        return [node.data.flowLayoutOnly ? {...node, data: {...node.data, ...unavailableFlowData(node.data)}} : node]
     })
     let nodes = [...canvasOnlyNodes, ...preservedFailedStepNodes, ...flowNodes]
     if (newFlowNodeIds.size) {
@@ -91,23 +86,24 @@ export function reconcileStudioFlowGraph(
     const survivingIds = new Set(nodes.map((node) => node.id))
     const preservedFailedStepIds = new Set(preservedFailedStepNodes.map((node) => node.id))
 
-    const userEdges = current.edges.filter((edge) =>
-        !edge.data?.flowManaged && survivingIds.has(edge.source) && survivingIds.has(edge.target)
+    const userEdges = current.edges.filter(
+        (edge) => !edge.data?.flowManaged && survivingIds.has(edge.source) && survivingIds.has(edge.target)
     )
-    const incomingManagedBindings = new Set(incoming.edges.flatMap((edge) =>
-        edge.data?.flowManaged && edge.data.bindingKey ? [edge.data.bindingKey] : []
-    ))
-    const preservedManagedEdges = current.edges.filter((edge) =>
-        edge.data?.flowManaged &&
-        (!edge.data.bindingKey || !incomingManagedBindings.has(edge.data.bindingKey)) &&
-        survivingIds.has(edge.source) &&
-        survivingIds.has(edge.target) &&
-        (preservedFailedStepIds.has(edge.source) || preservedFailedStepIds.has(edge.target))
+    const incomingManagedBindings = new Set(
+        incoming.edges.flatMap((edge) => (edge.data?.flowManaged && edge.data.bindingKey ? [edge.data.bindingKey] : []))
+    )
+    const preservedManagedEdges = current.edges.filter(
+        (edge) =>
+            edge.data?.flowManaged &&
+            (!edge.data.bindingKey || !incomingManagedBindings.has(edge.data.bindingKey)) &&
+            survivingIds.has(edge.source) &&
+            survivingIds.has(edge.target) &&
+            (preservedFailedStepIds.has(edge.source) || preservedFailedStepIds.has(edge.target))
     )
     const existingManagedByBinding = new Map(
-        current.edges.flatMap((edge) => edge.data?.flowManaged && edge.data.bindingKey
-            ? [[edge.data.bindingKey, edge] as const]
-            : [])
+        current.edges.flatMap((edge) =>
+            edge.data?.flowManaged && edge.data.bindingKey ? [[edge.data.bindingKey, edge] as const] : []
+        )
     )
     const managedEdges = incoming.edges.flatMap((edge) => {
         const source = incomingIdToResolvedId.get(edge.source)
@@ -115,13 +111,15 @@ export function reconcileStudioFlowGraph(
         if (!source || !target || !survivingIds.has(source) || !survivingIds.has(target)) return []
         const key = edge.data?.bindingKey
         const local = key ? existingManagedByBinding.get(key) : undefined
-        return [{
-            ...edge,
-            id: local?.id ?? edge.id,
-            source,
-            target,
-            selected: false
-        }]
+        return [
+            {
+                ...edge,
+                id: local?.id ?? edge.id,
+                source,
+                target,
+                selected: false
+            }
+        ]
     })
     return {
         nodes,
@@ -135,39 +133,32 @@ function mergeServerNodeWithLocalLayout(
     local: StudioCanvasNode,
     dataOverrides: Partial<StudioCanvasNode['data']>
 ): StudioCanvasNode {
-    const localComposerData = local.data.flowLayoutOnly ? {} : {
-        ...(local.data.model !== undefined ? {model: local.data.model} : {}),
-        ...(local.data.modelName !== undefined ? {modelName: local.data.modelName} : {}),
-        ...(local.data.modelCostCredits !== undefined
-            ? {modelCostCredits: local.data.modelCostCredits}
-            : {}),
-        ...(local.data.modelIsFree !== undefined ? {modelIsFree: local.data.modelIsFree} : {}),
-        ...(local.data.generationOptions !== undefined
-            ? {generationOptions: local.data.generationOptions}
-            : {}),
-        ...(local.data.composerRefs !== undefined ? {composerRefs: local.data.composerRefs} : {}),
-        ...(local.data.composerSkillId !== undefined
-            ? {composerSkillId: local.data.composerSkillId}
-            : {}),
-        ...(local.data.composerAgentCode !== undefined
-            ? {composerAgentCode: local.data.composerAgentCode}
-            : {}),
-        ...(local.data.composerAgentName !== undefined
-            ? {composerAgentName: local.data.composerAgentName}
-            : {}),
-        ...(local.data.negativePrompt !== undefined
-            ? {negativePrompt: local.data.negativePrompt}
-            : {}),
-        recommendedDurationSeconds: serverNode.data.recommendedDurationSeconds !== undefined
-            ? serverNode.data.recommendedDurationSeconds
-            : local.data.recommendedDurationSeconds,
-        recommendedDurationSource: serverNode.data.recommendedDurationSource !== undefined
-            ? serverNode.data.recommendedDurationSource
-            : local.data.recommendedDurationSource,
-        recommendedDurationDescription: serverNode.data.recommendedDurationDescription !== undefined
-            ? serverNode.data.recommendedDurationDescription
-            : local.data.recommendedDurationDescription
-    }
+    const localComposerData = local.data.flowLayoutOnly
+        ? {}
+        : {
+              ...(local.data.model !== undefined ? {model: local.data.model} : {}),
+              ...(local.data.modelName !== undefined ? {modelName: local.data.modelName} : {}),
+              ...(local.data.modelCostCredits !== undefined ? {modelCostCredits: local.data.modelCostCredits} : {}),
+              ...(local.data.modelIsFree !== undefined ? {modelIsFree: local.data.modelIsFree} : {}),
+              ...(local.data.generationOptions !== undefined ? {generationOptions: local.data.generationOptions} : {}),
+              ...(local.data.composerRefs !== undefined ? {composerRefs: local.data.composerRefs} : {}),
+              ...(local.data.composerSkillId !== undefined ? {composerSkillId: local.data.composerSkillId} : {}),
+              ...(local.data.composerAgentCode !== undefined ? {composerAgentCode: local.data.composerAgentCode} : {}),
+              ...(local.data.composerAgentName !== undefined ? {composerAgentName: local.data.composerAgentName} : {}),
+              ...(local.data.negativePrompt !== undefined ? {negativePrompt: local.data.negativePrompt} : {}),
+              recommendedDurationSeconds:
+                  serverNode.data.recommendedDurationSeconds !== undefined
+                      ? serverNode.data.recommendedDurationSeconds
+                      : local.data.recommendedDurationSeconds,
+              recommendedDurationSource:
+                  serverNode.data.recommendedDurationSource !== undefined
+                      ? serverNode.data.recommendedDurationSource
+                      : local.data.recommendedDurationSource,
+              recommendedDurationDescription:
+                  serverNode.data.recommendedDurationDescription !== undefined
+                      ? serverNode.data.recommendedDurationDescription
+                      : local.data.recommendedDurationDescription
+          }
     return {
         ...serverNode,
         id: local.id,
@@ -192,11 +183,12 @@ function mergeServerNodeWithLocalLayout(
 
 function unavailableFlowData(data: StudioCanvasNode['data']): Partial<StudioCanvasNode['data']> {
     const binding = data.flowBinding
-    const assetLabel = binding?.assetType === 'character'
-        ? translateGlobal('components.utils.studio.flow.reconciler.f07d3c17')
-        : binding?.assetType === 'scene'
-            ? translateGlobal('components.utils.studio.flow.reconciler.9b3f6f21')
-            : binding?.assetType === 'prop'
+    const assetLabel =
+        binding?.assetType === 'character'
+            ? translateGlobal('components.utils.studio.flow.reconciler.f07d3c17')
+            : binding?.assetType === 'scene'
+              ? translateGlobal('components.utils.studio.flow.reconciler.9b3f6f21')
+              : binding?.assetType === 'prop'
                 ? translateGlobal('components.utils.studio.flow.reconciler.fc405cb4')
                 : translateGlobal('components.utils.studio.flow.reconciler.b5b8c5b8')
     return {
@@ -214,10 +206,12 @@ function unavailableFlowData(data: StudioCanvasNode['data']): Partial<StudioCanv
 
 export function isLegacyStudioFlowBusinessNode(node: StudioCanvasNode): boolean {
     const key = String(node.data.bindingKey || '')
-    return key === 'storyScript.content' ||
+    return (
+        key === 'storyScript.content' ||
         /^sceneCharacter\.(characters|scenes|props)\.\d+$/.test(key) ||
         /^storyboardScript\.panels\./.test(key) ||
         /^storyboardResult\./.test(key)
+    )
 }
 
 export function resolveLegacyStudioFlowBindingKey(
@@ -227,9 +221,11 @@ export function resolveLegacyStudioFlowBindingKey(
     const legacyKey = String(node.data.bindingKey || '')
     if (!isLegacyStudioFlowBusinessNode(node)) return null
     if (legacyKey === 'storyScript.content') {
-        return incomingNodes.find((item) =>
-            item.data.flowBinding?.role === 'item' && item.data.flowBinding.entityType === 'story_script'
-        )?.data.flowBinding?.bindingKey ?? null
+        return (
+            incomingNodes.find(
+                (item) => item.data.flowBinding?.role === 'item' && item.data.flowBinding.entityType === 'story_script'
+            )?.data.flowBinding?.bindingKey ?? null
+        )
     }
     const storyboardMatch = /^storyboardScript\.panels\.(.+)$/.exec(legacyKey)
     if (storyboardMatch) {
@@ -239,9 +235,12 @@ export function resolveLegacyStudioFlowBindingKey(
     if (videoMatch) {
         return resolveLegacyStoryboardBinding('storyboard_video', videoMatch[1], node, incomingNodes)
     }
-    const assetType = node.data.imagePurpose === 'character' || node.data.imagePurpose === 'scene' || node.data.imagePurpose === 'prop'
-        ? node.data.imagePurpose
-        : null
+    const assetType =
+        node.data.imagePurpose === 'character' ||
+        node.data.imagePurpose === 'scene' ||
+        node.data.imagePurpose === 'prop'
+            ? node.data.imagePurpose
+            : null
     if (!assetType) return null
     const numericAssetId = Number(node.data.assetId)
     if (Number.isSafeInteger(numericAssetId) && numericAssetId > 0) {
@@ -250,10 +249,11 @@ export function resolveLegacyStudioFlowBindingKey(
     }
     const title = node.data.title.trim()
     if (!title) return null
-    const matches = incomingNodes.filter((item) =>
-        item.data.flowBinding?.entityType === 'rps_asset' &&
-        item.data.flowBinding.assetType === assetType &&
-        item.data.title.trim() === title
+    const matches = incomingNodes.filter(
+        (item) =>
+            item.data.flowBinding?.entityType === 'rps_asset' &&
+            item.data.flowBinding.assetType === assetType &&
+            item.data.title.trim() === title
     )
     return matches.length === 1 ? matches[0].data.flowBinding!.bindingKey : null
 }
@@ -267,9 +267,9 @@ function resolveLegacyStoryboardBinding(
     const candidates = new Set([legacyId, String(node.data.storyboardId || '')].filter(Boolean))
     const matches = incomingNodes.filter((item) => {
         const binding = item.data.flowBinding
-        return binding?.entityType === entityType && (
-            candidates.has(String(binding.serverId || '')) ||
-            candidates.has(String(item.data.storyboardId || ''))
+        return (
+            binding?.entityType === entityType &&
+            (candidates.has(String(binding.serverId || '')) || candidates.has(String(item.data.storyboardId || '')))
         )
     })
     return matches.length === 1 ? matches[0].data.flowBinding!.bindingKey : null

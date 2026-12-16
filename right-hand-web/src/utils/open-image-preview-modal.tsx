@@ -12,7 +12,8 @@ export interface OpenImagePreviewModalOptions {
 export function openImagePreviewModal(options: OpenImagePreviewModalOptions) {
     const url = String(options.url || '').trim()
     if (!url) return
-    const title = options.title?.trim() || translateGlobal('components.supporting.utils.open.image.preview.modal.16a0a9b0')
+    const title =
+        options.title?.trim() || translateGlobal('components.supporting.utils.open.image.preview.modal.16a0a9b0')
     Modal.info({
         icon: null,
         width: options.width ?? '100%',
@@ -25,7 +26,7 @@ export function openImagePreviewModal(options: OpenImagePreviewModalOptions) {
         wrapClassName: 'image-preview-modal-wrap',
         content: (
             <div className="image-preview-modal-shell">
-                <ImagePreviewViewer url={url} alt={title} headerTitle={title} fillStage stageFitRatio={1}/>
+                <ImagePreviewViewer url={url} alt={title} headerTitle={title} fillStage stageFitRatio={1} />
             </div>
         )
     })

@@ -37,8 +37,7 @@ export function resolveLiveGenScopeKeyFromRoute(
     route: RouteLikeLocation
 ): string {
     const routeProjectIdRaw = Number(route.query.projectId ?? route.query.id ?? route.query.workId)
-    const routeProjectId =
-        Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
+    const routeProjectId = Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
     const routeEpisodeId = resolveFlowEpisodeIdFromRoute(route, store.currentProjectType)
     const picked = resolveLiveGenScopeIdsPreferStore({
         storeProjectId: store.currentProjectId,
@@ -63,14 +62,14 @@ export function step4ScopeKeyLegacyAliases(key: string): string[] {
 
 export function resolveCurrentStep4LiveGenScopeBlobs(
     store: ReturnType<typeof useCreationStore>,
-    route?: RouteLikeLocation | { query?: Record<string, unknown>; path?: string }
-): Array<{ key: string; blob: Step4PlusLiveGenSnapshot }> {
+    route?: RouteLikeLocation | {query?: Record<string, unknown>; path?: string}
+): Array<{key: string; blob: Step4PlusLiveGenSnapshot}> {
     const primaryKey = route
         ? resolveLiveGenScopeKeyFromRoute(store, route as RouteLikeLocation)
         : store.step3GenVisualScopeKey()
     const map = store.step4PlusLiveGenByScope || {}
     const seen = new Set<string>()
-    const result: Array<{ key: string; blob: Step4PlusLiveGenSnapshot }> = []
+    const result: Array<{key: string; blob: Step4PlusLiveGenSnapshot}> = []
     for (const alias of step4ScopeKeyLegacyAliases(primaryKey)) {
         if (seen.has(alias)) continue
         seen.add(alias)
@@ -83,7 +82,7 @@ export function resolveCurrentStep4LiveGenScopeBlobs(
 export function resolveStep4LiveGenScopeCandidates(
     store: ReturnType<typeof useCreationStore>,
     route?: RouteLikeLocation
-): Array<{ key: string; blob: Step4PlusLiveGenSnapshot }> {
+): Array<{key: string; blob: Step4PlusLiveGenSnapshot}> {
     const keys: string[] = []
     const add = (k: string) => {
         for (const alias of step4ScopeKeyLegacyAliases(String(k || '').trim())) {
@@ -100,7 +99,7 @@ export function resolveStep4LiveGenScopeCandidates(
             const blob = store.step4PlusLiveGenByScope[key]
             return blob ? {key, blob} : null
         })
-        .filter((x): x is { key: string; blob: Step4PlusLiveGenSnapshot } => x != null)
+        .filter((x): x is {key: string; blob: Step4PlusLiveGenSnapshot} => x != null)
 }
 
 export function findStoryboardImageGenTaskInScopes(
@@ -146,9 +145,7 @@ export function clearStoryboardImageGenTaskInAllScopes(
     }
 }
 
-export function normalizeStoryboardVideoGenTaskKind(
-    raw: unknown
-): StoryboardVideoGenTaskSnapshot['taskKind'] {
+export function normalizeStoryboardVideoGenTaskKind(raw: unknown): StoryboardVideoGenTaskSnapshot['taskKind'] {
     const k = String(raw ?? '')
         .trim()
         .toLowerCase()
@@ -259,9 +256,7 @@ function step4ScopeBlobHasStoryboardVideoPanelWork(blob: Step4PlusLiveGenSnapsho
             .map((task) => Number(task?.taskId))
             .filter((taskId) => Number.isFinite(taskId) && taskId > 0)
     )
-    const hasBatchPanelGenerating = Object.entries(
-        blob.storyboardPanelVideoGenStatusByStoryboardId || {}
-    ).some(
+    const hasBatchPanelGenerating = Object.entries(blob.storyboardPanelVideoGenStatusByStoryboardId || {}).some(
         ([storyboardId, status]) => status === 'generating' && !modalStoryboardIds.has(storyboardId)
     )
     const ongoingBatch =
@@ -271,9 +266,7 @@ function step4ScopeBlobHasStoryboardVideoPanelWork(blob: Step4PlusLiveGenSnapsho
     if (ongoingBatch) return true
     if ((blob.storyboardVideoBatchTargetStoryboardIds?.length ?? 0) > 0) return true
     if (Object.keys(blob.storyboardPanelVideoGenErrorByStoryboardId || {}).length > 0) return true
-    return Object.values(blob.storyboardPanelVideoGenStatusByStoryboardId || {}).some(
-        (s) => s === 'failed'
-    )
+    return Object.values(blob.storyboardPanelVideoGenStatusByStoryboardId || {}).some((s) => s === 'failed')
 }
 
 function shallowStringRecordEqual(a: Record<string, string>, b: Record<string, string>): boolean {
@@ -285,14 +278,14 @@ function shallowStringRecordEqual(a: Record<string, string>, b: Record<string, s
 
 function countProgressEqual(
     a: {
-        completed?: number;
-        total?: number;
-        eta?: { displayProgress?: number; estimatedFinishAtP50?: number; estimatedFinishAtP90?: number }
+        completed?: number
+        total?: number
+        eta?: {displayProgress?: number; estimatedFinishAtP50?: number; estimatedFinishAtP90?: number}
     },
     b: {
-        completed?: number;
-        total?: number;
-        eta?: { displayProgress?: number; estimatedFinishAtP50?: number; estimatedFinishAtP90?: number }
+        completed?: number
+        total?: number
+        eta?: {displayProgress?: number; estimatedFinishAtP50?: number; estimatedFinishAtP90?: number}
     }
 ): boolean {
     return (
@@ -321,15 +314,11 @@ export function hydrateStoryboardVideoLiveGenFromScopes(
             store.isGeneratingStoryboardVideo ||
             Number(store.storyboardVideoBatchActivePromptTaskId) > 0 ||
             Number(store.storyboardVideoBatchActiveVideoTaskId) > 0 ||
-            Object.values(store.storyboardPanelVideoGenStatusByStoryboardId || {}).some(
-                (s) => s === 'generating'
-            )
+            Object.values(store.storyboardPanelVideoGenStatusByStoryboardId || {}).some((s) => s === 'generating')
         ) {
             const nextStatus: Record<string, import('@/stores/canvas/creation').SceneGenerationStatus> = {}
             const nextErrors: Record<string, string> = {}
-            for (const [k, v] of Object.entries(
-                store.storyboardPanelVideoGenStatusByStoryboardId || {}
-            )) {
+            for (const [k, v] of Object.entries(store.storyboardPanelVideoGenStatusByStoryboardId || {})) {
                 if (v === 'failed') nextStatus[k] = v
             }
             for (const [k, v] of Object.entries(store.storyboardPanelVideoGenErrorByStoryboardId || {})) {
@@ -368,17 +357,13 @@ export function hydrateStoryboardVideoLiveGenFromScopes(
     })
 
     for (const {blob} of candidates) {
-        const modalStoryboardIds = new Set(
-            Object.keys(blob.storyboardVideoGenTasksByStoryboardId || {})
-        )
+        const modalStoryboardIds = new Set(Object.keys(blob.storyboardVideoGenTasksByStoryboardId || {}))
         const modalTaskIds = new Set(
             Object.values(blob.storyboardVideoGenTasksByStoryboardId || {})
                 .map((task) => Number(task?.taskId))
                 .filter((taskId) => Number.isFinite(taskId) && taskId > 0)
         )
-        for (const [storyboardId, status] of Object.entries(
-            blob.storyboardPanelVideoGenStatusByStoryboardId || {}
-        )) {
+        for (const [storyboardId, status] of Object.entries(blob.storyboardPanelVideoGenStatusByStoryboardId || {})) {
             if (status === 'generating' && modalStoryboardIds.has(storyboardId)) continue
             genStatus[storyboardId] = status
         }
@@ -397,8 +382,7 @@ export function hydrateStoryboardVideoLiveGenFromScopes(
                     Number(blob.storyboardVideoBatchActiveVideoTaskId) > 0 &&
                     !modalTaskIds.has(Number(blob.storyboardVideoBatchActiveVideoTaskId))) ||
                 Object.entries(blob.storyboardPanelVideoGenStatusByStoryboardId || {}).some(
-                    ([storyboardId, status]) =>
-                        status === 'generating' && !modalStoryboardIds.has(storyboardId)
+                    ([storyboardId, status]) => status === 'generating' && !modalStoryboardIds.has(storyboardId)
                 ))
         ) {
             isGenerating = true

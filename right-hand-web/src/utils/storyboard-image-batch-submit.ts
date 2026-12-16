@@ -19,7 +19,7 @@ export async function submitStoryboardImageWithPromptBatch(
         genScenario?: string
         genNegativePrompt?: string
     }
-): Promise<{ ok: boolean; taskId?: number; message?: string; totalShots?: number }> {
+): Promise<{ok: boolean; taskId?: number; message?: string; totalShots?: number}> {
     const promptFields = await resolveStoryboardGenConfigLlmFields(
         context.projectId,
         STORYBOARD_GEN_CONFIG_SCENE_CODES.stylist,
@@ -30,9 +30,7 @@ export async function submitStoryboardImageWithPromptBatch(
     const imageFields = await resolveProjectGenImageSubmitFields(
         context.projectId,
         STORYBOARD_GEN_CONFIG_SCENE_CODES.image,
-        options?.manualAgentModelPick
-            ? {agentCode: options.agentCode, modelCode: options.modelCode}
-            : undefined
+        options?.manualAgentModelPick ? {agentCode: options.agentCode, modelCode: options.modelCode} : undefined
     )
     try {
         const submitted = await userStoryboardGenerateImageWithPrompt({
@@ -54,10 +52,11 @@ export async function submitStoryboardImageWithPromptBatch(
                 : {})
         })
         const taskId = parseImageBatchTaskId(submitted.taskId)
-        if (!taskId) return {
-            ok: false,
-            message: translateGlobal('components.supporting.utils.storyboard.image.batch.submit.d8affc76')
-        }
+        if (!taskId)
+            return {
+                ok: false,
+                message: translateGlobal('components.supporting.utils.storyboard.image.batch.submit.d8affc76')
+            }
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
         }

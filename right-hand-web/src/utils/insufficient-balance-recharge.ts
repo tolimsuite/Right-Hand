@@ -1,4 +1,3 @@
-
 import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export function isInsufficientBalanceMessage(msg: string): boolean {
@@ -25,8 +24,10 @@ export function shouldOpenUserRechargeFromSseError(
     fallbackMessage?: string
 ): boolean {
     const nested = errorData?.data
-    const detail = nested && typeof nested === 'object' && !Array.isArray(nested)
-        ? {...errorData, ...nested} as NonNullable<SseRechargeErrorData> : errorData
+    const detail =
+        nested && typeof nested === 'object' && !Array.isArray(nested)
+            ? ({...errorData, ...nested} as NonNullable<SseRechargeErrorData>)
+            : errorData
     const owner = String(detail?.rechargeOwner || '')
         .trim()
         .toUpperCase()

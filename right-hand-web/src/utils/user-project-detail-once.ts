@@ -1,14 +1,11 @@
-import type {UserProjectRow} from '@/types/business-api';
-import {userProjectDetail} from '@/utils/business-api';
+import type {UserProjectRow} from '@/types/business-api'
+import {userProjectDetail} from '@/utils/business-api'
 
 const inflightByProjectId = new Map<number, Promise<UserProjectRow>>()
-const settledByProjectId = new Map<number, { at: number; promise: Promise<UserProjectRow> }>()
+const settledByProjectId = new Map<number, {at: number; promise: Promise<UserProjectRow>}>()
 const CACHE_MS = 5000
 
-export function fetchUserProjectDetailOnce(
-    projectId: number,
-    options?: { force?: boolean }
-): Promise<UserProjectRow> {
+export function fetchUserProjectDetailOnce(projectId: number, options?: {force?: boolean}): Promise<UserProjectRow> {
     const inflight = inflightByProjectId.get(projectId)
     if (inflight) return inflight
 
@@ -20,13 +17,12 @@ export function fetchUserProjectDetailOnce(
         if (hit) settledByProjectId.delete(projectId)
     }
 
-    const promise = userProjectDetail(projectId)
-        .finally(() => {
-            if (inflightByProjectId.get(projectId) === promise) {
-                inflightByProjectId.delete(projectId)
-                settledByProjectId.set(projectId, {at: Date.now(), promise})
-            }
-        })
+    const promise = userProjectDetail(projectId).finally(() => {
+        if (inflightByProjectId.get(projectId) === promise) {
+            inflightByProjectId.delete(projectId)
+            settledByProjectId.set(projectId, {at: Date.now(), promise})
+        }
+    })
     inflightByProjectId.set(projectId, promise)
     return promise
 }

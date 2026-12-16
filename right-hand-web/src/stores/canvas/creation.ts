@@ -42,10 +42,7 @@ const CREATION_PERSIST_PATHS = [
     'storyboardVideoGenerateSettings'
 ] as const
 
-export type CreationPersistedState = Pick<
-    CreationStoreState,
-    (typeof CREATION_PERSIST_PATHS)[number]
->
+export type CreationPersistedState = Pick<CreationStoreState, (typeof CREATION_PERSIST_PATHS)[number]>
 
 function partializeCreationState(state: CreationStoreState): CreationPersistedState {
     const out: Record<string, unknown> = {}
@@ -62,11 +59,7 @@ const creationPersistStorage: PersistStorage<CreationPersistedState> = {
         if (!raw) return null
         try {
             const parsed = JSON.parse(raw) as unknown
-            if (
-                parsed &&
-                typeof parsed === 'object' &&
-                'state' in (parsed as Record<string, unknown>)
-            ) {
+            if (parsed && typeof parsed === 'object' && 'state' in (parsed as Record<string, unknown>)) {
                 return parsed as StorageValue<CreationPersistedState>
             }
             return {state: parsed as CreationPersistedState, version: 0}
@@ -85,10 +78,7 @@ const creationPersistStorage: PersistStorage<CreationPersistedState> = {
     }
 }
 
-type CreationStoreApi = Mutate<
-    StoreApi<CreationStoreState>,
-    [['zustand/persist', CreationPersistedState]]
->
+type CreationStoreApi = Mutate<StoreApi<CreationStoreState>, [['zustand/persist', CreationPersistedState]]>
 
 type UseCreationStoreHook = CreationStoreApi & {
     <U>(selector: (state: CreationStoreState) => U): U

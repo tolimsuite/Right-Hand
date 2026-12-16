@@ -10,32 +10,38 @@ import {translate as translateGlobal} from '@/locales'
 
 export const MATERIAL_OFFICIAL_FALLBACK = [
     {
-        code: 'reference_character', get name() {
+        code: 'reference_character',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.f07d3c17')
         }
     },
     {
-        code: 'reference_scene', get name() {
+        code: 'reference_scene',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.9b3f6f21')
         }
     },
     {
-        code: 'reference_prop', get name() {
+        code: 'reference_prop',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.fc405cb4')
         }
     },
     {
-        code: 'pose', get name() {
+        code: 'pose',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.c60656d5')
         }
     },
     {
-        code: 'expression', get name() {
+        code: 'expression',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.b3612673')
         }
     },
     {
-        code: 'effect', get name() {
+        code: 'effect',
+        get name() {
             return translateGlobal('components.utils.studio.material-library.f924b7b9')
         }
     }
@@ -57,12 +63,14 @@ export function mergeMaterialCatalog(current: MergedAssetVO[], incoming: MergedA
     return merged
 }
 
-export function materialOfficialTypes(types: Array<{ code: string; name: string }>) {
+export function materialOfficialTypes(types: Array<{code: string; name: string}>) {
     const usable = types.filter((item) => item.code && item.code !== 'style')
     return usable.length ? usable : [...MATERIAL_OFFICIAL_FALLBACK]
 }
 
-export function officialAssetToNodeData(asset: Pick<MergedAssetVO, 'assetName' | 'imageUrl'>): Partial<NodeData> | null {
+export function officialAssetToNodeData(
+    asset: Pick<MergedAssetVO, 'assetName' | 'imageUrl'>
+): Partial<NodeData> | null {
     const mediaUrl = String(asset.imageUrl || '').trim()
     if (!mediaUrl) return null
     const title = asset.assetName || translateGlobal('components.utils.studio.material-library.dd1b191c')
@@ -101,7 +109,7 @@ export function catalogMaterialReference(asset: MergedAssetVO, data: Partial<Nod
 
 export async function resolveCatalogMaterial(
     pick: CatalogMaterialPick,
-    resolveReference: (ref: ComposerRef, options: { isCurrent: () => boolean }) => Promise<CanvasResource>,
+    resolveReference: (ref: ComposerRef, options: {isCurrent: () => boolean}) => Promise<CanvasResource>,
     isCurrent: () => boolean
 ): Promise<Partial<NodeData>> {
     const resource = await resolveReference(pick.ref, {isCurrent})
@@ -113,9 +121,11 @@ export async function resolveCatalogMaterial(
     return {
         ...pick.data,
         mediaUrl,
-        ...(pick.nodeKind === 'style_library' ? {
-            generationOptions: {...pick.data.generationOptions, stylePreviewUrl: mediaUrl}
-        } : {}),
+        ...(pick.nodeKind === 'style_library'
+            ? {
+                  generationOptions: {...pick.data.generationOptions, stylePreviewUrl: mediaUrl}
+              }
+            : {}),
         canvasResourceIds: [resourceId],
         canvasPrimaryResourceId: resourceId,
         canvasTransient: false,

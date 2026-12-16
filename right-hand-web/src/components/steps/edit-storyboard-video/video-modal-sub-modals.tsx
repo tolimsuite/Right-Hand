@@ -10,17 +10,17 @@ interface SubModalsProps {
     ctx: VideoModalCtx
     currentProjectId: number | null | undefined
     currentEpisodeId: number | null | undefined
-    onSaveScript: (payload: { title: string; content: string }) => void
+    onSaveScript: (payload: {title: string; content: string}) => void
     onScriptTitleChange: (title: string) => void
 }
 
 export function VideoModalSubModals({
-                                        ctx,
-                                        currentProjectId,
-                                        currentEpisodeId,
-                                        onSaveScript,
-                                        onScriptTitleChange
-                                    }: SubModalsProps) {
+    ctx,
+    currentProjectId,
+    currentEpisodeId,
+    onSaveScript,
+    onScriptTitleChange
+}: SubModalsProps) {
     const translate = useTranslation()
     const projectId = Number(currentProjectId) || 0
     const episodeId = Number(currentEpisodeId) || 0
@@ -101,7 +101,7 @@ export function VideoModalSubModals({
                 open={ctx.showStoryboardScriptModal.value}
                 panelTitle={ctx.scriptRowLabel()}
                 initialContent={
-                    (ctx.props().scenes[ctx.currentSceneIndex.value] as { scriptContent?: string } | undefined)
+                    (ctx.props().scenes[ctx.currentSceneIndex.value] as {scriptContent?: string} | undefined)
                         ?.scriptContent ?? ''
                 }
                 onOpenChange={(v) => ctx.showStoryboardScriptModal.set(v)}

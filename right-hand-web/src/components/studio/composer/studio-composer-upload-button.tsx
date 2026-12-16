@@ -4,19 +4,22 @@ import {useTranslation} from '@/locales'
 import {type ChangeEvent, useEffect, useRef, useState} from 'react'
 import {LoadingOutlined, UploadOutlined} from '@ant-design/icons'
 import {message} from 'antd'
-import {apiErrorMessage} from "@/utils/api-error"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {apiErrorMessage} from '@/utils/api-error'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {StudioChromeIcon} from '@/components/studio/theme/studio-chrome-icon'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {CanvasNode as StudioCanvasNode, ComposerRef as StudioComposerRef} from "@/types"
-import {uploadImageToOssWithToast, uploadVideoToOssWithToast} from "@/utils/oss-upload"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {CanvasNode as StudioCanvasNode, ComposerRef as StudioComposerRef} from '@/types'
+import {uploadImageToOssWithToast, uploadVideoToOssWithToast} from '@/utils/oss-upload'
 import {
     appendComposerRefInstance,
     replaceVideoReference as replaceStudioVideoReference
-} from "@/utils/studio/composer-refs"
+} from '@/utils/studio/composer-refs'
 import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-runtime-context'
 
-export function StudioComposerUploadButton({node, replaceRef}: {
+export function StudioComposerUploadButton({
+    node,
+    replaceRef
+}: {
     node: StudioCanvasNode
     replaceRef?: Pick<StudioComposerRef, 'id' | 'assetId' | 'previewUrl'>
 }) {
@@ -29,14 +32,16 @@ export function StudioComposerUploadButton({node, replaceRef}: {
     const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
     const [progress, setProgress] = useState<number | null>(null)
     useEffect(() => {
-        mounted.current = true;
+        mounted.current = true
         return () => {
             mounted.current = false
         }
     }, [])
-    const accept = replaceRef ? 'image/jpeg,image/png,image/webp' : node.data.kind === 'video'
-        ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'
-        : node.data.kind === 'image'
+    const accept = replaceRef
+        ? 'image/jpeg,image/png,image/webp'
+        : node.data.kind === 'video'
+          ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'
+          : node.data.kind === 'image'
             ? 'image/jpeg,image/png,image/webp'
             : '.txt,.md,.markdown,text/plain,text/markdown'
 
@@ -45,10 +50,13 @@ export function StudioComposerUploadButton({node, replaceRef}: {
         event.target.value = ''
         if (!file || inFlight.current || disabledReason) return
         const scopeKey = useStudioUiStore.getState().scopeKey
-        const targetId = node.id, targetKind = node.data.kind
+        const targetId = node.id,
+            targetKind = node.data.kind
         const currentTarget = () => {
             const store = useStudioUiStore.getState()
-            return store.scopeKey === scopeKey ? store.nodes.find(item => item.id === targetId && item.data.kind === targetKind) : undefined
+            return store.scopeKey === scopeKey
+                ? store.nodes.find((item) => item.id === targetId && item.data.kind === targetKind)
+                : undefined
         }
         inFlight.current = true
         setProgress(0)
@@ -57,19 +65,25 @@ export function StudioComposerUploadButton({node, replaceRef}: {
                 if (canvasRuntime && targetKind === 'text') {
                     await canvasRuntime.importNodeText(targetId, file)
                 } else {
-                    if (file.size > 2 * 1024 * 1024) throw new Error(translate('components.studio.composer.studio.composer.upload.button.07c6f74b'))
+                    if (file.size > 2 * 1024 * 1024)
+                        throw new Error(translate('components.studio.composer.studio.composer.upload.button.07c6f74b'))
                     const content = (await file.text()).trim()
-                    if (!content) throw new Error(translate('components.studio.composer.studio.composer.upload.button.e17e12ef'))
+                    if (!content)
+                        throw new Error(translate('components.studio.composer.studio.composer.upload.button.e17e12ef'))
                     const target = currentTarget()
                     if (!target) return
-                    if (target.data.prompt !== node.data.prompt || target.data.documentContent !== node.data.documentContent) {
+                    if (
+                        target.data.prompt !== node.data.prompt ||
+                        target.data.documentContent !== node.data.documentContent
+                    ) {
                         throw new Error(translate('components.studio.composer.studio.composer.upload.button.145b930e'))
                     }
-                    if (canvasRuntime) updateNodeData(targetId, {
-                        documentContent: content,
-                        mediaKind: 'text',
-                        status: 'success'
-                    })
+                    if (canvasRuntime)
+                        updateNodeData(targetId, {
+                            documentContent: content,
+                            mediaKind: 'text',
+                            status: 'success'
+                        })
                     else {
                         const existing = target.data.status === 'empty' ? '' : target.data.prompt
                         const prompt = `${existing}\n${content}`.trim()
@@ -85,10 +99,13 @@ export function StudioComposerUploadButton({node, replaceRef}: {
             const reportProgress = (value: number) => {
                 if (mounted.current && currentTarget()) setProgress(value)
             }
-            const previewUrl = canvasRuntime ? resource?.resourceUrl : (mediaKind === 'video'
-                ? await uploadVideoToOssWithToast(file, reportProgress)
-                : await uploadImageToOssWithToast(file, reportProgress))
-            if (!previewUrl) throw new Error(translate('components.studio.composer.studio.composer.upload.button.89fe8885'))
+            const previewUrl = canvasRuntime
+                ? resource?.resourceUrl
+                : mediaKind === 'video'
+                  ? await uploadVideoToOssWithToast(file, reportProgress)
+                  : await uploadImageToOssWithToast(file, reportProgress)
+            if (!previewUrl)
+                throw new Error(translate('components.studio.composer.studio.composer.upload.button.89fe8885'))
             const target = currentTarget()
             if (!target) return
             const base: Omit<StudioComposerRef, 'id'> = {
@@ -102,38 +119,69 @@ export function StudioComposerUploadButton({node, replaceRef}: {
             }
             if (replaceRef) {
                 const refs = target.data.composerRefs ?? []
-                const previous = refs.find(ref => ref.id === replaceRef.id)
-                if (!previous || previous.nodeId || previous.assetId !== replaceRef.assetId
-                    || previous.previewUrl !== replaceRef.previewUrl) {
+                const previous = refs.find((ref) => ref.id === replaceRef.id)
+                if (
+                    !previous ||
+                    previous.nodeId ||
+                    previous.assetId !== replaceRef.assetId ||
+                    previous.previewUrl !== replaceRef.previewUrl
+                ) {
                     throw new Error(translate('components.studio.composer.studio.composer.upload.button.fb9a469b'))
                 }
                 updateNodeData(target.id, {
-                    composerRefs: refs.map(ref => ref === previous ? {...ref, ...base} : ref),
-                    ...(resource ? {
-                        canvasResourceIds: [...new Set([
-                            ...(target.data.canvasResourceIds ?? []).map(String), String(resource.resourceId)
-                        ])]
-                    } : {})
+                    composerRefs: refs.map((ref) => (ref === previous ? {...ref, ...base} : ref)),
+                    ...(resource
+                        ? {
+                              canvasResourceIds: [
+                                  ...new Set([
+                                      ...(target.data.canvasResourceIds ?? []).map(String),
+                                      String(resource.resourceId)
+                                  ])
+                              ]
+                          }
+                        : {})
                 })
             } else {
                 const appended = appendComposerRefInstance(target.data.composerRefs, base)
-                const attachment = targetKind === 'video'
-                    ? replaceStudioVideoReference(appended.refs, target.data.generationOptions ?? {}, appended.ref)
-                    : {composerRefs: appended.refs}
+                const attachment =
+                    targetKind === 'video'
+                        ? replaceStudioVideoReference(appended.refs, target.data.generationOptions ?? {}, appended.ref)
+                        : {composerRefs: appended.refs}
                 updateNodeData(targetId, {
                     ...attachment,
-                    ...(resource ? {canvasResourceIds: [...new Set([...(target.data.canvasResourceIds ?? []).map(String), String(resource.resourceId)])]} : {})
+                    ...(resource
+                        ? {
+                              canvasResourceIds: [
+                                  ...new Set([
+                                      ...(target.data.canvasResourceIds ?? []).map(String),
+                                      String(resource.resourceId)
+                                  ])
+                              ]
+                          }
+                        : {})
                 })
             }
             if (canvasRuntime) {
                 try {
                     await canvasRuntime.saveNow()
                 } catch (error) {
-                    throw new Error(translate('components.studio.composer.studio.composer.upload.button.ad0c2fe6', {p0: (apiErrorMessage(error, translate('components.studio.composer.studio.composer.upload.button.d92b4e90'))) ?? ''}))
+                    throw new Error(
+                        translate('components.studio.composer.studio.composer.upload.button.ad0c2fe6', {
+                            p0:
+                                apiErrorMessage(
+                                    error,
+                                    translate('components.studio.composer.studio.composer.upload.button.d92b4e90')
+                                ) ?? ''
+                        })
+                    )
                 }
             }
         } catch (error: unknown) {
-            if (currentTarget()) message.error((error as Error)?.message || translate('components.studio.composer.studio.composer.upload.button.34e94dbe'))
+            if (currentTarget())
+                message.error(
+                    (error as Error)?.message ||
+                        translate('components.studio.composer.studio.composer.upload.button.34e94dbe')
+                )
         } finally {
             inFlight.current = false
             if (mounted.current) setProgress(null)
@@ -142,22 +190,51 @@ export function StudioComposerUploadButton({node, replaceRef}: {
 
     return (
         <>
-            {replaceRef ? <button type="button"
-                                  disabled={progress !== null || Boolean(disabledReason)}
-                                  onClick={() => inputRef.current?.click()}>{progress == null ? translate('components.studio.composer.studio.composer.upload.button.e7328092') : translate('components.studio.composer.studio.composer.upload.button.76759768')}</button> :
+            {replaceRef ? (
+                <button
+                    type="button"
+                    disabled={progress !== null || Boolean(disabledReason)}
+                    onClick={() => inputRef.current?.click()}
+                >
+                    {progress == null
+                        ? translate('components.studio.composer.studio.composer.upload.button.e7328092')
+                        : translate('components.studio.composer.studio.composer.upload.button.76759768')}
+                </button>
+            ) : (
                 <StudioCanvasTooltip
-                    title={disabledReason || (progress == null ? translate('components.studio.composer.studio.composer.upload.button.58b189f4') : translate('components.studio.composer.studio.composer.upload.button.bdc9a579', {p0: (Math.round(progress)) ?? ''}))}>
-                    <button type="button" className="studio-composer__upload"
-                            disabled={progress !== null || Boolean(disabledReason)}
-                            onClick={() => inputRef.current?.click()}
-                            aria-label={translate('components.studio.composer.studio.composer.upload.button.58b189f4')}>
-                        {progress == null ? <StudioChromeIcon name="upload" fallback={<UploadOutlined/>}/> :
-                            <LoadingOutlined spin/>}
+                    title={
+                        disabledReason ||
+                        (progress == null
+                            ? translate('components.studio.composer.studio.composer.upload.button.58b189f4')
+                            : translate('components.studio.composer.studio.composer.upload.button.bdc9a579', {
+                                  p0: Math.round(progress) ?? ''
+                              }))
+                    }
+                >
+                    <button
+                        type="button"
+                        className="studio-composer__upload"
+                        disabled={progress !== null || Boolean(disabledReason)}
+                        onClick={() => inputRef.current?.click()}
+                        aria-label={translate('components.studio.composer.studio.composer.upload.button.58b189f4')}
+                    >
+                        {progress == null ? (
+                            <StudioChromeIcon name="upload" fallback={<UploadOutlined />} />
+                        ) : (
+                            <LoadingOutlined spin />
+                        )}
                     </button>
-                </StudioCanvasTooltip>}
-            <input ref={inputRef} hidden type="file" accept={accept} onChange={(event) => {
-                void handleFile(event)
-            }}/>
+                </StudioCanvasTooltip>
+            )}
+            <input
+                ref={inputRef}
+                hidden
+                type="file"
+                accept={accept}
+                onChange={(event) => {
+                    void handleFile(event)
+                }}
+            />
         </>
     )
 }

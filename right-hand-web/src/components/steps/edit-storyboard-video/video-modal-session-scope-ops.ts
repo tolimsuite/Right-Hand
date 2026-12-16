@@ -27,10 +27,7 @@ export function createVideoModalSessionScopeOps(ctx: VideoModalCtx) {
         return modalGenSessionScopeFromStore(ctx.store())
     }
 
-    function suspendLateModalVideoFollowIfScopeChanged(
-        taskId: number,
-        taskScope: CreationLiveGenScopeCtx
-    ) {
+    function suspendLateModalVideoFollowIfScopeChanged(taskId: number, taskScope: CreationLiveGenScopeCtx) {
         if (typeof window === 'undefined') return
         queueMicrotask(() => {
             if (!matchesCreationLiveGenScope(taskScope)) suspendTaskSseFollow(taskId)
@@ -54,9 +51,12 @@ export function createVideoModalSessionScopeOps(ctx: VideoModalCtx) {
     }
 
     function defaultVideoProgressTextForTaskKind(taskKind?: string): string {
-        if (taskKind === 'multi') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cf16cea5')
-        if (taskKind === 'edge') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cba5174a')
-        if (taskKind === 'grid') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.4bbc66a9')
+        if (taskKind === 'multi')
+            return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cf16cea5')
+        if (taskKind === 'edge')
+            return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cba5174a')
+        if (taskKind === 'grid')
+            return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.4bbc66a9')
         return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.a05f89f0')
     }
 
@@ -130,9 +130,7 @@ export function createVideoModalSessionScopeOps(ctx: VideoModalCtx) {
             session?.storyboardId === storyboardId &&
             !isStoryboardVideoModalUserDismissed(storyboardId, storyboardVideoModalSessionScope())
         const sessionTaskId =
-            sessionMatches && session?.taskId != null && Number(session.taskId) > 0
-                ? Number(session.taskId)
-                : null
+            sessionMatches && session?.taskId != null && Number(session.taskId) > 0 ? Number(session.taskId) : null
         const sessionTaskKind =
             sessionMatches &&
             session?.taskKind &&
@@ -180,6 +178,6 @@ export function createVideoModalSessionScopeOps(ctx: VideoModalCtx) {
         sceneStoryboardIdNum,
         shouldRestoreStoryboardVideoGenerate,
         storyboardVideoModalSessionScope,
-        suspendLateModalVideoFollowIfScopeChanged,
+        suspendLateModalVideoFollowIfScopeChanged
     }
 }

@@ -10,7 +10,7 @@ import {
 
 export async function requestStoryboardDubbingGenerate(
     params: StoryboardDubbingGenerateParams
-): Promise<{ videoUrl: string }> {
+): Promise<{videoUrl: string}> {
     const result = await runStoryboardDubbingGenerateTask({params})
     if (result.ok === false) throw new Error(result.errorMessage)
     return {videoUrl: result.videoUrl}

@@ -32,9 +32,8 @@ import type {VideoModalCtx} from './types'
 
 export function useVideoModalModelCore(ctx: VideoModalCtx) {
     const translate = useTranslation()
-    const mapVideoModelOption = (
-        item: Parameters<typeof mapUserModelListItemToModelOption>[0]
-    ): ModelOption => mapUserModelListItemToModelOption(item, {iconBg: 'var(--ant-blue-5)'})
+    const mapVideoModelOption = (item: Parameters<typeof mapUserModelListItemToModelOption>[0]): ModelOption =>
+        mapUserModelListItemToModelOption(item, {iconBg: 'var(--ant-blue-5)'})
 
     const imageToVideoList = useModelList<ModelOption>({
         funcCode: AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_IMAGE,
@@ -45,8 +44,12 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         keepFallbackOnEmpty: false,
         mapItem: mapVideoModelOption,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.4b0d9402'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.model.core.4b0d9402')
+            )
         }
     })
 
@@ -60,8 +63,12 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         keepFallbackOnEmpty: false,
         mapItem: mapVideoModelOption,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.8e1ef6ee'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.model.core.8e1ef6ee')
+            )
         }
     })
 
@@ -74,8 +81,12 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         keepFallbackOnEmpty: false,
         mapItem: mapVideoModelOption,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.60d0e74a'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.model.core.60d0e74a')
+            )
         }
     })
 
@@ -88,8 +99,12 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         keepFallbackOnEmpty: false,
         mapItem: mapVideoModelOption,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.b7b1a508'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.model.core.b7b1a508')
+            )
         }
     })
 
@@ -134,12 +149,11 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
 
     function guardSelectVideoModel(
         model: ModelOption,
-        rawList: { modelCode?: string; id?: number; capability?: unknown }[]
+        rawList: {modelCode?: string; id?: number; capability?: unknown}[]
     ): boolean {
         const raw =
             rawList.find(
-                (m) =>
-                    String(m.modelCode || '').trim() === String(model.id) || String(m.id) === String(model.id)
+                (m) => String(m.modelCode || '').trim() === String(model.id) || String(m.id) === String(model.id)
             ) || null
         const check = canSwitchModelWithReferenceAudio(
             parseReferenceAudioCapability(raw),
@@ -166,8 +180,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         const raw =
             rawList.find(
                 (item) =>
-                    String(item.modelCode || '').trim() === String(model.id) ||
-                    String(item.id) === String(model.id)
+                    String(item.modelCode || '').trim() === String(model.id) || String(item.id) === String(model.id)
             ) || null
         const referenceVideoCheck = validateReferenceVideoCount(
             parseReferenceVideoCapability(raw),
@@ -271,13 +284,13 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
     }
 
     function applyRecommendedDurationFromDetailRow(
-        row: { recommendedDurationSeconds?: number | null } | null | undefined
+        row: {recommendedDurationSeconds?: number | null} | null | undefined
     ) {
         ctx.recommendedDurationSecondsRaw.set(readRecommendedDurationSeconds(row))
         applyRecommendedVideoDuration()
     }
 
-    async function loadRecommendedDurationForScene(options?: { force?: boolean }) {
+    async function loadRecommendedDurationForScene(options?: {force?: boolean}) {
         const id = ctx.currentStoryboardId()
         ctx.recommendedDurationSecondsRaw.set(null)
         if (!id) {
@@ -301,8 +314,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
             const row = await fetchUserStoryboardDetailOnce(storyboardId)
             if (ctx.currentStoryboardId() !== storyboardId) return
             applyRecommendedDurationFromDetailRow(row)
-        } catch {
-        }
+        } catch {}
     }
 
     function applySavedVideoGenerateSettings() {
@@ -345,8 +357,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         agentDefaultCodes: string[]
     ) {
         if (!options.length) return
-        const selected =
-            resolvePreferredModelIdFromAgentCodes(options, {agentDefaultCodes}) || options[0]?.id || ''
+        const selected = resolvePreferredModelIdFromAgentCodes(options, {agentDefaultCodes}) || options[0]?.id || ''
         if (!selected) return
         if (target === 'imageToVideo') ctx.imageToVideoModel.set(selected)
         else if (target === 'multiParam') ctx.multiParamVideoModel.set(selected)
@@ -363,10 +374,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
                 ctx.cachedImageToVideoAgentModelCodes.current
             )
         }
-        if (
-            !String(ctx.multiParamVideoModel.get() || '').trim() &&
-            multiParamList.getModelList().length
-        ) {
+        if (!String(ctx.multiParamVideoModel.get() || '').trim() && multiParamList.getModelList().length) {
             applyVideoModelDefaultFromAgent(
                 'multiParam',
                 multiParamList.getModelList(),
@@ -418,6 +426,6 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
         videoConfigShowDuration,
         videoDurationTip,
         videoRawModelList,
-        videoSettingsRef,
+        videoSettingsRef
     }
 }

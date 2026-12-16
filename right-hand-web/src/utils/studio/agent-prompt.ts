@@ -31,10 +31,10 @@ function reasoningLinesFromSteps(steps: AgentThinkingStep[]): string {
 
 function replyWithoutGeneration(referenceCount: number, activeTitle?: string): string {
     if (referenceCount > 1) {
-        return translateGlobal('components.utils.studio.agent.prompt.dd64841b', {p0: (referenceCount) ?? ''})
+        return translateGlobal('components.utils.studio.agent.prompt.dd64841b', {p0: referenceCount ?? ''})
     }
     if (activeTitle) {
-        return translateGlobal('components.utils.studio.agent.prompt.21abc48d', {p0: (activeTitle) ?? ''})
+        return translateGlobal('components.utils.studio.agent.prompt.21abc48d', {p0: activeTitle ?? ''})
     }
     return translateGlobal('components.utils.studio.agent.prompt.5fbc1125')
 }
@@ -121,9 +121,9 @@ function handleConversationPlanning(content: string): boolean {
     store.addMessage({
         role: 'assistant',
         content: translateGlobal('components.utils.studio.agent.prompt.96e5b7b7', {
-            p0: (next.parameters.durationSeconds ?? 0) ?? '',
-            p1: (next.parameters.style) ?? '',
-            p2: (totalCredits) ?? ''
+            p0: next.parameters.durationSeconds ?? 0,
+            p1: next.parameters.style ?? '',
+            p2: totalCredits ?? ''
         }),
         actions: [
             {
@@ -147,16 +147,25 @@ export async function submitStudioAgentPrompt(
 
     const store = useStudioUiStore.getState()
     const active = store.nodes.find((node) => node.id === store.activeNodeId)
-    const onlyReference = store.chatContextNodeIds.length === 1 ? store.nodes.find((node) => node.id === store.chatContextNodeIds[0]) : undefined
-    const editNode = active?.data.kind === 'smart_edit' ? active : onlyReference?.data.kind === 'smart_edit' ? onlyReference : undefined
+    const onlyReference =
+        store.chatContextNodeIds.length === 1
+            ? store.nodes.find((node) => node.id === store.chatContextNodeIds[0])
+            : undefined
+    const editNode =
+        active?.data.kind === 'smart_edit'
+            ? active
+            : onlyReference?.data.kind === 'smart_edit'
+              ? onlyReference
+              : undefined
     if (editNode) {
         store.addMessage({role: 'user', content: trimmed, nodeIds: [editNode.id]})
         const result = await startSmartEditJob(editNode.id, trimmed, {generateNode, ...options.smartEdit})
-        if (!result.ok && result.message) store.addMessage({
-            role: 'assistant',
-            content: result.message,
-            nodeIds: [editNode.id]
-        })
+        if (!result.ok && result.message)
+            store.addMessage({
+                role: 'assistant',
+                content: result.message,
+                nodeIds: [editNode.id]
+            })
         return result.ok ? [editNode.id] : []
     }
     if (store.messages.some((item) => item.status === 'thinking' || item.status === 'generating')) {
@@ -166,7 +175,9 @@ export async function submitStudioAgentPrompt(
     const scopeKey = store.scopeKey
     const contextIds = store.chatContextNodeIds.length
         ? store.chatContextNodeIds
-        : store.activeNodeId ? [store.activeNodeId] : []
+        : store.activeNodeId
+          ? [store.activeNodeId]
+          : []
     const references = store.nodes
         .filter((node) => contextIds.includes(node.id))
         .map((node) => ({id: node.id, title: node.data.title, kind: node.data.kind}))
@@ -232,18 +243,20 @@ export async function submitStudioAgentPrompt(
         thinkingSteps: completedSteps,
         thinkingCompletedAt,
         reasoning: reasoningLinesFromSteps(completedSteps),
-        content: translateGlobal('components.utils.studio.agent.prompt.260253fe', {p0: (generatedIds.length) ?? ''})
+        content: translateGlobal('components.utils.studio.agent.prompt.260253fe', {p0: generatedIds.length ?? ''})
     })
-    const results = await Promise.all(generatedIds.map(async (nodeId) => {
-        const latestStore = useStudioUiStore.getState()
-        if (latestStore.scopeKey !== scopeKey) return false
-        latestStore.updateNodeData(nodeId, {prompt: trimmed})
-        try {
-            return Boolean(await generateNode?.(nodeId))
-        } catch {
-            return false
-        }
-    }))
+    const results = await Promise.all(
+        generatedIds.map(async (nodeId) => {
+            const latestStore = useStudioUiStore.getState()
+            if (latestStore.scopeKey !== scopeKey) return false
+            latestStore.updateNodeData(nodeId, {prompt: trimmed})
+            try {
+                return Boolean(await generateNode?.(nodeId))
+            } catch {
+                return false
+            }
+        })
+    )
 
     const completedStore = useStudioUiStore.getState()
     if (completedStore.scopeKey !== scopeKey) return []
@@ -253,10 +266,10 @@ export async function submitStudioAgentPrompt(
         status: failedCount === generatedIds.length ? 'failed' : 'complete',
         content: failedCount
             ? translateGlobal('components.utils.studio.agent.prompt.cf6dfea5', {
-                p0: (successCount) ?? '',
-                p1: (failedCount) ?? ''
-            })
-            : translateGlobal('components.utils.studio.agent.prompt.21f2d513', {p0: (successCount) ?? ''}),
+                  p0: successCount ?? '',
+                  p1: failedCount ?? ''
+              })
+            : translateGlobal('components.utils.studio.agent.prompt.21f2d513', {p0: successCount ?? ''}),
         actionable: true
     })
     return generatedIds

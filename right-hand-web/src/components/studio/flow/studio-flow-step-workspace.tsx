@@ -2,11 +2,7 @@
 
 import {Button, Empty, Tag} from 'antd'
 import {useTranslation} from '@/locales'
-import type {
-    CanvasNode as StudioCanvasNode,
-    FlowStep as StudioFlowStep,
-    NodeStatus as StudioNodeStatus
-} from "@/types"
+import type {CanvasNode as StudioCanvasNode, FlowStep as StudioFlowStep, NodeStatus as StudioNodeStatus} from '@/types'
 import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {requestNodeToolFocus} from '@/utils/studio/canvas-focus'
 
@@ -29,7 +25,7 @@ export function selectStudioFlowStepNodes(
     ]
 }
 
-export function StudioFlowStepWorkspace({step}: { step: StudioFlowStep }) {
+export function StudioFlowStepWorkspace({step}: {step: StudioFlowStep}) {
     const translate = useTranslation()
     const nodes = useStudioUiStore((state) => state.nodes)
     const selectNodes = useStudioUiStore((state) => state.selectNodes)
@@ -69,18 +65,13 @@ export function StudioFlowStepWorkspace({step}: { step: StudioFlowStep }) {
                         >
                             <header className="studio-flow-editor__step-node-header">
                                 <strong>
-                                    {node.data.title || translate('components.studio.flow.studio.flow.editor.workspace.untitled')}
+                                    {node.data.title ||
+                                        translate('components.studio.flow.studio.flow.editor.workspace.untitled')}
                                 </strong>
                                 <Tag>{translate(STATUS_LABEL_KEYS[node.data.status])}</Tag>
                             </header>
-                            {summary ? (
-                                <p className="studio-flow-editor__step-node-summary">{summary}</p>
-                            ) : null}
-                            <Button
-                                size="small"
-                                data-focus-flow-node={node.id}
-                                onClick={() => focusNode(node)}
-                            >
+                            {summary ? <p className="studio-flow-editor__step-node-summary">{summary}</p> : null}
+                            <Button size="small" data-focus-flow-node={node.id} onClick={() => focusNode(node)}>
                                 {translate('components.studio.flow.studio.flow.editor.workspace.focus')}
                             </Button>
                         </article>

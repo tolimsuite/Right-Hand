@@ -10,7 +10,7 @@ import {useCreationStore} from '@/stores/canvas/creation'
 import type {RouteLikeLocation} from '@/types/route-like'
 import {CREATE_FLOW_SCOPE_CHANGED_EVENT, dispatchCreateFlowScopeChanged} from '@/utils/create-flow-live-gen-events'
 
-export function useCreateFlowLiveGenResume(options: { route: RouteLikeLocation }) {
+export function useCreateFlowLiveGenResume(options: {route: RouteLikeLocation}) {
     const routeRef = useRef(options.route)
     routeRef.current = options.route
 
@@ -23,10 +23,7 @@ export function useCreateFlowLiveGenResume(options: { route: RouteLikeLocation }
         resumeInFlight: null as Promise<void> | null
     })
 
-    async function runLiveGenResume(
-        gen: number,
-        reason: 'scope-or-route' | 'panel-return' | 'manual'
-    ) {
+    async function runLiveGenResume(gen: number, reason: 'scope-or-route' | 'panel-return' | 'manual') {
         const state = stateRef.current
         if (gen !== state.resumeGeneration) return
         if (typeof window === 'undefined') return
@@ -96,8 +93,7 @@ export function useCreateFlowScopeChangedResume(onResume: () => void | Promise<v
             if (scopeResumeInFlight) {
                 try {
                     await scopeResumeInFlight
-                } catch {
-                }
+                } catch {}
                 if (disposed || gen !== scopeResumeGeneration) return
             }
 

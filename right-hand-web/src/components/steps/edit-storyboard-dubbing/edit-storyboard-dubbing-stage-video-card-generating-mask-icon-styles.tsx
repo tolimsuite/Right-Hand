@@ -182,4 +182,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-video-card-generating-mask-icon-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-video-card-generating-mask-icon-styles',
+    OwnStyles
+)

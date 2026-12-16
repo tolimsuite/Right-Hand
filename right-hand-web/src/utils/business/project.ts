@@ -27,8 +27,8 @@ import type {
     UserProjectPublishRequest,
     UserProjectRow,
     UserProjectUpdateRequest
-} from '@/types/business-api';
-import {request} from '@/utils/api';
+} from '@/types/business-api'
+import {request} from '@/utils/api'
 import {
     API_DEFAULT_PAGE_SIZE,
     extractPaginatedResponse,
@@ -36,22 +36,21 @@ import {
     runListDedupe,
     stableRequestKey,
     unwrap
-} from '@/utils/business/shared';
+} from '@/utils/business/shared'
 
-const userProjectListInflight = new Map<string, Promise<{ total: number; rows: UserProjectRow[] }>>()
-const userProjectListBurst: ListBurstSlot<{ total: number; rows: UserProjectRow[] }> = {current: null}
+const userProjectListInflight = new Map<string, Promise<{total: number; rows: UserProjectRow[]}>>()
+const userProjectListBurst: ListBurstSlot<{total: number; rows: UserProjectRow[]}> = {current: null}
 const userProjectUpdateInflight = new Map<string, Promise<UserProjectRow>>()
 
-
 const projectPreviewInflight = new Map<string, Promise<ProjectSnapshotPreviewData>>()
-const projectPreviewCache = new Map<string, { at: number; data: ProjectSnapshotPreviewData }>()
+const projectPreviewCache = new Map<string, {at: number; data: ProjectSnapshotPreviewData}>()
 const projectCopyInflight = new Map<string, Promise<ProjectSnapshotCopyResult>>()
-const projectCopyBurst = new Map<string, { at: number; data: ProjectSnapshotCopyResult }>()
+const projectCopyBurst = new Map<string, {at: number; data: ProjectSnapshotCopyResult}>()
 const PROJECT_PREVIEW_CACHE_MS = 5_000
 const PROJECT_COPY_BURST_MS = 3_000
 
 export async function userProjectList(body?: UserProjectListRequest): Promise<{
-    total: number;
+    total: number
     rows: UserProjectRow[]
 }> {
     const reqBody = body ?? {}
@@ -59,10 +58,10 @@ export async function userProjectList(body?: UserProjectListRequest): Promise<{
     return runListDedupe(key, userProjectListInflight, userProjectListBurst, async () => {
         const res = (await request.post('/api/user/project/list', reqBody)) as ApiListEnvelope<UserProjectRow> &
             ApiListEnvelopeData<UserProjectRow> & {
-            rows?: UserProjectRow[]
-            data?: UserProjectRow[]
-            total?: number
-        }
+                rows?: UserProjectRow[]
+                data?: UserProjectRow[]
+                total?: number
+            }
         const rows = Array.isArray(res.rows) ? res.rows : Array.isArray(res.data) ? res.data : []
         const total = typeof res.total === 'number' ? res.total : rows.length
         return {total, rows}
@@ -76,14 +75,15 @@ export async function userProjectDetail(id: number): Promise<UserProjectRow> {
 
 export async function publicProjectVideoList(
     body?: PublicProjectVideoListRequest
-): Promise<{ total: number; rows: PublicProjectVideoRow[] }> {
+): Promise<{total: number; rows: PublicProjectVideoRow[]}> {
     void body
     return {total: 0, rows: []}
 }
 
 const publicProjectDetailInflight = new Map<string, Promise<PublicProjectDetailRow>>()
-const publicProjectDetailBurst: { current: { key: string; data: PublicProjectDetailRow; at: number } | null } =
-    {current: null}
+const publicProjectDetailBurst: {current: {key: string; data: PublicProjectDetailRow; at: number} | null} = {
+    current: null
+}
 
 export async function publicProjectDetail(id: number): Promise<PublicProjectDetailRow> {
     const key = String(id)
@@ -95,10 +95,7 @@ export async function publicProjectDetail(id: number): Promise<PublicProjectDeta
     const existing = publicProjectDetailInflight.get(key)
     if (existing) return existing
     const p = (async () => {
-        const res = await request.post<ApiEnvelope<PublicProjectDetailRow>>(
-            '/api/public/project/detail',
-            {id}
-        )
+        const res = await request.post<ApiEnvelope<PublicProjectDetailRow>>('/api/public/project/detail', {id})
         const data = unwrap(res)
         publicProjectDetailBurst.current = {key, data, at: Date.now()}
         return data
@@ -109,7 +106,7 @@ export async function publicProjectDetail(id: number): Promise<PublicProjectDeta
 
 export async function publicProjectSnapshotPreview(
     id: number,
-    options: { force?: boolean } = {}
+    options: {force?: boolean} = {}
 ): Promise<ProjectSnapshotPreviewData> {
     const key = String(id)
     const current = projectPreviewInflight.get(key)
@@ -117,10 +114,7 @@ export async function publicProjectSnapshotPreview(
     const cached = projectPreviewCache.get(key)
     if (!options.force && cached && Date.now() - cached.at < PROJECT_PREVIEW_CACHE_MS) return cached.data
     const task = (async () => {
-        const res = await request.post<ApiEnvelope<ProjectSnapshotPreviewData>>(
-            '/api/public/project/preview',
-            {id}
-        )
+        const res = await request.post<ApiEnvelope<ProjectSnapshotPreviewData>>('/api/public/project/preview', {id})
         const data = unwrap(res)
         const at = Date.now()
         projectPreviewCache.set(key, {at, data})
@@ -133,19 +127,14 @@ export async function publicProjectSnapshotPreview(
     return task
 }
 
-export async function userProjectSnapshotCopy(
-    body: ProjectSnapshotCopyRequest
-): Promise<ProjectSnapshotCopyResult> {
+export async function userProjectSnapshotCopy(body: ProjectSnapshotCopyRequest): Promise<ProjectSnapshotCopyResult> {
     const key = `${body.id}:${body.requestId}`
     const current = projectCopyInflight.get(key)
     if (current) return current
     const cached = projectCopyBurst.get(key)
     if (cached && Date.now() - cached.at < PROJECT_COPY_BURST_MS) return cached.data
     const task = (async () => {
-        const res = await request.post<ApiEnvelope<ProjectSnapshotCopyResult>>(
-            '/api/user/project/copy',
-            body
-        )
+        const res = await request.post<ApiEnvelope<ProjectSnapshotCopyResult>>('/api/user/project/copy', body)
         const data = unwrap(res)
         const at = Date.now()
         projectCopyBurst.set(key, {at, data})
@@ -191,7 +180,7 @@ export async function userProjectUnpublish(body: ProjectOrEpisodeIdRequest): Pro
 }
 
 export async function userProjectCreate(body: UserProjectCreateRequest): Promise<{
-    data: UserProjectRow;
+    data: UserProjectRow
     msg: string
 }> {
     const res = await request.post<ApiEnvelope<UserProjectRow>>('/api/user/project/create', body)
@@ -221,16 +210,20 @@ export async function userEpisodePage(body: {
     projectId: number
     pageNum: number
     pageSize: number
-}): Promise<{ total: number; rows: UserEpisodeRow[]; hasMore: boolean }> {
+}): Promise<{total: number; rows: UserEpisodeRow[]; hasMore: boolean}> {
     const {projectId, pageNum, pageSize} = body
-    const res = await request.post('/api/user/episode/list', {projectId}, {
-        params: {pageNum, pageSize}
-    })
+    const res = await request.post(
+        '/api/user/episode/list',
+        {projectId},
+        {
+            params: {pageNum, pageSize}
+        }
+    )
     const {total, rows, hasMore} = extractPaginatedResponse<UserEpisodeRow>(res, pageNum, pageSize)
     return {total, rows, hasMore}
 }
 
-export async function userEpisodeList(body: { projectId: number }): Promise<UserEpisodeRow[]> {
+export async function userEpisodeList(body: {projectId: number}): Promise<UserEpisodeRow[]> {
     const rows: UserEpisodeRow[] = []
     for (let pageNum = 1; ; pageNum += 1) {
         const page = await userEpisodePage({...body, pageNum, pageSize: API_DEFAULT_PAGE_SIZE})
@@ -268,13 +261,8 @@ export async function creationStepAdvance(body: CreationStepAdvanceRequest): Pro
     return unwrap(res)
 }
 
-export async function userProjectGenConfigGet(
-    body: ProjectGenConfigQueryRequest
-): Promise<ProjectGenConfigVO[]> {
-    const res = await request.post<ApiEnvelope<ProjectGenConfigVO[]>>(
-        '/api/user/project/gen-config/get',
-        body
-    )
+export async function userProjectGenConfigGet(body: ProjectGenConfigQueryRequest): Promise<ProjectGenConfigVO[]> {
+    const res = await request.post<ApiEnvelope<ProjectGenConfigVO[]>>('/api/user/project/gen-config/get', body)
     const data = unwrap(res)
     return Array.isArray(data) ? data : []
 }
@@ -282,10 +270,7 @@ export async function userProjectGenConfigGet(
 export async function userProjectGenConfigSave(
     body: ProjectGenConfigSaveRequest
 ): Promise<ProjectGenConfigSavedItem[]> {
-    const res = await request.post<ApiEnvelope<ProjectGenConfigSavedItem[]>>(
-        '/api/user/project/gen-config/save',
-        body
-    )
+    const res = await request.post<ApiEnvelope<ProjectGenConfigSavedItem[]>>('/api/user/project/gen-config/save', body)
     const data = unwrap(res)
     return Array.isArray(data) ? data : []
 }

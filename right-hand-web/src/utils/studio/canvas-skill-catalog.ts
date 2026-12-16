@@ -45,11 +45,11 @@ export function reconcileCanvasAssistantSkills(
     directory: CanvasSkillItem[],
     authorized: NonNullable<AssistantCapabilities['universalSkills']>
 ): CanvasSkillItem[] {
-    const metadata = new Map(directory.map(item => [item.code, item]))
-    const callable = new Set(authorized.map(item => item.code))
+    const metadata = new Map(directory.map((item) => [item.code, item]))
+    const callable = new Set(authorized.map((item) => item.code))
     return [
         metadata.get('') || generalSkill(),
-        ...authorized.map(item => {
+        ...authorized.map((item) => {
             const existing = metadata.get(item.code)
             return {
                 ...existing,
@@ -65,11 +65,15 @@ export function reconcileCanvasAssistantSkills(
                 unavailableReason: undefined
             } satisfies CanvasSkillItem
         }),
-        ...directory.filter(item => item.code && item.own && !callable.has(item.code)).map(item => ({
-            ...item,
-            available: false,
-            unavailableReason: item.available ? translateGlobal('components.utils.studio.canvas.skill.catalog.c4d176bf') : item.unavailableReason
-        }))
+        ...directory
+            .filter((item) => item.code && item.own && !callable.has(item.code))
+            .map((item) => ({
+                ...item,
+                available: false,
+                unavailableReason: item.available
+                    ? translateGlobal('components.utils.studio.canvas.skill.catalog.c4d176bf')
+                    : item.unavailableReason
+            }))
     ]
 }
 
@@ -81,40 +85,53 @@ export function buildCanvasSkillItems(input: {
     const groupNames = new Map(input.groups.map((group) => [group.groupCode, group.name]))
     const ownCodes = new Set(input.mine.map((skill) => skill.skillCode))
     const known = new Set<string>()
-    const published = input.members.filter((member) => member.memberType === 'SKILL').flatMap((member) => {
-        if (known.has(member.memberCode)) return []
-        known.add(member.memberCode)
-        return [{
-            code: member.memberCode,
-            name: member.name,
-            description: member.description || '',
-            group: groupNames.get(member.groupCode) || translateGlobal('components.utils.studio.canvas.skill.catalog.156201ad'),
-            groupCode: member.groupCode,
-            own: ownCodes.has(member.memberCode),
-            available: true,
-            outputKind: member.outputKind,
-            iconUrl: member.iconUrl || ''
-        } satisfies CanvasSkillItem]
-    })
-    const drafts = input.mine.filter((skill) => !known.has(skill.skillCode)).map((skill) => ({
-        code: skill.skillCode,
-        name: skill.name,
-        description: skill.description || '',
-        group: translateGlobal('components.utils.studio.canvas.skill.catalog.30eb2844'),
-        groupCode: 'mine',
-        own: true,
-        available: false,
-        outputKind: 'TEXT' as const,
-        iconUrl: skill.iconUrl || '',
-        visibility: skill.visibility,
-        unavailableReason: skill.status === '1' ? translateGlobal('components.utils.studio.canvas.skill.catalog.dbe8c4fd') : skill.currentVersionId ? translateGlobal('components.utils.studio.canvas.skill.catalog.a155dd70') : translateGlobal('components.utils.studio.canvas.skill.catalog.7607073d')
-    }))
+    const published = input.members
+        .filter((member) => member.memberType === 'SKILL')
+        .flatMap((member) => {
+            if (known.has(member.memberCode)) return []
+            known.add(member.memberCode)
+            return [
+                {
+                    code: member.memberCode,
+                    name: member.name,
+                    description: member.description || '',
+                    group:
+                        groupNames.get(member.groupCode) ||
+                        translateGlobal('components.utils.studio.canvas.skill.catalog.156201ad'),
+                    groupCode: member.groupCode,
+                    own: ownCodes.has(member.memberCode),
+                    available: true,
+                    outputKind: member.outputKind,
+                    iconUrl: member.iconUrl || ''
+                } satisfies CanvasSkillItem
+            ]
+        })
+    const drafts = input.mine
+        .filter((skill) => !known.has(skill.skillCode))
+        .map((skill) => ({
+            code: skill.skillCode,
+            name: skill.name,
+            description: skill.description || '',
+            group: translateGlobal('components.utils.studio.canvas.skill.catalog.30eb2844'),
+            groupCode: 'mine',
+            own: true,
+            available: false,
+            outputKind: 'TEXT' as const,
+            iconUrl: skill.iconUrl || '',
+            visibility: skill.visibility,
+            unavailableReason:
+                skill.status === '1'
+                    ? translateGlobal('components.utils.studio.canvas.skill.catalog.dbe8c4fd')
+                    : skill.currentVersionId
+                      ? translateGlobal('components.utils.studio.canvas.skill.catalog.a155dd70')
+                      : translateGlobal('components.utils.studio.canvas.skill.catalog.7607073d')
+        }))
     return [generalSkill(), ...published, ...drafts]
 }
 
 export function filterCanvasSkillItems(
     items: CanvasSkillItem[],
-    input: { tab: 'general' | 'favorites' | 'mine'; query: string; favorites: string[] }
+    input: {tab: 'general' | 'favorites' | 'mine'; query: string; favorites: string[]}
 ): CanvasSkillItem[] {
     const needle = input.query.trim().toLocaleLowerCase()
     return items.filter((item) => {
@@ -132,7 +149,7 @@ export function canvasSkillOutputLabel(kind: CanvasRuntimeOutputKind): string {
     return translateGlobal('components.utils.studio.canvas.skill.catalog.2a405997')
 }
 
-export type StudioSkillSlashToken = { start: number; query: string }
+export type StudioSkillSlashToken = {start: number; query: string}
 
 export function studioSkillSlashQuery(value: string, cursor: number): StudioSkillSlashToken | null {
     const head = value.slice(0, Math.max(0, cursor))

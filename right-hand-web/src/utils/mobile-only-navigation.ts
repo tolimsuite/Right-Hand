@@ -3,9 +3,7 @@ export const MOBILE_DESKTOP_PATH = '/mobile/desktop'
 export const VIRTUAL_CAMERA_PATH = '/studio/virtual-camera'
 
 export function isMobileUserAgent(ua: string): boolean {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Windows Phone/i.test(
-        ua
-    )
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Windows Phone/i.test(ua)
 }
 
 export function isMobileClientEnvironment(): boolean {

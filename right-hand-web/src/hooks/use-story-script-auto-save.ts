@@ -21,9 +21,7 @@ const INITIAL_STATE: StoryScriptPersistenceState = {
     conflict: null
 }
 
-export function useStoryScriptAutoSave(
-    applyEditorContent?: (html: string) => void
-) {
+export function useStoryScriptAutoSave(applyEditorContent?: (html: string) => void) {
     const translate = useTranslation()
     const route = useRouteLike()
     const projectId = useCreationStore((state) => state.currentProjectId)
@@ -115,7 +113,10 @@ export function useStoryScriptAutoSave(
             onOk: async () => {
                 const result = await coordinator.keepLocalAfterConflict()
                 if (result === 'error') {
-                    message.error(coordinator.getState().errorMessage || translate('components.supporting.hooks.use.story.script.auto.save.d31bfc4c'))
+                    message.error(
+                        coordinator.getState().errorMessage ||
+                            translate('components.supporting.hooks.use.story.script.auto.save.d31bfc4c')
+                    )
                     return Promise.reject()
                 }
                 if (result === 'conflict') {
@@ -125,10 +126,7 @@ export function useStoryScriptAutoSave(
             },
             onCancel: () => {
                 const server = coordinator.useServerAfterConflict()
-                const html = resolveStoryScriptEditorHtmlAfterApiLoad(
-                    String(server?.originalText ?? ''),
-                    ''
-                )
+                const html = resolveStoryScriptEditorHtmlAfterApiLoad(String(server?.originalText ?? ''), '')
                 applyEditorContentRef.current?.(html)
             },
             afterClose: () => {

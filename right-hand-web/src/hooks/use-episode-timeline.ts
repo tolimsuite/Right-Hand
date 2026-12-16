@@ -43,7 +43,7 @@ function applyEditorMetaToStore(store: CreationStoreState, result: EpisodeTimeli
 
 export async function loadEpisodeTimeline(
     opts: EpisodeTimelineLoadOptions
-): Promise<{ result: EpisodeTimelineResult; ui: PreviewTimelineUiState }> {
+): Promise<{result: EpisodeTimelineResult; ui: PreviewTimelineUiState}> {
     const store = opts.store ?? useCreationStore.getState()
     const ctx = await resolveStoryScriptSaveContext(store, opts.route)
     if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
@@ -53,10 +53,10 @@ export async function loadEpisodeTimeline(
         Number.isFinite(editorId) && editorId > 0
             ? {episodeEditorId: editorId, rebuild: Boolean(opts.rebuild)}
             : {
-                projectId: ctx.projectId,
-                episodeId: ctx.episodeId,
-                rebuild: Boolean(opts.rebuild)
-            }
+                  projectId: ctx.projectId,
+                  episodeId: ctx.episodeId,
+                  rebuild: Boolean(opts.rebuild)
+              }
 
     const result = await userEpisodeTimelineGet(body)
     applyEditorMetaToStore(store, result)
@@ -152,13 +152,10 @@ export async function downloadEpisodeSegmentsZipForContext(
         store?: CreationStoreState
         route: RouteLikeLocation
     } & Partial<
-        Pick<
-            EpisodeSegmentZipDownloadRequest,
-            'includeImages' | 'includeVideos' | 'includeAudios' | 'includeSubtitles'
-        >
+        Pick<EpisodeSegmentZipDownloadRequest, 'includeImages' | 'includeVideos' | 'includeAudios' | 'includeSubtitles'>
     >,
     onProgress?: (message: string) => void
-): Promise<{ filename: string }> {
+): Promise<{filename: string}> {
     const store = opts.store ?? useCreationStore.getState()
     const ctx = await resolveStoryScriptSaveContext(store, opts.route)
     if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
@@ -179,7 +176,7 @@ export async function downloadEpisodeSegmentsZipForContext(
 export async function downloadEpisodeSegmentFiles(
     result: EpisodeSegmentVideosResult,
     onProgress?: (message: string) => void
-): Promise<{ downloaded: number; skipped: number }> {
+): Promise<{downloaded: number; skipped: number}> {
     const items = Array.isArray(result.items) ? result.items : []
     let downloaded = 0
     let skipped = 0
@@ -188,15 +185,15 @@ export async function downloadEpisodeSegmentFiles(
         const href = String(url || '').trim()
         if (!href || typeof document === 'undefined') return
         const iframe = document.createElement('iframe')
-        iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none;left:-9999px;top:-9999px'
+        iframe.style.cssText =
+            'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none;left:-9999px;top:-9999px'
         iframe.setAttribute('aria-hidden', 'true')
         iframe.src = href
         document.body.appendChild(iframe)
         window.setTimeout(() => {
             try {
                 iframe.remove()
-            } catch {
-            }
+            } catch {}
         }, 60_000)
     }
 
@@ -207,10 +204,12 @@ export async function downloadEpisodeSegmentFiles(
         const audio = String(item.audioUrl || '').trim()
 
         if (video) {
-            onProgress?.(translateGlobal('components.supporting.hooks.use.episode.timeline.81961215', {
-                p0: (order) ?? '',
-                p1: (items.length) ?? ''
-            }))
+            onProgress?.(
+                translateGlobal('components.supporting.hooks.use.episode.timeline.81961215', {
+                    p0: order ?? '',
+                    p1: items.length ?? ''
+                })
+            )
             trigger(video)
             downloaded += 1
             if (audio) {

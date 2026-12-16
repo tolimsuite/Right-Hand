@@ -46,7 +46,9 @@ export function mergeRuntimeSkills(
 
 export function completedStatusText(mode: UserSkillRuntimeResponseMode): string {
     if (mode === 'CHAT') return translateGlobal('components.supporting.utils.story.script.agent.runtime.efdf82fa')
-    return mode === 'DIAGNOSTIC' ? translateGlobal('components.supporting.utils.story.script.agent.runtime.9a4fccae') : translateGlobal('components.supporting.utils.story.script.agent.runtime.92469eda')
+    return mode === 'DIAGNOSTIC'
+        ? translateGlobal('components.supporting.utils.story.script.agent.runtime.9a4fccae')
+        : translateGlobal('components.supporting.utils.story.script.agent.runtime.92469eda')
 }
 
 export function runtimeResponseMode(
@@ -70,14 +72,23 @@ export function runtimeResponseMode(
 
 export function runtimeStageText(stage?: string | null, message?: string | null): string {
     if (message?.trim()) return message.trim()
-    const normalized = String(stage || '').trim().toUpperCase()
-    if (normalized === 'VALIDATING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.7af53d7a')
-    if (normalized === 'PLANNING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.b709acc6')
-    if (normalized === 'WAITING_USER') return translateGlobal('components.supporting.utils.story.script.agent.runtime.0cb915bd')
-    if (normalized === 'WRITING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.d338aade')
-    if (normalized === 'REVIEWING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.616b5f51')
-    if (normalized === 'GENERATING_MEDIA') return translateGlobal('components.supporting.utils.story.script.agent.runtime.af8f1d7f')
-    if (normalized === 'FINALIZING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.55efc428')
+    const normalized = String(stage || '')
+        .trim()
+        .toUpperCase()
+    if (normalized === 'VALIDATING')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.7af53d7a')
+    if (normalized === 'PLANNING')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.b709acc6')
+    if (normalized === 'WAITING_USER')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.0cb915bd')
+    if (normalized === 'WRITING')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.d338aade')
+    if (normalized === 'REVIEWING')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.616b5f51')
+    if (normalized === 'GENERATING_MEDIA')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.af8f1d7f')
+    if (normalized === 'FINALIZING')
+        return translateGlobal('components.supporting.utils.story.script.agent.runtime.55efc428')
     return translateGlobal('components.supporting.utils.story.script.agent.runtime.1a68d750')
 }
 
@@ -87,7 +98,10 @@ export function runtimeThinkingStep(
     startedAt?: string | null,
     identity?: string | number | null
 ): AgentThinkingStep {
-    const normalizedStage = String(stage || 'progress').trim().toLowerCase() || 'progress'
+    const normalizedStage =
+        String(stage || 'progress')
+            .trim()
+            .toLowerCase() || 'progress'
     const label = runtimeStageText(stage, message)
     const normalizedIdentity = String(identity ?? 'snapshot').trim() || 'snapshot'
     return {
@@ -114,8 +128,5 @@ export function mergeRuntimeThinkingStep(
             {...existing, ...nextStep, startedAt: existing.startedAt || nextStep.startedAt}
         ].slice(-MAX_THINKING_STEPS)
     }
-    return [
-        ...current.map((step) => ({...step, status: 'done' as const})),
-        nextStep
-    ].slice(-MAX_THINKING_STEPS)
+    return [...current.map((step) => ({...step, status: 'done' as const})), nextStep].slice(-MAX_THINKING_STEPS)
 }

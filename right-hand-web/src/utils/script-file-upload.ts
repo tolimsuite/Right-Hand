@@ -1,13 +1,12 @@
 import {translate as translateGlobal} from '@/locales'
 
-
 export const SCRIPT_UPLOAD_ACCEPT = '.txt,text/plain'
 
 export function isScriptTxtFileName(fileName: string): boolean {
     return (fileName || '').trim().toLowerCase().endsWith('.txt')
 }
 
-const BINARY_MAGIC: Array<{ name: string; bytes: number[]; offset?: number }> = [
+const BINARY_MAGIC: Array<{name: string; bytes: number[]; offset?: number}> = [
     {name: 'PNG', bytes: [0x89, 0x50, 0x4e, 0x47]},
     {name: 'JPEG', bytes: [0xff, 0xd8, 0xff]},
     {name: 'GIF87a', bytes: [0x47, 0x49, 0x46, 0x38, 0x37, 0x61]},
@@ -33,7 +32,12 @@ export async function assertScriptPlainTextFile(file: File): Promise<void> {
     }
 
     if (head.length >= 12 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46) {
-        if (matchMagic(head, BINARY_MAGIC.find((m) => m.name === 'WEBP')!)) {
+        if (
+            matchMagic(
+                head,
+                BINARY_MAGIC.find((m) => m.name === 'WEBP')!
+            )
+        ) {
             throw new Error(translateGlobal('components.supporting.utils.script.file.upload.2dc1aa8f'))
         }
     }

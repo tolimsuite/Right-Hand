@@ -21,9 +21,7 @@ export interface UserSkillRuntimeSseHandlers {
 }
 
 function record(value: unknown): UnknownRecord | null {
-    return value && typeof value === 'object' && !Array.isArray(value)
-        ? value as UnknownRecord
-        : null
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : null
 }
 
 function parseRecord(raw: string): UnknownRecord | null {
@@ -54,13 +52,9 @@ function parseRunSnapshot(data: UnknownRecord): UserSkillRuntimeRunHandle | null
     return data as unknown as UserSkillRuntimeRunHandle
 }
 
-export function parseUserSkillRuntimeOutputDelta(
-    data: UnknownRecord
-): UserSkillRuntimeOutputDelta | null {
+export function parseUserSkillRuntimeOutputDelta(data: UnknownRecord): UserSkillRuntimeOutputDelta | null {
     if (!data.payloadJson) return null
-    const payload = typeof data.payloadJson === 'string'
-        ? parseRecord(data.payloadJson)
-        : record(data.payloadJson)
+    const payload = typeof data.payloadJson === 'string' ? parseRecord(data.payloadJson) : record(data.payloadJson)
     const content = String(payload?.content || '')
     const artifactType = String(payload?.artifactType || '').trim()
     const stepExecutionId = String(payload?.stepExecutionId || '').trim()
@@ -108,12 +102,15 @@ export function dispatchUserSkillRuntimeSseEvent(
     if (milestone) handlers.onMilestone(milestone)
 }
 
-export async function streamUserSkillRuntimeEvents(input: {
-    runId: number
-    afterSeq: number
-    signal: AbortSignal
-} & UserSkillRuntimeSseHandlers): Promise<void> {
-    if (typeof window === 'undefined') throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cca72f3f'))
+export async function streamUserSkillRuntimeEvents(
+    input: {
+        runId: number
+        afterSeq: number
+        signal: AbortSignal
+    } & UserSkillRuntimeSseHandlers
+): Promise<void> {
+    if (typeof window === 'undefined')
+        throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cca72f3f'))
     const auth = buildUserApiAuthHeaders()
     if (!auth.Authorization) {
         redirectToLogin()
@@ -136,14 +133,31 @@ export async function streamUserSkillRuntimeEvents(input: {
         redirectToLogin()
         throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.9c799631'))
     }
-    if (!response.ok || !String(response.headers.get('content-type') || '').toLowerCase().includes('text/event-stream')) {
+    if (
+        !response.ok ||
+        !String(response.headers.get('content-type') || '')
+            .toLowerCase()
+            .includes('text/event-stream')
+    ) {
         const raw = await response.text()
         const parsed = parseRecord(raw)
-        throw new Error(String(parsed?.msg || parsed?.message || translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.b4f911fe', {p0: (response.status) ?? ''})))
+        throw new Error(
+            String(
+                parsed?.msg ||
+                    parsed?.message ||
+                    translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.b4f911fe', {
+                        p0: response.status ?? ''
+                    })
+            )
+        )
     }
     const reader = response.body?.getReader()
     if (!reader) {
-        captureStreamFailure(response, null, new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cceb80d3')))
+        captureStreamFailure(
+            response,
+            null,
+            new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cceb80d3'))
+        )
         throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cceb80d3'))
     }
 
@@ -160,10 +174,16 @@ export async function streamUserSkillRuntimeEvents(input: {
     let completed = false
     const dispatchObserved = (event: string, raw: string) => {
         const data = parseRecord(raw)
-        const payload = typeof data?.payloadJson === 'string' ? parseRecord(data.payloadJson) : record(data?.payloadJson)
+        const payload =
+            typeof data?.payloadJson === 'string' ? parseRecord(data.payloadJson) : record(data?.payloadJson)
         const status = String(payload?.status || data?.status || '').toUpperCase()
-        if (event === 'terminal' || event === 'reconnect_required' || event === 'input_required'
-            || (event === 'snapshot' && ['SUCCEEDED', 'FAILED', 'CANCELED', 'CANCELLED'].includes(status))) completed = true
+        if (
+            event === 'terminal' ||
+            event === 'reconnect_required' ||
+            event === 'input_required' ||
+            (event === 'snapshot' && ['SUCCEEDED', 'FAILED', 'CANCELED', 'CANCELLED'].includes(status))
+        )
+            completed = true
         if (event === 'error' || status === 'FAILED') captureStreamFailure(response, {event, data: raw})
         dispatchUserSkillRuntimeSseEvent(event, raw, handlers)
     }
@@ -176,7 +196,8 @@ export async function streamUserSkillRuntimeEvents(input: {
                 break
             }
             if (chunk.value) buffer += decoder.decode(chunk.value, {stream: true})
-            if (buffer.length > MAX_EVENT_BUFFER_CHARS) throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.16ab45bf'))
+            if (buffer.length > MAX_EVENT_BUFFER_CHARS)
+                throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.16ab45bf'))
             buffer = normalizeLineEndings(buffer)
             let separator = buffer.indexOf('\n\n')
             while (separator >= 0) {
@@ -191,14 +212,18 @@ export async function streamUserSkillRuntimeEvents(input: {
             const parsed = parseSseEventBlock(buffer.trim())
             if (parsed) dispatchObserved(parsed.event, parsed.data)
         }
-        if (!input.signal.aborted && !completed) captureStreamFailure(response, buffer, new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.50ca5744')))
+        if (!input.signal.aborted && !completed)
+            captureStreamFailure(
+                response,
+                buffer,
+                new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.50ca5744'))
+            )
     } catch (error) {
         if (!input.signal.aborted) captureStreamFailure(response, buffer, error)
         throw error
     } finally {
         try {
             await reader.cancel()
-        } catch {
-        }
+        } catch {}
     }
 }

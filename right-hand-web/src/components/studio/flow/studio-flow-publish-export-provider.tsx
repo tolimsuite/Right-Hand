@@ -2,9 +2,9 @@
 
 import {createContext, lazy, type ReactNode, Suspense, useContext} from 'react'
 import {useStudioFlowPublishExport} from '@/hooks/studio/use-flow-publish-export'
-import {useCreationStore} from "@/stores/canvas/creation"
+import {useCreationStore} from '@/stores/canvas/creation'
 
-const PublishCasePlazaModal = lazy(() => import("@/components/share/publication/publish-case-plaza-modal"))
+const PublishCasePlazaModal = lazy(() => import('@/components/share/publication/publish-case-plaza-modal'))
 
 export type StudioFlowPublishExportValue = ReturnType<typeof useStudioFlowPublishExport>
 
@@ -14,13 +14,7 @@ export function useStudioFlowPublishExportContext(): StudioFlowPublishExportValu
     return useContext(StudioFlowPublishExportContext)
 }
 
-export function StudioFlowPublishExportProvider({
-                                                    children,
-                                                    pageReady
-                                                }: {
-    children: ReactNode
-    pageReady: boolean
-}) {
+export function StudioFlowPublishExportProvider({children, pageReady}: {children: ReactNode; pageReady: boolean}) {
     const publishExport = useStudioFlowPublishExport(pageReady)
     const currentProjectId = useCreationStore((state) => state.currentProjectId)
 

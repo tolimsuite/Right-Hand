@@ -4,15 +4,26 @@ import type {AssistantSessionSnapshot} from '@/types/assistant-api'
 export const previzBuildToolCodes = ['studio.previz.build', 'studio.previz.build-scoped']
 
 export function previzArchivedBuildSteps(snapshot: AssistantSessionSnapshot): string[] {
-    const previous = (snapshot.conversationArtifacts ?? []).filter(artifact =>
-        artifact.type === 'PREVIZ_SCENE' && artifact.status === 'FINALIZED'
-        && artifact.producerStepId && artifact.producerRunId
-        && artifact.producerRunId !== snapshot.activeRun?.runId,
+    const previous = (snapshot.conversationArtifacts ?? []).filter(
+        (artifact) =>
+            artifact.type === 'PREVIZ_SCENE' &&
+            artifact.status === 'FINALIZED' &&
+            artifact.producerStepId &&
+            artifact.producerRunId &&
+            artifact.producerRunId !== snapshot.activeRun?.runId
     )
-    const latestRun = previous.reduce<string | undefined>((latest, artifact) =>
-        !latest || BigInt(artifact.producerRunId!) > BigInt(latest) ? artifact.producerRunId : latest, undefined)
-    return [...new Set(previous.filter(artifact => artifact.producerRunId === latestRun)
-        .map(artifact => artifact.producerStepId!))].sort((left, right) => BigInt(left) < BigInt(right) ? -1 : 1)
+    const latestRun = previous.reduce<string | undefined>(
+        (latest, artifact) =>
+            !latest || BigInt(artifact.producerRunId!) > BigInt(latest) ? artifact.producerRunId : latest,
+        undefined
+    )
+    return [
+        ...new Set(
+            previous
+                .filter((artifact) => artifact.producerRunId === latestRun)
+                .map((artifact) => artifact.producerStepId!)
+        )
+    ].sort((left, right) => (BigInt(left) < BigInt(right) ? -1 : 1))
 }
 
 export interface PrevizAutomaticAdoptionCandidate {
@@ -28,11 +39,14 @@ function sceneBuildBaseline(candidate: PrevizAutomaticAdoptionCandidate): string
     }
 }
 
-export function previzAutomaticAdoptionSteps(candidates: PrevizAutomaticAdoptionCandidate[], settled: boolean): string[] {
+export function previzAutomaticAdoptionSteps(
+    candidates: PrevizAutomaticAdoptionCandidate[],
+    settled: boolean
+): string[] {
     if (!settled) {
-        const firstDraft = candidates.findIndex(candidate => sceneBuildBaseline(candidate) !== undefined)
+        const firstDraft = candidates.findIndex((candidate) => sceneBuildBaseline(candidate) !== undefined)
         const ready = firstDraft === -1 ? candidates : candidates.slice(0, firstDraft)
-        return ready.map(candidate => candidate.stepId)
+        return ready.map((candidate) => candidate.stepId)
     }
 
     const rebuilds = new Set<string>()

@@ -16,11 +16,12 @@ export interface StudioAudioGenerationSettings {
     lyrics: string
 }
 
-type AudioOption<T extends string | number> = { value: T; label: string }
+type AudioOption<T extends string | number> = {value: T; label: string}
 
 function localizedOption<T extends string | number>(value: T, labelKey: string): AudioOption<T> {
     return {
-        value, get label() {
+        value,
+        get label() {
             return translateGlobal(labelKey)
         }
     }
@@ -65,7 +66,7 @@ const DEFAULTS: StudioAudioGenerationSettings = {
 }
 
 function pick<T extends string | number>(value: unknown, options: AudioOption<T>[], fallback: T): T {
-    return options.some((option) => option.value === value) ? value as T : fallback
+    return options.some((option) => option.value === value) ? (value as T) : fallback
 }
 
 export function resolveStudioAudioGenerationOptions(

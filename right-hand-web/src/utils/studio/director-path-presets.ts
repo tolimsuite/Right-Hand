@@ -9,12 +9,12 @@ function tuple(vector: Vector3): Vec {
 }
 
 export function createDirectorPresetClip({
-                                             cameraId,
-                                             camera,
-                                             preset,
-                                             start,
-                                             duration,
-                                         }: {
+    cameraId,
+    camera,
+    preset,
+    start,
+    duration
+}: {
     cameraId: string
     camera: Pick<DirectorCamera, 'position' | 'target' | 'fov' | 'roll'>
     preset: DirectorCameraMovePreset
@@ -33,7 +33,10 @@ export function createDirectorPresetClip({
     const forward = target.clone().sub(position)
     const right = new Vector3(forward.x, 0, forward.z)
     if (right.lengthSq() < 0.000001) right.set(0, 0, -1)
-    right.normalize().cross(new Vector3(0, 1, 0)).normalize()
+    right
+        .normalize()
+        .cross(new Vector3(0, 1, 0))
+        .normalize()
 
     const waypoints = Array.from({length: count}, (_, index) => {
         const progress = index / (count - 1)
@@ -63,7 +66,7 @@ export function createDirectorPresetClip({
             time: safeStart + progress * safeDuration,
             position: tuple(nextPosition),
             lookAt: tuple(nextTarget),
-            fov: camera.fov,
+            fov: camera.fov
         }
     })
 
@@ -78,6 +81,6 @@ export function createDirectorPresetClip({
         grounded: false,
         source: 'preset',
         preset,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date().toISOString()
     }
 }

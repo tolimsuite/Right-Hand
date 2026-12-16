@@ -35,10 +35,7 @@ export function isSameProjectStyleSelection(
     return Boolean(currentName && currentName === nextName && currentPrompt === nextPrompt)
 }
 
-export function isSameResolvedStyleSnapshot(
-    current: ResolvedStyleSnapshot,
-    resolved: ResolvedStyleSnapshot
-): boolean {
+export function isSameResolvedStyleSnapshot(current: ResolvedStyleSnapshot, resolved: ResolvedStyleSnapshot): boolean {
     return (
         current.id === resolved.id &&
         current.name === resolved.name &&

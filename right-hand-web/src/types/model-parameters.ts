@@ -33,5 +33,5 @@ export interface ModelParameterRule {
     label?: string
     match: 'all' | 'any'
     conditions: ModelParameterCondition[]
-    actions: Array<{ field: string; operator: string; value?: unknown; valueField?: string }>
+    actions: Array<{field: string; operator: string; value?: unknown; valueField?: string}>
 }

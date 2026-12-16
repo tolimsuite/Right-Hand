@@ -24,7 +24,9 @@ export interface ResolvedCasePlazaAspectRatio {
 }
 
 export function parseAspectRatioString(raw: string | null | undefined): number | null {
-    const value = String(raw || '').trim().toLowerCase()
+    const value = String(raw || '')
+        .trim()
+        .toLowerCase()
     if (!value || value === 'other') return null
 
     const namedRatio = NAMED_RATIOS[value]
@@ -46,9 +48,7 @@ function labelFromRatio(ratio: number): string {
     return standard?.[0] || 'other'
 }
 
-export function resolveCasePlazaAspectRatio(
-    input: CasePlazaAspectRatioInput
-): ResolvedCasePlazaAspectRatio {
+export function resolveCasePlazaAspectRatio(input: CasePlazaAspectRatioInput): ResolvedCasePlazaAspectRatio {
     if (input.sourceKind === 'project') {
         const projectRatio = parseAspectRatioString(input.aspectRatio)
         if (projectRatio != null) {

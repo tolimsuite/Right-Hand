@@ -20,7 +20,7 @@ export const canvasAssistantTransport: AssistantTransport = {
         const mainToken = typeof window === 'undefined' ? '' : localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || ''
         const authorization = hasCanvasGatewaySession(mainToken) ? canvasApiAuthHeaders().Authorization || '' : ''
         if (authorization !== previousAuthorization) {
-            previousAuthorization = authorization;
+            previousAuthorization = authorization
             authGeneration += 1
         }
         let base = ''

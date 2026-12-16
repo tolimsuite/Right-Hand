@@ -24,16 +24,12 @@ function presentationText(content: string): string {
     return String(content || '').trim()
 }
 
-export function resolveAssistantPrimaryContentSlot(
-    parts?: StoryScriptAgentContentPart[] | null
-): string | null {
+export function resolveAssistantPrimaryContentSlot(parts?: StoryScriptAgentContentPart[] | null): string | null {
     const candidates = (parts || [])
         .filter((part) => part.type === 'TEXT' && part.slot !== 'thinking_trace')
         .filter((part) => String(part.text || '').trim())
     if (!candidates.length) return null
-    return candidates
-        .sort((left, right) => (left.partSeq ?? 0) - (right.partSeq ?? 0))
-        .at(-1)?.slot ?? null
+    return candidates.sort((left, right) => (left.partSeq ?? 0) - (right.partSeq ?? 0)).at(-1)?.slot ?? null
 }
 
 export function isConversationalUserPrompt(prompt: string): boolean {
@@ -42,7 +38,11 @@ export function isConversationalUserPrompt(prompt: string): boolean {
     if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.identity_question', 'iu')) {
         return true
     }
-    if (/[?？]$/.test(text) && text.length <= 48 && !matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.task_keywords', 'iu')) {
+    if (
+        /[?？]$/.test(text) &&
+        text.length <= 48 &&
+        !matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.task_keywords', 'iu')
+    ) {
         return true
     }
     return false
@@ -52,21 +52,32 @@ export function looksLikeScreenplayContent(content: string): boolean {
     const text = presentationText(content)
     if (!text) return false
     if (/^\[STUDIO_MODE:SCREENPLAY\]/i.test(text)) return true
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_line', 'im')) return true
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_number', 'im')) return true
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_count', 'im')) return true
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_numbered_scene', 'im')) return true
-    if (/^《[^》]{1,48}》\s*[\r\n]/m.test(text) && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_basic', 'im')) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_line', 'im'))
         return true
-    }
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_number', 'im'))
+        return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_count', 'im'))
+        return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_numbered_scene', 'im'))
+        return true
     if (
-        /^[\u4e00-\u9fa5A-Z（(【\[]?[\u4e00-\u9fa5A-Z·]{1,12}[\u4e00-\u9fa5A-Z）)\]】]?[\s\n:：]/m.test(text)
-        && text.length >= 180
-        && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_extended', 'im')
+        /^《[^》]{1,48}》\s*[\r\n]/m.test(text) &&
+        matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_basic', 'im')
     ) {
         return true
     }
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_words', 'i') && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_structure_words', 'i') && text.length >= 80) {
+    if (
+        /^[\u4e00-\u9fa5A-Z（(【\[]?[\u4e00-\u9fa5A-Z·]{1,12}[\u4e00-\u9fa5A-Z）)\]】]?[\s\n:：]/m.test(text) &&
+        text.length >= 180 &&
+        matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_extended', 'im')
+    ) {
+        return true
+    }
+    if (
+        matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_words', 'i') &&
+        matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_structure_words', 'i') &&
+        text.length >= 80
+    ) {
         return true
     }
     return false
@@ -75,8 +86,10 @@ export function looksLikeScreenplayContent(content: string): boolean {
 export function looksLikeStrongConversationalAssistantContent(content: string): boolean {
     const text = presentationText(content)
     if (!text) return false
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_identity', 'iu')) return true
-    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_capability', 'iu')) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_identity', 'iu'))
+        return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_capability', 'iu'))
+        return true
     return false
 }
 
@@ -91,7 +104,9 @@ export function looksLikeConversationalAssistantContent(content: string): boolea
 export function resolveStoryScriptAgentMessagePresentation(
     input: StoryScriptAgentPresentationInput
 ): StoryScriptAgentMessagePresentation {
-    const slot = String(input.assistantContentSlot || '').trim().toLowerCase()
+    const slot = String(input.assistantContentSlot || '')
+        .trim()
+        .toLowerCase()
     const content = presentationText(input.content)
     const streaming = input.status === 'streaming'
     const conversationalPrompt = isConversationalUserPrompt(input.userPrompt ?? '')

@@ -1,23 +1,23 @@
 'use client'
 
 import {useTranslation} from '@/locales'
-import {CanvasPopover as StudioCanvasPopover} from "@/components/canvas/chrome/canvas-popover"
+import {CanvasPopover as StudioCanvasPopover} from '@/components/canvas/chrome/canvas-popover'
 import {useState} from 'react'
 import {AppstoreOutlined, SettingOutlined} from '@ant-design/icons'
 import {StudioChromeIcon} from '../theme/studio-chrome-icon'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {CanvasNode as StudioCanvasNode} from "@/types"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {CanvasNode as StudioCanvasNode} from '@/types'
 import {
     buildStoryboardCompositionNodePatch as buildStudioStoryboardCompositionNodePatch,
     getStoryboardComposition as getStudioStoryboardComposition
-} from "@/utils/studio/storyboard-composition"
-import {getComposerPopupContainer as getStudioComposerPopupContainer} from "@/utils/studio/composer-popup-container"
+} from '@/utils/studio/storyboard-composition'
+import {getComposerPopupContainer as getStudioComposerPopupContainer} from '@/utils/studio/composer-popup-container'
 import {
     StudioStoryboardCompositionClearIcon,
     StudioStoryboardCompositionPanel
 } from './studio-storyboard-composition-panel'
 
-export function StudioStoryboardCompositionTag({node}: { node: StudioCanvasNode }) {
+export function StudioStoryboardCompositionTag({node}: {node: StudioCanvasNode}) {
     const translate = useTranslation()
     const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
     const [open, setOpen] = useState(false)
@@ -58,26 +58,26 @@ export function StudioStoryboardCompositionTag({node}: { node: StudioCanvasNode 
             destroyOnHidden={false}
             getPopupContainer={getStudioComposerPopupContainer}
             classNames={{root: 'studio-composer-popover studio-composer-popover--canvas'}}
-            content={
-                <StudioStoryboardCompositionPanel
-                    activeId={item.id}
-                    onSelect={applyComposition}
-                />
-            }
+            content={<StudioStoryboardCompositionPanel activeId={item.id} onSelect={applyComposition} />}
         >
             <button
                 type="button"
                 className="studio-storyboard-composition-tag"
-                aria-label={translate('components.studio.composer.studio.storyboard.composition.tag.7bf83c64', {p0: (item.label) ?? ''})}
+                aria-label={translate('components.studio.composer.studio.storyboard.composition.tag.7bf83c64', {
+                    p0: item.label ?? ''
+                })}
             >
                 <i className="studio-storyboard-composition-tag__icon" aria-hidden>
-                    <StudioChromeIcon name="nodeStoryboard" fallback={<AppstoreOutlined/>}/>
+                    <StudioChromeIcon name="nodeStoryboard" fallback={<AppstoreOutlined />} />
                 </i>
                 <span className="studio-storyboard-composition-tag__label">{item.label}</span>
-                <StudioChromeIcon name="settings" size="1em" className="studio-storyboard-composition-tag__gear"
-                                  fallback={<SettingOutlined className="studio-storyboard-composition-tag__gear"
-                                                             aria-hidden/>}/>
-                <StudioStoryboardCompositionClearIcon onClick={clearComposition}/>
+                <StudioChromeIcon
+                    name="settings"
+                    size="1em"
+                    className="studio-storyboard-composition-tag__gear"
+                    fallback={<SettingOutlined className="studio-storyboard-composition-tag__gear" aria-hidden />}
+                />
+                <StudioStoryboardCompositionClearIcon onClick={clearComposition} />
             </button>
         </StudioCanvasPopover>
     )

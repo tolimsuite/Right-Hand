@@ -6,8 +6,7 @@ export const EMPTY_CLICK_RIPPLE_MS = 900
 export const EMPTY_CLICK_RING_STAGGER_MS = 90
 export const EMPTY_CLICK_REST_MS = 1000
 
-export const EMPTY_CLICK_STROKE_MS =
-    EMPTY_CLICK_DOWN_MS + EMPTY_CLICK_HOLD_MS + EMPTY_CLICK_UP_MS
+export const EMPTY_CLICK_STROKE_MS = EMPTY_CLICK_DOWN_MS + EMPTY_CLICK_HOLD_MS + EMPTY_CLICK_UP_MS
 
 export type EmptyClickHintTimeline = {
     click1: number

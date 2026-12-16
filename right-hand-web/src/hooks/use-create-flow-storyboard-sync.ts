@@ -22,8 +22,7 @@ function titleSuffixFromScriptPanel(p: StoryboardPanel): string {
 export function createDefaultVideoPanel(p: StoryboardPanel, i: number): StoryboardVideoPanel {
     const suffix = titleSuffixFromScriptPanel(p)
     const finalVideoUrl = p.finalVideoUrl != null ? String(p.finalVideoUrl).trim() : ''
-    const finalVideoId =
-        p.finalVideoId != null && Number(p.finalVideoId) > 0 ? Number(p.finalVideoId) : null
+    const finalVideoId = p.finalVideoId != null && Number(p.finalVideoId) > 0 ? Number(p.finalVideoId) : null
     const seeded = buildMainVideoItemFromFinalUrl({
         finalVideoUrl,
         finalVideoId,
@@ -41,7 +40,9 @@ export function createDefaultVideoPanel(p: StoryboardPanel, i: number): Storyboa
 }
 
 function dubbingTypeFromVoiceType(voiceType?: string | null): string {
-    const t = String(voiceType || '').trim().toLowerCase()
+    const t = String(voiceType || '')
+        .trim()
+        .toLowerCase()
     if (t === 'dialogue') return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.7af2c9c4')
     if (t === 'mixed') return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.63597ec9')
     return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.b0055a48')
@@ -57,21 +58,19 @@ function speakerRoleFromStoryboardPanel(p: StoryboardPanel): string {
 }
 
 function dubbingStatusFromStoryboardPanel(p: StoryboardPanel): 'pending' | 'done' {
-    const audioStatus = String(p.audioStatus || '').trim().toUpperCase()
+    const audioStatus = String(p.audioStatus || '')
+        .trim()
+        .toUpperCase()
     if (audioStatus === 'SUCCEEDED') return 'done'
-    const composeUrl =
-        p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
+    const composeUrl = p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
     return composeUrl ? 'done' : 'pending'
 }
 
 export function createDefaultDubbingPanel(p: StoryboardPanel, i: number): DubbingPanel {
     const suffix = titleSuffixFromScriptPanel(p)
-    const dialogueRaw =
-        p.dialogueText != null && String(p.dialogueText).trim() ? String(p.dialogueText).trim() : ''
-    const subtitleRaw =
-        p.subtitleText != null && String(p.subtitleText).trim() ? String(p.subtitleText).trim() : ''
-    const composeUrl =
-        p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
+    const dialogueRaw = p.dialogueText != null && String(p.dialogueText).trim() ? String(p.dialogueText).trim() : ''
+    const subtitleRaw = p.subtitleText != null && String(p.subtitleText).trim() ? String(p.subtitleText).trim() : ''
+    const composeUrl = p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
     const status = dubbingStatusFromStoryboardPanel(p)
     const primaryVoice = Array.isArray(p.speakerVoices) ? p.speakerVoices[0] : null
     return {
@@ -85,9 +84,9 @@ export function createDefaultDubbingPanel(p: StoryboardPanel, i: number): Dubbin
         dubbingVoiceName: primaryVoice?.voiceName ? String(primaryVoice.voiceName) : undefined,
         ...(status === 'done' && composeUrl
             ? {
-                dubbingLipSyncVideoUrl: composeUrl,
-                storyboardDubbingConfirmed: true as const
-            }
+                  dubbingLipSyncVideoUrl: composeUrl,
+                  storyboardDubbingConfirmed: true as const
+              }
             : {})
     }
 }
@@ -99,10 +98,7 @@ function createDefaultScriptPanel(i: number): StoryboardPanel {
     }
 }
 
-function findPanelIndexByScriptId<T extends { id: string }>(
-    panels: T[],
-    scriptId: string
-): number {
+function findPanelIndexByScriptId<T extends {id: string}>(panels: T[], scriptId: string): number {
     const sid = String(scriptId)
     const byEmbed = panels.findIndex((p) => p.id.includes(sid))
     if (byEmbed >= 0) return byEmbed
@@ -113,7 +109,7 @@ export function buildVideoAndDubbingPanelsFromScript(
     scriptPanels: StoryboardPanel[],
     videoPanels: StoryboardVideoPanel[],
     dubbingPanels: DubbingPanel[]
-): { video: StoryboardVideoPanel[]; dubbing: DubbingPanel[] } {
+): {video: StoryboardVideoPanel[]; dubbing: DubbingPanel[]} {
     const nextVideo: StoryboardVideoPanel[] = []
     const nextDubbing: DubbingPanel[] = []
     const usedVideo = new Set<number>()
@@ -137,30 +133,27 @@ export function buildVideoAndDubbingPanelsFromScript(
         nextVideo.push(
             existingVideo
                 ? ensureVideosFromFinalVideoUrl(
-                    {
-                        ...existingVideo,
-                        title: formatStoryboardVideoTitle(i, suffix),
-                        finalVideoUrl:
-                            (p.finalVideoUrl != null && String(p.finalVideoUrl).trim()) ||
-                            existingVideo.finalVideoUrl ||
-                            undefined
-                    },
-                    {
-                        scriptFinalVideoUrl: p.finalVideoUrl,
-                        scriptFinalVideoId:
-                            p.finalVideoId != null && Number(p.finalVideoId) > 0
-                                ? Number(p.finalVideoId)
-                                : null,
-                        title: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.c4a39723')
-                    }
-                )
+                      {
+                          ...existingVideo,
+                          title: formatStoryboardVideoTitle(i, suffix),
+                          finalVideoUrl:
+                              (p.finalVideoUrl != null && String(p.finalVideoUrl).trim()) ||
+                              existingVideo.finalVideoUrl ||
+                              undefined
+                      },
+                      {
+                          scriptFinalVideoUrl: p.finalVideoUrl,
+                          scriptFinalVideoId:
+                              p.finalVideoId != null && Number(p.finalVideoId) > 0 ? Number(p.finalVideoId) : null,
+                          title: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.c4a39723')
+                      }
+                  )
                 : createDefaultVideoPanel(p, i)
         )
 
         const fromScript = (p.dialogueText ?? '').trim()
         const fromSubtitle = (p.subtitleText ?? '').trim()
-        const fromCompose =
-            p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
+        const fromCompose = p.finalComposeVideoUrl != null ? String(p.finalComposeVideoUrl).trim() : ''
         const prevDialogue = (existingDubbing?.dialogue ?? '').trim()
         const prevSubtitle = (existingDubbing?.subtitleText ?? '').trim()
         const serverStatus = dubbingStatusFromStoryboardPanel(p)
@@ -168,24 +161,24 @@ export function buildVideoAndDubbingPanelsFromScript(
         nextDubbing.push(
             existingDubbing
                 ? {
-                    ...existingDubbing,
-                    title: formatStoryboardDubbingTitle(i, suffix),
-                    dialogue: prevDialogue || fromScript || existingDubbing.dialogue || '',
-                    subtitleText: fromSubtitle || prevSubtitle || existingDubbing.subtitleText || undefined,
-                    dubbingType: dubbingTypeFromVoiceType(p.voiceType) || existingDubbing.dubbingType,
-                    speakerRole: speakerRoleFromStoryboardPanel(p) || existingDubbing.speakerRole,
-                    dubbingVoiceName:
-                        (primaryVoice?.voiceName && String(primaryVoice.voiceName)) ||
-                        existingDubbing.dubbingVoiceName,
-                    status: serverStatus === 'done' || existingDubbing.status === 'done' ? 'done' : 'pending',
-                    ...(fromCompose
-                        ? {
-                            dubbingLipSyncVideoUrl: fromCompose,
-                            status: 'done' as const,
-                            storyboardDubbingConfirmed: true as const
-                        }
-                        : {})
-                }
+                      ...existingDubbing,
+                      title: formatStoryboardDubbingTitle(i, suffix),
+                      dialogue: prevDialogue || fromScript || existingDubbing.dialogue || '',
+                      subtitleText: fromSubtitle || prevSubtitle || existingDubbing.subtitleText || undefined,
+                      dubbingType: dubbingTypeFromVoiceType(p.voiceType) || existingDubbing.dubbingType,
+                      speakerRole: speakerRoleFromStoryboardPanel(p) || existingDubbing.speakerRole,
+                      dubbingVoiceName:
+                          (primaryVoice?.voiceName && String(primaryVoice.voiceName)) ||
+                          existingDubbing.dubbingVoiceName,
+                      status: serverStatus === 'done' || existingDubbing.status === 'done' ? 'done' : 'pending',
+                      ...(fromCompose
+                          ? {
+                                dubbingLipSyncVideoUrl: fromCompose,
+                                status: 'done' as const,
+                                storyboardDubbingConfirmed: true as const
+                            }
+                          : {})
+                  }
                 : createDefaultDubbingPanel(p, i)
         )
     }
@@ -226,12 +219,8 @@ function setStoryboardFormPanels(next: {
             ...(next.script !== undefined
                 ? {storyboardScript: {...s.formData.storyboardScript, panels: next.script}}
                 : {}),
-            ...(next.video !== undefined
-                ? {storyboardVideo: {...s.formData.storyboardVideo, panels: next.video}}
-                : {}),
-            ...(next.dubbing !== undefined
-                ? {dubbing: {...s.formData.dubbing, panels: next.dubbing}}
-                : {})
+            ...(next.video !== undefined ? {storyboardVideo: {...s.formData.storyboardVideo, panels: next.video}} : {}),
+            ...(next.dubbing !== undefined ? {dubbing: {...s.formData.dubbing, panels: next.dubbing}} : {})
         }
     }))
 }
@@ -263,9 +252,7 @@ export function applyStoryboardScriptPanelsFromApi(scriptPanels: StoryboardPanel
         const renumbered = renumberStoryboardScriptPanelTitles(cleaned)
         setStoryboardFormPanels({script: renumbered})
         creationStore.pruneManualStoryboardIds(
-            renumbered
-                .map((p) => parseServerStoryboardId(p.id))
-                .filter((id): id is number => id != null)
+            renumbered.map((p) => parseServerStoryboardId(p.id)).filter((id): id is number => id != null)
         )
         const {video, dubbing} = buildVideoAndDubbingPanelsFromScript(renumbered, [], [])
         setStoryboardFormPanels({video, dubbing})
@@ -273,17 +260,11 @@ export function applyStoryboardScriptPanelsFromApi(scriptPanels: StoryboardPanel
 }
 
 export function useCreateFlowStoryboardSync() {
-    const scriptPanels = useCreationStore(
-        (s) => s.formData.storyboardScript.panels as StoryboardPanel[]
-    )
-    const videoPanels = useCreationStore(
-        (s) => s.formData.storyboardVideo.panels as StoryboardVideoPanel[]
-    )
+    const scriptPanels = useCreationStore((s) => s.formData.storyboardScript.panels as StoryboardPanel[])
+    const videoPanels = useCreationStore((s) => s.formData.storyboardVideo.panels as StoryboardVideoPanel[])
     const dubbingPanels = useCreationStore((s) => s.formData.dubbing.panels as DubbingPanel[])
 
-    const [storyboardScriptTooltipTargetIndex, setStoryboardScriptTooltipTargetIndex] = useState<
-        number | null
-    >(null)
+    const [storyboardScriptTooltipTargetIndex, setStoryboardScriptTooltipTargetIndex] = useState<number | null>(null)
     const [storyboardScriptTooltipKey, setStoryboardScriptTooltipKey] = useState(0)
 
     function handleJumpToStoryboardScriptFromVideo(panelIndex: number) {
@@ -295,10 +276,7 @@ export function useCreateFlowStoryboardSync() {
         setStoryboardScriptTooltipTargetIndex(null)
     }
 
-    function isSameStoryboardScriptStructure(
-        next: StoryboardPanel[],
-        prev: StoryboardPanel[]
-    ): boolean {
+    function isSameStoryboardScriptStructure(next: StoryboardPanel[], prev: StoryboardPanel[]): boolean {
         if (next.length !== prev.length) return false
         return next.every((p, i) => p.id === prev[i]?.id)
     }
@@ -345,7 +323,6 @@ export function useCreateFlowStoryboardSync() {
                 applyVideoAndDubbingFromScriptInternal(useCreationStore.getState(), renumbered)
             }
         })
-
     }, [scriptPanels])
 
     const prevVideoPanelsRef = useRef(videoPanels)
@@ -405,7 +382,6 @@ export function useCreateFlowStoryboardSync() {
                 })
             }
         }
-
     }, [videoPanels])
 
     const prevDubbingPanelsRef = useRef(dubbingPanels)
@@ -465,7 +441,6 @@ export function useCreateFlowStoryboardSync() {
                 })
             }
         }
-
     }, [dubbingPanels])
 
     return {

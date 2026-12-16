@@ -19,7 +19,7 @@ import './aspect-ratio-picker-styles'
 
 export type {AspectRatioOption}
 
-export function AspectRatioShape({value, size = 18}: { value: string; size?: number }) {
+export function AspectRatioShape({value, size = 18}: {value: string; size?: number}) {
     const box = fitAspectRatioIconSize(value, size)
     return (
         <span
@@ -41,21 +41,20 @@ export interface AspectRatioPickerPopoverProps<T extends string = string> {
 }
 
 export function AspectRatioPickerPopover<T extends string>({
-                                                               value,
-                                                               options,
-                                                               onChange,
-                                                               disabled = false,
-                                                               placement = 'bottomLeft',
-                                                               ariaLabel,
-                                                               children
-                                                           }: AspectRatioPickerPopoverProps<T>) {
+    value,
+    options,
+    onChange,
+    disabled = false,
+    placement = 'bottomLeft',
+    ariaLabel,
+    children
+}: AspectRatioPickerPopoverProps<T>) {
     const translate = useTranslation()
-    const resolvedAriaLabel =
-        ariaLabel ??
-        translate('components.share.picker.aspect.ratio.picker.popover.4f51c9d4')
+    const resolvedAriaLabel = ariaLabel ?? translate('components.share.picker.aspect.ratio.picker.popover.4f51c9d4')
     const [open, setOpen] = useState(false)
     const selected = options.find((item) => item.value === value)
-    const triggerLabel = selected?.label || value || translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')
+    const triggerLabel =
+        selected?.label || value || translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')
 
     useEffect(() => {
         if (!open) return undefined
@@ -92,12 +91,7 @@ export function AspectRatioPickerPopover<T extends string>({
                 content: {padding: 0}
             }}
             content={
-                <AspectRatioPickerPanel
-                    value={value}
-                    options={options}
-                    disabled={disabled}
-                    onSelect={selectRatio}
-                />
+                <AspectRatioPickerPanel value={value} options={options} disabled={disabled} onSelect={selectRatio} />
             }
         >
             {renderRatioTrigger(children, open, disabled, resolvedAriaLabel, value, triggerLabel)}
@@ -106,11 +100,11 @@ export function AspectRatioPickerPopover<T extends string>({
 }
 
 function AspectRatioPickerPanel<T extends string>({
-                                                      value,
-                                                      options,
-                                                      disabled,
-                                                      onSelect
-                                                  }: {
+    value,
+    options,
+    disabled,
+    onSelect
+}: {
     value: T
     options: AspectRatioOption<T>[]
     disabled: boolean
@@ -151,8 +145,9 @@ function AspectRatioPickerPanel<T extends string>({
 
     return (
         <div className="aspect-ratio-picker__panel">
-            <header
-                className="aspect-ratio-picker__head">{translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')}</header>
+            <header className="aspect-ratio-picker__head">
+                {translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')}
+            </header>
             <div
                 ref={rowRef}
                 className="aspect-ratio-picker__row"
@@ -160,10 +155,10 @@ function AspectRatioPickerPanel<T extends string>({
                 aria-label={translate('components.share.picker.aspect.ratio.picker.popover.4f51c9d4')}
                 onMouseLeave={() => setHovered(null)}
             >
-        <span
-            className={`aspect-ratio-picker__highlight${highlight.ready ? ' is-ready' : ''}`}
-            style={{left: highlight.left, width: highlight.width}}
-        />
+                <span
+                    className={`aspect-ratio-picker__highlight${highlight.ready ? ' is-ready' : ''}`}
+                    style={{left: highlight.left, width: highlight.width}}
+                />
                 {options.map((item) => {
                     const active = item.value === value
                     return (
@@ -183,9 +178,9 @@ function AspectRatioPickerPanel<T extends string>({
                             onBlur={() => setHovered(null)}
                             onClick={() => onSelect(item.value)}
                         >
-              <span className="aspect-ratio-picker__icon">
-                <AspectRatioShape value={item.value}/>
-              </span>
+                            <span className="aspect-ratio-picker__icon">
+                                <AspectRatioShape value={item.value} />
+                            </span>
                             <span className="aspect-ratio-picker__label">{item.label}</span>
                         </button>
                     )
@@ -224,7 +219,7 @@ function renderRatioTrigger(
             aria-expanded={open}
             disabled={disabled}
         >
-            <AspectRatioShape value={value} size={14}/>
+            <AspectRatioShape value={value} size={14} />
             <span>{triggerLabel}</span>
         </button>
     )

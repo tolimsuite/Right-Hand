@@ -4,7 +4,7 @@ type EmscriptenModuleHost = {
         printErr?: (...args: unknown[]) => void
         [key: string]: unknown
     }
-    process?: { versions?: { node?: string }; type?: string }
+    process?: {versions?: {node?: string}; type?: string}
 }
 
 function host(): EmscriptenModuleHost {
@@ -21,8 +21,7 @@ export function prepareVisionBrowserRuntime() {
     if (processLike) {
         try {
             processLike.type = 'renderer'
-        } catch {
-        }
+        } catch {}
     }
     try {
         const current = host().Module ?? {}
@@ -31,6 +30,5 @@ export function prepareVisionBrowserRuntime() {
             print: current.print ?? writeVisionLog,
             printErr: current.printErr ?? writeVisionLog
         }
-    } catch {
-    }
+    } catch {}
 }

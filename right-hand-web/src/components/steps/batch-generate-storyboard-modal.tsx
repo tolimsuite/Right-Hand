@@ -10,7 +10,7 @@ import dialogSelectSelIconRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import {emptyImageIconUrl as emptyImageIconRaw} from '@/utils/empty-image-icon'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
 import {ShimmerVideo} from '@/components/share/media/shimmer-video'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {billingQuoteTextForDisplay} from '@/utils/billing-quote-display'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import ModelSelectDropdown from './model-select-dropdown'
@@ -94,7 +94,8 @@ function computeCardList(
         let canSelect = action === 'delete' ? parseServerStoryboardId(panel.id) != null : isAutoPanel
         let disabledTooltip = ''
         if (action === 'delete') {
-            if (!canSelect) disabledTooltip = translateGlobal('components.steps.batch.generate.storyboard.modal.79f35613')
+            if (!canSelect)
+                disabledTooltip = translateGlobal('components.steps.batch.generate.storyboard.modal.79f35613')
         } else {
             if (mode === 'video') {
                 if (!isAutoPanel) {
@@ -115,7 +116,9 @@ function computeCardList(
             panelIndex: index,
             cover: displayCover,
             coverKind,
-            label: panel.title || translateGlobal('components.steps.batch.generate.storyboard.modal.46227906', {p0: (index + 1)}),
+            label:
+                panel.title ||
+                translateGlobal('components.steps.batch.generate.storyboard.modal.46227906', {p0: index + 1}),
             canSelect,
             disabledTooltip
         }
@@ -123,25 +126,23 @@ function computeCardList(
 }
 
 export function BatchGenerateStoryboardModal({
-                                                 open,
-                                                 mode,
-                                                 action = 'generate',
-                                                 panels = [],
-                                                 videoPanels = [],
-                                                 title = '',
-                                                 preselectAll = false,
-                                                 onOpenChange,
-                                                 onConfirm
-                                             }: Props) {
+    open,
+    mode,
+    action = 'generate',
+    panels = [],
+    videoPanels = [],
+    title = '',
+    preselectAll = false,
+    onOpenChange,
+    onConfirm
+}: Props) {
     const translate = useTranslation()
     const route = useRouteLike()
     const routeRef = useRef(route)
     routeRef.current = route
 
     useCreationStore((s) => s.manualStoryboardIds)
-    const projectCreationMode = useCreationStore(
-        (s) => s.formData.globalSetting?.creationMode || 'i2v'
-    )
+    const projectCreationMode = useCreationStore((s) => s.formData.globalSetting?.creationMode || 'i2v')
     const currentProjectId = useCreationStore((state) => state.currentProjectId)
     const currentEpisodeId = useCreationStore((state) => state.currentEpisodeId)
 
@@ -152,9 +153,7 @@ export function BatchGenerateStoryboardModal({
     const listLoadingRef = useRef(false)
     const [refreshedPanels, setRefreshedPanelsState] = useState<StoryboardPanel[] | null>(null)
     const refreshedPanelsRef = useRef<StoryboardPanel[] | null>(null)
-    const [refreshedVideoPanels, setRefreshedVideoPanelsState] = useState<
-        StoryboardVideoPanel[] | null
-    >(null)
+    const [refreshedVideoPanels, setRefreshedVideoPanelsState] = useState<StoryboardVideoPanel[] | null>(null)
     const refreshedVideoPanelsRef = useRef<StoryboardVideoPanel[] | null>(null)
 
     const setListLoadingBoth = (v: boolean) => {
@@ -239,30 +238,24 @@ export function BatchGenerateStoryboardModal({
     const modalTitle = title
         ? title
         : action === 'delete'
-            ? mode === 'image'
-                ? translate('components.steps.batch.generate.storyboard.modal.a3e25cea')
-                : translate('components.steps.batch.generate.storyboard.modal.b3cdcdb3')
-            : mode === 'image'
-                ? translate('components.steps.batch.generate.storyboard.modal.8d6dd413')
-                : translate('components.steps.batch.generate.storyboard.modal.dd84ad78')
+          ? mode === 'image'
+              ? translate('components.steps.batch.generate.storyboard.modal.a3e25cea')
+              : translate('components.steps.batch.generate.storyboard.modal.b3cdcdb3')
+          : mode === 'image'
+            ? translate('components.steps.batch.generate.storyboard.modal.8d6dd413')
+            : translate('components.steps.batch.generate.storyboard.modal.dd84ad78')
 
     const modalSubtitle =
         action === 'delete'
             ? translate('components.steps.batch.generate.storyboard.modal.bf4c65e1')
             : mode === 'image'
-                ? translate('components.steps.batch.generate.storyboard.modal.d6ec4659')
-                : ''
+              ? translate('components.steps.batch.generate.storyboard.modal.d6ec4659')
+              : ''
 
     const effectivePanels = refreshedPanels ?? panels
     const effectiveVideoPanels = refreshedVideoPanels ?? videoPanels
 
-    const cardList = computeCardList(
-        mode,
-        action,
-        effectivePanels,
-        effectiveVideoPanels,
-        projectCreationMode
-    )
+    const cardList = computeCardList(mode, action, effectivePanels, effectiveVideoPanels, projectCreationMode)
 
     function computeCardListLive(): CardListItem[] {
         const snap = propsSnapshotRef.current
@@ -282,9 +275,7 @@ export function BatchGenerateStoryboardModal({
     const pendingCount = cardList.filter((c) => {
         if (!c.canSelect) return false
         const vp = effectiveVideoPanels[c.panelIndex]
-        const hasVideo = (vp?.videos || []).some(
-            (v) => v.isStoryboardVideo && String(v.url ?? '').trim()
-        )
+        const hasVideo = (vp?.videos || []).some((v) => v.isStoryboardVideo && String(v.url ?? '').trim())
         return !hasVideo
     }).length
 
@@ -295,10 +286,7 @@ export function BatchGenerateStoryboardModal({
     })()
 
     const selectedStoryboardIds = useMemo(
-        () =>
-            [...selectedIds]
-                .map((id) => parseServerStoryboardId(id))
-                .filter((id): id is number => id != null),
+        () => [...selectedIds].map((id) => parseServerStoryboardId(id)).filter((id): id is number => id != null),
         [selectedIds]
     )
     const quoteRequest = useMemo(() => {
@@ -329,9 +317,7 @@ export function BatchGenerateStoryboardModal({
                     overwrite: withImageCount > 0,
                     genAgentCode: agentCode,
                     ...(modelCode ? {genModelName: modelCode} : {}),
-                    ...(imageBillingConfig.aspectRatio
-                        ? {genAspectRatio: imageBillingConfig.aspectRatio}
-                        : {}),
+                    ...(imageBillingConfig.aspectRatio ? {genAspectRatio: imageBillingConfig.aspectRatio} : {}),
                     ...(imageBillingConfig.resolution ? {genSize: imageBillingConfig.resolution} : {})
                 }
             }
@@ -343,9 +329,7 @@ export function BatchGenerateStoryboardModal({
             payload: {
                 ...basePayload,
                 genModelName: modelCode,
-                ...(String(videoAspectRatio || '').trim()
-                    ? {genAspectRatio: String(videoAspectRatio).trim()}
-                    : {}),
+                ...(String(videoAspectRatio || '').trim() ? {genAspectRatio: String(videoAspectRatio).trim()} : {}),
                 ...(formatVideoResolutionForApi(videoQuality)
                     ? {genResolution: formatVideoResolutionForApi(videoQuality)}
                     : {}),
@@ -380,7 +364,7 @@ export function BatchGenerateStoryboardModal({
         setSelectedIds(next)
     }
 
-    function onCardClick(item: { panel: StoryboardPanel; canSelect: boolean }) {
+    function onCardClick(item: {panel: StoryboardPanel; canSelect: boolean}) {
         if (item.canSelect) toggleSelect(item.panel.id)
     }
 
@@ -429,8 +413,10 @@ export function BatchGenerateStoryboardModal({
                 useCreationStore.getState().formData.storyboardVideo.panels as StoryboardVideoPanel[]
             )
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.modal.8a0a1440'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.modal.8a0a1440')
+            )
         } finally {
             setListLoadingBoth(false)
         }
@@ -501,11 +487,14 @@ export function BatchGenerateStoryboardModal({
                 ...(action === 'delete'
                     ? {}
                     : mode === 'image'
-                        ? {agent, model}
-                        : {
+                      ? {agent, model}
+                      : {
                             videoModel,
                             aspectRatio: String(videoAspectRatio || '').trim() || undefined,
-                            resolution: String(videoQuality || '').trim().toLowerCase() || undefined,
+                            resolution:
+                                String(videoQuality || '')
+                                    .trim()
+                                    .toLowerCase() || undefined,
                             soundEffects
                         })
             })
@@ -544,12 +533,7 @@ export function BatchGenerateStoryboardModal({
     const renderCardMedia = (item: CardListItem) => (
         <>
             {item.cover && item.coverKind === 'video' ? (
-                <ShimmerVideo
-                    src={item.cover}
-                    videoClass="bgsm-card-img"
-                    objectFit="cover"
-                    revealDirection="fade"
-                />
+                <ShimmerVideo src={item.cover} videoClass="bgsm-card-img" objectFit="cover" revealDirection="fade" />
             ) : item.cover ? (
                 <ShimmerImage
                     src={item.cover}
@@ -570,15 +554,30 @@ export function BatchGenerateStoryboardModal({
         </>
     )
 
-    const ratioExplanation = videoModel && projectAspectRatio !== videoAspectRatio
-        ? translate('components.steps.batch.generate.storyboard.modal.9da29117', {
-            p0: (projectAspectRatio) ?? '',
-            p1: (videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.468a17c0') : videoAspectRatio) ?? '',
-            p2: (videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.4949c99d') : '') ?? ''
-        })
-        : videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.4949c99d') : ''
-    const quoteExplanation = [billingQuoteTextForDisplay(generationQuote.quote), generationQuote.quote?.skuName]
-        .filter(Boolean).join(' · ') || generationQuote.error || (generationQuote.loading ? translate('components.steps.batch.generate.storyboard.modal.872a025a') : translate('components.steps.batch.generate.storyboard.modal.370d0741'))
+    const ratioExplanation =
+        videoModel && projectAspectRatio !== videoAspectRatio
+            ? translate('components.steps.batch.generate.storyboard.modal.9da29117', {
+                  p0: projectAspectRatio ?? '',
+                  p1:
+                      (videoAspectRatio === 'adaptive'
+                          ? translate('components.steps.batch.generate.storyboard.modal.468a17c0')
+                          : videoAspectRatio) ?? '',
+                  p2:
+                      (videoAspectRatio === 'adaptive'
+                          ? translate('components.steps.batch.generate.storyboard.modal.4949c99d')
+                          : '') ?? ''
+              })
+            : videoAspectRatio === 'adaptive'
+              ? translate('components.steps.batch.generate.storyboard.modal.4949c99d')
+              : ''
+    const quoteExplanation =
+        [billingQuoteTextForDisplay(generationQuote.quote), generationQuote.quote?.skuName]
+            .filter(Boolean)
+            .join(' · ') ||
+        generationQuote.error ||
+        (generationQuote.loading
+            ? translate('components.steps.batch.generate.storyboard.modal.872a025a')
+            : translate('components.steps.batch.generate.storyboard.modal.370d0741'))
 
     return (
         <Modal
@@ -606,7 +605,7 @@ export function BatchGenerateStoryboardModal({
                         disabled={confirmLoading}
                         onClick={handleCancel}
                     >
-                        <CloseOutlined/>
+                        <CloseOutlined />
                     </button>
                 </header>
 
@@ -618,26 +617,32 @@ export function BatchGenerateStoryboardModal({
                             alt=""
                         />
                         <span className="bgsm-select-all-text">
-              {translate('components.steps.batch.generate.storyboard.modal.1862e662', {
-                  p0: (selectedIds.size) ?? '',
-                  p1: (selectableCount) ?? ''
-              })}</span>
+                            {translate('components.steps.batch.generate.storyboard.modal.1862e662', {
+                                p0: selectedIds.size ?? '',
+                                p1: selectableCount ?? ''
+                            })}
+                        </span>
                     </button>
                     {action === 'delete' ? (
                         <span className="bgsm-pending bgsm-pending--muted">
-              {translate('components.steps.batch.generate.storyboard.modal.d4608bfb', {
-                  p0: (selectableCount) ?? '',
-                  p1: (effectivePanels.length) ?? ''
-              })}</span>
+                            {translate('components.steps.batch.generate.storyboard.modal.d4608bfb', {
+                                p0: selectableCount ?? '',
+                                p1: effectivePanels.length ?? ''
+                            })}
+                        </span>
                     ) : mode === 'video' ? (
-                        <span
-                            className="bgsm-pending">{translate('components.steps.batch.generate.storyboard.modal.8a2e599e', {p0: (pendingCount) ?? ''})}</span>
+                        <span className="bgsm-pending">
+                            {translate('components.steps.batch.generate.storyboard.modal.8a2e599e', {
+                                p0: pendingCount ?? ''
+                            })}
+                        </span>
                     ) : (
                         <span className="bgsm-pending bgsm-pending--muted">
-              {translate('components.steps.batch.generate.storyboard.modal.0fe3594c', {
-                  p0: (withImageCount) ?? '',
-                  p1: (effectivePanels.length) ?? ''
-              })}</span>
+                            {translate('components.steps.batch.generate.storyboard.modal.0fe3594c', {
+                                p0: withImageCount ?? '',
+                                p1: effectivePanels.length ?? ''
+                            })}
+                        </span>
                     )}
                 </div>
 
@@ -657,9 +662,7 @@ export function BatchGenerateStoryboardModal({
                                 <article
                                     key={item.panel.id}
                                     className={
-                                        selectedIds.has(item.panel.id)
-                                            ? 'bgsm-card bgsm-card--selected'
-                                            : 'bgsm-card'
+                                        selectedIds.has(item.panel.id) ? 'bgsm-card bgsm-card--selected' : 'bgsm-card'
                                     }
                                     onClick={() => onCardClick(item)}
                                 >
@@ -667,7 +670,11 @@ export function BatchGenerateStoryboardModal({
                                         {renderCardMedia(item)}
                                         <img
                                             className="bgsm-card-select"
-                                            src={selectedIds.has(item.panel.id) ? dialogSelectSelIcon : dialogSelectNorIcon}
+                                            src={
+                                                selectedIds.has(item.panel.id)
+                                                    ? dialogSelectSelIcon
+                                                    : dialogSelectNorIcon
+                                            }
                                             alt=""
                                         />
                                     </div>
@@ -691,8 +698,9 @@ export function BatchGenerateStoryboardModal({
                         {action === 'generate' && mode === 'video' ? (
                             <>
                                 <div className="bgsm-field bgsm-field--video-model">
-                                    <label
-                                        className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.7b1529c8')}</label>
+                                    <label className="bgsm-label">
+                                        {translate('components.steps.batch.generate.storyboard.modal.7b1529c8')}
+                                    </label>
                                     {videoModelOptions.length ? (
                                         <ModelSelectDropdown
                                             value={selectedVideoModel}
@@ -703,24 +711,33 @@ export function BatchGenerateStoryboardModal({
                                             onSelect={handleSelectVideoModel}
                                         />
                                     ) : videoModelsLoading ? (
-                                        <div
-                                            className="bgsm-video-model-placeholder">{translate('components.steps.batch.generate.storyboard.modal.f54539fd')}</div>
+                                        <div className="bgsm-video-model-placeholder">
+                                            {translate('components.steps.batch.generate.storyboard.modal.f54539fd')}
+                                        </div>
                                     ) : (
-                                        <div
-                                            className="bgsm-video-model-placeholder">{translate('components.steps.batch.generate.storyboard.modal.0e5c0f55')}</div>
+                                        <div className="bgsm-video-model-placeholder">
+                                            {translate('components.steps.batch.generate.storyboard.modal.0e5c0f55')}
+                                        </div>
                                     )}
                                 </div>
                                 <div className="bgsm-field bgsm-field--video-param bgsm-video-ratio">
-                                    <label
-                                        className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.565038f3')}</label>
+                                    <label className="bgsm-label">
+                                        {translate('components.steps.batch.generate.storyboard.modal.565038f3')}
+                                    </label>
                                     <div className="bgsm-readonly bgsm-ratio-value">
-                                        <span role="status" aria-live="polite"
-                                              aria-atomic="true">{videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.468a17c0') : videoAspectRatio}</span>
+                                        <span role="status" aria-live="polite" aria-atomic="true">
+                                            {videoAspectRatio === 'adaptive'
+                                                ? translate('components.steps.batch.generate.storyboard.modal.468a17c0')
+                                                : videoAspectRatio}
+                                        </span>
                                         {ratioExplanation ? (
                                             <Tooltip title={ratioExplanation} trigger={['hover', 'focus', 'click']}>
-                                                <button type="button" className="bgsm-ratio-info"
-                                                        aria-label={ratioExplanation}>
-                                                    <InfoCircleOutlined aria-hidden="true"/>
+                                                <button
+                                                    type="button"
+                                                    className="bgsm-ratio-info"
+                                                    aria-label={ratioExplanation}
+                                                >
+                                                    <InfoCircleOutlined aria-hidden="true" />
                                                 </button>
                                             </Tooltip>
                                         ) : null}
@@ -728,8 +745,9 @@ export function BatchGenerateStoryboardModal({
                                 </div>
                                 {videoQualityOptions.length ? (
                                     <div className="bgsm-field bgsm-field--video-param">
-                                        <label
-                                            className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.fc11012b')}</label>
+                                        <label className="bgsm-label">
+                                            {translate('components.steps.batch.generate.storyboard.modal.fc11012b')}
+                                        </label>
                                         <Select
                                             value={videoQuality}
                                             onChange={(v) => setVideoQuality(v)}
@@ -743,8 +761,9 @@ export function BatchGenerateStoryboardModal({
                                 ) : null}
                                 {videoConfigShowAudio && videoAudioOptions.length ? (
                                     <div className="bgsm-field bgsm-field--video-param bgsm-field--video-audio">
-                                        <label
-                                            className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.4ff8df03')}</label>
+                                        <label className="bgsm-label">
+                                            {translate('components.steps.batch.generate.storyboard.modal.4ff8df03')}
+                                        </label>
                                         <Select
                                             value={videoAudio}
                                             onChange={(v) => setVideoAudio(v)}
@@ -762,13 +781,20 @@ export function BatchGenerateStoryboardModal({
                     <div className="bgsm-actions">
                         {action === 'generate' && mode === 'video' ? (
                             <Tooltip title={quoteExplanation} trigger={['hover', 'focus', 'click']}>
-                                <div className="bgsm-fee-value" tabIndex={0}
-                                     aria-label={translate('components.steps.batch.generate.storyboard.modal.ef1bec07', {p0: (quoteExplanation) ?? ''})}>
+                                <div
+                                    className="bgsm-fee-value"
+                                    tabIndex={0}
+                                    aria-label={translate('components.steps.batch.generate.storyboard.modal.ef1bec07', {
+                                        p0: quoteExplanation ?? ''
+                                    })}
+                                >
                                     <BillingQuoteHint
                                         quote={generationQuote.quote}
                                         loading={generationQuote.loading}
                                         error={generationQuote.error}
-                                        idleText={translate('components.steps.batch.generate.storyboard.modal.30d5354b')}
+                                        idleText={translate(
+                                            'components.steps.batch.generate.storyboard.modal.30d5354b'
+                                        )}
                                         active
                                     />
                                 </div>
@@ -783,8 +809,9 @@ export function BatchGenerateStoryboardModal({
                             />
                         )}
                         <Button className="bgsm-btn-cancel" disabled={confirmLoading} onClick={handleCancel}>
-                            <div
-                                className="text-gradient">{translate('components.steps.batch.generate.storyboard.modal.000894d0')}</div>
+                            <div className="text-gradient">
+                                {translate('components.steps.batch.generate.storyboard.modal.000894d0')}
+                            </div>
                         </Button>
                         <Button
                             type="primary"
@@ -794,7 +821,9 @@ export function BatchGenerateStoryboardModal({
                             disabled={selectedIds.size === 0 || listLoading || confirmLoading}
                             onClick={handleConfirm}
                         >
-                            {action === 'delete' ? translate('components.steps.batch.generate.storyboard.modal.276b46df') : translate('components.steps.batch.generate.storyboard.modal.30a90c76')}
+                            {action === 'delete'
+                                ? translate('components.steps.batch.generate.storyboard.modal.276b46df')
+                                : translate('components.steps.batch.generate.storyboard.modal.30a90c76')}
                         </Button>
                     </div>
                 </footer>

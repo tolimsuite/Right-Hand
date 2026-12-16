@@ -31,7 +31,7 @@ export function parseImageBatchTaskId(raw: unknown): number | null {
 }
 
 export function imageBatchBizErr(e: unknown): string {
-    const x = e as { msg?: string; message?: string }
+    const x = e as {msg?: string; message?: string}
     return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.image.batch.shared.239244d4')
 }
 
@@ -68,22 +68,14 @@ export function isOngoingImageBatchTaskStatus(status: unknown): boolean {
     const s = String(status ?? '')
         .trim()
         .toUpperCase()
-    return (
-        s === 'PENDING' ||
-        s === 'PROCESSING' ||
-        s === 'RUNNING' ||
-        s === 'QUEUED' ||
-        s === 'WAITING' ||
-        s === '0'
-    )
+    return s === 'PENDING' || s === 'PROCESSING' || s === 'RUNNING' || s === 'QUEUED' || s === 'WAITING' || s === '0'
 }
 
 export function panelHasCoverImage(panel: StoryboardPanel): boolean {
     return !!resolveStoryboardPanelCoverImage(panel)?.url
 }
 
-const STORYBOARD_IMAGE_BATCH_TARGET_IDS_SESSION_KEY =
-    'create-flow:storyboard-image-batch-target-storyboard-ids'
+const STORYBOARD_IMAGE_BATCH_TARGET_IDS_SESSION_KEY = 'create-flow:storyboard-image-batch-target-storyboard-ids'
 
 export function normalizeStoryboardBatchTargetIds(raw: unknown): number[] {
     const source = Array.isArray(raw) ? raw : []
@@ -104,10 +96,7 @@ export function readImageBatchTargetIdsSession(creationStore: CreationStoreState
     }
 }
 
-export function writeImageBatchTargetIdsSession(
-    creationStore: CreationStoreState,
-    storyboardIds: number[]
-): void {
+export function writeImageBatchTargetIdsSession(creationStore: CreationStoreState, storyboardIds: number[]): void {
     const ids = normalizeStoryboardBatchTargetIds(storyboardIds)
     if (!ids.length) {
         removeScopedSessionItem(
@@ -124,16 +113,10 @@ export function writeImageBatchTargetIdsSession(
 }
 
 export function clearImageBatchTargetIdsSession(creationStore: CreationStoreState): void {
-    removeScopedSessionItem(
-        STORYBOARD_IMAGE_BATCH_TARGET_IDS_SESSION_KEY,
-        modalGenSessionScopeFromStore(creationStore)
-    )
+    removeScopedSessionItem(STORYBOARD_IMAGE_BATCH_TARGET_IDS_SESSION_KEY, modalGenSessionScopeFromStore(creationStore))
 }
 
-export function getActiveImageBatchTargetIds(
-    creationStore: CreationStoreState,
-    route?: RouteLikeLocation
-): number[] {
+export function getActiveImageBatchTargetIds(creationStore: CreationStoreState, route?: RouteLikeLocation): number[] {
     const persisted = creationStore.storyboardImageBatchTargetStoryboardIds
     if (persisted.length) return persisted
 
@@ -158,9 +141,7 @@ export function getActiveImageBatchTargetIds(
 
     const fromBlob = new Set<number>()
     for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(creationStore, route)) {
-        for (const [sidRaw, st] of Object.entries(
-            blob.storyboardPanelImageGenStatusByStoryboardId ?? {}
-        )) {
+        for (const [sidRaw, st] of Object.entries(blob.storyboardPanelImageGenStatusByStoryboardId ?? {})) {
             if (st !== 'generating') continue
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) fromBlob.add(sid)
@@ -198,7 +179,7 @@ export function applyStoryboardImageImmediatePanelLoadingRestore(
     creationStoreAtEntry: CreationStoreState,
     route: RouteLikeLocation,
     panels: StoryboardPanel[],
-    options?: { skipScopeHydrate?: boolean }
+    options?: {skipScopeHydrate?: boolean}
 ): void {
     if (!options?.skipScopeHydrate) {
         applyCreationStoreScopeLiveGenFromRoute(creationStoreAtEntry, route)
@@ -219,9 +200,7 @@ export function applyStoryboardImageImmediatePanelLoadingRestore(
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) batchTargetSids.add(sid)
         }
-        for (const [sidRaw, st] of Object.entries(
-            blob.storyboardPanelImageGenStatusByStoryboardId ?? {}
-        )) {
+        for (const [sidRaw, st] of Object.entries(blob.storyboardPanelImageGenStatusByStoryboardId ?? {})) {
             if (st !== 'generating') continue
             const sid = Number(sidRaw)
             if (Number.isFinite(sid) && sid > 0) generatingSids.add(sid)
@@ -232,11 +211,7 @@ export function applyStoryboardImageImmediatePanelLoadingRestore(
         const sessionScope = modalGenSessionScopeFromStore(creationStore)
         const session = readModalImageGenSession(sessionScope)
         const sessionSid = Number(session?.storyboardId)
-        if (
-            Number.isFinite(sessionSid) &&
-            sessionSid > 0 &&
-            isModalImageGenSessionActive(sessionSid, sessionScope)
-        ) {
+        if (Number.isFinite(sessionSid) && sessionSid > 0 && isModalImageGenSessionActive(sessionSid, sessionScope)) {
             modalTaskSids.add(sessionSid)
         }
         syncModalPanelLoadingForActiveSession((sid) => {
@@ -258,17 +233,13 @@ export function applyStoryboardImageImmediatePanelLoadingRestore(
     }
 
     const latest = useCreationStore.getState()
-    if (
-        !latest.isGeneratingStoryboardImageBatch &&
-        !hasPersistedStoryboardImageBatchGenWork(latest, route)
-    ) {
+    if (!latest.isGeneratingStoryboardImageBatch && !hasPersistedStoryboardImageBatchGenWork(latest, route)) {
         return
     }
 
     const batchTargetIds = getActiveImageBatchTargetIds(latest, route)
     const isPromptOnlyImageBatch =
-        latest.storyboardImageBatchActiveTaskId != null &&
-        latest.storyboardImageBatchActiveImageTaskId == null
+        latest.storyboardImageBatchActiveTaskId != null && latest.storyboardImageBatchActiveImageTaskId == null
     const isAwaitingImageGenerateBatch =
         latest.storyboardImageBatchActiveTaskId == null &&
         latest.storyboardImageBatchActiveImageTaskId == null &&
@@ -289,8 +260,8 @@ export function applyStoryboardImageImmediatePanelLoadingRestore(
 }
 
 export interface StoryboardImageBatchState {
-    activeTaskId: { value: number | null }
-    activeImageTaskId: { value: number | null }
+    activeTaskId: {value: number | null}
+    activeImageTaskId: {value: number | null}
     streamCloser: (() => void) | null
     stopRequested: boolean
     resumeFollowGeneration: number
@@ -304,6 +275,6 @@ export interface StoryboardImageBatchState {
     batchSseFollowDepth: number
     restoreSessionInFlight: Promise<void> | null
     batchRunInFlight: boolean
-    cachedRecentProjectTasks: { projectId: number; at: number; rows: UserTaskRow[] } | null
+    cachedRecentProjectTasks: {projectId: number; at: number; rows: UserTaskRow[]} | null
     followIdleBarrier: AsyncIdleBarrier
 }

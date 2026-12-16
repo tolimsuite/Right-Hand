@@ -12,8 +12,9 @@ export function localeMessage(locale: Locale, key: string): string {
 }
 
 export function localeMessageValues(key: string): string[] {
-    return Array.from(new Set([
-        dictionaries['zh-CN'][key],
-        dictionaries['en-US'][key]
-    ].filter((value): value is string => Boolean(value))))
+    return Array.from(
+        new Set(
+            [dictionaries['zh-CN'][key], dictionaries['en-US'][key]].filter((value): value is string => Boolean(value))
+        )
+    )
 }

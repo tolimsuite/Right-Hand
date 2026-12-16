@@ -91,21 +91,18 @@ export function createScriptExtractBaselineStore(storage: StorageLike): ScriptEx
     }
 
     function getIgnoredScriptChangeKey(projectId: number, episodeId: number): string | null {
-        const row = readMap<{ changeKey: string }>(storage, IGNORED_KEY)[scopeKey(projectId, episodeId)]
+        const row = readMap<{changeKey: string}>(storage, IGNORED_KEY)[scopeKey(projectId, episodeId)]
         return row?.changeKey ? String(row.changeKey) : null
     }
 
     function setIgnoredScriptChangeKey(projectId: number, episodeId: number, changeKey: string): void {
-        const map = readMap<{ changeKey: string; projectId: number; episodeId: number }>(
-            storage,
-            IGNORED_KEY
-        )
+        const map = readMap<{changeKey: string; projectId: number; episodeId: number}>(storage, IGNORED_KEY)
         map[scopeKey(projectId, episodeId)] = {projectId, episodeId, changeKey}
         writeMap(storage, IGNORED_KEY, map)
     }
 
     function clearIgnoredScriptChangeKey(projectId: number, episodeId: number): void {
-        const map = readMap<{ changeKey: string }>(storage, IGNORED_KEY)
+        const map = readMap<{changeKey: string}>(storage, IGNORED_KEY)
         delete map[scopeKey(projectId, episodeId)]
         writeMap(storage, IGNORED_KEY, map)
     }
@@ -207,7 +204,7 @@ export function createScriptExtractBaselineStore(storage: StorageLike): ScriptEx
 function browserStorage(): StorageLike | null {
     if (typeof globalThis === 'undefined') return null
     try {
-        const ls = (globalThis as { localStorage?: StorageLike }).localStorage
+        const ls = (globalThis as {localStorage?: StorageLike}).localStorage
         if (!ls) return null
         return ls
     } catch {
@@ -217,12 +214,8 @@ function browserStorage(): StorageLike | null {
 
 const noopStorage: StorageLike = {
     getItem: () => null,
-    setItem: () => {
-    },
-    removeItem: () => {
-    }
+    setItem: () => {},
+    removeItem: () => {}
 }
 
-export const scriptExtractBaselineStore = createScriptExtractBaselineStore(
-    browserStorage() ?? noopStorage
-)
+export const scriptExtractBaselineStore = createScriptExtractBaselineStore(browserStorage() ?? noopStorage)

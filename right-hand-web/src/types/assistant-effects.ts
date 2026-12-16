@@ -1,22 +1,22 @@
 export type AssistantTargetRef =
-    | { kind: 'FREE_CANVAS'; projectId: string; workspaceId: string; objectId: string; version: string }
+    | {kind: 'FREE_CANVAS'; projectId: string; workspaceId: string; objectId: string; version: string}
     | {
-    kind: 'FLOW_ENTITY';
-    projectId: string;
-    episodeId: string;
-    entityType: string;
-    entityId: string;
-    version: string
-}
+          kind: 'FLOW_ENTITY'
+          projectId: string
+          episodeId: string
+          entityType: string
+          entityId: string
+          version: string
+      }
     | {
-    kind: 'SCRIPT';
-    scriptId: string;
-    version: string;
-    contentHash: string;
-    projectId?: string;
-    episodeId?: string;
-    selection?: { start: number; end: number; selectedTextHash: string }
-}
+          kind: 'SCRIPT'
+          scriptId: string
+          version: string
+          contentHash: string
+          projectId?: string
+          episodeId?: string
+          selection?: {start: number; end: number; selectedTextHash: string}
+      }
 
 export interface AssistantTargetEffect {
     effectId: string
@@ -28,7 +28,7 @@ export interface AssistantTargetEffect {
     resultTargetRef?: AssistantTargetRef
     locateState: 'AVAILABLE' | 'UNAVAILABLE'
     reasonCode?: string
-    allowedActions: ('LOCATE')[]
+    allowedActions: 'LOCATE'[]
 }
 
 export interface AssistantEffectResolved {
@@ -37,7 +37,7 @@ export interface AssistantEffectResolved {
     locateState: 'AVAILABLE' | 'UNAVAILABLE'
     currentTargetRef?: AssistantTargetRef
     reasonCode?: string
-    allowedActions: ('LOCATE')[]
+    allowedActions: 'LOCATE'[]
     observedSessionRevision: number
     lastEventSeq: number
 }

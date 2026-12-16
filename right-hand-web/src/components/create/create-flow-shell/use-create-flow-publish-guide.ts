@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {useRouteLikeNavigator} from '@/hooks/use-route-like'
 import type {RouteLikeLocation} from '@/types/route-like'

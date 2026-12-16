@@ -58,7 +58,12 @@ export class DirectorCameraError extends Error {
 
 const flights = new Map<string, Promise<unknown>>()
 
-export function directorCameraPost<T>(path: string, body: unknown, guestGrant?: string | null, keepalive = false): Promise<T> {
+export function directorCameraPost<T>(
+    path: string,
+    body: unknown,
+    guestGrant?: string | null,
+    keepalive = false
+): Promise<T> {
     const identity = guestGrant === undefined ? localStorage.getItem('token') : guestGrant
     const key = JSON.stringify([canvasApiBaseUrl(), path, body, identity])
     const active = flights.get(key)
@@ -70,8 +75,18 @@ export function directorCameraPost<T>(path: string, body: unknown, guestGrant?: 
             if (guestGrant) headers['X-Virtual-Camera-Grant'] = guestGrant
         } else {
             const token = localStorage.getItem('token')
-            if (!token) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.c107a35b'), 'AUTH_REQUIRED', 401)
-            if (token !== identity) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.537c16d3'), 'AUTH_CHANGED', 401)
+            if (!token)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.c107a35b'),
+                    'AUTH_REQUIRED',
+                    401
+                )
+            if (token !== identity)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.537c16d3'),
+                    'AUTH_CHANGED',
+                    401
+                )
             headers.Authorization = `Bearer ${token}`
         }
         const abort = new AbortController()
@@ -89,17 +104,37 @@ export function directorCameraPost<T>(path: string, body: unknown, guestGrant?: 
             const data = await maybeDecryptApiPayload<{
                 code: number
                 msg?: string
-                data: T & { errorCode?: string }
+                data: T & {errorCode?: string}
             }>(parseCanvasApiJson(await response.text()), enc.aesKey, parseCanvasApiJson)
             if (guestGrant === undefined && localStorage.getItem('token') !== identity)
-                throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.537c16d3'), 'AUTH_CHANGED', 401)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.537c16d3'),
+                    'AUTH_CHANGED',
+                    401
+                )
             if (!response.ok || data.code !== 200)
-                throw new DirectorCameraError(data.msg || translateGlobal('components.utils.studio.director-camera-api.a3426e85'), data.data?.errorCode, response.status)
+                throw new DirectorCameraError(
+                    data.msg || translateGlobal('components.utils.studio.director-camera-api.a3426e85'),
+                    data.data?.errorCode,
+                    response.status
+                )
             return data.data
         } catch (error) {
-            if (abort.signal.aborted) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.df0ac826'), 'REQUEST_TIMEOUT')
-            if (error instanceof SyntaxError) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.7b5f52a4'), 'INVALID_RESPONSE')
-            if (error instanceof TypeError) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.eba212d0'), 'NETWORK_UNAVAILABLE')
+            if (abort.signal.aborted)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.df0ac826'),
+                    'REQUEST_TIMEOUT'
+                )
+            if (error instanceof SyntaxError)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.7b5f52a4'),
+                    'INVALID_RESPONSE'
+                )
+            if (error instanceof TypeError)
+                throw new DirectorCameraError(
+                    translateGlobal('components.utils.studio.director-camera-api.eba212d0'),
+                    'NETWORK_UNAVAILABLE'
+                )
             throw error
         } finally {
             clearTimeout(timeout)
@@ -132,7 +167,7 @@ export const directorCameraApi = {
     state: (sessionId: string, grant?: string) =>
         directorCameraPost<DirectorCameraRoom>('virtual-camera/session/state', {sessionId}, grant),
     ticket: (sessionId: string, grant?: string) =>
-        directorCameraPost<{ wsTicket: string; signalingPath: string }>(
+        directorCameraPost<{wsTicket: string; signalingPath: string}>(
             'virtual-camera/session/ticket',
             {sessionId},
             grant
@@ -161,9 +196,9 @@ export const directorCameraApi = {
     close: (sessionId: string) =>
         directorCameraPost<DirectorCameraRoom>('virtual-camera/session/close', {sessionId}, undefined, true),
     detail: (scope: DirectorScope, sceneId: string) =>
-        directorCameraPost<{ revision: number; scene: DirectorSceneData }>('scene/detail', {...scope, sceneId}),
+        directorCameraPost<{revision: number; scene: DirectorSceneData}>('scene/detail', {...scope, sceneId}),
     save: (scope: DirectorScope, scene: DirectorSceneData, requestId: string) =>
-        directorCameraPost<{ revision: number }>('scene/save', {
+        directorCameraPost<{revision: number}>('scene/save', {
             ...scope,
             sceneId: scene.id,
             requestId,
@@ -197,12 +232,23 @@ export function directorCameraScene(scene: DirectorSceneData) {
         mainCameraLocked: scene.mainCameraLocked ?? false,
         activeCameraId: scene.activeCameraId,
         timeline: {
-            duration: scene.timeline?.duration ?? 10, pathClips: (scene.timeline?.pathClips ?? []).flatMap(clip => {
-                const take = clip as typeof clip & { takeId?: string }
-                return take.source === 'virtual-camera' && take.takeId ? [{
-                    id: take.id, targetKind: take.targetKind, targetId: take.targetId, source: take.source,
-                    takeId: take.takeId, sessionId: take.sessionId, start: take.start, end: take.end
-                }] : []
+            duration: scene.timeline?.duration ?? 10,
+            pathClips: (scene.timeline?.pathClips ?? []).flatMap((clip) => {
+                const take = clip as typeof clip & {takeId?: string}
+                return take.source === 'virtual-camera' && take.takeId
+                    ? [
+                          {
+                              id: take.id,
+                              targetKind: take.targetKind,
+                              targetId: take.targetId,
+                              source: take.source,
+                              takeId: take.takeId,
+                              sessionId: take.sessionId,
+                              start: take.start,
+                              end: take.end
+                          }
+                      ]
+                    : []
             })
         },
         updatedAt: scene.updatedAt
@@ -230,5 +276,7 @@ export function directorCameraErrorText(error: unknown) {
             FENCE_EXPIRED: 'components.utils.studio.director-camera-api.a20042ca'
         } as Record<string, string>
     )[e?.code ?? '']
-    return key ? translateGlobal(key) : e?.message ?? translateGlobal('components.utils.studio.director-camera-api.343244d8')
+    return key
+        ? translateGlobal(key)
+        : (e?.message ?? translateGlobal('components.utils.studio.director-camera-api.343244d8'))
 }

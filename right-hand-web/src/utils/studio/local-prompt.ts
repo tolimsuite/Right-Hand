@@ -14,7 +14,8 @@ interface StoredLocalStudioPrompt {
 export function writeLocalStudioPrompt(storage: Storage, prompt: string, now = Date.now()): void {
     const trimmed = prompt.trim()
     if (!trimmed) throw new Error(translateGlobal('components.utils.studio.local-prompt.9a86f91e'))
-    if (trimmed.length > MAX_PROMPT_LENGTH) throw new Error(translateGlobal('components.utils.studio.local-prompt.29b12083'))
+    if (trimmed.length > MAX_PROMPT_LENGTH)
+        throw new Error(translateGlobal('components.utils.studio.local-prompt.29b12083'))
     const stored: StoredLocalStudioPrompt = {version: 1, prompt: trimmed, createdAt: now}
     storage.setItem(LOCAL_STUDIO_PROMPT_STORAGE_KEY, JSON.stringify(stored))
 }
@@ -59,6 +60,6 @@ export function localStudioPromptNode(prompt: string): LocalStudioPromptNode {
     const title = studioNodeTitle(trimmed)
     return {
         kind: 'text',
-        options: {title, prompt: trimmed, mediaKind: 'text', documentContent: trimmed},
+        options: {title, prompt: trimmed, mediaKind: 'text', documentContent: trimmed}
     }
 }

@@ -92,4 +92,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-card-action-btn-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-image/edit-storyboard-image-modal-card-action-btn-styles',
+    OwnStyles
+)

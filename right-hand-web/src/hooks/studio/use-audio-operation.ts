@@ -31,63 +31,87 @@ import {
 
 export function buildStudioAudioRequest(edit: StudioAudioEdit, targetNodeId: string): StudioAudioOperationRequest {
     const creation = useCreationStore.getState()
-    const projectId = Number(creation.currentProjectId), episodeId = Number(creation.currentEpisodeId)
+    const projectId = Number(creation.currentProjectId),
+        episodeId = Number(creation.currentEpisodeId)
     return {
-        nodeId: edit.sourceNodeId, targetNodeId, operation: edit.operation, sourceAudioUrl: edit.sourceAudioUrl,
+        nodeId: edit.sourceNodeId,
+        targetNodeId,
+        operation: edit.operation,
+        sourceAudioUrl: edit.sourceAudioUrl,
         ...(edit.sourceRecordId ? {sourceRecordId: edit.sourceRecordId} : {}),
         ...(projectId > 0 ? {projectId} : {}),
         ...(creation.currentEpisodeId != null && Number.isFinite(episodeId) && episodeId >= 0 ? {episodeId} : {}),
-        parameters: edit.operation === 'TRIM' ? {
-                clipRange: {
-                    startSeconds: edit.startSeconds,
-                    endSeconds: edit.endSeconds
-                }
-            }
-            : edit.operation === 'SPEED' ? {
-                speed: edit.speed,
-                preservePitch: true
-            } : {instruction: edit.instruction.trim()}
+        parameters:
+            edit.operation === 'TRIM'
+                ? {
+                      clipRange: {
+                          startSeconds: edit.startSeconds,
+                          endSeconds: edit.endSeconds
+                      }
+                  }
+                : edit.operation === 'SPEED'
+                  ? {
+                        speed: edit.speed,
+                        preservePitch: true
+                    }
+                  : {instruction: edit.instruction.trim()}
     }
 }
 
 export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeId: string): Promise<boolean> {
     const problem = audioEditProblem(edit)
     if (problem) {
-        message.warning(problem);
+        message.warning(problem)
         return false
     }
     const mediaProblem = studioRemoteMediaUrlProblem(edit.sourceAudioUrl)
     if (mediaProblem) {
-        message.warning(mediaProblem);
+        message.warning(mediaProblem)
         return false
     }
     const scope = useStudioUiStore.getState().scopeKey
     return runStudioRequestSingleFlight(`audio:${scope}:${targetNodeId}`, async () => {
         const target = useStudioUiStore.getState().nodes.find((node) => node.id === targetNodeId)
         if (!target || target.data.audioRunId) return false
-        const runId = studioId('audio-run'), label = AUDIO_OPERATION_LABELS[edit.operation]
+        const runId = studioId('audio-run'),
+            label = AUDIO_OPERATION_LABELS[edit.operation]
         const inputNodeIds = [edit.sourceNodeId, targetNodeId]
         const live = () => {
             const state = useStudioUiStore.getState()
-            return state.scopeKey === scope && state.nodes.some((node) =>
-                node.id === targetNodeId && node.data.audioRunId === runId && node.data.operationRunId === runId
-            ) && isStudioOperationInputCurrent(scope, inputSnapshotHash, inputNodeIds)
+            return (
+                state.scopeKey === scope &&
+                state.nodes.some(
+                    (node) =>
+                        node.id === targetNodeId && node.data.audioRunId === runId && node.data.operationRunId === runId
+                ) &&
+                isStudioOperationInputCurrent(scope, inputSnapshotHash, inputNodeIds)
+            )
         }
         let studioTaskId = ''
-        useStudioUiStore.getState().updateNodeData(targetNodeId, {
-            status: 'generating',
-            audioRunId: runId,
-            operationRunId: runId,
-            errorMessage: undefined,
-            resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5dcc4131', {p0: (label) ?? ''})
-        }, false)
+        useStudioUiStore.getState().updateNodeData(
+            targetNodeId,
+            {
+                status: 'generating',
+                audioRunId: runId,
+                operationRunId: runId,
+                errorMessage: undefined,
+                resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5dcc4131', {
+                    p0: label ?? ''
+                })
+            },
+            false
+        )
         const inputSnapshotHash = createStudioOperationInputHash(scope, inputNodeIds)
         try {
-            const submitted = unwrap(await request.post<ApiEnvelope<{
-                taskId?: number;
-                audioUrl?: string;
-                outputs?: unknown[]
-            }>>('/api/user/studio/audio/operation', buildStudioAudioRequest(edit, targetNodeId)))
+            const submitted = unwrap(
+                await request.post<
+                    ApiEnvelope<{
+                        taskId?: number
+                        audioUrl?: string
+                        outputs?: unknown[]
+                    }>
+                >('/api/user/studio/audio/operation', buildStudioAudioRequest(edit, targetNodeId))
+            )
             if (!live()) return false
             let outputs = parseAudioOutputs(submitted)
             if (!outputs.length) {
@@ -106,16 +130,20 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
                         resultKind: 'audio',
                         inputSnapshotHash,
                         inputNodeIds
-                    }), id: studioTaskId
+                    }),
+                    id: studioTaskId
                 })
                 const terminal = await waitUserTaskSseTerminal({
-                    taskId, timeoutMs: TASK_SSE_TIMEOUT_MS,
+                    taskId,
+                    timeoutMs: TASK_SSE_TIMEOUT_MS,
                     onProgress: (progress) => {
-                        if (live()) useStudioUiStore.getState().patchTask(studioTaskId, studioSseTaskProgressPatch(progress))
+                        if (live())
+                            useStudioUiStore.getState().patchTask(studioTaskId, studioSseTaskProgressPatch(progress))
                     }
                 })
                 if (!live()) return false
-                if (terminal.kind === 'sse' && terminal.event.type === 'complete') outputs = parseAudioOutputs(terminal.event.data)
+                if (terminal.kind === 'sse' && terminal.event.type === 'complete')
+                    outputs = parseAudioOutputs(terminal.event.data)
                 if (!outputs.length) {
                     const detail = await fetchUserTaskDetailOnce(taskId)
                     if (!live()) return false
@@ -131,10 +159,12 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
                     outputs = parseAudioOutputs(detail?.resultData)
                 }
             }
-            if (!outputs.length || (edit.operation !== 'CUSTOM_SPLIT' && outputs.length !== 1)) throw new Error('invalid outputs')
+            if (!outputs.length || (edit.operation !== 'CUSTOM_SPLIT' && outputs.length !== 1))
+                throw new Error('invalid outputs')
             outputs = outputs.map((output) => ({...output, audioUrl: requireSafeStudioMediaUrl(output.audioUrl)}))
             if (!live()) return false
-            const state = useStudioUiStore.getState(), title = audioDerivedTitle(edit)
+            const state = useStudioUiStore.getState(),
+                title = audioDerivedTitle(edit)
             const patches = outputs.map((output, index) => ({
                 title: outputs.length > 1 ? `${title}-${index + 1}` : title,
                 status: 'success' as const,
@@ -146,35 +176,55 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
                 operationRunId: undefined,
                 errorMessage: undefined,
                 composerHidden: true,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', {p0: (label) ?? ''})
+                resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', {
+                    p0: label ?? ''
+                })
             }))
             state.updateNodeData(targetNodeId, patches[0], false)
-            const extraIds = patches.length > 1 ? useStudioUiStore.getState().deriveAudioNodes(targetNodeId, patches.slice(1), false) : []
-            if (studioTaskId) useStudioUiStore.getState().patchTask(studioTaskId, {
-                status: 'succeeded',
-                progress: 100,
-                stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5e7b376a'),
-                completedNodeIds: [targetNodeId, ...extraIds]
-            })
-            message.success(translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', {p0: (label) ?? ''}))
+            const extraIds =
+                patches.length > 1
+                    ? useStudioUiStore.getState().deriveAudioNodes(targetNodeId, patches.slice(1), false)
+                    : []
+            if (studioTaskId)
+                useStudioUiStore.getState().patchTask(studioTaskId, {
+                    status: 'succeeded',
+                    progress: 100,
+                    stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5e7b376a'),
+                    completedNodeIds: [targetNodeId, ...extraIds]
+                })
+            message.success(
+                translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', {p0: label ?? ''})
+            )
             return true
         } catch {
             if (!live()) return false
-            const errorMessage = translateGlobal('components.supporting.hooks.studio.use.audio.operation.06bbbb08', {p0: (label) ?? ''})
-            const state = useStudioUiStore.getState()
-            state.updateNodeData(targetNodeId, {
-                status: 'failed', audioRunId: undefined, operationRunId: undefined,
-                errorMessage, resultSummary: errorMessage
-            }, false)
-            if (studioTaskId) state.patchTask(studioTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.cdf58186'),
-                errorMessage
+            const errorMessage = translateGlobal('components.supporting.hooks.studio.use.audio.operation.06bbbb08', {
+                p0: label ?? ''
             })
+            const state = useStudioUiStore.getState()
+            state.updateNodeData(
+                targetNodeId,
+                {
+                    status: 'failed',
+                    audioRunId: undefined,
+                    operationRunId: undefined,
+                    errorMessage,
+                    resultSummary: errorMessage
+                },
+                false
+            )
+            if (studioTaskId)
+                state.patchTask(studioTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.cdf58186'),
+                    errorMessage
+                })
             message.error(errorMessage)
             return false
         } finally {
-            const task = studioTaskId ? useStudioUiStore.getState().tasks.find((item) => item.id === studioTaskId) : null
+            const task = studioTaskId
+                ? useStudioUiStore.getState().tasks.find((item) => item.id === studioTaskId)
+                : null
             if (task?.status === 'running' && useStudioUiStore.getState().scopeKey === scope && !live()) {
                 useStudioUiStore.getState().patchTask(studioTaskId, {
                     status: 'succeeded',

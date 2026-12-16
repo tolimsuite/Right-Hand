@@ -37,18 +37,19 @@ function requestKey(request: BillingQuoteRequest | null): string {
 }
 
 function extractErrorMessage(error: unknown): string {
-    if (!error || typeof error !== 'object') return translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
+    if (!error || typeof error !== 'object')
+        return translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
     const value = error as {
         msg?: string
         message?: string
-        response?: { data?: { msg?: string; message?: string } }
+        response?: {data?: {msg?: string; message?: string}}
     }
     return String(
         value.response?.data?.msg ||
-        value.response?.data?.message ||
-        value.msg ||
-        value.message ||
-        translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
+            value.response?.data?.message ||
+            value.msg ||
+            value.message ||
+            translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
     )
 }
 
@@ -69,8 +70,8 @@ export function useBillingQuote(
     const forceNextRef = useRef(false)
     const timerRef = useRef<number | null>(null)
     const [refreshToken, setRefreshToken] = useState(0)
-    const quoteKey = enabled && authToken && serializedRequest
-        ? JSON.stringify([authToken, canvas, serializedRequest]) : ''
+    const quoteKey =
+        enabled && authToken && serializedRequest ? JSON.stringify([authToken, canvas, serializedRequest]) : ''
     const [result, setResult] = useState<{
         key: string
         quote: BillingQuoteVO | null
@@ -106,20 +107,23 @@ export function useBillingQuote(
         if (!quoteKey || !current) return
 
         setResult({key: quoteKey, ...EMPTY_QUOTE, loading: true})
-        timerRef.current = window.setTimeout(() => {
-            timerRef.current = null
-            const force = forceNextRef.current
-            forceNextRef.current = false
-            void (canvas ? canvasUserBillingQuote(current) : userBillingQuote(current, {force}))
-                .then((value) => {
-                    if (sequence !== sequenceRef.current) return
-                    setResult({key: quoteKey, ...EMPTY_QUOTE, quote: value})
-                })
-                .catch((reason: unknown) => {
-                    if (sequence !== sequenceRef.current) return
-                    setResult({key: quoteKey, ...EMPTY_QUOTE, error: extractErrorMessage(reason)})
-                })
-        }, Math.max(0, debounceMs))
+        timerRef.current = window.setTimeout(
+            () => {
+                timerRef.current = null
+                const force = forceNextRef.current
+                forceNextRef.current = false
+                void (canvas ? canvasUserBillingQuote(current) : userBillingQuote(current, {force}))
+                    .then((value) => {
+                        if (sequence !== sequenceRef.current) return
+                        setResult({key: quoteKey, ...EMPTY_QUOTE, quote: value})
+                    })
+                    .catch((reason: unknown) => {
+                        if (sequence !== sequenceRef.current) return
+                        setResult({key: quoteKey, ...EMPTY_QUOTE, error: extractErrorMessage(reason)})
+                    })
+            },
+            Math.max(0, debounceMs)
+        )
 
         return () => {
             cancelPending()

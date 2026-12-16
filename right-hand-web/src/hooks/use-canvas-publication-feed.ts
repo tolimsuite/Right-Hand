@@ -18,7 +18,11 @@ import {emptyImageIconUrl} from '@/utils/empty-image-icon'
 export function useCanvasPublicationFeed(enabled: boolean, query: string) {
     const translate = useTranslation()
     const [keyword, setKeyword] = useState(query.trim())
-    const [state, dispatch] = useReducer(reduceCasePlazaFeed<CasePlazaCardItem>, undefined, createCasePlazaFeedState<CasePlazaCardItem>)
+    const [state, dispatch] = useReducer(
+        reduceCasePlazaFeed<CasePlazaCardItem>,
+        undefined,
+        createCasePlazaFeedState<CasePlazaCardItem>
+    )
     const scopeRef = useRef(0)
     const pending = useRef<string | null>(null)
     const scopeKey = useMemo(() => JSON.stringify([enabled, keyword]), [enabled, keyword])
@@ -29,43 +33,50 @@ export function useCanvasPublicationFeed(enabled: boolean, query: string) {
         return () => clearTimeout(timer)
     }, [query])
 
-    const load = useCallback(async (pageNum: number, scope: number) => {
-        const key = `${scope}:${pageNum}`
-        if (pending.current === key) return
-        pending.current = key
-        if (pageNum > 1) dispatch({type: 'loadMoreStarted', scopeKey})
-        try {
-            const page = await canvasPublicationList({pageNum, pageSize: 24, ...(keyword ? {keyword} : {})})
-            if (scope !== scopeRef.current) return
-            dispatch({
-                type: 'pageSucceeded', scopeKey, pageNum, total: page.total, rows: page.items.map((item) => ({
-                    id: item.publicationId,
-                    href: canvasPublicationHref(item.publicationId),
-                    title: item.projectName,
-                    coverImage: canvasPublicationFileUrl(item.coverUrl) || emptyImageIconUrl,
-                    previewVideoUrl: canvasPublicationFileUrl(item.videoUrl),
-                    authorName: '',
-                    projectDesc: item.projectDesc,
-                    viewCount: 0,
-                    category: 'canvas',
-                    sourceKind: 'canvas',
-                    mediaType: 'video',
-                    sourceType: 'CANVAS',
-                }))
-            })
-        } catch (error) {
-            if (scope === scopeRef.current) {
+    const load = useCallback(
+        async (pageNum: number, scope: number) => {
+            const key = `${scope}:${pageNum}`
+            if (pending.current === key) return
+            pending.current = key
+            if (pageNum > 1) dispatch({type: 'loadMoreStarted', scopeKey})
+            try {
+                const page = await canvasPublicationList({pageNum, pageSize: 24, ...(keyword ? {keyword} : {})})
+                if (scope !== scopeRef.current) return
                 dispatch({
-                    type: 'pageFailed',
+                    type: 'pageSucceeded',
                     scopeKey,
                     pageNum,
-                    error: apiErrorMessage(error, translate('components.shared.42ac0faa'))
+                    total: page.total,
+                    rows: page.items.map((item) => ({
+                        id: item.publicationId,
+                        href: canvasPublicationHref(item.publicationId),
+                        title: item.projectName,
+                        coverImage: canvasPublicationFileUrl(item.coverUrl) || emptyImageIconUrl,
+                        previewVideoUrl: canvasPublicationFileUrl(item.videoUrl),
+                        authorName: '',
+                        projectDesc: item.projectDesc,
+                        viewCount: 0,
+                        category: 'canvas',
+                        sourceKind: 'canvas',
+                        mediaType: 'video',
+                        sourceType: 'CANVAS'
+                    }))
                 })
+            } catch (error) {
+                if (scope === scopeRef.current) {
+                    dispatch({
+                        type: 'pageFailed',
+                        scopeKey,
+                        pageNum,
+                        error: apiErrorMessage(error, translate('components.shared.42ac0faa'))
+                    })
+                }
+            } finally {
+                if (pending.current === key) pending.current = null
             }
-        } finally {
-            if (pending.current === key) pending.current = null
-        }
-    }, [keyword, scopeKey, translate])
+        },
+        [keyword, scopeKey, translate]
+    )
 
     const reload = useCallback(() => {
         if (!enabled) return
@@ -82,7 +93,13 @@ export function useCanvasPublicationFeed(enabled: boolean, query: string) {
 
     const hasMore = selectCasePlazaHasMore(visibleState)
     const loadMore = useCallback(() => {
-        if (!enabled || state.scopeKey !== scopeKey || !hasMore || (state.status !== 'ready' && state.status !== 'errorMore')) return
+        if (
+            !enabled ||
+            state.scopeKey !== scopeKey ||
+            !hasMore ||
+            (state.status !== 'ready' && state.status !== 'errorMore')
+        )
+            return
         void load(state.pageNum + 1, scopeRef.current)
     }, [enabled, hasMore, load, scopeKey, state.pageNum, state.status, state.scopeKey])
 

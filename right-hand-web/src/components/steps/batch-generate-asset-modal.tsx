@@ -9,7 +9,7 @@ import dialogSelectNorRaw from '@/assets/img/icon/dialog-select-nor.svg'
 import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import {emptyImageIconUrl as emptyImageIconRaw} from '@/utils/empty-image-icon'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import {useCreationStore} from '@/stores/canvas/creation'
 import {
@@ -72,15 +72,15 @@ function formatDate(str: string, locale: Locale) {
 }
 
 export function BatchGenerateAssetModal({
-                                            open,
-                                            type,
-                                            mode = 'image',
-                                            items = [],
-                                            defaultModelCode = '',
-                                            onRefreshItems,
-                                            onOpenChange,
-                                            onConfirm
-                                        }: Props) {
+    open,
+    type,
+    mode = 'image',
+    items = [],
+    defaultModelCode = '',
+    onRefreshItems,
+    onOpenChange,
+    onConfirm
+}: Props) {
     const translate = useTranslation()
     const locale = useLocale()
     const isSettingCardMode = mode === 'setting-card'
@@ -141,9 +141,7 @@ export function BatchGenerateAssetModal({
                 if (cancelled) return
                 setBillingDefaults({
                     agent: String(cfg?.agentCode || '').trim(),
-                    model:
-                        String(cfg?.modelCode || '').trim() ||
-                        String(defaultModelCode || '').trim(),
+                    model: String(cfg?.modelCode || '').trim() || String(defaultModelCode || '').trim(),
                     resolution: String(cfg?.resolution || '').trim(),
                     aspectRatio: String(cfg?.aspectRatio || '').trim()
                 })
@@ -166,8 +164,10 @@ export function BatchGenerateAssetModal({
             await refresh()
             setListSynced(true)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.batch.generate.asset.modal.fbd28b62'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg || err?.message || translate('components.steps.batch.generate.asset.modal.fbd28b62')
+            )
             setListSynced(true)
         } finally {
             setListLoading(false)
@@ -224,12 +224,9 @@ export function BatchGenerateAssetModal({
             try {
                 const cfg = await getProjectGenConfigBySceneCode(projectId, sceneCode)
                 agent = String(cfg?.agentCode || '').trim()
-                model =
-                    String(cfg?.modelCode || '').trim() ||
-                    String(propsRef.current.defaultModelCode || '').trim()
+                model = String(cfg?.modelCode || '').trim() || String(propsRef.current.defaultModelCode || '').trim()
                 resolution = String(cfg?.resolution || '').trim()
-            } catch {
-            }
+            } catch {}
         }
         if (!model) model = String(propsRef.current.defaultModelCode || '').trim()
         if (!agent) {
@@ -244,9 +241,16 @@ export function BatchGenerateAssetModal({
     }
 
     const modalTitle = (() => {
-        const typeLabel = type === 'scene' ? translate('components.steps.batch.generate.asset.modal.9b3f6f21') : type === 'character' ? translate('components.steps.batch.generate.asset.modal.f07d3c17') : translate('components.steps.batch.generate.asset.modal.fc405cb4')
-        if (mode === 'form') return translate('components.steps.batch.generate.asset.modal.a1d38a33', {p0: (typeLabel) ?? ''})
-        if (mode === 'delete') return translate('components.steps.batch.generate.asset.modal.9b5c8c1a', {p0: (typeLabel) ?? ''})
+        const typeLabel =
+            type === 'scene'
+                ? translate('components.steps.batch.generate.asset.modal.9b3f6f21')
+                : type === 'character'
+                  ? translate('components.steps.batch.generate.asset.modal.f07d3c17')
+                  : translate('components.steps.batch.generate.asset.modal.fc405cb4')
+        if (mode === 'form')
+            return translate('components.steps.batch.generate.asset.modal.a1d38a33', {p0: typeLabel ?? ''})
+        if (mode === 'delete')
+            return translate('components.steps.batch.generate.asset.modal.9b5c8c1a', {p0: typeLabel ?? ''})
         if (isSettingCardMode) return translate('components.steps.batch.generate.asset.modal.b5183214')
         if (type === 'scene') return translate('components.steps.batch.generate.asset.modal.dacfe538')
         if (type === 'character') return translate('components.steps.batch.generate.asset.modal.0ecb561d')
@@ -254,9 +258,16 @@ export function BatchGenerateAssetModal({
     })()
 
     const modalSubtitle = (() => {
-        const typeLabel = type === 'scene' ? translate('components.steps.batch.generate.asset.modal.9b3f6f21') : type === 'character' ? translate('components.steps.batch.generate.asset.modal.f07d3c17') : translate('components.steps.batch.generate.asset.modal.fc405cb4')
-        if (mode === 'form') return translate('components.steps.batch.generate.asset.modal.09934145', {p0: (typeLabel) ?? ''})
-        if (mode === 'delete') return translate('components.steps.batch.generate.asset.modal.8d42e9e3', {p0: (typeLabel) ?? ''})
+        const typeLabel =
+            type === 'scene'
+                ? translate('components.steps.batch.generate.asset.modal.9b3f6f21')
+                : type === 'character'
+                  ? translate('components.steps.batch.generate.asset.modal.f07d3c17')
+                  : translate('components.steps.batch.generate.asset.modal.fc405cb4')
+        if (mode === 'form')
+            return translate('components.steps.batch.generate.asset.modal.09934145', {p0: typeLabel ?? ''})
+        if (mode === 'delete')
+            return translate('components.steps.batch.generate.asset.modal.8d42e9e3', {p0: typeLabel ?? ''})
         if (isSettingCardMode) {
             return translate('components.steps.batch.generate.asset.modal.f300822f')
         }
@@ -283,10 +294,13 @@ export function BatchGenerateAssetModal({
                     typeof it.selectable === 'boolean'
                         ? it.selectable
                         : isSettingCardMode
-                            ? settingCardReady
-                            : Boolean(cover) || hasSetting
+                          ? settingCardReady
+                          : Boolean(cover) || hasSetting
                 const disabledTooltip =
-                    it.disabledTooltip || (isSettingCardMode && !selectable ? translate('components.steps.batch.generate.asset.modal.f3e651d5') : '')
+                    it.disabledTooltip ||
+                    (isSettingCardMode && !selectable
+                        ? translate('components.steps.batch.generate.asset.modal.f3e651d5')
+                        : '')
                 return {
                     id: it.id ?? `${type}-${idx}`,
                     name: it.name || '',
@@ -316,11 +330,7 @@ export function BatchGenerateAssetModal({
         if (!open || mode === 'delete' || !billingDefaults.agent) return null
         const selected = new Set(selectedIds)
         const billingIds = [
-            ...new Set(
-                normalizedItems
-                    .filter((item) => selected.has(item.id))
-                    .flatMap((item) => item.billingIds)
-            )
+            ...new Set(normalizedItems.filter((item) => selected.has(item.id)).flatMap((item) => item.billingIds))
         ]
         if (!billingIds.length) return null
         if (mode === 'form') {
@@ -478,50 +488,48 @@ export function BatchGenerateAssetModal({
                         disabled={confirmLoading}
                         onClick={handleCancel}
                     >
-                        <CloseOutlined/>
+                        <CloseOutlined />
                     </button>
                 </header>
 
                 <div className="bgam-toolbar">
-                    <button
-                        type="button"
-                        className="bgam-select-all"
-                        disabled={listLoading}
-                        onClick={toggleSelectAll}
-                    >
+                    <button type="button" className="bgam-select-all" disabled={listLoading} onClick={toggleSelectAll}>
                         <img
                             className="bgam-check-icon"
                             src={isAllSelectableChecked ? dialogSelectSelIcon : dialogSelectNorIcon}
                             alt=""
                         />
                         <span className="bgam-select-all-text">
-              {translate('components.steps.batch.generate.asset.modal.1862e662', {
-                  p0: (selectedIds.length) ?? '',
-                  p1: (selectableCount) ?? ''
-              })}</span>
+                            {translate('components.steps.batch.generate.asset.modal.1862e662', {
+                                p0: selectedIds.length ?? '',
+                                p1: selectableCount ?? ''
+                            })}
+                        </span>
                     </button>
                     {listLoading ? (
-                        <span
-                            className="bgam-pending bgam-pending--muted">{translate('components.steps.batch.generate.asset.modal.2e54d203')}</span>
+                        <span className="bgam-pending bgam-pending--muted">
+                            {translate('components.steps.batch.generate.asset.modal.2e54d203')}
+                        </span>
                     ) : (
                         <span className="bgam-pending bgam-pending--muted">
-              {mode === 'form' || mode === 'delete'
-                  ? translate('components.steps.batch.generate.asset.modal.d4608bfb', {
-                      p0: (selectableCount) ?? '',
-                      p1: (displayItems.length) ?? ''
-                  })
-                  : translate('components.steps.batch.generate.asset.modal.0fe3594c', {
-                      p0: (withImageCount) ?? '',
-                      p1: (displayItems.length) ?? ''
-                  })}
-            </span>
+                            {mode === 'form' || mode === 'delete'
+                                ? translate('components.steps.batch.generate.asset.modal.d4608bfb', {
+                                      p0: selectableCount ?? '',
+                                      p1: displayItems.length ?? ''
+                                  })
+                                : translate('components.steps.batch.generate.asset.modal.0fe3594c', {
+                                      p0: withImageCount ?? '',
+                                      p1: displayItems.length ?? ''
+                                  })}
+                        </span>
                     )}
                 </div>
 
                 <div className="bgam-body">
                     {listLoading ? (
-                        <div
-                            className="bgam-list-loading">{translate('components.steps.batch.generate.asset.modal.b03b74bb')}</div>
+                        <div className="bgam-list-loading">
+                            {translate('components.steps.batch.generate.asset.modal.b03b74bb')}
+                        </div>
                     ) : (
                         <div className="bgam-grid">
                             {displayItems.map((item) =>
@@ -538,7 +546,7 @@ export function BatchGenerateAssetModal({
                 </div>
 
                 <footer className="bgam-footer">
-                    <div className="bgam-config"/>
+                    <div className="bgam-config" />
                     <div className="bgam-actions">
                         <BillingQuoteHint
                             quote={generationQuote.quote}
@@ -548,8 +556,9 @@ export function BatchGenerateAssetModal({
                             className="billing-quote-hint--submit"
                         />
                         <Button className="bgam-btn-cancel" disabled={confirmLoading} onClick={handleCancel}>
-                            <div
-                                className="text-gradient">{translate('components.steps.batch.generate.asset.modal.000894d0')}</div>
+                            <div className="text-gradient">
+                                {translate('components.steps.batch.generate.asset.modal.000894d0')}
+                            </div>
                         </Button>
                         <Button
                             className={`bgam-btn-ok${mode === 'delete' ? ' bgam-btn-ok--danger' : ''}`}
@@ -559,7 +568,9 @@ export function BatchGenerateAssetModal({
                             disabled={selectedIds.length === 0 || listLoading || confirmLoading}
                             onClick={handleConfirm}
                         >
-                            {mode === 'delete' ? translate('components.steps.batch.generate.asset.modal.276b46df') : translate('components.steps.batch.generate.asset.modal.30a90c76')}
+                            {mode === 'delete'
+                                ? translate('components.steps.batch.generate.asset.modal.276b46df')
+                                : translate('components.steps.batch.generate.asset.modal.30a90c76')}
                         </Button>
                     </div>
                 </footer>

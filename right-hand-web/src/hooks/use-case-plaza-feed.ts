@@ -74,10 +74,7 @@ export function normalizeDiscoveryFeedItem(row: PublicDiscoveryItem): CasePlazaF
         id: row.id,
         title: String(row.name || '').trim(),
         coverImage: resolveDiscoveryCardCover(row) || emptyImageIconUrl,
-        previewVideoUrl:
-            mediaType === 'video'
-                ? String(row.previewVideoUrl || row.mediaUrl || '').trim()
-                : '',
+        previewVideoUrl: mediaType === 'video' ? String(row.previewVideoUrl || row.mediaUrl || '').trim() : '',
         authorName: String(row.publisherName || '').trim(),
         authorAvatar: String(row.publisherAvatar || '').trim() || null,
         projectDesc: String(row.description || '').trim(),
@@ -95,10 +92,10 @@ export function normalizeDiscoveryFeedItem(row: PublicDiscoveryItem): CasePlazaF
 }
 
 export function useCasePlazaFeed({
-                                     activeTab,
-                                     searchQuery,
-                                     pageSize = CASE_PLAZA_PAGE_SIZE
-                                 }: UseCasePlazaFeedOptions): UseCasePlazaFeedResult {
+    activeTab,
+    searchQuery,
+    pageSize = CASE_PLAZA_PAGE_SIZE
+}: UseCasePlazaFeedOptions): UseCasePlazaFeedResult {
     const translate = useTranslation()
     const [state, dispatch] = useReducer(
         reduceCasePlazaFeed<CasePlazaFeedItem>,
@@ -118,18 +115,17 @@ export function useCasePlazaFeed({
     }, [state])
 
     useEffect(
-        () =>
-            scheduleCasePlazaCriteriaCommit(
-                searchCriteria,
-                {activeTab, searchQuery},
-                setSearchCriteria
-            ),
+        () => scheduleCasePlazaCriteriaCommit(searchCriteria, {activeTab, searchQuery}, setSearchCriteria),
         [activeTab, searchCriteria, searchQuery]
     )
 
-    const effectiveSearchQuery =
-        (searchCriteria.activeTab === activeTab ? searchCriteria.searchQuery : searchQuery).trim()
-    const scopeKey = useMemo(() => JSON.stringify([activeTab, effectiveSearchQuery, pageSize]), [activeTab, effectiveSearchQuery, pageSize])
+    const effectiveSearchQuery = (
+        searchCriteria.activeTab === activeTab ? searchCriteria.searchQuery : searchQuery
+    ).trim()
+    const scopeKey = useMemo(
+        () => JSON.stringify([activeTab, effectiveSearchQuery, pageSize]),
+        [activeTab, effectiveSearchQuery, pageSize]
+    )
     const visibleState = selectCasePlazaFeedScope(state, scopeKey)
 
     const requestPage = useCallback(

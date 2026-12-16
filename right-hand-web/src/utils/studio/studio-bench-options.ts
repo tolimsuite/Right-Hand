@@ -48,8 +48,12 @@ const TEXTURE_PRESET_LEGACY_ALIASES = new Map<string, string>([
     ...STUDIO_BENCH_TEXTURE_PRESET_OPTIONS.flatMap((option) =>
         option.legacyValues.map((value) => [value, option.id] as const)
     ),
-    ...localeMessageValues('components.studio.composer.studio.bench.panel.b2b78e80').map((value) => [value, STUDIO_BENCH_TEXTURE_PRESET_IDS.portrait] as const),
-    ...localeMessageValues('components.studio.composer.studio.bench.panel.02af1ec9').map((value) => [value, STUDIO_BENCH_TEXTURE_PRESET_IDS.cinematicLighting] as const)
+    ...localeMessageValues('components.studio.composer.studio.bench.panel.b2b78e80').map(
+        (value) => [value, STUDIO_BENCH_TEXTURE_PRESET_IDS.portrait] as const
+    ),
+    ...localeMessageValues('components.studio.composer.studio.bench.panel.02af1ec9').map(
+        (value) => [value, STUDIO_BENCH_TEXTURE_PRESET_IDS.cinematicLighting] as const
+    )
 ])
 
 export const STUDIO_BENCH_SHOT_SIZE_OPTIONS = [
@@ -71,9 +75,7 @@ export const STUDIO_BENCH_SHOT_SIZE_OPTIONS = [
 ] as const
 
 const SHOT_SIZE_LEGACY_ALIASES = new Map<string, string>(
-    STUDIO_BENCH_SHOT_SIZE_OPTIONS.flatMap((option) =>
-        option.legacyValues.map((value) => [value, option.id] as const)
-    )
+    STUDIO_BENCH_SHOT_SIZE_OPTIONS.flatMap((option) => option.legacyValues.map((value) => [value, option.id] as const))
 )
 
 export const STUDIO_BENCH_CAMERA_HEIGHT_OPTIONS = [
@@ -119,9 +121,7 @@ export const STUDIO_BENCH_MOOD_OPTIONS = [
 ] as const
 
 const MOOD_LEGACY_ALIASES = new Map<string, string>(
-    STUDIO_BENCH_MOOD_OPTIONS.flatMap((option) =>
-        option.legacyValues.map((value) => [value, option.id] as const)
-    )
+    STUDIO_BENCH_MOOD_OPTIONS.flatMap((option) => option.legacyValues.map((value) => [value, option.id] as const))
 )
 
 export function normalizeStudioBenchTexturePreset(value: string | undefined): string | undefined {

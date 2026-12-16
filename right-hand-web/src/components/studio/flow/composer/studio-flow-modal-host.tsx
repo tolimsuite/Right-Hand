@@ -4,18 +4,18 @@ import {useTranslation} from '@/locales'
 import {lazy, Suspense, useCallback, useEffect, useMemo, useState} from 'react'
 import {Modal} from 'antd'
 import dynamic from 'next/dynamic'
-import {AsyncModalLoading} from "@/components/share/feedback/async-modal-loading"
+import {AsyncModalLoading} from '@/components/share/feedback/async-modal-loading'
 import {CreateFirstStepModal} from '@/components/steps/create-first-step-modal'
 import {ProjectGenConfigModal} from '@/components/steps/project-gen-config-modal'
 import {useCreateFlowGlobalSettingModal} from '@/hooks/use-create-flow-global-setting-modal'
 import {useCreateFlowStepModalIntent} from '@/hooks/use-create-flow-step-modal-intent'
 import {useStudioFlowRuntime} from '@/components/studio/flow/studio-flow-runtime-provider'
-import {useCreationStore} from "@/stores/canvas/creation"
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {StoryboardPanel} from "@/types/creation"
-import type {UserAssetRpsRow} from "@/types/business-api"
-import {userAssetRpsList} from "@/utils/business-api"
-import {consumeCreateFlowStepModalIntent, type CreateFlowStepModalKind} from "@/utils/create-flow-step-modal-intent"
+import {useCreationStore} from '@/stores/canvas/creation'
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {StoryboardPanel} from '@/types/creation'
+import type {UserAssetRpsRow} from '@/types/business-api'
+import {userAssetRpsList} from '@/utils/business-api'
+import {consumeCreateFlowStepModalIntent, type CreateFlowStepModalKind} from '@/utils/create-flow-step-modal-intent'
 import {
     hasImmediateProjectConfigAssetLock,
     hasProjectSceneCharacterPropAssets
@@ -23,7 +23,7 @@ import {
 import {
     FLOW_ADVANCED_MODAL_EVENT as STUDIO_FLOW_ADVANCED_MODAL_EVENT,
     type FlowAdvancedModalDetail as StudioFlowAdvancedModalDetail
-} from "@/utils/studio/flow-advanced-modal"
+} from '@/utils/studio/flow-advanced-modal'
 import {
     buildSceneModalScenesFromAssets,
     buildStoryboardModalScenes,
@@ -41,20 +41,18 @@ const EditSceneImageModalLazy = lazy(() =>
     }))
 )
 
-const EditStoryboardVideoModal = dynamic(
-    () => import('@/components/steps/edit-storyboard-video-modal'),
-    {loading: () => <AsyncModalLoading/>}
-)
-const EditStoryboardDubbingModal = dynamic(
-    () => import('@/components/steps/edit-storyboard-dubbing-modal'),
-    {loading: () => <AsyncModalLoading/>}
-)
+const EditStoryboardVideoModal = dynamic(() => import('@/components/steps/edit-storyboard-video-modal'), {
+    loading: () => <AsyncModalLoading />
+})
+const EditStoryboardDubbingModal = dynamic(() => import('@/components/steps/edit-storyboard-dubbing-modal'), {
+    loading: () => <AsyncModalLoading />
+})
 
 type SceneModalState = {
     open: boolean
     assetType: 'scene' | 'character' | 'prop'
     sceneIndex: number
-    scenes: Array<{ name: string; images: unknown[]; setting?: string }>
+    scenes: Array<{name: string; images: unknown[]; setting?: string}>
     rpsAssetIdsByIndex: Record<number, number>
 }
 
@@ -95,15 +93,11 @@ export function StudioFlowModalHost() {
         const pid = Number(projectId)
         const eid = Number(episodeId)
         if (!Number.isFinite(pid) || pid <= 0) return
-        void hasProjectSceneCharacterPropAssets(
-            pid,
-            Number.isFinite(eid) && eid >= 0 ? eid : 0,
-            {
-                styleLocked: creation.formData.globalSetting.styleLocked === true,
-                sceneCharacter: creation.formData.sceneCharacter,
-                nodes
-            }
-        ).then(setContentConfigLocked)
+        void hasProjectSceneCharacterPropAssets(pid, Number.isFinite(eid) && eid >= 0 ? eid : 0, {
+            styleLocked: creation.formData.globalSetting.styleLocked === true,
+            sceneCharacter: creation.formData.sceneCharacter,
+            nodes
+        }).then(setContentConfigLocked)
     }, [episodeId, projectId])
 
     const openStoryboardModal = useCallback((kind: CreateFlowStepModalKind, panelIndex: number) => {
@@ -163,7 +157,11 @@ export function StudioFlowModalHost() {
                         episodeId: Number.isFinite(eid) && eid >= 0 ? eid : 0,
                         assetType: detail.assetType
                     })
-                    const built = buildSceneModalScenesFromAssets(detail.assetType, rows as UserAssetRpsRow[], detail.assetId)
+                    const built = buildSceneModalScenesFromAssets(
+                        detail.assetType,
+                        rows as UserAssetRpsRow[],
+                        detail.assetId
+                    )
                     setSceneModal({
                         open: true,
                         assetType: detail.assetType,
@@ -188,16 +186,19 @@ export function StudioFlowModalHost() {
         store.updateFormData({storyboardScript: {...store.formData.storyboardScript, panels: nextPanels}})
     }, [])
 
-    const closeStoryboardImage = useCallback((open: boolean) => {
-        setStoryboardImageOpen(open)
-        if (!open) consumeCreateFlowStepModalIntent('storyboard-image')
-        if (!open) void runtime?.refresh({taskIntent: 'read'})
-    }, [runtime])
+    const closeStoryboardImage = useCallback(
+        (open: boolean) => {
+            setStoryboardImageOpen(open)
+            if (!open) consumeCreateFlowStepModalIntent('storyboard-image')
+            if (!open) void runtime?.refresh({taskIntent: 'read'})
+        },
+        [runtime]
+    )
 
     return (
         <>
             {storyboardImageOpen && storyboardImageIndex >= 0 ? (
-                <Suspense fallback={<AsyncModalLoading/>}>
+                <Suspense fallback={<AsyncModalLoading />}>
                     <EditStoryboardImageModalLazy
                         open={storyboardImageOpen}
                         sceneIndex={storyboardImageIndex}
@@ -210,7 +211,7 @@ export function StudioFlowModalHost() {
             ) : null}
 
             {storyboardVideoOpen && storyboardVideoIndex >= 0 ? (
-                <Suspense fallback={<AsyncModalLoading/>}>
+                <Suspense fallback={<AsyncModalLoading />}>
                     <EditStoryboardVideoModal
                         open={storyboardVideoOpen}
                         sceneIndex={storyboardVideoIndex}
@@ -231,7 +232,7 @@ export function StudioFlowModalHost() {
             ) : null}
 
             {dubbingOpen && dubbingIndex >= 0 ? (
-                <Suspense fallback={<AsyncModalLoading/>}>
+                <Suspense fallback={<AsyncModalLoading />}>
                     <EditStoryboardDubbingModal
                         open={dubbingOpen}
                         sceneIndex={dubbingIndex}
@@ -254,7 +255,7 @@ export function StudioFlowModalHost() {
             ) : null}
 
             {sceneModal?.open ? (
-                <Suspense fallback={<AsyncModalLoading/>}>
+                <Suspense fallback={<AsyncModalLoading />}>
                     <EditSceneImageModalLazy
                         open={sceneModal.open}
                         sceneIndex={sceneModal.sceneIndex}
@@ -291,13 +292,21 @@ export function StudioFlowModalHost() {
                 onProjectTypeChange={globalSettingModal.setGlobalSettingProjectTypeDraft}
                 onAspectRatioChange={(value) => globalSettingModal.updateGlobalSettingDraftField('aspectRatio', value)}
                 onScriptTypeChange={(value) => globalSettingModal.updateGlobalSettingDraftField('scriptType', value)}
-                onModelStrategyChange={(value) => globalSettingModal.updateGlobalSettingDraftField('modelStrategy', value)}
-                onCreationModeChange={(value) => globalSettingModal.updateGlobalSettingDraftField('creationMode', value)}
+                onModelStrategyChange={(value) =>
+                    globalSettingModal.updateGlobalSettingDraftField('modelStrategy', value)
+                }
+                onCreationModeChange={(value) =>
+                    globalSettingModal.updateGlobalSettingDraftField('creationMode', value)
+                }
                 onModelValueChange={globalSettingModal.patchGlobalSettingDraftStyle}
-                onConfirm={() => void globalSettingModal.handleGlobalSettingConfirm({
-                    navigateAfterSave: false,
-                    contentConfigLocked
-                }).then(() => runtime?.refresh({taskIntent: 'read'}))}
+                onConfirm={() =>
+                    void globalSettingModal
+                        .handleGlobalSettingConfirm({
+                            navigateAfterSave: false,
+                            contentConfigLocked
+                        })
+                        .then(() => runtime?.refresh({taskIntent: 'read'}))
+                }
             />
 
             <ProjectGenConfigModal
@@ -324,12 +333,12 @@ export function StudioFlowModalHost() {
                     void runtime?.refresh({taskIntent: 'read'})
                 }}
             >
-        <textarea
-            className="studio-flow-composer__story-script-modal"
-            value={storyScriptDraft}
-            rows={16}
-            onChange={(event) => setStoryScriptDraft(event.target.value)}
-        />
+                <textarea
+                    className="studio-flow-composer__story-script-modal"
+                    value={storyScriptDraft}
+                    rows={16}
+                    onChange={(event) => setStoryScriptDraft(event.target.value)}
+                />
             </Modal>
         </>
     )
@@ -342,8 +351,10 @@ export function openStudioFlowModalForBinding(
 ) {
     const panelIndex = resolveStoryboardPanelIndex(serverId, panels)
     if (panelIndex < 0) return false
-    window.dispatchEvent(new CustomEvent(STUDIO_FLOW_ADVANCED_MODAL_EVENT, {
-        detail: {kind, panelIndex}
-    }))
+    window.dispatchEvent(
+        new CustomEvent(STUDIO_FLOW_ADVANCED_MODAL_EVENT, {
+            detail: {kind, panelIndex}
+        })
+    )
     return true
 }

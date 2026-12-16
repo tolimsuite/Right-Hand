@@ -43,10 +43,7 @@ export interface SeriesAssetDraftState {
     imageUrl?: string | null
 }
 
-export function resolveCreatedFormImageId(created: {
-    imgId?: number | null
-    id?: number | null
-}): number | null {
+export function resolveCreatedFormImageId(created: {imgId?: number | null; id?: number | null}): number | null {
     const imgId = created?.imgId ?? created?.id
     if (imgId != null && Number.isFinite(Number(imgId))) return Number(imgId)
     return null
@@ -79,7 +76,8 @@ export function validateSeriesAssetDesignForm(
         if (!f.name.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.9b221f0f')
         if (!f.gender.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.a5f819d4')
         if (!f.ageRange.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.643ad9bb')
-        if (!f.introduction.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.7d99a79c')
+        if (!f.introduction.trim())
+            return translateGlobal('components.supporting.utils.series.asset.design.flow.7d99a79c')
         return null
     }
     const f = form as SeriesPropDesignForm
@@ -94,8 +92,13 @@ async function resolveImageSubmitFields(projectId: number, assetType: SeriesAsse
     const sceneCode = FORM_IMAGE_SCENE_CODE_BY_TYPE[tab]
     const fields = await resolveProjectGenImageSubmitFields(projectId, sceneCode)
     if (!fields.agentCode) {
-        const label = assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.f07d3c17') : translateGlobal('components.supporting.utils.series.asset.design.flow.fc405cb4')
-        throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.bd6a6b83', {p0: (label) ?? ''}))
+        const label =
+            assetType === 'character'
+                ? translateGlobal('components.supporting.utils.series.asset.design.flow.f07d3c17')
+                : translateGlobal('components.supporting.utils.series.asset.design.flow.fc405cb4')
+        throw new Error(
+            translateGlobal('components.supporting.utils.series.asset.design.flow.bd6a6b83', {p0: label ?? ''})
+        )
     }
     return fields
 }
@@ -157,7 +160,10 @@ export async function ensureSeriesAssetDraft(payload: {
     }
 
     const pendingName =
-        payload.form.name.trim() || (payload.assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.84f742c5') : translateGlobal('components.supporting.utils.series.asset.design.flow.833f889a'))
+        payload.form.name.trim() ||
+        (payload.assetType === 'character'
+            ? translateGlobal('components.supporting.utils.series.asset.design.flow.84f742c5')
+            : translateGlobal('components.supporting.utils.series.asset.design.flow.833f889a'))
     const row = await userAssetRpsCreate({
         projectId: payload.projectId,
         episodeId: payload.episodeId,
@@ -165,7 +171,8 @@ export async function ensureSeriesAssetDraft(payload: {
         assetType: payload.assetType
     })
     const assetId = Number(row.id)
-    if (!Number.isFinite(assetId) || assetId <= 0) throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.d161a2e6'))
+    if (!Number.isFinite(assetId) || assetId <= 0)
+        throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.d161a2e6'))
 
     await userAssetRpsUpdateMain(
         {
@@ -206,7 +213,9 @@ export async function uploadSeriesAssetManualImage(payload: {
     const created = await userAssetRpsFormImageCreate({
         formId: draft.formId,
         imageUrl: payload.imageUrl,
-        name: payload.form.name.trim() || translateGlobal('components.supporting.utils.series.asset.design.flow.47e90a46'),
+        name:
+            payload.form.name.trim() ||
+            translateGlobal('components.supporting.utils.series.asset.design.flow.47e90a46'),
         sourceType: 'upload'
     })
     const imageId = resolveCreatedFormImageId(created)
@@ -223,9 +232,7 @@ export async function uploadSeriesAssetManualImage(payload: {
 
 async function pickLatestFormImageUrl(formId: number): Promise<string | null> {
     const list = await userAssetRpsFormImageList({formId})
-    const normalized = (Array.isArray(list) ? list : []).filter(
-        (x) => x?.id != null && Number.isFinite(Number(x.id))
-    )
+    const normalized = (Array.isArray(list) ? list : []).filter((x) => x?.id != null && Number.isFinite(Number(x.id)))
     const inUse = normalized.find((x) => Number(x.isUse) === 1)
     const hit = inUse ?? normalized[normalized.length - 1]
     const url = String(hit?.imageUrl || '').trim()
@@ -238,7 +245,7 @@ export async function generateSeriesAssetImage(payload: {
     assetType: SeriesAssetDesignType
     form: SeriesAssetDesignForm
     draft?: SeriesAssetDraftState | null
-    onProgress?: (p: { percent?: number; message?: string }) => void
+    onProgress?: (p: {percent?: number; message?: string}) => void
 }): Promise<SeriesAssetDraftState> {
     const draft = await ensureSeriesAssetDraft({
         projectId: payload.projectId,
@@ -272,9 +279,13 @@ export async function generateSeriesAssetImage(payload: {
             throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.92bff717'))
         }
     } else if (sse.event.type === 'error') {
-        throw new Error(sse.event.errorMessage || translateGlobal('components.supporting.utils.series.asset.design.flow.f133f05a'))
+        throw new Error(
+            sse.event.errorMessage || translateGlobal('components.supporting.utils.series.asset.design.flow.f133f05a')
+        )
     } else if (sse.event.type === 'cancelled') {
-        throw new Error(sse.event.message || translateGlobal('components.supporting.utils.series.asset.design.flow.44e60ec3'))
+        throw new Error(
+            sse.event.message || translateGlobal('components.supporting.utils.series.asset.design.flow.44e60ec3')
+        )
     } else if (sse.event.type === 'partial_failed') {
         throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.e15b2a96'))
     }
@@ -291,7 +302,11 @@ export async function generateSeriesAssetImage(payload: {
         await setFormImageInUse(imageId, {projectId: payload.projectId})
     }
 
-    message.success(payload.assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.685092ae') : translateGlobal('components.supporting.utils.series.asset.design.flow.f04e84d5'))
+    message.success(
+        payload.assetType === 'character'
+            ? translateGlobal('components.supporting.utils.series.asset.design.flow.685092ae')
+            : translateGlobal('components.supporting.utils.series.asset.design.flow.f04e84d5')
+    )
 
     return {
         ...draft,

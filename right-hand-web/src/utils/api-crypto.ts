@@ -10,11 +10,7 @@ export const API_CRYPTO_CLIENT_TIME_CACHE_FIELD = '__apiCryptoClientTimeMs' as c
 
 const INCLUDE_PREFIXES = ['/api/', '/auth/', '/recharge/', '/realAuth/', '/captcha/']
 
-const EXCLUDE_EXACT = new Set([
-    '/auth/crypto/public-key',
-    '/auth/public-config',
-    '/captcha/gen'
-])
+const EXCLUDE_EXACT = new Set(['/auth/crypto/public-key', '/auth/public-config', '/captcha/gen'])
 
 const EXCLUDE_PREFIXES = [
     '/auth/wechat/',
@@ -52,7 +48,7 @@ let apiCryptoConfigResolved = false
 let refreshApiCryptoConfigHandler: (() => Promise<void>) | null = null
 let refreshApiCryptoConfigPromise: Promise<boolean> | null = null
 
-type AxiosConfigWithAes = InternalAxiosRequestConfig & { __aesKey?: CryptoKey }
+type AxiosConfigWithAes = InternalAxiosRequestConfig & {__aesKey?: CryptoKey}
 
 function b64ToBuf(b64: string): Uint8Array<ArrayBuffer> {
     const bin = atob(b64)
@@ -73,8 +69,7 @@ export function normalizeApiPath(url?: string): string {
     let path = String(url).split('?')[0] || ''
     try {
         if (/^https?:\/\//i.test(path)) path = new URL(path).pathname
-    } catch {
-    }
+    } catch {}
     path = path.replace(/^\/url(?=\/)/, '')
     if (!path.startsWith('/')) path = `/${path}`
     return path
@@ -178,7 +173,8 @@ export async function prepareEncryptedRequest(options: {
     body?: unknown
     skipBody?: boolean
 }): Promise<PreparedEncryptedRequest> {
-    if (!(typeof window !== 'undefined')) throw new Error(translateGlobal('components.supporting.utils.api.crypto.a2f4232b'))
+    if (!(typeof window !== 'undefined'))
+        throw new Error(translateGlobal('components.supporting.utils.api.crypto.a2f4232b'))
     const aesKey = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt', 'decrypt'])
     const rawAes = await crypto.subtle.exportKey('raw', aesKey)
     const rsaPub = await importRsaPublicKey()
@@ -197,13 +193,9 @@ export async function prepareEncryptedRequest(options: {
             options.body === undefined || options.body === null
                 ? new TextEncoder().encode('{}')
                 : new TextEncoder().encode(
-                    typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
-                )
-        const cipher = await crypto.subtle.encrypt(
-            {name: 'AES-GCM', iv, tagLength: AES_GCM_TAG_BITS},
-            aesKey,
-            plain
-        )
+                      typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
+                  )
+        const cipher = await crypto.subtle.encrypt({name: 'AES-GCM', iv, tagLength: AES_GCM_TAG_BITS}, aesKey, plain)
         headers['X-Encrypt-Iv'] = bufToB64(iv)
         body = bufToB64(cipher)
     }
@@ -218,10 +210,16 @@ export async function prepareEncryptedRequestForPublicConfig(options: {
 }): Promise<PreparedEncryptedRequest> {
     const aesKey = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt', 'decrypt'])
     const rawAes = await crypto.subtle.exportKey('raw', aesKey)
-    const rsaKey = await crypto.subtle.importKey('spki', b64ToBuf(options.publicKey), {
-        name: 'RSA-OAEP',
-        hash: 'SHA-256'
-    }, false, ['encrypt'])
+    const rsaKey = await crypto.subtle.importKey(
+        'spki',
+        b64ToBuf(options.publicKey),
+        {
+            name: 'RSA-OAEP',
+            hash: 'SHA-256'
+        },
+        false,
+        ['encrypt']
+    )
     const encryptedKey = await crypto.subtle.encrypt({name: 'RSA-OAEP'}, rsaKey, rawAes)
     const iv = crypto.getRandomValues(new Uint8Array(AES_GCM_IV_BYTES))
     const plain = new TextEncoder().encode(JSON.stringify(options.body ?? {}))
@@ -241,7 +239,7 @@ export async function prepareEncryptedRequestForPublicConfig(options: {
 export function applyEncryptedPayloadToAxiosConfig(
     config: InternalAxiosRequestConfig,
     enc: PreparedEncryptedRequest,
-    options?: { skipBody?: boolean }
+    options?: {skipBody?: boolean}
 ): void {
     if (!options?.skipBody && enc.body != null) {
         config.data = enc.body
@@ -296,15 +294,10 @@ export function hydrateApiCryptoFromSessionCache(): void {
             serverTime?: number
             [API_CRYPTO_CLIENT_TIME_CACHE_FIELD]?: number
         }
-        applyApiCryptoFromPublicConfig(
-            parsed.crypto,
-            parsed.serverTime,
-            parsed[API_CRYPTO_CLIENT_TIME_CACHE_FIELD]
-        )
-    } catch {
-    }
+        applyApiCryptoFromPublicConfig(parsed.crypto, parsed.serverTime, parsed[API_CRYPTO_CLIENT_TIME_CACHE_FIELD])
+    } catch {}
 }
 
-if ((typeof window !== 'undefined')) {
+if (typeof window !== 'undefined') {
     hydrateApiCryptoFromSessionCache()
 }

@@ -14,7 +14,7 @@ import {
 import {CanvasDropdownPopover} from '../../chrome/canvas-dropdown-menu'
 import {CanvasToolbarButton} from '../../chrome/canvas-toolbar-button'
 
-export function StoryboardCompositionMenu({node}: { node: CanvasNode }) {
+export function StoryboardCompositionMenu({node}: {node: CanvasNode}) {
     const translate = useTranslation()
     const deriveImageNode = useUiStore((state) => state.deriveImageNode)
     const selectNodes = useUiStore((state) => state.selectNodes)
@@ -23,11 +23,12 @@ export function StoryboardCompositionMenu({node}: { node: CanvasNode }) {
     const disabled = !String(node.data.mediaUrl || '').trim()
 
     const items = useMemo(
-        () => listStoryboardCompositionHeaderItems().map((item) => ({
-            key: item.id,
-            label: item.label,
-            icon: <AppstoreOutlined/>
-        })),
+        () =>
+            listStoryboardCompositionHeaderItems().map((item) => ({
+                key: item.id,
+                label: item.label,
+                icon: <AppstoreOutlined />
+            })),
         []
     )
 
@@ -83,7 +84,7 @@ export function StoryboardCompositionMenu({node}: { node: CanvasNode }) {
                     caret
                     expanded={open}
                     label={translate('components.canvas.node.grid.storyboard.storyboard.composition.menu.9716ad94')}
-                    icon={<AppstoreOutlined aria-hidden/>}
+                    icon={<AppstoreOutlined aria-hidden />}
                     disabled={disabled}
                 />
             }

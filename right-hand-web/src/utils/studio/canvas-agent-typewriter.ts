@@ -15,9 +15,5 @@ export function shouldPlayCanvasAgentTypewriter(input: {
     enabled: boolean
     reducedMotion: boolean
 }) {
-    return input.introDone
-        && input.enabled
-        && !input.focused
-        && !input.reducedMotion
-        && input.value.trim() === ''
+    return input.introDone && input.enabled && !input.focused && !input.reducedMotion && input.value.trim() === ''
 }

@@ -8,7 +8,7 @@ export function formatVideoResolutionForApi(raw?: string | null): string | undef
 
 export function buildStoryboardVideoResolutionField(
     quality?: string | null
-): { resolution: string } | Record<string, never> {
+): {resolution: string} | Record<string, never> {
     const resolution = formatVideoResolutionForApi(quality)
     return resolution ? {resolution} : {}
 }

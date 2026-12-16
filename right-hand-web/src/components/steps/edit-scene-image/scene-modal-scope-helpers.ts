@@ -2,10 +2,7 @@ import {buildModalEditorScopeKey} from '@/hooks/use-modal-task-scope'
 import type {AssetExtractType} from '@/types/business-api'
 import type {EditSceneImageModalCtx, ModalScopeSnapshot} from './types'
 
-export function rpsAssetIdForSceneIndexImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): number | null {
+export function rpsAssetIdForSceneIndexImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): number | null {
     if (ctx.props().imageType === 'form') return ctx.props().rpsAssetId ?? null
     const map = ctx.props().rpsAssetIdsByIndex
     if (map) {
@@ -15,10 +12,7 @@ export function rpsAssetIdForSceneIndexImpl(
     return ctx.props().rpsAssetId ?? null
 }
 
-export function rpsFormIdsForSceneIndexImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): number[] {
+export function rpsFormIdsForSceneIndexImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): number[] {
     if (ctx.props().imageType === 'form') return ctx.props().rpsFormIds ?? []
     const map = ctx.props().rpsFormIdsByIndex
     if (map) {
@@ -28,50 +22,33 @@ export function rpsFormIdsForSceneIndexImpl(
     return ctx.props().rpsFormIds ?? []
 }
 
-export function resolveFormIdForSceneIndexImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): number | null {
+export function resolveFormIdForSceneIndexImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): number | null {
     const formIds = rpsFormIdsForSceneIndexImpl(ctx, sceneIdx) ?? []
     const fid = Number(formIds[sceneIdx] ?? formIds[0] ?? NaN)
     return Number.isFinite(fid) && fid > 0 ? fid : null
 }
 
-export function buildEditorScopeKeyForSceneIndexImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): string {
+export function buildEditorScopeKeyForSceneIndexImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): string {
     return buildModalEditorScopeKey(ctx.props().editorScopeKey, sceneIdx)
 }
 
-export function buildCanvasOverlayKeyImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number,
-    imgIdx: number
-): string {
+export function buildCanvasOverlayKeyImpl(ctx: EditSceneImageModalCtx, sceneIdx: number, imgIdx: number): string {
     const scope = buildEditorScopeKeyForSceneIndexImpl(ctx, sceneIdx)
     const assetId = rpsAssetIdForSceneIndexImpl(ctx, sceneIdx) ?? ''
     const formId = resolveFormIdForSceneIndexImpl(ctx, sceneIdx) ?? ''
     return `${scope}|${ctx.props().imageType}|${assetId}|${formId}|${sceneIdx}|${imgIdx}`
 }
 
-export function captureModalScopeSnapshotImpl(
-    ctx: EditSceneImageModalCtx,
-    sceneIdx: number
-): ModalScopeSnapshot {
+export function captureModalScopeSnapshotImpl(ctx: EditSceneImageModalCtx, sceneIdx: number): ModalScopeSnapshot {
     return {
         editorScopeKey: buildEditorScopeKeyForSceneIndexImpl(ctx, sceneIdx),
         assetId: rpsAssetIdForSceneIndexImpl(ctx, sceneIdx)
     }
 }
 
-export function isSameModalScopeImpl(
-    ctx: EditSceneImageModalCtx,
-    snapshot: ModalScopeSnapshot
-): boolean {
+export function isSameModalScopeImpl(ctx: EditSceneImageModalCtx, snapshot: ModalScopeSnapshot): boolean {
     return (
-        snapshot.editorScopeKey ===
-        buildEditorScopeKeyForSceneIndexImpl(ctx, ctx.currentSceneIndex.get()) &&
+        snapshot.editorScopeKey === buildEditorScopeKeyForSceneIndexImpl(ctx, ctx.currentSceneIndex.get()) &&
         snapshot.assetId === rpsAssetIdForSceneIndexImpl(ctx, ctx.currentSceneIndex.get())
     )
 }

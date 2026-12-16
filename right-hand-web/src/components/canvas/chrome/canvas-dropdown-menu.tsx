@@ -19,15 +19,15 @@ export interface CanvasDropdownItem {
     disabledHint?: string
     keepOpenOnSelect?: boolean
     renderTrigger?: (button: ReactNode) => ReactNode
-    action?: { label: string; icon: ReactNode; disabled?: boolean; onClick: () => void }
+    action?: {label: string; icon: ReactNode; disabled?: boolean; onClick: () => void}
 }
 
 export function CanvasDropdownMenu({
-                                       items,
-                                       activeKey,
-                                       onSelect,
-                                       ariaLabel
-                                   }: {
+    items,
+    activeKey,
+    onSelect,
+    ariaLabel
+}: {
     items: CanvasDropdownItem[]
     activeKey?: string
     onSelect: (key: string) => void
@@ -52,27 +52,40 @@ export function CanvasDropdownMenu({
                     >
                         {item.icon ? <i aria-hidden>{item.icon}</i> : null}
                         <span className={item.description ? 'canvas-dropdown-menu__copy' : undefined}>
-              {item.description ? <strong>{item.label}</strong> : item.label}
+                            {item.description ? <strong>{item.label}</strong> : item.label}
                             {item.description ? <small>{item.description}</small> : null}
-            </span>
-                        {item.showSelectionCheck !== false && item.description && activeKey === item.key ?
-                            <CheckOutlined className="canvas-dropdown-menu__check"/> : null}
+                        </span>
+                        {item.showSelectionCheck !== false && item.description && activeKey === item.key ? (
+                            <CheckOutlined className="canvas-dropdown-menu__check" />
+                        ) : null}
                     </button>
                 )
 
                 const row = (
-                    <span key={item.key}
-                          className={`canvas-dropdown-menu__item-shell${item.action ? ' has-action' : ''}`} role="none">
-            {item.renderTrigger ? item.renderTrigger(button) : button}
-                        {item.action && <CanvasTooltip title={item.action.label}>
-                            <button type="button" role="menuitem" className="canvas-dropdown-menu__action"
+                    <span
+                        key={item.key}
+                        className={`canvas-dropdown-menu__item-shell${item.action ? ' has-action' : ''}`}
+                        role="none"
+                    >
+                        {item.renderTrigger ? item.renderTrigger(button) : button}
+                        {item.action && (
+                            <CanvasTooltip title={item.action.label}>
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="canvas-dropdown-menu__action"
                                     aria-label={item.action.label}
-                                    disabled={item.action.disabled} onClick={event => {
-                                event.stopPropagation();
-                                item.action?.onClick()
-                            }}>{item.action.icon}</button>
-                        </CanvasTooltip>}
-          </span>
+                                    disabled={item.action.disabled}
+                                    onClick={(event) => {
+                                        event.stopPropagation()
+                                        item.action?.onClick()
+                                    }}
+                                >
+                                    {item.action.icon}
+                                </button>
+                            </CanvasTooltip>
+                        )}
+                    </span>
                 )
 
                 if (item.disabled && item.disabledHint) {
@@ -89,23 +102,22 @@ export function CanvasDropdownMenu({
     )
 }
 
-export const CANVAS_DROPDOWN_POPOVER_CLASS =
-    'composer-popover composer-popover--canvas canvas-dropdown-popover'
+export const CANVAS_DROPDOWN_POPOVER_CLASS = 'composer-popover composer-popover--canvas canvas-dropdown-popover'
 
 export function CanvasDropdownPopover({
-                                          items,
-                                          activeKey,
-                                          onSelect,
-                                          trigger,
-                                          placement = 'top',
-                                          nodePlacement = false,
-                                          autoAdjustOverflow = true,
-                                          align,
-                                          open,
-                                          onOpenChange,
-                                          ariaLabel,
-                                          getPopupContainer
-                                      }: {
+    items,
+    activeKey,
+    onSelect,
+    trigger,
+    placement = 'top',
+    nodePlacement = false,
+    autoAdjustOverflow = true,
+    align,
+    open,
+    onOpenChange,
+    ariaLabel,
+    getPopupContainer
+}: {
     items: CanvasDropdownItem[]
     activeKey?: string
     onSelect: (key: string) => void
@@ -133,12 +145,7 @@ export function CanvasDropdownPopover({
             getPopupContainer={getPopupContainer ?? ((node) => node.closest<HTMLElement>('.canvas') ?? document.body)}
             classNames={{root: CANVAS_DROPDOWN_POPOVER_CLASS}}
             content={
-                <CanvasDropdownMenu
-                    items={items}
-                    activeKey={activeKey}
-                    onSelect={onSelect}
-                    ariaLabel={ariaLabel}
-                />
+                <CanvasDropdownMenu items={items} activeKey={activeKey} onSelect={onSelect} ariaLabel={ariaLabel} />
             }
         >
             <span className="canvas-dropdown-popover__trigger">{trigger}</span>

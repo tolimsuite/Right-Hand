@@ -14,7 +14,7 @@ const layers = new WeakMap<Window, EscapeLayer[]>()
 export function useEscapeLayer(
     open: boolean,
     onDismiss: () => void,
-    options?: { trigger?: () => HTMLElement | null | undefined; enabled?: () => boolean }
+    options?: {trigger?: () => HTMLElement | null | undefined; enabled?: () => boolean}
 ) {
     const latest = useRef({onDismiss, options})
     useLayoutEffect(() => {
@@ -54,7 +54,7 @@ function dismissTopLayer(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
     const win = event.currentTarget as Window
     const layersInWindow = layers.get(win)
-    const top = layersInWindow?.findLast(layer => layer.enabled())
+    const top = layersInWindow?.findLast((layer) => layer.enabled())
     if (!top) return
     event.preventDefault()
     event.stopImmediatePropagation()

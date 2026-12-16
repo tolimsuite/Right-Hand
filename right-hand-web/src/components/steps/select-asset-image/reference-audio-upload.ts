@@ -30,13 +30,21 @@ export async function uploadLocalReferenceAudios(opts: UploadLocalReferenceAudio
             next: {durationMs: undefined, audioFormat: ext}
         })
         if (!preCheck.ok) {
-            message.warning('message' in preCheck ? preCheck.message : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c'))
+            message.warning(
+                'message' in preCheck
+                    ? preCheck.message
+                    : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c')
+            )
             break
         }
         const ossUrl = await uploadAudioToOssWithToast(file)
         if (!ossUrl) continue
         const audioUrl = resolveAudioRelativePath(ossUrl)
-        const audioName = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.select.asset.image.reference.audio.upload.07694e07', {p0: (Date.now()) ?? ''})
+        const audioName =
+            file.name.replace(/\.[^/.]+$/, '') ||
+            translateGlobal('components.steps.select.asset.image.reference.audio.upload.07694e07', {
+                p0: Date.now() ?? ''
+            })
         try {
             const body: Parameters<typeof userReferenceAudioUpload>[0] = {
                 projectId,
@@ -61,18 +69,28 @@ export async function uploadLocalReferenceAudios(opts: UploadLocalReferenceAudio
             if (!postCheck.ok) {
                 try {
                     await userReferenceAudioDelete({id: Number(vo.id)})
-                } catch {
-                }
-                message.warning('message' in postCheck ? postCheck.message : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c'))
+                } catch {}
+                message.warning(
+                    'message' in postCheck
+                        ? postCheck.message
+                        : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c')
+                )
                 break
             }
             opts.appendItem(media)
             okCount += 1
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translateGlobal('components.steps.select.asset.image.reference.audio.upload.7b144968'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.steps.select.asset.image.reference.audio.upload.7b144968')
+            )
             break
         }
     }
-    if (okCount > 0) message.success(translateGlobal('components.steps.select.asset.image.reference.audio.upload.80636221', {p0: (okCount) ?? ''}))
+    if (okCount > 0)
+        message.success(
+            translateGlobal('components.steps.select.asset.image.reference.audio.upload.80636221', {p0: okCount ?? ''})
+        )
 }

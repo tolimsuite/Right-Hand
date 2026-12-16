@@ -3,8 +3,8 @@
 import {useTranslation} from '@/locales'
 import {useCallback, useEffect} from 'react'
 import {App} from 'antd'
-import type {CanvasNode as StudioCanvasNode} from "@/types"
-import {useCreationStore} from "@/stores/canvas/creation"
+import type {CanvasNode as StudioCanvasNode} from '@/types'
+import {useCreationStore} from '@/stores/canvas/creation'
 import {useStudioFlowRuntime} from '@/components/studio/flow/studio-flow-runtime-provider'
 import {StudioComposerFrame} from '@/components/studio/composer/studio-composer-frame'
 import {getRouteLikeSnapshot} from '@/hooks/use-route-like'
@@ -12,13 +12,13 @@ import {
     flushStoryScriptAutoSave,
     queueStoryScriptAutoSave,
     type StoryScriptFlushResult
-} from "@/utils/story-script-persistence"
+} from '@/utils/story-script-persistence'
 import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 import {StudioFlowComposerHeader} from './studio-flow-composer-shared'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {isLocalStudioFlowBinding} from '@/utils/studio/flow-local-draft'
 
-export function StudioFlowStoryScriptComposer({node}: { node: StudioCanvasNode }) {
+export function StudioFlowStoryScriptComposer({node}: {node: StudioCanvasNode}) {
     const translate = useTranslation()
     const {message} = App.useApp()
     const runtime = useStudioFlowRuntime()
@@ -29,7 +29,8 @@ export function StudioFlowStoryScriptComposer({node}: { node: StudioCanvasNode }
         if (localOnly) return 'clean'
         const ctx = await resolveStoryScriptSaveContext(useCreationStore.getState(), getRouteLikeSnapshot())
         if (!ctx) return 'error'
-        const content = useStudioUiStore.getState().nodes.find((item) => item.id === node.id)?.data.prompt ?? node.data.prompt
+        const content =
+            useStudioUiStore.getState().nodes.find((item) => item.id === node.id)?.data.prompt ?? node.data.prompt
         queueStoryScriptAutoSave(ctx, content)
         return flushStoryScriptAutoSave(ctx)
     }, [localOnly, node.data.prompt, node.id])
@@ -50,9 +51,12 @@ export function StudioFlowStoryScriptComposer({node}: { node: StudioCanvasNode }
             return
         }
         const result = await flushScript()
-        if (result === 'saved') message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.1dd6f9f2'))
-        else if (result === 'clean') message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.a0f03da1'))
-        else if (result === 'conflict') message.error(translate('components.studio.flow.composer.studio.flow.story.script.composer.1f694305'))
+        if (result === 'saved')
+            message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.1dd6f9f2'))
+        else if (result === 'clean')
+            message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.a0f03da1'))
+        else if (result === 'conflict')
+            message.error(translate('components.studio.flow.composer.studio.flow.story.script.composer.1f694305'))
         else message.error(translate('components.studio.flow.composer.studio.flow.story.script.composer.f953e12c'))
     }
 
@@ -60,13 +64,19 @@ export function StudioFlowStoryScriptComposer({node}: { node: StudioCanvasNode }
         <div className="studio-flow-composer nodrag nowheel">
             <StudioFlowComposerHeader
                 node={node}
-                subtitle={localOnly ? translate('components.studio.flow.composer.studio.flow.story.script.composer.edf87eec') : translate('components.studio.flow.composer.studio.flow.story.script.composer.3e77b8a5')}
+                subtitle={
+                    localOnly
+                        ? translate('components.studio.flow.composer.studio.flow.story.script.composer.edf87eec')
+                        : translate('components.studio.flow.composer.studio.flow.story.script.composer.3e77b8a5')
+                }
             />
             <StudioComposerFrame
                 node={node}
-                placeholder={localOnly
-                    ? translate('components.studio.flow.composer.studio.flow.story.script.composer.bca050e8')
-                    : translate('components.studio.flow.composer.studio.flow.story.script.composer.0a783506')}
+                placeholder={
+                    localOnly
+                        ? translate('components.studio.flow.composer.studio.flow.story.script.composer.bca050e8')
+                        : translate('components.studio.flow.composer.studio.flow.story.script.composer.0a783506')
+                }
                 onSubmit={saveScript}
             />
         </div>

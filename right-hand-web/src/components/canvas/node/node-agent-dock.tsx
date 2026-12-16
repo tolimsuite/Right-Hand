@@ -50,30 +50,29 @@ import '@/components/share/composer-send/home-composer-flow-styles'
 
 export interface NodeAgentDockHandle {
     reserveAbove: (nodeId: string, rect: AgentDockRect | null) => void
-    reposition: (
-        nodeId: string,
-        selectionRect: AgentDockRect,
-        viewportRect: AgentDockRect
-    ) => void
+    reposition: (nodeId: string, selectionRect: AgentDockRect, viewportRect: AgentDockRect) => void
 }
 
-export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
-    nodeId: string
-    exiting: boolean
-    revealBelow: (nodeId: string, offset: number) => void
-}>(
-    function NodeAgentDock({nodeId, exiting, revealBelow}, ref) {
+export const NodeAgentDock = memo(
+    forwardRef<
+        NodeAgentDockHandle,
+        {
+            nodeId: string
+            exiting: boolean
+            revealBelow: (nodeId: string, offset: number) => void
+        }
+    >(function NodeAgentDock({nodeId, exiting, revealBelow}, ref) {
         const translate = useTranslation()
         const elementRef = useRef<HTMLDivElement>(null)
         const overlaysRef = useRef<HTMLDivElement>(null)
         const boxRef = useRef<HTMLDivElement>(null)
-        const centeredSize = useRef<{ key: string; width: number; height: number } | null>(null)
-        const resize = useRef<{ pointerId: number; x: number; y: number; width: number; height: number } | null>(null)
-        const previousBox = useRef<{ key: string; rect: DOMRect } | null>(null)
+        const centeredSize = useRef<{key: string; width: number; height: number} | null>(null)
+        const resize = useRef<{pointerId: number; x: number; y: number; width: number; height: number} | null>(null)
+        const previousBox = useRef<{key: string; rect: DOMRect} | null>(null)
         const boxAnimation = useRef<Animation | null>(null)
         const wasCentered = useRef(false)
-        const timelineSpaceRef = useRef<{ element: HTMLElement; height: number } | null>(null)
-        const reservedAboveRef = useRef<{ nodeId: string; rect: AgentDockRect | null } | null>(null)
+        const timelineSpaceRef = useRef<{element: HTMLElement; height: number} | null>(null)
+        const reservedAboveRef = useRef<{nodeId: string; rect: AgentDockRect | null} | null>(null)
         const lastRectsRef = useRef<{
             nodeId: string
             selection: AgentDockRect
@@ -95,33 +94,56 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         const scopeKey = useUiStore((state) => state.scopeKey)
         const smartEditOpen = useSmartEdit((state) => state.scopeKey === scopeKey && Boolean(state.nodeId))
         const audioSession = useAudioEditor((state) => state.session)
-        const sourceAudioEditor = Boolean(node && audioSession?.sourceNodeId === node.id && audioSession.scopeKey === scopeKey && audioSession.sourceAudioUrl === node.data.mediaUrl)
+        const sourceAudioEditor = Boolean(
+            node &&
+            audioSession?.sourceNodeId === node.id &&
+            audioSession.scopeKey === scopeKey &&
+            audioSession.sourceAudioUrl === node.data.mediaUrl
+        )
         const audioEdit = sourceAudioEditor ? audioSession : node?.data.audioEdit
-        const showAudio = Boolean(canvasMode === 'free' && node?.data.kind === 'voice' && audioEdit && (sourceAudioEditor || !node.data.composerHidden))
+        const showAudio = Boolean(
+            canvasMode === 'free' &&
+            node?.data.kind === 'voice' &&
+            audioEdit &&
+            (sourceAudioEditor || !node.data.composerHidden)
+        )
         const [flowing, setFlowing] = useState(false)
         const [expandOnly, setExpandOnly] = useState(false)
         const showLighting = Boolean(node && imageLightingNodeId === node.id && node.data.kind === 'image')
         const showMultiAngle = Boolean(node && imageMultiAngleNodeId === node.id && node.data.kind === 'image')
-        const showHd = Boolean(node && node.data.kind === 'image' && node.data.imagePurpose === 'hd' && !node.data.mediaUrl)
-        const showVideoHd = Boolean(node && node.data.kind === 'video' && node.data.videoPurpose === 'hd' && !node.data.mediaUrl)
-        const showVideoDepth = Boolean(node && node.data.kind === 'video' && node.data.videoPurpose === 'depth_capture' && !node.data.mediaUrl)
-        const dockMode = showEmotion ? 'emotion' : showAudio ? 'audio' : showVideoDepth ? 'videoDepth' : showMultiAngle
-            ? 'multiAngle'
-            : showLighting
-                ? 'lighting'
-                : showHd || showVideoHd
-                    ? 'hd'
-                    : 'composer'
+        const showHd = Boolean(
+            node && node.data.kind === 'image' && node.data.imagePurpose === 'hd' && !node.data.mediaUrl
+        )
+        const showVideoHd = Boolean(
+            node && node.data.kind === 'video' && node.data.videoPurpose === 'hd' && !node.data.mediaUrl
+        )
+        const showVideoDepth = Boolean(
+            node && node.data.kind === 'video' && node.data.videoPurpose === 'depth_capture' && !node.data.mediaUrl
+        )
+        const dockMode = showEmotion
+            ? 'emotion'
+            : showAudio
+              ? 'audio'
+              : showVideoDepth
+                ? 'videoDepth'
+                : showMultiAngle
+                  ? 'multiAngle'
+                  : showLighting
+                    ? 'lighting'
+                    : showHd || showVideoHd
+                      ? 'hd'
+                      : 'composer'
         const hideComposer = Boolean(
-            smartEditOpen || node?.data.kind === 'style_library'
-            || shouldHideNodeComposer(node, dockMode, canvasMode)
-            || (emotionSession?.nodeId === node?.id && emotionSession?.phase === 'picking')
-            || (canvasMode === 'free' && node?.data.kind === 'voice' && Boolean(node.data.mediaUrl) && !showAudio)
-            || (node?.data.videoPurpose === 'depth_capture' && Boolean(node.data.mediaUrl))
-            || (imageEditSession && imageEditSession.nodeId === node?.id)
-            || (videoEditSession && videoEditSession.nodeId === node?.id)
-            || (touchEditSession && touchEditSession.nodeId === node?.id)
-            || (layerSplitSession && layerSplitSession.nodeId === node?.id)
+            smartEditOpen ||
+            node?.data.kind === 'style_library' ||
+            shouldHideNodeComposer(node, dockMode, canvasMode) ||
+            (emotionSession?.nodeId === node?.id && emotionSession?.phase === 'picking') ||
+            (canvasMode === 'free' && node?.data.kind === 'voice' && Boolean(node.data.mediaUrl) && !showAudio) ||
+            (node?.data.videoPurpose === 'depth_capture' && Boolean(node.data.mediaUrl)) ||
+            (imageEditSession && imageEditSession.nodeId === node?.id) ||
+            (videoEditSession && videoEditSession.nodeId === node?.id) ||
+            (touchEditSession && touchEditSession.nodeId === node?.id) ||
+            (layerSplitSession && layerSplitSession.nodeId === node?.id)
         )
         const presentationKey = JSON.stringify([scopeKey, node?.id, canvasMode, dockMode, hideComposer])
         const [presentation, setPresentation] = useState(() => ({
@@ -129,117 +151,156 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
             centered: false,
             promptSettling: false
         }))
-        if (presentation.key !== presentationKey) setPresentation({
-            key: presentationKey,
-            centered: false,
-            promptSettling: false
-        })
-        const centerEnabled = canvasMode === 'free' && dockMode === 'composer' && !node?.data.flowBinding && !hideComposer
+        if (presentation.key !== presentationKey)
+            setPresentation({
+                key: presentationKey,
+                centered: false,
+                promptSettling: false
+            })
+        const centerEnabled =
+            canvasMode === 'free' && dockMode === 'composer' && !node?.data.flowBinding && !hideComposer
         const centered = centerEnabled && presentation.key === presentationKey && presentation.centered
         const activePresentation = useRef({key: presentationKey, centered})
         useLayoutEffect(() => {
             activePresentation.current = {key: presentationKey, centered}
         }, [centered, presentationKey])
-        const setCentered = useCallback((next: boolean) => {
-            const active = activePresentation.current
-            if (active.key !== presentationKey || active.centered === next) return
-            const box = boxRef.current
-            if (box && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                previousBox.current = {key: presentationKey, rect: box.getBoundingClientRect()}
-            }
-            setPresentation(current => current.key === presentationKey
-                ? {key: presentationKey, centered: next, promptSettling: !next}
-                : current)
-        }, [presentationKey])
+        const setCentered = useCallback(
+            (next: boolean) => {
+                const active = activePresentation.current
+                if (active.key !== presentationKey || active.centered === next) return
+                const box = boxRef.current
+                if (box && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    previousBox.current = {key: presentationKey, rect: box.getBoundingClientRect()}
+                }
+                setPresentation((current) =>
+                    current.key === presentationKey
+                        ? {key: presentationKey, centered: next, promptSettling: !next}
+                        : current
+                )
+            },
+            [presentationKey]
+        )
         const toggleCentered = useCallback(() => setCentered(!centered), [centered, setCentered])
         const restore = useCallback(() => setCentered(false), [setCentered])
         useEscapeLayer(centered && !exiting, restore)
-        const composerPresentation = useMemo(() => centerEnabled ? {
-            centered,
-            expandOnly: !centered && expandOnly,
-            toggleCentered,
-            restore,
-            getOverlayContainer: () => overlaysRef.current
-        } : null, [centerEnabled, centered, expandOnly, restore, toggleCentered])
-        const dockLabel = showEmotion ? translate('components.canvas.node.node.agent.dock.2acb32b7') : showAudio ? translate('components.canvas.node.node.agent.dock.e46b8f1e') : showVideoDepth ? translate('components.canvas.node.node.agent.dock.488c7361') : showMultiAngle
-            ? translate('components.canvas.node.node.agent.dock.425ef81b')
-            : showLighting
-                ? translate('components.canvas.node.node.agent.dock.20deb78d')
-                : showHd || showVideoHd
-                    ? showVideoHd ? translate('components.canvas.node.node.agent.dock.cfd33c52') : translate('components.canvas.node.node.agent.dock.a9b93b34')
-                    : translate('components.canvas.node.node.agent.dock.df3e73ca')
+        const composerPresentation = useMemo(
+            () =>
+                centerEnabled
+                    ? {
+                          centered,
+                          expandOnly: !centered && expandOnly,
+                          toggleCentered,
+                          restore,
+                          getOverlayContainer: () => overlaysRef.current
+                      }
+                    : null,
+            [centerEnabled, centered, expandOnly, restore, toggleCentered]
+        )
+        const dockLabel = showEmotion
+            ? translate('components.canvas.node.node.agent.dock.2acb32b7')
+            : showAudio
+              ? translate('components.canvas.node.node.agent.dock.e46b8f1e')
+              : showVideoDepth
+                ? translate('components.canvas.node.node.agent.dock.488c7361')
+                : showMultiAngle
+                  ? translate('components.canvas.node.node.agent.dock.425ef81b')
+                  : showLighting
+                    ? translate('components.canvas.node.node.agent.dock.20deb78d')
+                    : showHd || showVideoHd
+                      ? showVideoHd
+                          ? translate('components.canvas.node.node.agent.dock.cfd33c52')
+                          : translate('components.canvas.node.node.agent.dock.a9b93b34')
+                      : translate('components.canvas.node.node.agent.dock.df3e73ca')
 
-        const applyPosition = useCallback((
-            nodeId: string,
-            selectionRect: AgentDockRect,
-            viewportRect: AgentDockRect
-        ) => {
-            if (exiting || activeNodeIdRef.current !== nodeId) return
-            lastRectsRef.current = {nodeId, selection: selectionRect, viewport: viewportRect}
-            const element = elementRef.current
-            if (!element) return
-            const measured = element.getBoundingClientRect()
-            const timeline = centerEnabled ? element.querySelector<HTMLElement>('.video-operation-composer > .video-clip') : null
-            if (timelineSpaceRef.current?.element !== timeline) timelineSpaceRef.current = null
-            const timelineHeight = timeline?.getBoundingClientRect().height ?? 0
-            if (timeline && timelineHeight > 0) {
-                const gap = timeline.parentElement ? Number.parseFloat(getComputedStyle(timeline.parentElement).rowGap) || 0 : 0
-                timelineSpaceRef.current = {element: timeline, height: timelineHeight + gap}
-            }
-            const companionHeight = timelineSpaceRef.current?.height ?? 0
-            const size = resolveNodeAgentDockSize(measured, dockMode)
-            const expanded = dockMode === 'composer' && Boolean(element.querySelector('.composer.is-expanded'))
-            const reservedAbove = reservedAboveRef.current?.nodeId === nodeId ? reservedAboveRef.current.rect : null
-            const position = centered ? placeCenteredNodeComposer(
-                viewportRect, centeredSize.current?.key === presentationKey ? centeredSize.current : undefined
-            ) : canvasMode === 'free'
-                ? dockMode === 'composer' || dockMode === 'hd' || dockMode === 'videoDepth'
-                    ? placeNodeCreationDock(
-                        selectionRect,
-                        viewportRect,
-                        expanded ? {...size, height: measured.height} : size,
-                        {expanded, constrainAvailableHeight: dockMode === 'composer'}
-                    )
-                    : placeVisibleNodeAgentDock(selectionRect, viewportRect, size, reservedAbove)
-                : expanded
-                    ? placeExpandedNodeAgentDock(selectionRect, viewportRect, measured)
-                    : placeNodeAgentDock(selectionRect, viewportRect, size)
-            element.style.left = `${position.left}px`
-            element.style.top = `${position.top}px`
-            element.style.width = `${position.width}px`
-            if (centered) element.style.setProperty('--node-composer-centered-height', `${position.height}px`)
-            else element.style.removeProperty('--node-composer-centered-height')
-            const availableHeight = 'availableHeight' in position && typeof position.availableHeight === 'number'
-                ? position.availableHeight
-                : Math.max(dockMode === 'composer' ? NODE_AGENT_DOCK_RESTING_HEIGHT_PX : 140, viewportRect.bottom - position.top - 16)
-            element.style.setProperty('--node-agent-available-height', `${availableHeight}px`)
-            const viewportLayout = centerEnabled && !centered && 'availableHeight' in position
-                ? resolveNodeAgentDockViewportLayout(availableHeight, position.height, companionHeight)
-                : null
-            const previousViewportLayout = element.dataset.viewportLayout
-            if (viewportLayout) element.dataset.viewportLayout = viewportLayout
-            else delete element.dataset.viewportLayout
-            setExpandOnly(viewportLayout === 'expand-only')
-            if (viewportLayout === 'expand-only' && previousViewportLayout !== viewportLayout) {
-                const activeElement = document.activeElement
-                if (activeElement instanceof HTMLElement && (element.contains(activeElement) || overlaysRef.current?.contains(activeElement))) {
-                    element.querySelector<HTMLButtonElement>(translate('components.canvas.node.node.agent.dock.b885d05a'))?.focus({preventScroll: true})
+        const applyPosition = useCallback(
+            (nodeId: string, selectionRect: AgentDockRect, viewportRect: AgentDockRect) => {
+                if (exiting || activeNodeIdRef.current !== nodeId) return
+                lastRectsRef.current = {nodeId, selection: selectionRect, viewport: viewportRect}
+                const element = elementRef.current
+                if (!element) return
+                const measured = element.getBoundingClientRect()
+                const timeline = centerEnabled
+                    ? element.querySelector<HTMLElement>('.video-operation-composer > .video-clip')
+                    : null
+                if (timelineSpaceRef.current?.element !== timeline) timelineSpaceRef.current = null
+                const timelineHeight = timeline?.getBoundingClientRect().height ?? 0
+                if (timeline && timelineHeight > 0) {
+                    const gap = timeline.parentElement
+                        ? Number.parseFloat(getComputedStyle(timeline.parentElement).rowGap) || 0
+                        : 0
+                    timelineSpaceRef.current = {element: timeline, height: timelineHeight + gap}
                 }
-            }
-            const entering = element.dataset.anchorNodeId !== nodeId
-            element.style.visibility = 'visible'
-            element.style.pointerEvents = 'auto'
-            element.dataset.anchorNodeId = nodeId
-            element.dataset.placement = position.placement
-            if (entering && canvasMode === 'free' && !centered) {
-                revealCanvasChrome(boxRef.current, position.placement)
-                if (centerEnabled) {
-                    const offset = nodeDockRevealOffset(selectionRect, viewportRect)
-                    if (offset > 0) revealBelow(nodeId, offset)
+                const companionHeight = timelineSpaceRef.current?.height ?? 0
+                const size = resolveNodeAgentDockSize(measured, dockMode)
+                const expanded = dockMode === 'composer' && Boolean(element.querySelector('.composer.is-expanded'))
+                const reservedAbove = reservedAboveRef.current?.nodeId === nodeId ? reservedAboveRef.current.rect : null
+                const position = centered
+                    ? placeCenteredNodeComposer(
+                          viewportRect,
+                          centeredSize.current?.key === presentationKey ? centeredSize.current : undefined
+                      )
+                    : canvasMode === 'free'
+                      ? dockMode === 'composer' || dockMode === 'hd' || dockMode === 'videoDepth'
+                          ? placeNodeCreationDock(
+                                selectionRect,
+                                viewportRect,
+                                expanded ? {...size, height: measured.height} : size,
+                                {expanded, constrainAvailableHeight: dockMode === 'composer'}
+                            )
+                          : placeVisibleNodeAgentDock(selectionRect, viewportRect, size, reservedAbove)
+                      : expanded
+                        ? placeExpandedNodeAgentDock(selectionRect, viewportRect, measured)
+                        : placeNodeAgentDock(selectionRect, viewportRect, size)
+                element.style.left = `${position.left}px`
+                element.style.top = `${position.top}px`
+                element.style.width = `${position.width}px`
+                if (centered) element.style.setProperty('--node-composer-centered-height', `${position.height}px`)
+                else element.style.removeProperty('--node-composer-centered-height')
+                const availableHeight =
+                    'availableHeight' in position && typeof position.availableHeight === 'number'
+                        ? position.availableHeight
+                        : Math.max(
+                              dockMode === 'composer' ? NODE_AGENT_DOCK_RESTING_HEIGHT_PX : 140,
+                              viewportRect.bottom - position.top - 16
+                          )
+                element.style.setProperty('--node-agent-available-height', `${availableHeight}px`)
+                const viewportLayout =
+                    centerEnabled && !centered && 'availableHeight' in position
+                        ? resolveNodeAgentDockViewportLayout(availableHeight, position.height, companionHeight)
+                        : null
+                const previousViewportLayout = element.dataset.viewportLayout
+                if (viewportLayout) element.dataset.viewportLayout = viewportLayout
+                else delete element.dataset.viewportLayout
+                setExpandOnly(viewportLayout === 'expand-only')
+                if (viewportLayout === 'expand-only' && previousViewportLayout !== viewportLayout) {
+                    const activeElement = document.activeElement
+                    if (
+                        activeElement instanceof HTMLElement &&
+                        (element.contains(activeElement) || overlaysRef.current?.contains(activeElement))
+                    ) {
+                        element
+                            .querySelector<HTMLButtonElement>(
+                                translate('components.canvas.node.node.agent.dock.b885d05a')
+                            )
+                            ?.focus({preventScroll: true})
+                    }
                 }
-            }
-            realignComposerPopups()
-        }, [centerEnabled, centered, dockMode, exiting, presentationKey, revealBelow, canvasMode, translate])
+                const entering = element.dataset.anchorNodeId !== nodeId
+                element.style.visibility = 'visible'
+                element.style.pointerEvents = 'auto'
+                element.dataset.anchorNodeId = nodeId
+                element.dataset.placement = position.placement
+                if (entering && canvasMode === 'free' && !centered) {
+                    revealCanvasChrome(boxRef.current, position.placement)
+                    if (centerEnabled) {
+                        const offset = nodeDockRevealOffset(selectionRect, viewportRect)
+                        if (offset > 0) revealBelow(nodeId, offset)
+                    }
+                }
+                realignComposerPopups()
+            },
+            [centerEnabled, centered, dockMode, exiting, presentationKey, revealBelow, canvasMode, translate]
+        )
 
         const emptyAspectHeight = node && isEmptyAspectNode(node.data) ? nodeDimensions(node).height : null
         const previousEmptyAspectHeight = useRef<number | null>(null)
@@ -247,8 +308,16 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
             const previous = previousEmptyAspectHeight.current
             previousEmptyAspectHeight.current = emptyAspectHeight
             const rects = lastRectsRef.current
-            if (previous == null || emptyAspectHeight == null || emptyAspectHeight <= previous
-                || !centerEnabled || centered || exiting || rects?.nodeId !== nodeId) return
+            if (
+                previous == null ||
+                emptyAspectHeight == null ||
+                emptyAspectHeight <= previous ||
+                !centerEnabled ||
+                centered ||
+                exiting ||
+                rects?.nodeId !== nodeId
+            )
+                return
             const height = emptyAspectHeight * flow.getState().transform[2]
             const selection = {...rects.selection, height, bottom: rects.selection.top + height}
             const offset = nodeDockRevealOffset(selection, rects.viewport)
@@ -295,16 +364,20 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
             )
         }
 
-        useImperativeHandle(ref, () => ({
-            reserveAbove(nodeId, rect) {
-                reservedAboveRef.current = {nodeId, rect}
-                const last = lastRectsRef.current
-                if (last?.nodeId === nodeId) applyPosition(nodeId, last.selection, last.viewport)
-            },
-            reposition(nodeId, selectionRect, viewportRect) {
-                applyPosition(nodeId, selectionRect, viewportRect)
-            }
-        }), [applyPosition])
+        useImperativeHandle(
+            ref,
+            () => ({
+                reserveAbove(nodeId, rect) {
+                    reservedAboveRef.current = {nodeId, rect}
+                    const last = lastRectsRef.current
+                    if (last?.nodeId === nodeId) applyPosition(nodeId, last.selection, last.viewport)
+                },
+                reposition(nodeId, selectionRect, viewportRect) {
+                    applyPosition(nodeId, selectionRect, viewportRect)
+                }
+            }),
+            [applyPosition]
+        )
 
         useLayoutEffect(() => {
             const element = elementRef.current
@@ -344,10 +417,15 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
             const to = box.getBoundingClientRect()
             if (!from.width || !from.height || !to.width || !to.height) return
 
-            const animation = box.animate([
-                {transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`},
-                {transform: 'none'}
-            ], {duration: centered ? 280 : 240, easing: 'cubic-bezier(.2, .75, .25, 1)'})
+            const animation = box.animate(
+                [
+                    {
+                        transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`
+                    },
+                    {transform: 'none'}
+                ],
+                {duration: centered ? 280 : 240, easing: 'cubic-bezier(.2, .75, .25, 1)'}
+            )
             boxAnimation.current = animation
             dock.dataset.presentationMoving = 'true'
             const finish = () => {
@@ -366,7 +444,7 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         useLayoutEffect(() => {
             if (!presentation.promptSettling) return
             const frame = requestAnimationFrame(() => {
-                setPresentation(current => current.promptSettling ? {...current, promptSettling: false} : current)
+                setPresentation((current) => (current.promptSettling ? {...current, promptSettling: false} : current))
             })
             return () => cancelAnimationFrame(frame)
         }, [presentation.promptSettling])
@@ -374,9 +452,15 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         useLayoutEffect(() => {
             const element = elementRef.current
             if (exiting) return
-            if (centered) element?.querySelector<HTMLElement>('[contenteditable="true"], textarea')?.focus({preventScroll: true})
-            else if (wasCentered.current && (element?.contains(document.activeElement) || document.activeElement === document.body)) {
-                element?.querySelector<HTMLElement>(translate('components.canvas.node.node.agent.dock.b885d05a'))?.focus({preventScroll: true})
+            if (centered)
+                element?.querySelector<HTMLElement>('[contenteditable="true"], textarea')?.focus({preventScroll: true})
+            else if (
+                wasCentered.current &&
+                (element?.contains(document.activeElement) || document.activeElement === document.body)
+            ) {
+                element
+                    ?.querySelector<HTMLElement>(translate('components.canvas.node.node.agent.dock.b885d05a'))
+                    ?.focus({preventScroll: true})
             }
             wasCentered.current = centered
         }, [centered, exiting])
@@ -384,9 +468,18 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         useEffect(() => {
             if (!centered || hideComposer || exiting) return
             const outside = (event: PointerEvent) => {
-                if (!(event.target instanceof Node) || elementRef.current?.contains(event.target) || overlaysRef.current?.contains(event.target)) return
-                if (event.target instanceof Element && (event.target.closest('.style-browser-shell')
-                    || event.target.closest('.ant-modal-wrap')?.querySelector('.style-browser-shell'))) return
+                if (
+                    !(event.target instanceof Node) ||
+                    elementRef.current?.contains(event.target) ||
+                    overlaysRef.current?.contains(event.target)
+                )
+                    return
+                if (
+                    event.target instanceof Element &&
+                    (event.target.closest('.style-browser-shell') ||
+                        event.target.closest('.ant-modal-wrap')?.querySelector('.style-browser-shell'))
+                )
+                    return
                 restore()
             }
             document.addEventListener('pointerdown', outside, true)
@@ -397,12 +490,19 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
             event.stopPropagation()
             if (!centered || event.defaultPrevented || event.nativeEvent.isComposing) return
             if (event.key !== 'Tab') return
-            const selector = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
-            const controls = [elementRef.current, overlaysRef.current].flatMap(root => root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : [])
-                .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden')
+            const selector =
+                'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+            const controls = [elementRef.current, overlaysRef.current]
+                .flatMap((root) => (root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : []))
+                .filter(
+                    (element) =>
+                        element.tabIndex >= 0 &&
+                        element.getClientRects().length > 0 &&
+                        getComputedStyle(element).visibility !== 'hidden'
+                )
             const current = document.activeElement
             if (!controls.length) return
-            if (event.shiftKey && current === controls[0] || !event.shiftKey && current === controls.at(-1)) {
+            if ((event.shiftKey && current === controls[0]) || (!event.shiftKey && current === controls.at(-1))) {
                 event.preventDefault()
                 ;(event.shiftKey ? controls.at(-1) : controls[0])?.focus()
             }
@@ -411,30 +511,53 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         if (!node || hideComposer) return null
         return (
             <StudioComposerPresentationContext.Provider value={composerPresentation}>
-                <div ref={overlaysRef} className="node-composer-overlays" inert={exiting} hidden={exiting}
-                     data-node-composer-overlays={node.id} onKeyDown={handleKeyDown}/>
-                {centerEnabled ? <div className={`node-composer-backdrop${centered && !exiting ? ' is-visible' : ''}`}
-                                      aria-hidden="true" onPointerDown={event => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    restore()
-                }}/> : null}
+                <div
+                    ref={overlaysRef}
+                    className="node-composer-overlays"
+                    inert={exiting}
+                    hidden={exiting}
+                    data-node-composer-overlays={node.id}
+                    onKeyDown={handleKeyDown}
+                />
+                {centerEnabled ? (
+                    <div
+                        className={`node-composer-backdrop${centered && !exiting ? ' is-visible' : ''}`}
+                        aria-hidden="true"
+                        onPointerDown={(event) => {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            restore()
+                        }}
+                    />
+                ) : null}
                 <div
                     ref={elementRef}
                     className={`node-agent-dock node-agent-dock--${canvasMode}${centered ? ' is-centered' : ''}${presentation.promptSettling ? ' is-prompt-settling' : ''}${showLighting ? ' node-agent-dock--lighting' : ''}${showMultiAngle ? ' node-agent-dock--multi-angle' : ''}${showHd || showVideoHd ? ' node-agent-dock--hd' : ''} nodrag nowheel`}
                     role={centered ? 'dialog' : 'form'}
-                    aria-modal={centered && !exiting || undefined}
+                    aria-modal={(centered && !exiting) || undefined}
                     aria-hidden={exiting || undefined}
                     inert={exiting}
                     data-canvas-exiting={exiting ? '' : undefined}
                     aria-label={dockLabel}
                     style={{left: -9999, top: 0, visibility: 'hidden', pointerEvents: 'none'}}
                     onPointerDown={(event) => event.stopPropagation()}
-                    onKeyDownCapture={event => {
-                        if (!centered || event.key !== 'Escape' || event.nativeEvent.isComposing
-                            || !(event.target instanceof HTMLElement) || !event.target.closest('[contenteditable="true"]')) return
-                        const popupOpen = Array.from(overlaysRef.current?.querySelectorAll<HTMLElement>('[role="dialog"], [role="menu"], .ant-popover, .ant-dropdown, .mention-panel') ?? [])
-                            .some(popup => popup.getClientRects().length > 0 && getComputedStyle(popup).visibility !== 'hidden')
+                    onKeyDownCapture={(event) => {
+                        if (
+                            !centered ||
+                            event.key !== 'Escape' ||
+                            event.nativeEvent.isComposing ||
+                            !(event.target instanceof HTMLElement) ||
+                            !event.target.closest('[contenteditable="true"]')
+                        )
+                            return
+                        const popupOpen = Array.from(
+                            overlaysRef.current?.querySelectorAll<HTMLElement>(
+                                '[role="dialog"], [role="menu"], .ant-popover, .ant-dropdown, .mention-panel'
+                            ) ?? []
+                        ).some(
+                            (popup) =>
+                                popup.getClientRects().length > 0 && getComputedStyle(popup).visibility !== 'hidden'
+                        )
                         if (popupOpen) return
                         event.preventDefault()
                         event.stopPropagation()
@@ -448,36 +571,46 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
                         onMouseEnter={() => setFlowing(true)}
                         onMouseLeave={() => setFlowing(false)}
                     >
-                        {showEmotion && emotionSession ? <StudioNodeImageEmotionDock key={emotionSession.id} node={node}
-                                                                                     session={emotionSession}/> : showAudio && audioEdit ?
-                            <StudioAudioEditPanel node={node} edit={audioEdit}
-                                                  sourceEditor={sourceAudioEditor}/> : showVideoDepth ? (
-                                <StudioVideoDepthPanel key={node.id} node={node}/>
-                            ) : showMultiAngle ? (
-                                <StudioNodeImageMultiAngleDock key={node.id} node={node}/>
-                            ) : showLighting ? (
-                                <StudioNodeImageLightingDock key={node.id} node={node}/>
-                            ) : showHd ? (
-                                <StudioImageHdPanel key={node.id} node={node}/>
-                            ) : showVideoHd ? (
-                                <StudioVideoHdPanel key={node.id} node={node}/>
-                            ) : (
-                                <StudioNodeComposer key={node.id} node={node}/>
-                            )}
+                        {showEmotion && emotionSession ? (
+                            <StudioNodeImageEmotionDock key={emotionSession.id} node={node} session={emotionSession} />
+                        ) : showAudio && audioEdit ? (
+                            <StudioAudioEditPanel node={node} edit={audioEdit} sourceEditor={sourceAudioEditor} />
+                        ) : showVideoDepth ? (
+                            <StudioVideoDepthPanel key={node.id} node={node} />
+                        ) : showMultiAngle ? (
+                            <StudioNodeImageMultiAngleDock key={node.id} node={node} />
+                        ) : showLighting ? (
+                            <StudioNodeImageLightingDock key={node.id} node={node} />
+                        ) : showHd ? (
+                            <StudioImageHdPanel key={node.id} node={node} />
+                        ) : showVideoHd ? (
+                            <StudioVideoHdPanel key={node.id} node={node} />
+                        ) : (
+                            <StudioNodeComposer key={node.id} node={node} />
+                        )}
                     </div>
                     {centered ? (
-                        <CanvasTooltip title={translate('components.canvas.node.node.agent.dock.f30bc950')}
-                                       placement="top">
-            <span className="node-agent-dock__resize-trigger">
-              <button type="button" className="node-agent-dock__resize"
-                      aria-label={translate('components.canvas.node.node.agent.dock.c41f3e54')}
-                      onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={stopResize}
-                      onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={resizeWithKeyboard}/>
-            </span>
+                        <CanvasTooltip
+                            title={translate('components.canvas.node.node.agent.dock.f30bc950')}
+                            placement="top"
+                        >
+                            <span className="node-agent-dock__resize-trigger">
+                                <button
+                                    type="button"
+                                    className="node-agent-dock__resize"
+                                    aria-label={translate('components.canvas.node.node.agent.dock.c41f3e54')}
+                                    onPointerDown={startResize}
+                                    onPointerMove={moveResize}
+                                    onPointerUp={stopResize}
+                                    onPointerCancel={stopResize}
+                                    onLostPointerCapture={stopResize}
+                                    onKeyDown={resizeWithKeyboard}
+                                />
+                            </span>
                         </CanvasTooltip>
                     ) : null}
                 </div>
             </StudioComposerPresentationContext.Provider>
         )
-    }
-))
+    })
+)

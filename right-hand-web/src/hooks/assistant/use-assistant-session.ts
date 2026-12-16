@@ -6,12 +6,26 @@ import {type AssistantTransport, createAssistantApi, mainAssistantTransport} fro
 import {assistantDigest} from '@/utils/assistant/assistant-request-coordinator'
 import {AssistantSessionStore} from '@/utils/assistant/assistant-session-store'
 
-export function useAssistantSession(scope: AssistantScope, actorId: string, transport: AssistantTransport = mainAssistantTransport, startFresh = false, enabled = true) {
+export function useAssistantSession(
+    scope: AssistantScope,
+    actorId: string,
+    transport: AssistantTransport = mainAssistantTransport,
+    startFresh = false,
+    enabled = true
+) {
     const scopeKey = assistantDigest(scope)
     const identity = transport.identityKey()
-    const store = useMemo(() => new AssistantSessionStore(createAssistantApi(transport, identity), JSON.parse(scopeKey) as AssistantScope, actorId, startFresh),
-        [actorId, scopeKey, transport, identity, startFresh])
-    const previous = useRef<{ store: AssistantSessionStore; actorId: string } | null>(null)
+    const store = useMemo(
+        () =>
+            new AssistantSessionStore(
+                createAssistantApi(transport, identity),
+                JSON.parse(scopeKey) as AssistantScope,
+                actorId,
+                startFresh
+            ),
+        [actorId, scopeKey, transport, identity, startFresh]
+    )
+    const previous = useRef<{store: AssistantSessionStore; actorId: string} | null>(null)
     const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
     useEffect(() => {
         if (previous.current && previous.current.actorId !== actorId) previous.current.store.clearPrivateRecovery()

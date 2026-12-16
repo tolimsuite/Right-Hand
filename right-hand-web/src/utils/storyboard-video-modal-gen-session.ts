@@ -9,12 +9,7 @@ export const STORYBOARD_VIDEO_MODAL_GEN_SESSION_KEY = 'storyboard-video-modal-ge
 export const STORYBOARD_VIDEO_MODAL_DISMISSED_KEY = 'storyboard-video-modal-user-dismissed'
 
 export type StoryboardVideoModalGenTaskKind =
-    | 'i2v'
-    | 'multi'
-    | 'edge'
-    | 'grid'
-    | 'video-prompt-gen'
-    | 'multi-video-prompt-gen'
+    'i2v' | 'multi' | 'edge' | 'grid' | 'video-prompt-gen' | 'multi-video-prompt-gen'
 
 export type StoryboardVideoModalGenSession = {
     storyboardId: number
@@ -26,7 +21,7 @@ export type StoryboardVideoModalGenSession = {
 export function persistStoryboardVideoModalGenSession(
     storyboardId: number,
     sceneIdx: number,
-    extra?: { taskKind?: StoryboardVideoModalGenTaskKind; taskId?: number },
+    extra?: {taskKind?: StoryboardVideoModalGenTaskKind; taskId?: number},
     sessionScope?: ModalGenSessionScope | null
 ) {
     if (!(typeof window !== 'undefined')) return
@@ -42,18 +37,13 @@ export function persistStoryboardVideoModalGenSession(
             JSON.stringify({
                 storyboardId,
                 sceneIdx,
-                ...(extra?.taskKind
-                    ? {taskKind: extra.taskKind}
-                    : prev?.taskKind
-                        ? {taskKind: prev.taskKind}
-                        : {}),
+                ...(extra?.taskKind ? {taskKind: extra.taskKind} : prev?.taskKind ? {taskKind: prev.taskKind} : {}),
                 ...(taskId != null ? {taskId} : {})
             } satisfies StoryboardVideoModalGenSession),
             sessionScope
         )
         removeScopedSessionItem(STORYBOARD_VIDEO_MODAL_DISMISSED_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearStoryboardVideoModalGenSession(sessionScope?: ModalGenSessionScope | null) {
@@ -66,14 +56,9 @@ export function markStoryboardVideoModalUserDismissed(
 ) {
     if (!(typeof window !== 'undefined')) return
     try {
-        writeScopedSessionItem(
-            STORYBOARD_VIDEO_MODAL_DISMISSED_KEY,
-            String(storyboardId),
-            sessionScope
-        )
+        writeScopedSessionItem(STORYBOARD_VIDEO_MODAL_DISMISSED_KEY, String(storyboardId), sessionScope)
         removeScopedSessionItem(STORYBOARD_VIDEO_MODAL_GEN_SESSION_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearStoryboardVideoModalUserDismissed(sessionScope?: ModalGenSessionScope | null) {
@@ -86,10 +71,7 @@ export function isStoryboardVideoModalUserDismissed(
 ): boolean {
     if (!(typeof window !== 'undefined')) return false
     try {
-        return (
-            readScopedSessionItem(STORYBOARD_VIDEO_MODAL_DISMISSED_KEY, sessionScope) ===
-            String(storyboardId)
-        )
+        return readScopedSessionItem(STORYBOARD_VIDEO_MODAL_DISMISSED_KEY, sessionScope) === String(storyboardId)
     } catch {
         return false
     }
@@ -111,20 +93,18 @@ export function readStoryboardVideoModalGenSession(
             o.taskKind === 'multi'
                 ? 'multi'
                 : o.taskKind === 'edge'
-                    ? 'edge'
-                    : o.taskKind === 'grid'
-                        ? 'grid'
-                        : o.taskKind === 'video-prompt-gen'
-                            ? 'video-prompt-gen'
-                            : o.taskKind === 'multi-video-prompt-gen'
-                                ? 'multi-video-prompt-gen'
-                                : o.taskKind === 'i2v'
-                                    ? 'i2v'
-                                    : undefined
+                  ? 'edge'
+                  : o.taskKind === 'grid'
+                    ? 'grid'
+                    : o.taskKind === 'video-prompt-gen'
+                      ? 'video-prompt-gen'
+                      : o.taskKind === 'multi-video-prompt-gen'
+                        ? 'multi-video-prompt-gen'
+                        : o.taskKind === 'i2v'
+                          ? 'i2v'
+                          : undefined
         const taskId =
-            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0
-                ? Number(o.taskId)
-                : undefined
+            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0 ? Number(o.taskId) : undefined
         return {
             storyboardId,
             sceneIdx,

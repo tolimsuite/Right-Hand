@@ -8,13 +8,13 @@ import {NodeMediaPlaceholder} from '../node-media-placeholder'
 import {CanvasTooltip} from '../../chrome/canvas-tooltip'
 
 export function ImageNodePreview({
-                                     mediaUrl,
-                                     title,
-                                     deferOffscreen = false,
-                                     onIntrinsicSize,
-                                     onPreview,
-                                     onDownload
-                                 }: {
+    mediaUrl,
+    title,
+    deferOffscreen = false,
+    onIntrinsicSize,
+    onPreview,
+    onDownload
+}: {
     mediaUrl: string
     title: string
     deferOffscreen?: boolean
@@ -26,7 +26,7 @@ export function ImageNodePreview({
     const host = useRef<HTMLDivElement>(null)
     const image = useRef<HTMLImageElement>(null)
     const [attempt, setAttempt] = useState(0)
-    const [load, setLoad] = useState<{ key: string; failed: boolean } | null>(null)
+    const [load, setLoad] = useState<{key: string; failed: boolean} | null>(null)
     const loadKey = mediaUrl + ':' + attempt
     const settled = load?.key === loadKey
     const failed = settled && load?.failed === true
@@ -39,10 +39,10 @@ export function ImageNodePreview({
                 data-source-image="true"
                 src={requested ? mediaUrl : undefined}
                 decoding={deferOffscreen ? 'async' : 'auto'}
-                alt={translate('components.canvas.node.image.image.node.preview.9fcebed8', {p0: (title) ?? ''})}
+                alt={translate('components.canvas.node.image.image.node.preview.9fcebed8', {p0: title ?? ''})}
                 draggable={false}
                 style={deferOffscreen && (!settled || failed) ? {visibility: 'hidden'} : undefined}
-                onError={event => {
+                onError={(event) => {
                     if (deferOffscreen && event.currentTarget === image.current) setLoad({key: loadKey, failed: true})
                 }}
                 onLoad={(event) => {
@@ -51,9 +51,9 @@ export function ImageNodePreview({
                     onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
                 }}
             />
-            {deferOffscreen && (!settled || failed)
-                ? <NodeMediaPlaceholder kind="image" failed={failed} onRetry={() => setAttempt(value => value + 1)}/>
-                : null}
+            {deferOffscreen && (!settled || failed) ? (
+                <NodeMediaPlaceholder kind="image" failed={failed} onRetry={() => setAttempt((value) => value + 1)} />
+            ) : null}
             <div className="image-node-preview__actions nodrag">
                 <CanvasTooltip title={translate('components.canvas.node.image.image.node.preview.953be6bc')}>
                     <button
@@ -65,7 +65,7 @@ export function ImageNodePreview({
                             onPreview()
                         }}
                     >
-                        <ExpandAltOutlined/>
+                        <ExpandAltOutlined />
                     </button>
                 </CanvasTooltip>
                 <CanvasTooltip title={translate('components.canvas.node.image.image.node.preview.8bc55578')}>
@@ -78,7 +78,7 @@ export function ImageNodePreview({
                             onDownload()
                         }}
                     >
-                        <DownloadOutlined/>
+                        <DownloadOutlined />
                     </button>
                 </CanvasTooltip>
             </div>

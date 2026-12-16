@@ -14,16 +14,16 @@ export type Step3SseQueueItem = {
 }
 
 export type Step3SseAcquireDecision =
-    | { kind: 'already-active'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[] }
-    | { kind: 'acquired'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[] }
-    | { kind: 'enqueued'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[] }
+    | {kind: 'already-active'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]}
+    | {kind: 'acquired'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]}
+    | {kind: 'enqueued'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]}
     | {
-    kind: 'preempt'
-    releaseTaskId: number
-    active: Step3SseActiveSlot[]
-    queue: Step3SseQueueItem[]
-}
-    | { kind: 'rejected'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[] }
+          kind: 'preempt'
+          releaseTaskId: number
+          active: Step3SseActiveSlot[]
+          queue: Step3SseQueueItem[]
+      }
+    | {kind: 'rejected'; active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]}
 
 export type Step3SseReleaseDecision = {
     active: Step3SseActiveSlot[]
@@ -128,7 +128,7 @@ export function decideStep3SseDrainOnce(input: {
     maxSlots: number
     active: Step3SseActiveSlot[]
     queue: Step3SseQueueItem[]
-}): { active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]; drained: Step3SseQueueItem | null } {
+}): {active: Step3SseActiveSlot[]; queue: Step3SseQueueItem[]; drained: Step3SseQueueItem | null} {
     const max = Math.max(1, Math.floor(Number(input.maxSlots) || MAX_STEP3_SSE))
     const active = cloneActive(input.active)
     const queue = cloneQueue(input.queue)
@@ -138,7 +138,6 @@ export function decideStep3SseDrainOnce(input: {
     const drained = queue[0]!
     return {active, queue: queue.slice(1), drained}
 }
-
 
 let runtimeActive: Step3SseActiveSlot[] = []
 let runtimeQueue: Step3SseQueueItem[] = []
@@ -165,12 +164,12 @@ export function hasStep3SseSlot(taskId: number): boolean {
 }
 
 export type Step3SseAcquireResult =
-    | { kind: 'acquired' }
-    | { kind: 'already-active' }
-    | { kind: 'enqueued' }
-    | { kind: 'preempt'; releaseTaskId: number }
-    | { kind: 'rejected' }
-    | { kind: 'skipped' }
+    | {kind: 'acquired'}
+    | {kind: 'already-active'}
+    | {kind: 'enqueued'}
+    | {kind: 'preempt'; releaseTaskId: number}
+    | {kind: 'rejected'}
+    | {kind: 'skipped'}
 
 export function tryAcquireStep3SseSlot(input: {
     taskId: number
@@ -225,9 +224,7 @@ export function requeueStep3SseItemToEnd(item: Step3SseQueueItem): void {
     })
 }
 
-export function drainStep3SseQueue(
-    onDrain: (item: Step3SseQueueItem) => Step3SseAcquireResult
-): void {
+export function drainStep3SseQueue(onDrain: (item: Step3SseQueueItem) => Step3SseAcquireResult): void {
     let guard = 0
     let consecutiveSkips = 0
     while (guard++ < MAX_STEP3_SSE * 4) {

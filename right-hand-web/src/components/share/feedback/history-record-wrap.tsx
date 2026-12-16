@@ -36,23 +36,20 @@ const BTN_FADE_CLASS: Record<Exclude<BtnPhase, 'hidden'>, string> = {
 const BTN_LEAVE_MS = 240
 
 export function HistoryRecordWrap({
-                                      showSetMain,
-                                      isMain = false,
-                                      setMainLabel,
-                                      selectedMainLabel,
-                                      unsetMainLabel,
-                                      setMainLoading,
-                                      onSetMain,
-                                      onUnsetMain,
-                                      children
-                                  }: HistoryRecordWrapProps) {
+    showSetMain,
+    isMain = false,
+    setMainLabel,
+    selectedMainLabel,
+    unsetMainLabel,
+    setMainLoading,
+    onSetMain,
+    onUnsetMain,
+    children
+}: HistoryRecordWrapProps) {
     const translate = useTranslation()
     const resolvedSelectedMainLabel =
-        selectedMainLabel ??
-        translate('components.share.feedback.history.record.wrap.3fff8d6e')
-    const resolvedUnsetMainLabel =
-        unsetMainLabel ??
-        translate('components.share.feedback.history.record.wrap.8ad1b396')
+        selectedMainLabel ?? translate('components.share.feedback.history.record.wrap.3fff8d6e')
+    const resolvedUnsetMainLabel = unsetMainLabel ?? translate('components.share.feedback.history.record.wrap.8ad1b396')
     const wrapRef = useRef<HTMLDivElement | null>(null)
     const [btnPhase, setBtnPhase] = useState<BtnPhase>('hidden')
     const [btnStyle, setBtnStyle] = useState<CSSProperties>({})
@@ -166,18 +163,17 @@ export function HistoryRecordWrap({
     }, [])
 
     return (
-        <div
-            ref={wrapRef}
-            className="history-record-wrap"
-            onMouseEnter={showBtn}
-            onMouseLeave={scheduleHide}
-        >
+        <div ref={wrapRef} className="history-record-wrap" onMouseEnter={showBtn} onMouseLeave={scheduleHide}>
             {children}
             {showSetMain || isMain ? (
                 <button
                     type="button"
                     className="history-main-toggle"
-                    aria-label={isMain ? resolvedUnsetMainLabel : setMainLabel || translate('components.share.feedback.history.record.wrap.ea0cb038')}
+                    aria-label={
+                        isMain
+                            ? resolvedUnsetMainLabel
+                            : setMainLabel || translate('components.share.feedback.history.record.wrap.ea0cb038')
+                    }
                     aria-pressed={isMain}
                     disabled={setMainLoading}
                     onClick={handleToggleMainClick}
@@ -191,31 +187,31 @@ export function HistoryRecordWrap({
             ) : null}
             {btnPhase !== 'hidden' && typeof document !== 'undefined'
                 ? createPortal(
-                    isMain ? (
-                        <span
-                            className={`history-set-main-btn history-set-main-btn--status history-set-main-btn--floating ${BTN_FADE_CLASS[btnPhase]}`}
-                            style={btnStyle}
-                            role="status"
-                            onMouseEnter={showBtn}
-                            onMouseLeave={scheduleHide}
-                        >
-                {resolvedSelectedMainLabel}
-              </span>
-                    ) : (
-                        <button
-                            type="button"
-                            className={`history-set-main-btn history-set-main-btn--floating ${BTN_FADE_CLASS[btnPhase]}`}
-                            style={btnStyle}
-                            disabled={setMainLoading}
-                            onMouseEnter={showBtn}
-                            onMouseLeave={scheduleHide}
-                            onClick={handleSetMainClick}
-                        >
-                            {setMainLabel}
-                        </button>
-                    ),
-                    document.body
-                )
+                      isMain ? (
+                          <span
+                              className={`history-set-main-btn history-set-main-btn--status history-set-main-btn--floating ${BTN_FADE_CLASS[btnPhase]}`}
+                              style={btnStyle}
+                              role="status"
+                              onMouseEnter={showBtn}
+                              onMouseLeave={scheduleHide}
+                          >
+                              {resolvedSelectedMainLabel}
+                          </span>
+                      ) : (
+                          <button
+                              type="button"
+                              className={`history-set-main-btn history-set-main-btn--floating ${BTN_FADE_CLASS[btnPhase]}`}
+                              style={btnStyle}
+                              disabled={setMainLoading}
+                              onMouseEnter={showBtn}
+                              onMouseLeave={scheduleHide}
+                              onClick={handleSetMainClick}
+                          >
+                              {setMainLabel}
+                          </button>
+                      ),
+                      document.body
+                  )
                 : null}
         </div>
     )

@@ -1,6 +1,6 @@
 'use client'
 
-import type {CanvasNode as StudioCanvasNode} from "@/types"
+import type {CanvasNode as StudioCanvasNode} from '@/types'
 import {StudioFlowDubbingComposer} from './studio-flow-dubbing-composer'
 import {StudioFlowGlobalSettingComposer} from './studio-flow-global-setting-composer'
 import {StudioFlowPreviewComposer} from './studio-flow-preview-composer'
@@ -10,31 +10,31 @@ import {StudioFlowStoryScriptComposer} from './studio-flow-story-script-composer
 import {StudioFlowStoryboardComposer} from './studio-flow-storyboard-composer'
 import {StudioFlowStoryboardVideoComposer} from './studio-flow-storyboard-video-composer'
 
-export function StudioFlowComposerRouter({node}: { node: StudioCanvasNode }) {
+export function StudioFlowComposerRouter({node}: {node: StudioCanvasNode}) {
     const binding = node.data.flowBinding
     if (!binding) return null
 
     if (binding.role === 'step') {
-        if (binding.step === 'global-setting') return <StudioFlowGlobalSettingComposer node={node}/>
-        if (binding.step === 'story-script') return <StudioFlowStoryScriptComposer node={node}/>
-        if (binding.step === 'preview') return <StudioFlowPreviewComposer node={node}/>
-        return <StudioFlowStepComposer node={node} step={binding.step}/>
+        if (binding.step === 'global-setting') return <StudioFlowGlobalSettingComposer node={node} />
+        if (binding.step === 'story-script') return <StudioFlowStoryScriptComposer node={node} />
+        if (binding.step === 'preview') return <StudioFlowPreviewComposer node={node} />
+        return <StudioFlowStepComposer node={node} step={binding.step} />
     }
 
     switch (binding.entityType) {
         case 'story_script':
-            return <StudioFlowStoryScriptComposer node={node}/>
+            return <StudioFlowStoryScriptComposer node={node} />
         case 'rps_asset':
-            return <StudioFlowRpsAssetComposer node={node}/>
+            return <StudioFlowRpsAssetComposer node={node} />
         case 'storyboard':
-            return <StudioFlowStoryboardComposer node={node}/>
+            return <StudioFlowStoryboardComposer node={node} />
         case 'storyboard_video':
-            return <StudioFlowStoryboardVideoComposer node={node}/>
+            return <StudioFlowStoryboardVideoComposer node={node} />
         case 'dubbing':
-            return <StudioFlowDubbingComposer node={node}/>
+            return <StudioFlowDubbingComposer node={node} />
         case 'preview':
-            return <StudioFlowPreviewComposer node={node}/>
+            return <StudioFlowPreviewComposer node={node} />
         default:
-            return <StudioFlowStepComposer node={node} step={binding.step}/>
+            return <StudioFlowStepComposer node={node} step={binding.step} />
     }
 }

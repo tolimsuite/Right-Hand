@@ -2,8 +2,9 @@ import {translate as translateGlobal} from '@/locales'
 import {localeMessageValues} from '@/locales/locale-values'
 import {includesLocalizedText} from '@/utils/localized-text-match'
 
-
-export const PROJECT_PUBLIC_LOCK_MSG = localeMessageValues('components.supporting.utils.project.audit.public_lock_message')[0]!
+export const PROJECT_PUBLIC_LOCK_MSG = localeMessageValues(
+    'components.supporting.utils.project.audit.public_lock_message'
+)[0]!
 
 export type AuditMediaRow = {
     status?: number | null
@@ -22,33 +23,22 @@ export type FullVideoExportRow = {
 
 export function hasExportedFullVideo(row?: FullVideoExportRow | null): boolean {
     if (Number(row?.exportStatus) === 2) return true
-    return (
-        Boolean(String(row?.finalVideoUrl || '').trim()) ||
-        Boolean(String(row?.pendingVideoUrl || '').trim())
-    )
+    return Boolean(String(row?.finalVideoUrl || '').trim()) || Boolean(String(row?.pendingVideoUrl || '').trim())
 }
 
 export function isFullVideoExportStale(row?: FullVideoExportRow | null): boolean {
     if (Number(row?.exportStatus) === 2) return false
     if (Number(row?.exportStatus) !== 0) return false
-    return (
-        Boolean(String(row?.finalVideoUrl || '').trim()) ||
-        Boolean(String(row?.pendingVideoUrl || '').trim())
-    )
+    return Boolean(String(row?.finalVideoUrl || '').trim()) || Boolean(String(row?.pendingVideoUrl || '').trim())
 }
 
 export function canPublishWithCurrentFullVideo(row?: FullVideoExportRow | null): boolean {
     if (Number(row?.exportStatus) === 0) return false
-    return (
-        Number(row?.exportStatus) === 2 ||
-        Boolean(String(row?.pendingVideoUrl || '').trim())
-    )
+    return Number(row?.exportStatus) === 2 || Boolean(String(row?.pendingVideoUrl || '').trim())
 }
 
-export const PUBLISH_NEED_EXPORT_TIP_KEY =
-    'components.supporting.utils.project.audit.need_export_tip'
-export const PUBLISH_STALE_EXPORT_TIP_KEY =
-    'components.supporting.utils.project.audit.stale_export_tip'
+export const PUBLISH_NEED_EXPORT_TIP_KEY = 'components.supporting.utils.project.audit.need_export_tip'
+export const PUBLISH_STALE_EXPORT_TIP_KEY = 'components.supporting.utils.project.audit.stale_export_tip'
 
 export function resolvePublishToCasePlazaBlockReason(
     row?: FullVideoExportRow | null,
@@ -101,12 +91,13 @@ export function needsSubmitAuditBeforePublish(row?: AuditMediaRow | null): boole
 export function auditSubmitBlockedReason(row?: AuditMediaRow | null): string | null {
     const status = row?.status
     if (status === 3) return translateGlobal('components.supporting.utils.project.audit.94a7d0e6')
-    if (status === 4 && !hasPendingReauditVideo(row)) return translateGlobal('components.supporting.utils.project.audit.c17cd830')
+    if (status === 4 && !hasPendingReauditVideo(row))
+        return translateGlobal('components.supporting.utils.project.audit.c17cd830')
     return null
 }
 
 export function isProjectPublicLockError(err: unknown): boolean {
-    const msg = String((err as { msg?: string })?.msg || (err as Error)?.message || '').trim()
+    const msg = String((err as {msg?: string})?.msg || (err as Error)?.message || '').trim()
     return includesLocalizedText(msg, 'components.supporting.utils.project.audit.public_lock_message')
 }
 

@@ -41,7 +41,13 @@ export async function buildMaskedEditReferenceFile(
         ctx.putImageData(pixels, 0, 0)
 
         const blob = await new Promise<Blob>((resolve, reject) => {
-            out.toBlob((value) => (value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-mask.a2e00f1a')))), 'image/png')
+            out.toBlob(
+                (value) =>
+                    value
+                        ? resolve(value)
+                        : reject(new Error(translateGlobal('components.utils.studio.image-mask.a2e00f1a'))),
+                'image/png'
+            )
         })
         return new File([blob], `${fileBaseName}-mask-ref.png`, {type: 'image/png'})
     } finally {
@@ -53,7 +59,8 @@ export async function buildCanvasImageEditMaskFile(mediaUrl: string, maskCanvas:
     const {loadCanvasImage} = await import('@/utils/studio/canvas-image-load')
     const source = await loadCanvasImage(mediaUrl)
     try {
-        if (source.width * source.height > 20_000_000) throw new Error(translateGlobal('components.utils.studio.image-mask.7b714b56'))
+        if (source.width * source.height > 20_000_000)
+            throw new Error(translateGlobal('components.utils.studio.image-mask.7b714b56'))
         const scaled = document.createElement('canvas')
         scaled.width = source.width
         scaled.height = source.height
@@ -73,9 +80,16 @@ export async function buildCanvasImageEditMaskFile(mediaUrl: string, maskCanvas:
         if (!painted) throw new Error(translateGlobal('components.utils.studio.image-mask.f52eae65'))
         context.putImageData(pixels, 0, 0)
         const blob = await new Promise<Blob>((resolve, reject) => {
-            scaled.toBlob((value) => value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-mask.3924512a'))), 'image/png')
+            scaled.toBlob(
+                (value) =>
+                    value
+                        ? resolve(value)
+                        : reject(new Error(translateGlobal('components.utils.studio.image-mask.3924512a'))),
+                'image/png'
+            )
         })
-        if (blob.size > 50 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.image-mask.27d03b23'))
+        if (blob.size > 50 * 1024 * 1024)
+            throw new Error(translateGlobal('components.utils.studio.image-mask.27d03b23'))
         return new File([blob], 'image-edit-mask.png', {type: 'image/png'})
     } finally {
         source.dispose()

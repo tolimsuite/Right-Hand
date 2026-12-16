@@ -5,17 +5,17 @@ import {ExclamationCircleOutlined, SafetyCertificateOutlined} from '@ant-design/
 import './assistant-confirmation-styles'
 
 export function AssistantConfirmationSection({
-                                                 presentation,
-                                                 label,
-                                                 title = label,
-                                                 role,
-                                                 children,
-                                                 actions,
-                                                 approvalId,
-                                                 modelCode,
-                                                 toolCode,
-                                                 detail
-                                             }: {
+    presentation,
+    label,
+    title = label,
+    role,
+    children,
+    actions,
+    approvalId,
+    modelCode,
+    toolCode,
+    detail
+}: {
     presentation?: 'canvas'
     label: string
     title?: string
@@ -28,19 +28,26 @@ export function AssistantConfirmationSection({
     detail?: ReactNode
     fallbackClassName?: string
 }) {
-    return <section
-        className={`assistant-decision ${presentation === 'canvas' ? 'canvas-assistant-confirmation' : 'assistant-generation-confirmation'}`}
-        aria-label={label} role={role}
-        data-assistant-operation-approval-id={approvalId} data-assistant-operation-model-code={modelCode}
-        data-assistant-operation-tool-code={toolCode}>
-        <div className="assistant-decision__heading">
-            <span className="assistant-decision__icon" aria-hidden>{role === 'alert' ? <ExclamationCircleOutlined/> :
-                <SafetyCertificateOutlined/>}</span>
-            <h3>{title}</h3>
-            {detail ? <div className="assistant-decision__detail">{detail}</div> : null}
-        </div>
-        {children ? <div className="assistant-decision__body">{children}</div> : null}
-        {actions ? <div
-            className="assistant-decision__actions assistant-generation-confirmation-actions">{actions}</div> : null}
-    </section>
+    return (
+        <section
+            className={`assistant-decision ${presentation === 'canvas' ? 'canvas-assistant-confirmation' : 'assistant-generation-confirmation'}`}
+            aria-label={label}
+            role={role}
+            data-assistant-operation-approval-id={approvalId}
+            data-assistant-operation-model-code={modelCode}
+            data-assistant-operation-tool-code={toolCode}
+        >
+            <div className="assistant-decision__heading">
+                <span className="assistant-decision__icon" aria-hidden>
+                    {role === 'alert' ? <ExclamationCircleOutlined /> : <SafetyCertificateOutlined />}
+                </span>
+                <h3>{title}</h3>
+                {detail ? <div className="assistant-decision__detail">{detail}</div> : null}
+            </div>
+            {children ? <div className="assistant-decision__body">{children}</div> : null}
+            {actions ? (
+                <div className="assistant-decision__actions assistant-generation-confirmation-actions">{actions}</div>
+            ) : null}
+        </section>
+    )
 }

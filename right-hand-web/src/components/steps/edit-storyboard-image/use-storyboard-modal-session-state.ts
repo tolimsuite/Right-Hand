@@ -55,9 +55,7 @@ export interface StoryboardModalSessionStateApi {
         itemIdx: number
         taskKind: string
     }
-    getModalImageGenTask: (
-        storyboardId: number
-    ) => ReturnType<typeof findStoryboardImageGenTaskInScopes>
+    getModalImageGenTask: (storyboardId: number) => ReturnType<typeof findStoryboardImageGenTaskInScopes>
     isDialogueModalTask: (task: ReturnType<typeof findStoryboardImageGenTaskInScopes>) => boolean
     isCanvasOverlayModalTask: (
         task: ReturnType<typeof findStoryboardImageGenTaskInScopes> | null | undefined
@@ -67,9 +65,7 @@ export interface StoryboardModalSessionStateApi {
     clearStoryboardPanelImageGenerating: (storyboardId: number) => void
     readSessionForScene: (sceneIdx: number) => ReturnType<typeof readModalImageGenSession>
     isModalOverlaySessionTab: (tab?: ModalImageGenSessionTab) => boolean
-    isModalStoryboardGenerateSession: (
-        session: ReturnType<typeof readModalImageGenSession>
-    ) => boolean
+    isModalStoryboardGenerateSession: (session: ReturnType<typeof readModalImageGenSession>) => boolean
     shouldRestoreStoryboardImageGenerate: (sceneIdx: number) => boolean
     clearStaleStoryboardGenUiForScene: (sceneIdx: number) => void
     isStoryboardImageGenerationInProgress: (storyboardId: number) => boolean
@@ -84,7 +80,7 @@ export interface StoryboardModalSessionStateApi {
         storyboardId: number,
         sceneIdx: number,
         taskId: number,
-        extra?: { tab?: ModalImageGenSessionTab; imageIdx?: number },
+        extra?: {tab?: ModalImageGenSessionTab; imageIdx?: number},
         sessionScope?: ModalGenSessionScope | null,
         scopeKey?: string
     ) => void
@@ -100,10 +96,7 @@ export interface StoryboardModalSessionStateApi {
     ensureOverlayGeneratingPlaceholderImage: (sceneIdx: number) => void
     clearLocalGeneratingPlaceholdersForScene: (sceneIdx: number) => void
     finalizeMappedImagesWhileGenerating: (sceneIdx: number, mapped: any[]) => any[]
-    isModalStoryboardImageUiActive: (
-        storyboardId: number | null | undefined,
-        sceneIdx?: number
-    ) => boolean
+    isModalStoryboardImageUiActive: (storyboardId: number | null | undefined, sceneIdx?: number) => boolean
     clearModalStoryboardImageGenTaskEverywhere: (storyboardId: number) => void
     clearModalStoryboardImageLoadingUi: (storyboardId: number, sceneIdx: number) => void
     clearModalDialogueLoadingUi: (storyboardId: number, sceneIdx: number, imageIdx: number) => void
@@ -118,9 +111,7 @@ export interface StoryboardModalSessionStateApi {
     suspendOtherStoryboardImageModalFollows: (keepStoryboardId: number | null) => void
 }
 
-export function useStoryboardModalSessionState(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalSessionStateApi {
+export function useStoryboardModalSessionState(ctx: EditStoryboardImageModalCtx): StoryboardModalSessionStateApi {
     const translate = useTranslation()
     const sessionCore = createStoryboardModalSessionCore(ctx)
     const {
@@ -155,10 +146,7 @@ export function useStoryboardModalSessionState(
         finalizeMappedImagesWhileGenerating
     } = sessionCore
 
-    function isModalStoryboardImageUiActive(
-        storyboardId: number | null | undefined,
-        sceneIdx?: number
-    ): boolean {
+    function isModalStoryboardImageUiActive(storyboardId: number | null | undefined, sceneIdx?: number): boolean {
         const sid = Number(storyboardId)
         if (!Number.isFinite(sid) || sid <= 0) return false
         if (isModalImageGenUserDismissed(sid, storyboardImageModalSessionScope())) return false
@@ -207,7 +195,9 @@ export function useStoryboardModalSessionState(
         if (ctx.storyboardGenerateTargetKey.get() === overlayKey) {
             ctx.storyboardGenerateTargetKey.set('')
         }
-        ctx.storyboardGenerateProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7'))
+        ctx.storyboardGenerateProgressText.set(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7')
+        )
         clearLocalGeneratingPlaceholdersForScene(sceneIdx)
     }
 
@@ -256,7 +246,9 @@ export function useStoryboardModalSessionState(
         if (ctx.storyboardGenerateTargetKey.get() === overlayKey) {
             ctx.storyboardGenerateTargetKey.set('')
         }
-        ctx.storyboardGenerateProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7'))
+        ctx.storyboardGenerateProgressText.set(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7')
+        )
     }
 
     function primeCanvasOverlayFromSession(sceneIdx: number) {
@@ -264,12 +256,13 @@ export function useStoryboardModalSessionState(
         if (!session || !isModalOverlaySessionTab(session.tab)) return
 
         const imageIdx = session.imageIdx ?? ctx.currentImageIndex.get()
-        const tab = session.tab as Extract<
-            ModalImageGenSessionTab,
-            'upscale' | 'multiangle' | 'ninegrid'
-        >
+        const tab = session.tab as Extract<ModalImageGenSessionTab, 'upscale' | 'multiangle' | 'ninegrid'>
         const defaultText =
-            tab === 'upscale' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.0970b0f4') : tab === 'ninegrid' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.1771cce8') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.be0c3b60')
+            tab === 'upscale'
+                ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.0970b0f4')
+                : tab === 'ninegrid'
+                  ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.1771cce8')
+                  : translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.be0c3b60')
 
         if (sceneIdx === ctx.currentSceneIndex.get()) {
             ctx.currentImageIndex.set(imageIdx)
@@ -288,12 +281,12 @@ export function useStoryboardModalSessionState(
             task.kind === 'dialogue'
                 ? 'dialogue'
                 : task.kind === 'upscale'
-                    ? 'upscale'
-                    : task.kind === 'ninegrid'
-                        ? 'ninegrid'
-                        : task.kind === 'multiangle'
-                            ? 'multiangle'
-                            : 'generate'
+                  ? 'upscale'
+                  : task.kind === 'ninegrid'
+                    ? 'ninegrid'
+                    : task.kind === 'multiangle'
+                      ? 'multiangle'
+                      : 'generate'
         persistModalImageGenSession(storyboardId, sceneIdx, ctx.store().step3GenVisualScopeKey(), {
             tab,
             imageIdx: task.imageIdx,
@@ -350,9 +343,7 @@ export function useStoryboardModalSessionState(
             ctx.storyboardGenerateProgressText.set(singleLive || batchLive)
         }
 
-        const hasGeneratingRow = (ctx.props().scenes[sceneIdx]?.images || []).some(
-            (img) => img?._generating
-        )
+        const hasGeneratingRow = (ctx.props().scenes[sceneIdx]?.images || []).some((img) => img?._generating)
         if (!hasGeneratingRow) {
             ensureGeneratingPlaceholderImage(sceneIdx)
         }
@@ -369,8 +360,7 @@ export function useStoryboardModalSessionState(
         const isDialogue = isDialogueModalTask(task) || session?.tab === 'dialogue'
         if (!isDialogue) return
         const isFollowing = activeDialogueFollowStoryboardIds.has(storyboardId)
-        const sessionActive =
-            !!session && session.tab === 'dialogue' && hasActiveModalImageGenSession(storyboardId)
+        const sessionActive = !!session && session.tab === 'dialogue' && hasActiveModalImageGenSession(storyboardId)
         if (!task && !isFollowing && !sessionActive) return
 
         const imageIdx = task?.imageIdx ?? session?.imageIdx ?? ctx.currentImageIndex.get()
@@ -379,13 +369,13 @@ export function useStoryboardModalSessionState(
             ctx.currentImageIndex.set(imageIdx)
         }
 
-        ctx.upscaleTargetKey.set(
-            buildModalTaskOverlayKey(overlayKeyParts(sceneIdx, imageIdx, 'dialogue'))
-        )
+        ctx.upscaleTargetKey.set(buildModalTaskOverlayKey(overlayKeyParts(sceneIdx, imageIdx, 'dialogue')))
         ctx.upscaleUiPhase.set('running')
         ctx.canvasOverlayTaskKind.set('dialogue')
         const live = formatTaskSseLiveText(task || {}, '')
-        ctx.upscaleProgressText.set(live || translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.93784d5a'))
+        ctx.upscaleProgressText.set(
+            live || translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.93784d5a')
+        )
     }
 
     function suspendOtherStoryboardImageModalFollows(keepStoryboardId: number | null) {
@@ -395,7 +385,7 @@ export function useStoryboardModalSessionState(
             ...activeDialogueFollowStoryboardIds,
             ...activeCanvasOverlayFollowStoryboardIds
         ])
-        const activeFollows: Array<{ tabKey: string; taskId: number }> = []
+        const activeFollows: Array<{tabKey: string; taskId: number}> = []
         for (const sid of owned) {
             const task = getModalImageGenTask(sid)
             const tid = Number(task?.taskId)

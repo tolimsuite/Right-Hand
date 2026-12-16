@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useTranslation} from '@/locales'
 import {useCallback, useEffect, useReducer, useRef} from 'react'
 import {useRouter} from 'next/navigation'
@@ -14,7 +13,7 @@ import {
     creationStepToRoutePath,
     isSeriesEpisodeListPath,
     isSeriesScriptUploadPath,
-    routePathToCreationStep,
+    routePathToCreationStep
 } from '@/utils/create-flow-routes'
 import {CREATION_FLOW_STEPS} from '@/utils/create-flow-step-meta'
 import type {CreationStep, WorkData} from '@/types/creation'
@@ -31,11 +30,11 @@ import {
 import {
     isStoryScriptContentFilled,
     loadStoryboardListFromApi,
-    loadStoryScriptFromApi,
+    loadStoryScriptFromApi
 } from './create-flow-route-steps/step-data'
 import {
     ensureRouteWithinUnlockedSteps,
-    fetchCreationStepStatus as runFetchCreationStepStatus,
+    fetchCreationStepStatus as runFetchCreationStepStatus
 } from './create-flow-route-steps/step-status'
 import {runFlowSubmit} from './create-flow-route-steps/step-submit'
 import {useCreateFlowRouteStepEffects} from './create-flow-route-steps/use-create-flow-route-step-effects'
@@ -69,11 +68,7 @@ function buildHref(path: string, query?: RouteLikeQuery): string {
     return s ? `${path}?${s}` : path
 }
 
-function computeIsStepCompleted(
-    steps: typeof CREATION_FLOW_STEPS,
-    index: number,
-    data: WorkData
-): boolean {
+function computeIsStepCompleted(steps: typeof CREATION_FLOW_STEPS, index: number, data: WorkData): boolean {
     const step = steps[index]!
     switch (step.key) {
         case 'global-setting':
@@ -103,8 +98,7 @@ function computeCanSubmit(
     data: WorkData,
     projectType: string | null
 ): boolean {
-    const isSeriesSkip = (key: string | undefined) =>
-        projectType === 'series' && key === 'global-setting'
+    const isSeriesSkip = (key: string | undefined) => projectType === 'series' && key === 'global-setting'
 
     if (serverStepStatus) {
         return serverStepStatus.every((status, index) => {
@@ -234,58 +228,44 @@ export function useCreateFlowRouteAndSteps(
         const baseStatus = ctx.serverStepStatus.value
             ? [...ctx.serverStepStatus.value]
             : steps.map((_, index) => {
-                if (index < flowStepIndex) {
-                    return computeIsStepCompleted(steps, index, formData) ? 'completed' : 'pending'
-                }
-                if (index === flowStepIndex) return 'active'
-                return 'pending'
-            })
+                  if (index < flowStepIndex) {
+                      return computeIsStepCompleted(steps, index, formData) ? 'completed' : 'pending'
+                  }
+                  if (index === flowStepIndex) return 'active'
+                  return 'pending'
+              })
         return applyStoryboardFlowStepStatusGate(baseStatus, storyboardSuccessorsLocked)
     })()
 
-    const canSubmit = computeCanSubmit(
-        steps,
-        ctx.serverStepStatus.value,
-        formData,
-        currentProjectType
-    )
+    const canSubmit = computeCanSubmit(steps, ctx.serverStepStatus.value, formData, currentProjectType)
 
     const getCanSubmit = useCallback((): boolean => {
         const store = useCreationStore.getState()
-        return computeCanSubmit(
-            steps,
-            ctx.serverStepStatus.value,
-            store.formData,
-            store.currentProjectType
-        )
+        return computeCanSubmit(steps, ctx.serverStepStatus.value, store.formData, store.currentProjectType)
     }, [])
 
-    const toolbarPrimaryLabel = flowStepIndex >= steps.length - 1 ? translate('components.supporting.hooks.use.create.flow.route.and.steps.50b697e3') : translate('components.supporting.hooks.use.create.flow.route.and.steps.47f4f00a')
-    const toolbarPrimaryDisabled =
-        storyboardAdvanceBlocked || (flowStepIndex >= steps.length - 1 && !canSubmit)
+    const toolbarPrimaryLabel =
+        flowStepIndex >= steps.length - 1
+            ? translate('components.supporting.hooks.use.create.flow.route.and.steps.50b697e3')
+            : translate('components.supporting.hooks.use.create.flow.route.and.steps.47f4f00a')
+    const toolbarPrimaryDisabled = storyboardAdvanceBlocked || (flowStepIndex >= steps.length - 1 && !canSubmit)
     const toolbarPrimaryTooltip = storyboardAdvanceBlocked
         ? translate(STORYBOARD_SCRIPT_ADVANCE_BLOCKED_TOOLTIP_KEY)
         : ''
 
-    const isConnectorTrailDone = useCallback(
-        (index: number): boolean => getFlowStepIndex(ctx) > index,
-        []
-    )
+    const isConnectorTrailDone = useCallback((index: number): boolean => getFlowStepIndex(ctx) > index, [])
 
-    const pushCreateStepRoute = useCallback(
-        async (stepKey: CreationStep) => {
-            stepNavigationStartRef.current?.(stepKey)
-            await new Promise<void>((resolve) => setTimeout(resolve, 0))
-            if (typeof window !== 'undefined') {
-                await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
-            }
-            await ctx.push({
-                path: creationStepToRoutePath(stepKey),
-                query: {...routeRef.current.query}
-            })
-        },
-        []
-    )
+    const pushCreateStepRoute = useCallback(async (stepKey: CreationStep) => {
+        stepNavigationStartRef.current?.(stepKey)
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+        if (typeof window !== 'undefined') {
+            await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
+        }
+        await ctx.push({
+            path: creationStepToRoutePath(stepKey),
+            query: {...routeRef.current.query}
+        })
+    }, [])
 
     const goToCreateStep = useCallback(
         async (stepIndex: number) => {
@@ -301,21 +281,16 @@ export function useCreateFlowRouteAndSteps(
         const r = routeRef.current
         const store = useCreationStore.getState()
         const routeProjectIdRaw = Number(r.query.projectId ?? r.query.id ?? r.query.workId)
-        const routeProjectId =
-            Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
+        const routeProjectId = Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
         const pt = store.currentProjectType
         const routeEp = ctxParseRouteEpisodeId(ctx)
-        const payload: { projectId?: number; episodeId?: number | null } = {}
+        const payload: {projectId?: number; episodeId?: number | null} = {}
         if (routeProjectId) payload.projectId = routeProjectId
         if (pt === 'movie') {
             payload.episodeId = 0
         } else if (routeEp !== null && routeEp > 0) {
             payload.episodeId = routeEp
-        } else if (
-            routeProjectId != null &&
-            routeProjectId !== store.currentProjectId &&
-            pt === 'series'
-        ) {
+        } else if (routeProjectId != null && routeProjectId !== store.currentProjectId && pt === 'series') {
             payload.episodeId = null
         }
         if (payload.projectId !== undefined || payload.episodeId !== undefined) {
@@ -332,11 +307,7 @@ export function useCreateFlowRouteAndSteps(
     }, [])
 
     const handleSubmit = useCallback(
-        async (opts?: {
-            alsoPublish?: boolean
-            coverUrl?: string
-            projectDesc?: string
-        }): Promise<boolean> => {
+        async (opts?: {alsoPublish?: boolean; coverUrl?: string; projectDesc?: string}): Promise<boolean> => {
             return runFlowSubmit(
                 {
                     getCanSubmit,
@@ -395,8 +366,7 @@ export function useCreateFlowRouteAndSteps(
                 confirmLeave: (targetKey) => confirmRef.current(targetKey),
                 pushCreateStepRoute,
                 handleNextStep,
-                openSceneCharacterExtractModal: () =>
-                    openExtractModalRef.current('step-click-scene-character')
+                openSceneCharacterExtractModal: () => openExtractModalRef.current('step-click-scene-character')
             })
         },
         [handleNextStep, pushCreateStepRoute, steps, translate]
@@ -431,7 +401,9 @@ export function useCreateFlowRouteAndSteps(
         store.updateSceneCharacterData({
             characters: [
                 ...store.formData.sceneCharacter.characters,
-                translate('components.supporting.hooks.use.create.flow.route.and.steps.ba74128a', {p0: store.formData.sceneCharacter.characters.length + 1})
+                translate('components.supporting.hooks.use.create.flow.route.and.steps.ba74128a', {
+                    p0: store.formData.sceneCharacter.characters.length + 1
+                })
             ]
         })
     }, [translate])

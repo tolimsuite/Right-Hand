@@ -200,4 +200,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-right-panel-skeleton-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-image/edit-storyboard-image-modal-right-panel-skeleton-styles',
+    OwnStyles
+)

@@ -40,16 +40,10 @@ export type CanvasToolbarKey = 'drawing' | 'chat' | 'hd' | 'camera' | 'add'
 
 export type LeftActiveTab = 'generate' | 'dialogue'
 
-export type DialogueSourceImage = { url: string; title?: string }
+export type DialogueSourceImage = {url: string; title?: string}
 
 export type SettingKey =
-    | 'composition'
-    | 'shotSize'
-    | 'cameraAngle'
-    | 'focalLength'
-    | 'colorTone'
-    | 'lighting'
-    | 'technique'
+    'composition' | 'shotSize' | 'cameraAngle' | 'focalLength' | 'colorTone' | 'lighting' | 'technique'
 
 export const CANVAS_OVERLAY_TASK_KINDS = ['upscale', 'dialogue', 'multiangle', 'ninegrid'] as const
 
@@ -64,17 +58,9 @@ export type GenerationSettingsValue = {
     quality: string
 }
 
-export type SelectAssetModalType =
-    | 'scene'
-    | 'character'
-    | 'prop'
-    | 'pose'
-    | 'expression'
-    | 'effect'
-    | 'draft'
-    | 'other'
+export type SelectAssetModalType = 'scene' | 'character' | 'prop' | 'pose' | 'expression' | 'effect' | 'draft' | 'other'
 
-export type SelectedParamValue = { key: string; value: string } | null
+export type SelectedParamValue = {key: string; value: string} | null
 
 export interface EditStoryboardImageModalBaseCtx {
     props: () => ResolvedEditStoryboardImageModalProps
@@ -94,8 +80,8 @@ export interface EditStoryboardImageModalBaseCtx {
     canvasToolbarHoverKey: Mirrored<CanvasToolbarKey | null>
 
     modelDropdownExpanded: Mirrored<boolean>
-    initImageModelGen: { current: number }
-    cachedStoryboardImageAgentModelCodes: { current: string[] }
+    initImageModelGen: {current: number}
+    cachedStoryboardImageAgentModelCodes: {current: string[]}
     dialogueSourceImages: Mirrored<DialogueSourceImage[]>
     dialogueInstructionHtml: Mirrored<string>
     showDialogueImportModal: Mirrored<boolean>
@@ -104,8 +90,8 @@ export interface EditStoryboardImageModalBaseCtx {
     generationSettings: Mirrored<GenerationSettingsValue>
     multiViewModelDropdownExpanded: Mirrored<boolean>
     upscaleModelPool: Mirrored<UserModelListItem[]>
-    multiViewSettings: Mirrored<{ model: string }>
-    nineGridSettings: Mirrored<{ model: string }>
+    multiViewSettings: Mirrored<{model: string}>
+    nineGridSettings: Mirrored<{model: string}>
     nineGridAspectRatio: Mirrored<string>
 
     sceneImages: Mirrored<any[]>
@@ -139,27 +125,27 @@ export interface EditStoryboardImageModalBaseCtx {
     storyboardGenerateTargetKey: Mirrored<string>
     promptGenerateTargetKey: Mirrored<string>
 
-    resumeStoryboardImageFollowGen: { current: number }
-    resumeStoryboardPromptFollowGen: { current: number }
-    resumeDialogueFollowGen: { current: number }
+    resumeStoryboardImageFollowGen: {current: number}
+    resumeStoryboardPromptFollowGen: {current: number}
+    resumeDialogueFollowGen: {current: number}
     activePromptFollowStoryboardIds: Set<number>
-    resumeCanvasOverlayFollowGen: { current: number }
+    resumeCanvasOverlayFollowGen: {current: number}
 
     showAssetLibraryModal: Mirrored<boolean>
     showMaterialFromLibraryModal: Mirrored<boolean>
     showMultiAngleModal: Mirrored<boolean>
-    multiAngleTargetIndex: { current: number | null }
+    multiAngleTargetIndex: {current: number | null}
     multiAngleImageUrl: Mirrored<string>
     materialLibraryCategoryKey: Mirrored<string>
     materialImportAppendToStoryPrompt: Mirrored<boolean>
     isSelectingSceneImage: Mirrored<boolean>
     selectedSceneImageIndex: Mirrored<number | null>
-    addingAfterIndex: { current: number | null }
-    pendingImage: { current: any | null }
+    addingAfterIndex: {current: number | null}
+    pendingImage: {current: any | null}
     addedImageIds: Mirrored<Set<string>>
     isSettingFinalImage: Mirrored<boolean>
     uploadingLocalImageAtKey: Mirrored<string>
-    assetLibraryImportInFlight: { current: boolean }
+    assetLibraryImportInFlight: {current: boolean}
     isDeletingRecord: Mirrored<boolean>
 
     mainContentRef: RefObject<HTMLDivElement | null>
@@ -176,7 +162,7 @@ export interface EditStoryboardImageModalBaseCtx {
     upscaleTargetKey: Mirrored<string>
     upscaleProgressText: Mirrored<string>
     upscaleFailedMessage: Mirrored<string>
-    upscaleContext: { current: { sceneIndex: number; imageIndex: number } | null }
+    upscaleContext: {current: {sceneIndex: number; imageIndex: number} | null}
     canvasOverlayTaskKind: Mirrored<StoryboardCanvasOverlayTaskKind | null>
 
     refreshHeaderTabs: (force?: boolean) => Promise<void>

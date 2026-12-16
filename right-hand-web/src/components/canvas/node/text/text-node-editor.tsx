@@ -20,19 +20,23 @@ const BACKGROUND_CLASS: Record<TextBackgroundId, string> = {
     sage: 'bg-[var(--ant-green-1)]'
 }
 
-const EDITOR_CONTENT_CLASS = 'text-node-editor__content h-full min-h-0 w-full overflow-y-auto whitespace-pre-wrap break-words rounded-md text-sm leading-6 text-[var(--ant-color-text)] outline-none empty:before:pointer-events-none empty:before:text-[var(--ant-color-text-secondary)] empty:before:content-[attr(data-placeholder)] [&_h1]:my-1 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:text-base [&_h3]:font-semibold [&_hr]:my-2 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--ant-color-border-secondary)] [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5'
+const EDITOR_CONTENT_CLASS =
+    'text-node-editor__content h-full min-h-0 w-full overflow-y-auto whitespace-pre-wrap break-words rounded-md text-sm leading-6 text-[var(--ant-color-text)] outline-none empty:before:pointer-events-none empty:before:text-[var(--ant-color-text-secondary)] empty:before:content-[attr(data-placeholder)] [&_h1]:my-1 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:text-base [&_h3]:font-semibold [&_hr]:my-2 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--ant-color-border-secondary)] [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5'
 
 function normalizedEditorText(element: HTMLElement): string {
-    return (element.innerText ?? element.textContent ?? '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+    return (element.innerText ?? element.textContent ?? '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
 }
 
 export function TextNodeEditor({
-                                   nodeId,
-                                   text,
-                                   background = 'neutral',
-                                   selected,
-                                   onExpand
-                               }: {
+    nodeId,
+    text,
+    background = 'neutral',
+    selected,
+    onExpand
+}: {
     nodeId: string
     text: string
     background?: TextBackgroundId
@@ -93,13 +97,13 @@ export function TextNodeEditor({
 
     useEffect(() => {
         const focusEditor = (event: Event) => {
-            const targetId = String((event as CustomEvent<{ nodeId?: string }>).detail?.nodeId ?? '')
+            const targetId = String((event as CustomEvent<{nodeId?: string}>).detail?.nodeId ?? '')
             if (targetId !== nodeId) return
             consumePendingTextEditorFocus(nodeId)
             enterEditing()
         }
         const runCommand = (event: Event) => {
-            const detail = (event as CustomEvent<{ nodeId?: string; command?: TextEditorCommand }>).detail
+            const detail = (event as CustomEvent<{nodeId?: string; command?: TextEditorCommand}>).detail
             if (detail?.nodeId !== nodeId || !detail.command) return
             const editor = editorRef.current
             if (!editor) return
@@ -148,10 +152,13 @@ export function TextNodeEditor({
         return () => window.cancelAnimationFrame(frame)
     }, [selected])
 
-    useEffect(() => () => {
-        persist()
-        if (transactionOpenRef.current) useUiStore.getState().commitGraphTransaction()
-    }, [persist])
+    useEffect(
+        () => () => {
+            persist()
+            if (transactionOpenRef.current) useUiStore.getState().commitGraphTransaction()
+        },
+        [persist]
+    )
 
     return (
         <div
@@ -190,15 +197,19 @@ export function TextNodeEditor({
                     if (editing) event.stopPropagation()
                 }}
             />
-            <button type="button" className="script-node-preview__view nodrag"
-                    aria-label={translate('components.canvas.node.text.text.node.editor.f30888bc')}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onDoubleClick={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        expand()
-                    }}>
-                {translate('components.canvas.node.text.text.node.editor.4908ca45')}</button>
+            <button
+                type="button"
+                className="script-node-preview__view nodrag"
+                aria-label={translate('components.canvas.node.text.text.node.editor.f30888bc')}
+                onPointerDown={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                    event.stopPropagation()
+                    expand()
+                }}
+            >
+                {translate('components.canvas.node.text.text.node.editor.4908ca45')}
+            </button>
         </div>
     )
 }

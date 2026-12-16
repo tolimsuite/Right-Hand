@@ -31,8 +31,7 @@ export function readVideoDurationSeconds(source: File | string): Promise<number>
             try {
                 video.removeAttribute('src')
                 video.load()
-            } catch {
-            }
+            } catch {}
             if (objectUrl) URL.revokeObjectURL(objectUrl)
         }
         const finish = (callback: () => void) => {
@@ -41,7 +40,8 @@ export function readVideoDurationSeconds(source: File | string): Promise<number>
             cleanup()
             callback()
         }
-        const fail = () => finish(() => reject(new Error(translateGlobal('components.supporting.utils.video.duration.375b7a00'))))
+        const fail = () =>
+            finish(() => reject(new Error(translateGlobal('components.supporting.utils.video.duration.375b7a00'))))
         const timeoutId = window.setTimeout(fail, VIDEO_METADATA_TIMEOUT_MS)
 
         video.onloadedmetadata = () => {

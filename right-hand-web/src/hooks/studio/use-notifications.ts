@@ -9,16 +9,24 @@ import {useCanvasGatewayIdentity} from './use-canvas-gateway-identity'
 import {canvasQuoteIdentity} from '@/utils/canvas/canvas-quote'
 import {canvasCollaborationWebsocketUrl} from '@/utils/canvas/canvas-collaboration-socket'
 
-const NotificationContext = createContext<{ client: StudioNotificationClient; connected: boolean } | null>(null)
+const NotificationContext = createContext<{client: StudioNotificationClient; connected: boolean} | null>(null)
 
-export function StudioNotificationProvider({children}: { children: ReactNode }) {
+export function StudioNotificationProvider({children}: {children: ReactNode}) {
     const translate = useTranslation()
     const {identity, connected} = useCanvasGatewayIdentity()
-    const client = useMemo(() => new StudioNotificationClient(studioNotificationApi,
-        () => connected && canvasQuoteIdentity() === identity, ticket => {
-            if (ticket.websocketPath !== '/ws/notification') throw new Error(translate('components.supporting.hooks.studio.use.notifications.522667a2'))
-            return new WebSocket(canvasCollaborationWebsocketUrl(ticket.websocketPath), ticket.protocols)
-        }), [identity, connected, translate])
+    const client = useMemo(
+        () =>
+            new StudioNotificationClient(
+                studioNotificationApi,
+                () => connected && canvasQuoteIdentity() === identity,
+                (ticket) => {
+                    if (ticket.websocketPath !== '/ws/notification')
+                        throw new Error(translate('components.supporting.hooks.studio.use.notifications.522667a2'))
+                    return new WebSocket(canvasCollaborationWebsocketUrl(ticket.websocketPath), ticket.protocols)
+                }
+            ),
+        [identity, connected, translate]
+    )
     useEffect(() => {
         const timer = setTimeout(() => {
             if (connected) client.start()
@@ -28,8 +36,8 @@ export function StudioNotificationProvider({children}: { children: ReactNode }) 
         }
         document.addEventListener('visibilitychange', visible)
         return () => {
-            clearTimeout(timer);
-            client.stop();
+            clearTimeout(timer)
+            client.stop()
             document.removeEventListener('visibilitychange', visible)
         }
     }, [client, connected])
@@ -37,7 +45,7 @@ export function StudioNotificationProvider({children}: { children: ReactNode }) 
     return createElement(NotificationContext.Provider, {value}, children, createElement(NotificationHost, {client}))
 }
 
-function NotificationHost({client}: { client: StudioNotificationClient }) {
+function NotificationHost({client}: {client: StudioNotificationClient}) {
     const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot)
     return createElement(StudioNotificationModal, {client, state})
 }
@@ -50,5 +58,9 @@ export function useStudioNotifications() {
 
 export function useUnreadStudioNotifications() {
     const {client} = useStudioNotifications()
-    return useSyncExternalStore(client.subscribe, () => client.getSnapshot().unreadCount, () => 0)
+    return useSyncExternalStore(
+        client.subscribe,
+        () => client.getSnapshot().unreadCount,
+        () => 0
+    )
 }

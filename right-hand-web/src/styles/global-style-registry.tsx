@@ -33,7 +33,7 @@ export function GlobalStyleHost() {
     return (
         <>
             {registeredStyles.map(([key, GlobalStyle]) => (
-                <GlobalStyle key={key}/>
+                <GlobalStyle key={key} />
             ))}
         </>
     )

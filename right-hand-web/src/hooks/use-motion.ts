@@ -6,7 +6,7 @@ type MotionGsap = typeof import('gsap').gsap
 type MotionCallback = (gsap: MotionGsap) => void
 
 export function useMotion<T extends HTMLElement>(rootRef: RefObject<T | null>) {
-    const ctxRef = useRef<{ revert: () => void } | null>(null)
+    const ctxRef = useRef<{revert: () => void} | null>(null)
     const runTokenRef = useRef(0)
 
     const kill = useCallback(() => {

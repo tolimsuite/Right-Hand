@@ -1,11 +1,8 @@
-type OverlayFrameRef = { current: number | null }
+type OverlayFrameRef = {current: number | null}
 
 const pendingOverlayUpdates = new WeakMap<OverlayFrameRef, () => void>()
 
-export function scheduleOverlayFrame(
-    frameRef: OverlayFrameRef,
-    update: () => void
-): void {
+export function scheduleOverlayFrame(frameRef: OverlayFrameRef, update: () => void): void {
     pendingOverlayUpdates.set(frameRef, update)
     if (frameRef.current != null) return
     frameRef.current = globalThis.requestAnimationFrame(() => {

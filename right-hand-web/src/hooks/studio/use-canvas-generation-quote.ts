@@ -15,12 +15,19 @@ export type CanvasGenerationQuoteInput = {
 }
 
 export function useCanvasGenerationQuote(input: CanvasGenerationQuoteInput | null, blockedReason = '') {
-    const state = useCanvasQuote('generation', input, (value, signal) => userGenerationQuote(value.kind, value.request, signal), blockedReason)
-    return blockedReason ? {
-        ...state,
-        quote: null,
-        loading: false,
-        error: blockedReason,
-        status: 'BLOCKED' as const
-    } : state
+    const state = useCanvasQuote(
+        'generation',
+        input,
+        (value, signal) => userGenerationQuote(value.kind, value.request, signal),
+        blockedReason
+    )
+    return blockedReason
+        ? {
+              ...state,
+              quote: null,
+              loading: false,
+              error: blockedReason,
+              status: 'BLOCKED' as const
+          }
+        : state
 }

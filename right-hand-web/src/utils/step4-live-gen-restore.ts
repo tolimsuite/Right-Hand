@@ -17,21 +17,13 @@ function collectPositiveTaskIds(...rawIds: unknown[]): number[] {
     return out
 }
 
-function shouldClearDualPhaseBatch(
-    promptTid: unknown,
-    childTid: unknown,
-    terminalIds: Set<number>
-): boolean {
+function shouldClearDualPhaseBatch(promptTid: unknown, childTid: unknown, terminalIds: Set<number>): boolean {
     const ids = collectPositiveTaskIds(promptTid, childTid)
     if (!ids.length) return false
     return ids.every((id) => terminalIds.has(id))
 }
 
-function clearPanelGeneratingForTargets(
-    store: CreationStore,
-    targetIds: number[],
-    kind: 'image' | 'video'
-) {
+function clearPanelGeneratingForTargets(store: CreationStore, targetIds: number[], kind: 'image' | 'video') {
     for (const sid of targetIds) {
         if (!Number.isFinite(sid) || sid <= 0) continue
         if (kind === 'image') {
@@ -44,10 +36,7 @@ function clearPanelGeneratingForTargets(
     }
 }
 
-export async function purgeTerminalStep4LiveGenTasks(
-    store: CreationStore,
-    route?: RouteLikeLocation
-): Promise<void> {
+export async function purgeTerminalStep4LiveGenTasks(store: CreationStore, route?: RouteLikeLocation): Promise<void> {
     const candidates = resolveCurrentStep4LiveGenScopeBlobs(store, route)
     const taskIds = new Set<number>()
 
@@ -96,8 +85,7 @@ export async function purgeTerminalStep4LiveGenTasks(
             if (detail && isTerminalTaskStatus(detail.status)) {
                 terminalIds.add(tid)
             }
-        } catch {
-        }
+        } catch {}
     }
     if (!terminalIds.size) return
 
@@ -189,13 +177,8 @@ export async function purgeTerminalStep4LiveGenTasks(
         ({blob}) => Object.keys(blob.storyboardVideoGenTasksByStoryboardId || {}).length > 0
     )
     const hasActiveVideoBatchIds =
-        store.storyboardVideoBatchActivePromptTaskId != null ||
-        store.storyboardVideoBatchActiveVideoTaskId != null
-    if (
-        store.isGeneratingStoryboardVideo &&
-        !stillHasModalVideoTasks &&
-        !hasActiveVideoBatchIds
-    ) {
+        store.storyboardVideoBatchActivePromptTaskId != null || store.storyboardVideoBatchActiveVideoTaskId != null
+    if (store.isGeneratingStoryboardVideo && !stillHasModalVideoTasks && !hasActiveVideoBatchIds) {
         store.setGeneratingStoryboardVideo(false)
     }
 

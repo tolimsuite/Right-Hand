@@ -21,8 +21,7 @@ import AgentThinkingProcess from '@/components/share/agent-conversation/agent-th
 import AgentResponseStoppedDivider from '@/components/share/agent-conversation/agent-response-stopped-divider'
 import StoryScriptAgentSkillPicker from '@/components/steps/story-script-agent/story-script-agent-skill-picker'
 import StoryScriptAgentModelPicker from '@/components/steps/story-script-agent/story-script-agent-model-picker'
-import StoryScriptAgentInputRequestCard
-    from '@/components/steps/story-script-agent/story-script-agent-input-request-card'
+import StoryScriptAgentInputRequestCard from '@/components/steps/story-script-agent/story-script-agent-input-request-card'
 import type {StoryScriptAgentViewMessage} from '@/hooks/use-story-script-agent'
 import type {UserSkillDefinition, UserSkillInputAnswer, UserSkillInputRequest} from '@/types/user-skill'
 import {assetUrl} from '@/utils/asset-url'
@@ -80,7 +79,7 @@ interface StoryScriptAgentPanelProps {
     runtimeFeedbackEnabled?: boolean
 }
 
-function AgentReferenceQuotes({references}: { references: EditorTextSelection[] }) {
+function AgentReferenceQuotes({references}: {references: EditorTextSelection[]}) {
     const translate = useTranslation()
     return (
         <div className="story-agent-reference-quotes">
@@ -89,11 +88,12 @@ function AgentReferenceQuotes({references}: { references: EditorTextSelection[] 
                     key={`${reference.index}:${reference.length}:${reference.text}`}
                     className="story-agent-reference-quote"
                 >
-          <span>
-            {translate('components.steps.story.script.agent.story.script.agent.panel.ff38ab39', {
-                p0: (index + 1),
-                p1: (formatEditorSelectionLocation(reference)) ?? ''
-            })}</span>
+                    <span>
+                        {translate('components.steps.story.script.agent.story.script.agent.panel.ff38ab39', {
+                            p0: index + 1,
+                            p1: formatEditorSelectionLocation(reference) ?? ''
+                        })}
+                    </span>
                     <p>{reference.text}</p>
                 </div>
             ))}
@@ -110,27 +110,30 @@ function assistantThinkingState(
     const hasActiveThinking = Boolean(
         !item.thinkingCompletedAt && item.thinkingSteps?.some((step) => step.status === 'active')
     )
-    const hasLiveReasoning = Boolean(
-        !item.thinkingCompletedAt && String(item.reasoning || '').trim()
-    )
-    const thinkingLive = item.status === 'streaming' && !paused && !item.thinkingCompletedAt && (
-        !displayContent.trim() || hasActiveThinking || hasLiveReasoning
-    )
-    const fallbackStep = !item.thinkingSteps?.length && (thinkingLive || item.thinkingStartedAt)
-        ? [{
-            ...buildFlowAgentPreflightStep(skillLabel),
-            status: thinkingLive ? 'active' as const : 'done' as const
-        }]
-        : undefined
+    const hasLiveReasoning = Boolean(!item.thinkingCompletedAt && String(item.reasoning || '').trim())
+    const thinkingLive =
+        item.status === 'streaming' &&
+        !paused &&
+        !item.thinkingCompletedAt &&
+        (!displayContent.trim() || hasActiveThinking || hasLiveReasoning)
+    const fallbackStep =
+        !item.thinkingSteps?.length && (thinkingLive || item.thinkingStartedAt)
+            ? [
+                  {
+                      ...buildFlowAgentPreflightStep(skillLabel),
+                      status: thinkingLive ? ('active' as const) : ('done' as const)
+                  }
+              ]
+            : undefined
     const thinkingSteps = item.thinkingSteps?.length ? item.thinkingSteps : fallbackStep
     return {thinkingLive, thinkingSteps}
 }
 
 function AgentChatMessage({
-                              item,
-                              paused,
-                              statusText
-                          }: {
+    item,
+    paused,
+    statusText
+}: {
     item: StoryScriptAgentViewMessage
     paused: boolean
     statusText: string
@@ -156,9 +159,13 @@ function AgentChatMessage({
             return (
                 <article className="story-agent-assistant-message is-streaming is-paused">
                     <div className="story-agent-assistant-message__bubble is-placeholder">
-                        <p>{statusText || translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</p>
-                        <span
-                            className="story-agent-assistant-message__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
+                        <p>
+                            {statusText ||
+                                translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}
+                        </p>
+                        <span className="story-agent-assistant-message__paused-label">
+                            {translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}
+                        </span>
                     </div>
                 </article>
             )
@@ -174,41 +181,53 @@ function AgentChatMessage({
             {hasContent || item.status === 'error' ? (
                 <div className={`story-agent-assistant-message__bubble${display.placeholder ? ' is-placeholder' : ''}`}>
                     <p aria-live={item.status === 'streaming' ? 'polite' : undefined}>
-                        {hasContent ? displayContent : displayContent || translate('components.steps.story.script.agent.story.script.agent.panel.3f187044')}
+                        {hasContent
+                            ? displayContent
+                            : displayContent ||
+                              translate('components.steps.story.script.agent.story.script.agent.panel.3f187044')}
                     </p>
                     {item.status === 'streaming' && !paused ? (
-                        <span className="story-agent-assistant-message__stream-dot"
-                              aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.11f883ff')}/>
-                    ) : paused ? (
                         <span
-                            className="story-agent-assistant-message__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
+                            className="story-agent-assistant-message__stream-dot"
+                            aria-label={translate(
+                                'components.steps.story.script.agent.story.script.agent.panel.11f883ff'
+                            )}
+                        />
+                    ) : paused ? (
+                        <span className="story-agent-assistant-message__paused-label">
+                            {translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}
+                        </span>
                     ) : null}
                 </div>
             ) : null}
             {hasContent && item.status !== 'streaming' && item.status !== 'error' ? (
                 <div className="story-agent-assistant-message__toolbar">
                     <Tooltip title={translate('components.steps.story.script.agent.story.script.agent.panel.16fafb4f')}>
-                        <button type="button"
-                                aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.16fafb4f')}
-                                onClick={() => void copyContent()}>
-                            <CopyOutlined/>
+                        <button
+                            type="button"
+                            aria-label={translate(
+                                'components.steps.story.script.agent.story.script.agent.panel.16fafb4f'
+                            )}
+                            onClick={() => void copyContent()}
+                        >
+                            <CopyOutlined />
                         </button>
                     </Tooltip>
                 </div>
             ) : null}
-            {item.status === 'stopped' ? <AgentResponseStoppedDivider/> : null}
+            {item.status === 'stopped' ? <AgentResponseStoppedDivider /> : null}
         </article>
     )
 }
 
 function AgentDocumentCard({
-                               item,
-                               expanded,
-                               paused,
-                               statusText,
-                               onToggle,
-                               onApply
-                           }: {
+    item,
+    expanded,
+    paused,
+    statusText,
+    onToggle,
+    onApply
+}: {
     item: StoryScriptAgentViewMessage
     expanded: boolean
     paused: boolean
@@ -246,19 +265,22 @@ function AgentDocumentCard({
             }${paused ? ' is-paused' : ''}`}
         >
             <header className="story-agent-document__header">
-        <span className="story-agent-document__icon" aria-hidden="true">
-          <FileTextOutlined/>
-        </span>
+                <span className="story-agent-document__icon" aria-hidden="true">
+                    <FileTextOutlined />
+                </span>
                 <span className="story-agent-document__identity">
-          <strong>{view.title}</strong>
-          <small>{view.subtitle}</small>
-        </span>
+                    <strong>{view.title}</strong>
+                    <small>{view.subtitle}</small>
+                </span>
                 {item.status === 'streaming' && !paused ? (
-                    <span className="story-agent-document__stream-dot"
-                          aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.11f883ff')}/>
-                ) : paused ? (
                     <span
-                        className="story-agent-document__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
+                        className="story-agent-document__stream-dot"
+                        aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.11f883ff')}
+                    />
+                ) : paused ? (
+                    <span className="story-agent-document__paused-label">
+                        {translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}
+                    </span>
                 ) : null}
             </header>
 
@@ -276,57 +298,73 @@ function AgentDocumentCard({
             {view.showActions ? (
                 <footer className="story-agent-document__actions">
                     <Tooltip
-                        title={expanded ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd') : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')}>
+                        title={
+                            expanded
+                                ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd')
+                                : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')
+                        }
+                    >
                         <button
                             type="button"
-                            aria-label={expanded ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd') : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')}
+                            aria-label={
+                                expanded
+                                    ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd')
+                                    : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')
+                            }
                             aria-expanded={expanded}
                             onClick={onToggle}
                         >
-                            {expanded ? <UpOutlined/> : <DownOutlined/>}
+                            {expanded ? <UpOutlined /> : <DownOutlined />}
                         </button>
                     </Tooltip>
                     <Tooltip title={translate('components.steps.story.script.agent.story.script.agent.panel.48106ebb')}>
-                        <button type="button"
-                                aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.48106ebb')}
-                                onClick={() => void copyContent()}>
-                            <CopyOutlined/>
+                        <button
+                            type="button"
+                            aria-label={translate(
+                                'components.steps.story.script.agent.story.script.agent.panel.48106ebb'
+                            )}
+                            onClick={() => void copyContent()}
+                        >
+                            <CopyOutlined />
                         </button>
                     </Tooltip>
                     {(item.responseMode ?? 'SCREENPLAY') === 'SCREENPLAY' ? (
-                        <button
-                            type="button"
-                            className="story-agent-document__apply"
-                            onClick={onApply}
-                        >
-                            <CheckOutlined aria-hidden="true"/>
+                        <button type="button" className="story-agent-document__apply" onClick={onApply}>
+                            <CheckOutlined aria-hidden="true" />
                             <span>
-                {item.references?.length
-                    ? item.references.length > 1
-                        ? translate('components.steps.story.script.agent.story.script.agent.panel.e6a22214', {p0: (item.references.length) ?? ''})
-                        : translate('components.steps.story.script.agent.story.script.agent.panel.d178e7fa')
-                    : translate('components.steps.story.script.agent.story.script.agent.panel.22e828a6')}
-              </span>
+                                {item.references?.length
+                                    ? item.references.length > 1
+                                        ? translate(
+                                              'components.steps.story.script.agent.story.script.agent.panel.e6a22214',
+                                              {p0: item.references.length ?? ''}
+                                          )
+                                        : translate(
+                                              'components.steps.story.script.agent.story.script.agent.panel.d178e7fa'
+                                          )
+                                    : translate(
+                                          'components.steps.story.script.agent.story.script.agent.panel.22e828a6'
+                                      )}
+                            </span>
                         </button>
                     ) : null}
                 </footer>
             ) : null}
-            {item.status === 'stopped' ? <AgentResponseStoppedDivider/> : null}
+            {item.status === 'stopped' ? <AgentResponseStoppedDivider /> : null}
         </article>
     )
 }
 
 function StoryScriptAgentAssistantTurn({
-                                           item,
-                                           expanded,
-                                           paused,
-                                           statusText,
-                                           skillLabel,
-                                           collapsibleThinking,
-                                           presentation,
-                                           onToggle,
-                                           onApply
-                                       }: {
+    item,
+    expanded,
+    paused,
+    statusText,
+    skillLabel,
+    collapsibleThinking,
+    presentation,
+    onToggle,
+    onApply
+}: {
     item: StoryScriptAgentViewMessage
     expanded: boolean
     paused: boolean
@@ -339,16 +377,12 @@ function StoryScriptAgentAssistantTurn({
 }) {
     useTranslation()
     const display = storyScriptAgentResponseForDisplay(item.content, item.references)
-    const {thinkingLive, thinkingSteps} = assistantThinkingState(
-        item,
-        paused,
-        display.text,
-        skillLabel
-    )
-    const showThinking = thinkingLive
-        || Boolean(thinkingSteps?.length)
-        || Boolean(item.thinkingStartedAt)
-        || Boolean(String(item.reasoning || '').trim())
+    const {thinkingLive, thinkingSteps} = assistantThinkingState(item, paused, display.text, skillLabel)
+    const showThinking =
+        thinkingLive ||
+        Boolean(thinkingSteps?.length) ||
+        Boolean(item.thinkingStartedAt) ||
+        Boolean(String(item.reasoning || '').trim())
     const showDocument = presentation === 'document'
 
     return (
@@ -363,13 +397,7 @@ function StoryScriptAgentAssistantTurn({
                     collapsibleLive={collapsibleThinking}
                 />
             ) : null}
-            {presentation === 'chat' ? (
-                <AgentChatMessage
-                    item={item}
-                    paused={paused}
-                    statusText={statusText}
-                />
-            ) : null}
+            {presentation === 'chat' ? <AgentChatMessage item={item} paused={paused} statusText={statusText} /> : null}
             {showDocument ? (
                 <AgentDocumentCard
                     item={item}
@@ -385,44 +413,45 @@ function StoryScriptAgentAssistantTurn({
 }
 
 export function StoryScriptAgentPanel({
-                                          open,
-                                          onClose,
-                                          skills,
-                                          selectedSkillCode,
-                                          onSkillChange,
-                                          selectedModelCode,
-                                          onModelChange,
-                                          skillsLoading,
-                                          skillsError = '',
-                                          onSkillsRequest,
-                                          messages,
-                                          messagesLoading = false,
-                                          conversationScopeKey,
-                                          hasOlderMessages = false,
-                                          olderMessagesLoading = false,
-                                          onLoadOlderMessages,
-                                          sending,
-                                          paused,
-                                          statusText,
-                                          lastError,
-                                          canRetry,
-                                          canStop,
-                                          stopping,
-                                          onRetry,
-                                          onStop,
-                                          onResumeReceiving,
-                                          onSend,
-                                          onSubmitInputRequest,
-                                          references,
-                                          onReferencesChange,
-                                          onApplyScript,
-                                          emptyHint: emptyHintProp,
-                                          contextSlot,
-                                          composerContextSlot,
-                                          runtimeFeedbackEnabled = false
-                                      }: StoryScriptAgentPanelProps) {
+    open,
+    onClose,
+    skills,
+    selectedSkillCode,
+    onSkillChange,
+    selectedModelCode,
+    onModelChange,
+    skillsLoading,
+    skillsError = '',
+    onSkillsRequest,
+    messages,
+    messagesLoading = false,
+    conversationScopeKey,
+    hasOlderMessages = false,
+    olderMessagesLoading = false,
+    onLoadOlderMessages,
+    sending,
+    paused,
+    statusText,
+    lastError,
+    canRetry,
+    canStop,
+    stopping,
+    onRetry,
+    onStop,
+    onResumeReceiving,
+    onSend,
+    onSubmitInputRequest,
+    references,
+    onReferencesChange,
+    onApplyScript,
+    emptyHint: emptyHintProp,
+    contextSlot,
+    composerContextSlot,
+    runtimeFeedbackEnabled = false
+}: StoryScriptAgentPanelProps) {
     const translate = useTranslation()
-    const emptyHint = emptyHintProp ?? translate('components.steps.story.script.agent.story.script.agent.panel.64281f57')
+    const emptyHint =
+        emptyHintProp ?? translate('components.steps.story.script.agent.story.script.agent.panel.64281f57')
     const [draft, setDraft] = useState('')
     const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())
     const [composerFlowing, setComposerFlowing] = useState(false)
@@ -437,8 +466,7 @@ export function StoryScriptAgentPanel({
         ? `${messages.length}:${latestMessage.id}:${latestMessage.content.length}:${latestMessage.status}:${latestMessage.thinkingCompletedAt ?? ''}`
         : `empty:${messagesLoading}`
     const showErrorNotice = Boolean(
-        lastError &&
-        !messages.some((item) => item.status === 'error' && item.content.trim() === lastError.trim())
+        lastError && !messages.some((item) => item.status === 'error' && item.content.trim() === lastError.trim())
     )
 
     useEffect(() => {
@@ -468,17 +496,20 @@ export function StoryScriptAgentPanel({
     const draftHasContent = Boolean(draft.trim())
     const showResumeButton = paused && (!sending || runtimeFeedbackEnabled)
     const selectedSkill = skills.find((skill) => skill.skillCode === selectedSkillCode)
-    const selectedSkillLabel = selectedSkill?.name || selectedSkill?.skillCode || translate('components.steps.story.script.agent.story.script.agent.panel.5f0a8e26')
+    const selectedSkillLabel =
+        selectedSkill?.name ||
+        selectedSkill?.skillCode ||
+        translate('components.steps.story.script.agent.story.script.agent.panel.5f0a8e26')
     const pauseTooltip = hasPendingInput
         ? translate('components.steps.story.script.agent.story.script.agent.panel.b447214d')
         : activeResponseMode === 'DIAGNOSTIC'
-            ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
-            : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
+          ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
+          : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
     const pauseAriaLabel = hasPendingInput
         ? translate('components.steps.story.script.agent.story.script.agent.panel.b447214d')
         : activeResponseMode === 'DIAGNOSTIC'
-            ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
-            : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
+          ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
+          : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
 
     function submit() {
         const value = draft.trim()
@@ -508,8 +539,15 @@ export function StoryScriptAgentPanel({
             <AgentConversationPanel
                 open={open}
                 title={translate('components.steps.story.script.agent.story.script.agent.panel.15410133')}
-                brandIcon={<img className="story-script-agent-panel__brand-icon" src={agentIconUrl} alt="" width={28}
-                                height={28}/>}
+                brandIcon={
+                    <img
+                        className="story-script-agent-panel__brand-icon"
+                        src={agentIconUrl}
+                        alt=""
+                        width={28}
+                        height={28}
+                    />
+                }
                 onClose={onClose}
                 statusText={statusText}
                 conversationRef={conversationRef}
@@ -528,8 +566,10 @@ export function StoryScriptAgentPanel({
                 emptySlot={
                     !messagesLoading && messages.length === 0 ? (
                         <div className="story-agent-empty">
-                            <img src={agentIconUrl} alt="" width={28} height={28}/>
-                            <strong>{translate('components.steps.story.script.agent.story.script.agent.panel.6821bf20')}</strong>
+                            <img src={agentIconUrl} alt="" width={28} height={28} />
+                            <strong>
+                                {translate('components.steps.story.script.agent.story.script.agent.panel.6821bf20')}
+                            </strong>
                             <p className="min-w-0 max-w-full break-words">{emptyHint}</p>
                         </div>
                     ) : null
@@ -547,15 +587,18 @@ export function StoryScriptAgentPanel({
                         {references.length ? (
                             <div className="story-script-agent-panel__references">
                                 <div className="story-script-agent-panel__references-head">
-                  <span>
-                    <CommentOutlined/>
-                      {translate('components.steps.story.script.agent.story.script.agent.panel.3df6988a', {p0: (references.length) ?? ''})}</span>
-                                    <button
-                                        type="button"
-                                        disabled={sending}
-                                        onClick={() => onReferencesChange([])}
-                                    >
-                                        {translate('components.steps.story.script.agent.story.script.agent.panel.289268fd')}</button>
+                                    <span>
+                                        <CommentOutlined />
+                                        {translate(
+                                            'components.steps.story.script.agent.story.script.agent.panel.3df6988a',
+                                            {p0: references.length ?? ''}
+                                        )}
+                                    </span>
+                                    <button type="button" disabled={sending} onClick={() => onReferencesChange([])}>
+                                        {translate(
+                                            'components.steps.story.script.agent.story.script.agent.panel.289268fd'
+                                        )}
+                                    </button>
                                 </div>
                                 <div className="story-script-agent-panel__reference-list">
                                     {references.map((reference, index) => (
@@ -564,16 +607,23 @@ export function StoryScriptAgentPanel({
                                             className="story-script-agent-panel__reference"
                                         >
                                             <div>
-                        <span>
-                          {translate('components.steps.story.script.agent.story.script.agent.panel.ff38ab39', {
-                              p0: (index + 1),
-                              p1: (formatEditorSelectionLocation(reference)) ?? ''
-                          })}</span>
+                                                <span>
+                                                    {translate(
+                                                        'components.steps.story.script.agent.story.script.agent.panel.ff38ab39',
+                                                        {
+                                                            p0: index + 1,
+                                                            p1: formatEditorSelectionLocation(reference) ?? ''
+                                                        }
+                                                    )}
+                                                </span>
                                             </div>
                                             <p>{reference.text}</p>
                                             <button
                                                 type="button"
-                                                aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.ac71c3c7', {p0: (index + 1)})}
+                                                aria-label={translate(
+                                                    'components.steps.story.script.agent.story.script.agent.panel.ac71c3c7',
+                                                    {p0: index + 1}
+                                                )}
                                                 disabled={sending}
                                                 onClick={() =>
                                                     onReferencesChange(
@@ -581,7 +631,7 @@ export function StoryScriptAgentPanel({
                                                     )
                                                 }
                                             >
-                                                <CloseOutlined/>
+                                                <CloseOutlined />
                                             </button>
                                         </div>
                                     ))}
@@ -593,7 +643,11 @@ export function StoryScriptAgentPanel({
                             value={draft}
                             rows={3}
                             maxLength={100_000}
-                            placeholder={references.length ? translate('components.steps.story.script.agent.story.script.agent.panel.6ee7a698') : translate('components.steps.story.script.agent.story.script.agent.panel.58538800')}
+                            placeholder={
+                                references.length
+                                    ? translate('components.steps.story.script.agent.story.script.agent.panel.6ee7a698')
+                                    : translate('components.steps.story.script.agent.story.script.agent.panel.58538800')
+                            }
                             disabled={sending}
                             onFocus={() => setComposerFlowing(true)}
                             onBlur={() => setComposerFlowing(false)}
@@ -631,9 +685,15 @@ export function StoryScriptAgentPanel({
                                     showResume={showResumeButton}
                                     pauseTooltip={pauseTooltip}
                                     pauseAriaLabel={pauseAriaLabel}
-                                    pauseBusyTooltip={translate('components.steps.story.script.agent.story.script.agent.panel.b07927fc')}
-                                    resumeTooltip={translate('components.steps.story.script.agent.story.script.agent.panel.090a6e5e')}
-                                    resumeAriaLabel={translate('components.steps.story.script.agent.story.script.agent.panel.090a6e5e')}
+                                    pauseBusyTooltip={translate(
+                                        'components.steps.story.script.agent.story.script.agent.panel.b07927fc'
+                                    )}
+                                    resumeTooltip={translate(
+                                        'components.steps.story.script.agent.story.script.agent.panel.090a6e5e'
+                                    )}
+                                    resumeAriaLabel={translate(
+                                        'components.steps.story.script.agent.story.script.agent.panel.090a6e5e'
+                                    )}
                                     disabled={!selectedSkillCode || stopping}
                                     className="story-script-agent-panel__send"
                                     onSend={submit}
@@ -647,10 +707,11 @@ export function StoryScriptAgentPanel({
             >
                 {messagesLoading ? (
                     <div className="story-agent-loading" role="status">
-                        <span/>
-                        <span/>
-                        <span/>
-                        {translate('components.steps.story.script.agent.story.script.agent.panel.4392b42e')}</div>
+                        <span />
+                        <span />
+                        <span />
+                        {translate('components.steps.story.script.agent.story.script.agent.panel.4392b42e')}
+                    </div>
                 ) : null}
                 {messages.map((item, index) => {
                     if (item.role === 'user') {
@@ -658,7 +719,8 @@ export function StoryScriptAgentPanel({
                             <article key={item.id} className="story-agent-user-message">
                                 {item.references?.length ? (
                                     <AgentReferenceQuotes
-                                        references={normalizeStoryScriptAgentReferences(item.references)}/>
+                                        references={normalizeStoryScriptAgentReferences(item.references)}
+                                    />
                                 ) : null}
                                 <p>{item.content}</p>
                             </article>
@@ -698,7 +760,7 @@ export function StoryScriptAgentPanel({
                     )
                 })}
                 {runtimeFeedbackEnabled && paused ? (
-                    <AgentPausedRuntimeNotice onResume={onResumeReceiving} onStop={onStop} disabled={stopping}/>
+                    <AgentPausedRuntimeNotice onResume={onResumeReceiving} onStop={onStop} disabled={stopping} />
                 ) : null}
                 {showErrorNotice ? (
                     <div className="story-agent-error-notice" role="alert">
@@ -707,8 +769,9 @@ export function StoryScriptAgentPanel({
                 ) : null}
                 {lastError && canRetry ? (
                     <button type="button" className="story-agent-retry" onClick={onRetry}>
-                        <ReloadOutlined/>
-                        {translate('components.steps.story.script.agent.story.script.agent.panel.90b801eb')}</button>
+                        <ReloadOutlined />
+                        {translate('components.steps.story.script.agent.story.script.agent.panel.90b801eb')}
+                    </button>
                 ) : null}
             </AgentConversationPanel>
         </aside>

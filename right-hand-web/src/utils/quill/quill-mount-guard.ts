@@ -26,7 +26,7 @@ export function createAsyncMountGate(): AsyncMountGate {
 
 export function isValidQuillContainer(el: unknown): el is HTMLElement {
     if (el == null || typeof el !== 'object') return false
-    const node = el as { nodeType?: number; isConnected?: boolean }
+    const node = el as {nodeType?: number; isConnected?: boolean}
     return node.nodeType === 1 && node.isConnected === true
 }
 
@@ -38,10 +38,7 @@ export function shouldProceedQuillMount(input: {
     return input.gate.isCurrent(input.token) && isValidQuillContainer(input.container)
 }
 
-export function createQuillSafely<T>(
-    create: (container: HTMLElement) => T,
-    container: unknown
-): T | null {
+export function createQuillSafely<T>(create: (container: HTMLElement) => T, container: unknown): T | null {
     if (!isValidQuillContainer(container)) return null
     try {
         return create(container)

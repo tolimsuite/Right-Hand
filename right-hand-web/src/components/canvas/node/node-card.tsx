@@ -122,15 +122,15 @@ import {AUDIO_OPERATION_LABELS} from '@/utils/studio/audio-edit'
 import {ReadOnlyNodeCard} from './read-only-node-card'
 
 function NodeCardComponent({
-                               id,
-                               data,
-                               selected,
-                               isConnectable,
-                               positionAbsoluteX,
-                               positionAbsoluteY
-                           }: NodeProps<CanvasNode>) {
+    id,
+    data,
+    selected,
+    isConnectable,
+    positionAbsoluteX,
+    positionAbsoluteY
+}: NodeProps<CanvasNode>) {
     const translate = useTranslation()
-    const invalidReferences = useQuoteReferenceMarkers(state => state[id]?.count ?? 0)
+    const invalidReferences = useQuoteReferenceMarkers((state) => state[id]?.count ?? 0)
     const canvasRuntime = useCanvasProjectRuntime()
     const {isDarkMode} = useTheme()
     const serverReadOnly = Boolean(canvasRuntime && !canvasRuntime.canEdit)
@@ -141,36 +141,46 @@ function NodeCardComponent({
     const fileInputRef = useRef<HTMLInputElement>(null)
     const fileUploadInFlight = useRef(false)
     const videoRef = useRef<HTMLVideoElement>(null)
-    const task = useUiStore((state) => state.tasks.find(
-        (item) => (item.nodeId === id || item.targetNodeIds?.includes(id)) && (
-            item.status === 'running' || item.status === 'queued' || item.status === 'waiting'
+    const task = useUiStore((state) =>
+        state.tasks.find(
+            (item) =>
+                (item.nodeId === id || item.targetNodeIds?.includes(id)) &&
+                (item.status === 'running' || item.status === 'queued' || item.status === 'waiting')
         )
-    ))
+    )
     const referencePicker = useUiStore((state) => state.referencePicker)
-    const referenceTarget = useUiStore((state) => referencePicker
-        ? state.nodes.find((node) => node.id === referencePicker.targetNodeId)
-        : undefined)
+    const referenceTarget = useUiStore((state) =>
+        referencePicker ? state.nodes.find((node) => node.id === referencePicker.targetNodeId) : undefined
+    )
     const selectNodes = useUiStore((state) => state.selectNodes)
     const updateNodeData = useUiStore((state) => state.updateNodeData)
     const addNode = useUiStore((state) => state.addNode)
     const canvasMode = useUiStore((state) => state.canvasMode)
     const scopeKey = useUiStore((state) => state.scopeKey)
-    const smartEditPreview = useSmartEdit((state) => state.scopeKey === scopeKey && state.nodeId === id && state.chrome === 'docked')
-    const smartEditDockHeight = useSmartEdit((state) => state.scopeKey === scopeKey && state.nodeId === id && state.chrome === 'docked' ? state.dockHeight : 0)
+    const smartEditPreview = useSmartEdit(
+        (state) => state.scopeKey === scopeKey && state.nodeId === id && state.chrome === 'docked'
+    )
+    const smartEditDockHeight = useSmartEdit((state) =>
+        state.scopeKey === scopeKey && state.nodeId === id && state.chrome === 'docked' ? state.dockHeight : 0
+    )
     const reducedMotion = useUiStore((state) => state.reducedMotion)
-    const emotionSession = useUiStore((state) => state.emotionSession?.nodeId === id && state.emotionSession.sourceUrl === data.mediaUrl ? state.emotionSession : null)
-    const imageEditSession = useUiStore((state) => (
+    const emotionSession = useUiStore((state) =>
+        state.emotionSession?.nodeId === id && state.emotionSession.sourceUrl === data.mediaUrl
+            ? state.emotionSession
+            : null
+    )
+    const imageEditSession = useUiStore((state) =>
         state.imageEditSession?.nodeId === id ? state.imageEditSession : null
-    ))
-    const videoEditSession = useUiStore((state) => (
+    )
+    const videoEditSession = useUiStore((state) =>
         state.videoEditSession?.nodeId === id ? state.videoEditSession : null
-    ))
+    )
     const [uploadProgress, setUploadProgress] = useState<number | null>(null)
     const [captureBusy, setCaptureBusy] = useState(false)
     const captureInFlight = useRef(false)
     const [textWorkspace, setTextWorkspace] = useState<'closed' | 'open' | 'closing'>('closed')
-    const [intrinsicMedia, setIntrinsicMedia] = useState<{ url: string; aspectRatio: number } | null>(null)
-    const [resizePreview, setResizePreview] = useState<{ width: number; height: number } | null>(null)
+    const [intrinsicMedia, setIntrinsicMedia] = useState<{url: string; aspectRatio: number} | null>(null)
+    const [resizePreview, setResizePreview] = useState<{width: number; height: number} | null>(null)
     const [collapsedGalleryTaskId, setCollapsedGalleryTaskId] = useState<string | null>(null)
     const [selectingGalleryResultId, setSelectingGalleryResultId] = useState<string | null>(null)
     const meta = STUDIO_NODE_META[data.kind]
@@ -191,7 +201,7 @@ function NodeCardComponent({
             ...base,
             mediaUrl: liveDirectorPreview,
             mediaKind: 'image' as const,
-            status: base.status === 'empty' ? 'success' as const : base.status
+            status: base.status === 'empty' ? ('success' as const) : base.status
         }
     }, [data, liveDirectorPreview, liveNode])
     const requestedImageCount = Number(cardData.generationOptions?.count) || 1
@@ -199,32 +209,44 @@ function NodeCardComponent({
         runtime: canvasRuntime,
         nodeId: id,
         taskId: cardData.canvasCurrentTaskId,
-        enabled: cardData.kind === 'image' && cardData.imagePurpose !== 'layer_separation' && cardData.status === 'success'
-            && Boolean(cardData.mediaUrl) && requestedImageCount > 1
+        enabled:
+            cardData.kind === 'image' &&
+            cardData.imagePurpose !== 'layer_separation' &&
+            cardData.status === 'success' &&
+            Boolean(cardData.mediaUrl) &&
+            requestedImageCount > 1
     })
     const imageEditing = Boolean(imageEditSession)
     const emotionEditing = Boolean(emotionSession)
-    const showImageGallery = imageGallery.results.length > 1 && cardData.kind === 'image'
-        && imageGallery.results.some((result) => result.resultId === cardData.canvasCurrentResultId)
-        && !imageEditing && !emotionEditing
-    const galleryCollapsed = Boolean(cardData.canvasCurrentTaskId && collapsedGalleryTaskId === cardData.canvasCurrentTaskId)
-    const intrinsicMediaAspectRatio = intrinsicMedia && intrinsicMedia.url === cardData.mediaUrl ? intrinsicMedia.aspectRatio : null
+    const showImageGallery =
+        imageGallery.results.length > 1 &&
+        cardData.kind === 'image' &&
+        imageGallery.results.some((result) => result.resultId === cardData.canvasCurrentResultId) &&
+        !imageEditing &&
+        !emotionEditing
+    const galleryCollapsed = Boolean(
+        cardData.canvasCurrentTaskId && collapsedGalleryTaskId === cardData.canvasCurrentTaskId
+    )
+    const intrinsicMediaAspectRatio =
+        intrinsicMedia && intrinsicMedia.url === cardData.mediaUrl ? intrinsicMedia.aspectRatio : null
     const storedDimensions = nodeDimensions({data: cardData}, intrinsicMediaAspectRatio)
     const animateAspectSize = canvasMode === 'free' && selected && !resizePreview && isEmptyAspectNode(cardData)
     const [previewW, previewH] = (cardData.generationOptions?.aspectRatio || '16:9').split(/[:/]/).map(Number)
     const previewRatio = previewW > 0 && previewH > 0 ? previewW / previewH : 16 / 9
     const galleryColumns = Math.ceil(Math.sqrt(imageGallery.results.length))
     const galleryRows = Math.ceil(imageGallery.results.length / galleryColumns)
-    const dimensions = smartEditPreview ? {
-            width: Math.min(480, 480 * previewRatio),
-            height: Math.min(480, 480 / previewRatio)
-        }
-        : resizePreview ?? (showImageGallery && !galleryCollapsed
+    const dimensions = smartEditPreview
         ? {
-            width: storedDimensions.width * galleryColumns + (galleryColumns - 1) * 8,
-            height: storedDimensions.height * galleryRows + (galleryRows - 1) * 8
-        }
-        : storedDimensions)
+              width: Math.min(480, 480 * previewRatio),
+              height: Math.min(480, 480 / previewRatio)
+          }
+        : (resizePreview ??
+          (showImageGallery && !galleryCollapsed
+              ? {
+                    width: storedDimensions.width * galleryColumns + (galleryColumns - 1) * 8,
+                    height: storedDimensions.height * galleryRows + (galleryRows - 1) * 8
+                }
+              : storedDimensions))
     useEffect(() => {
         if (!smartEditPreview || !smartEditDockHeight) return
         const element = cardRef.current?.closest('.react-flow')
@@ -232,7 +254,15 @@ function NodeCardComponent({
         const positionPreview = () => {
             const viewport = element.getBoundingClientRect()
             const availableHeight = Math.max(80, window.innerHeight - smartEditDockHeight - viewport.top)
-            const zoom = Math.max(0.1, Math.min(1, getViewport().zoom, (availableHeight - 48) / dimensions.height, (viewport.width - 64) / dimensions.width))
+            const zoom = Math.max(
+                0.1,
+                Math.min(
+                    1,
+                    getViewport().zoom,
+                    (availableHeight - 48) / dimensions.height,
+                    (viewport.width - 64) / dimensions.width
+                )
+            )
             void setViewport({
                 x: viewport.width / 2 - (positionAbsoluteX + dimensions.width / 2) * zoom,
                 y: availableHeight / 2 - (positionAbsoluteY + dimensions.height / 2) * zoom,
@@ -243,15 +273,27 @@ function NodeCardComponent({
         const observer = new ResizeObserver(positionPreview)
         observer.observe(element)
         return () => observer.disconnect()
-    }, [dimensions.height, dimensions.width, getViewport, positionAbsoluteX, positionAbsoluteY, setViewport, smartEditDockHeight, smartEditPreview])
-    const textContent = cardData.kind === 'text' || cardData.kind === 'storyboard_script'
-        ? resolveScriptNodeText(cardData)
-        : resolveScriptNodeText(cardData) || cardData.resultSummary || cardData.subtitle || (
-        !isStudioDefaultPrompt(cardData) ? cardData.prompt : ''
-    )
+    }, [
+        dimensions.height,
+        dimensions.width,
+        getViewport,
+        positionAbsoluteX,
+        positionAbsoluteY,
+        setViewport,
+        smartEditDockHeight,
+        smartEditPreview
+    ])
+    const textContent =
+        cardData.kind === 'text' || cardData.kind === 'storyboard_script'
+            ? resolveScriptNodeText(cardData)
+            : resolveScriptNodeText(cardData) ||
+              cardData.resultSummary ||
+              cardData.subtitle ||
+              (!isStudioDefaultPrompt(cardData) ? cardData.prompt : '')
     const scriptNode = isScriptContentNode(cardData)
     const plainTextNode = cardData.kind === 'text' && !cardData.flowBinding
-    const canOpenTextWorkspace = cardData.kind !== 'storyboard_script' && (scriptNode || plainTextNode || Boolean(cardData.textEditingEnabled))
+    const canOpenTextWorkspace =
+        cardData.kind !== 'storyboard_script' && (scriptNode || plainTextNode || Boolean(cardData.textEditingEnabled))
     const imagePendingNode = isImagePendingNode(cardData)
     const imageHdConfigNode = isImageHdConfigNode(cardData)
     const imageMattingPendingNode = isImageMattingPendingNode(cardData)
@@ -260,117 +302,165 @@ function NodeCardComponent({
     const videoHdConfigNode = isVideoHdConfigNode(cardData)
     const videoOperationResultNode = isVideoOperationResultNode(cardData)
     const videoClipDraftNode = isVideoClipDraftNode(cardData)
-    const mediaDerivationNode = isMediaDerivationNode(cardData)
-        || (cardData.kind === 'voice' && !cardData.flowBinding && Boolean(cardData.mediaUrl || cardData.audioEdit))
+    const mediaDerivationNode =
+        isMediaDerivationNode(cardData) ||
+        (cardData.kind === 'voice' && !cardData.flowBinding && Boolean(cardData.mediaUrl || cardData.audioEdit))
     const mediaFillNode = isMediaFillNode(cardData)
     const materialNode = canvasMode === 'free' && isMaterialNodeKind(cardData.kind)
     const gridStoryboardNode = isGridStoryboardNode(cardData)
     const frameBreakdownNode = cardData.kind === 'frame_breakdown' || cardData.kind === 'smart_edit'
     const storyboardAwaitingImage = needsStoryboardImage(cardData)
     const hasContent = Boolean(
-        cardData.mediaUrl
-        || gridStoryboardNode
-        || textContent.trim()
-        || (cardData.kind === 'director' && cardData.directorSceneId)
+        cardData.mediaUrl ||
+        gridStoryboardNode ||
+        textContent.trim() ||
+        (cardData.kind === 'director' && cardData.directorSceneId)
     )
     const directorHasPreview = cardData.kind === 'director' && Boolean(cardData.mediaUrl)
     const effectiveMediaKind = resolveNodeMediaKind(cardData.kind, cardData.mediaKind)
-    const generationMediaKind: MediaKind = cardData.kind === 'voice'
-        ? 'audio'
-        : cardData.kind === 'text' || cardData.kind === 'storyboard_script' || cardData.kind === 'note'
-            ? 'text'
-            : effectiveMediaKind ?? 'image'
+    const generationMediaKind: MediaKind =
+        cardData.kind === 'voice'
+            ? 'audio'
+            : cardData.kind === 'text' || cardData.kind === 'storyboard_script' || cardData.kind === 'note'
+              ? 'text'
+              : (effectiveMediaKind ?? 'image')
 
-    const commitNodeResize = useCallback((params: ResizeParams) => {
-        const state = useUiStore.getState()
-        const target = state.nodes.find((node) => node.id === id)
-        if (!target) return
-        const parentGroup = target.data.groupId
-            ? state.groups.find((group) => group.id === target.data.groupId)
-            : undefined
-        state.resizeNodeFrame(id, {
-            position: {
-                x: params.x + (parentGroup?.position.x ?? 0),
-                y: params.y + (parentGroup?.position.y ?? 0)
-            },
-            width: params.width,
-            height: params.height
-        })
-    }, [id])
+    const commitNodeResize = useCallback(
+        (params: ResizeParams) => {
+            const state = useUiStore.getState()
+            const target = state.nodes.find((node) => node.id === id)
+            if (!target) return
+            const parentGroup = target.data.groupId
+                ? state.groups.find((group) => group.id === target.data.groupId)
+                : undefined
+            state.resizeNodeFrame(id, {
+                position: {
+                    x: params.x + (parentGroup?.position.x ?? 0),
+                    y: params.y + (parentGroup?.position.y ?? 0)
+                },
+                width: params.width,
+                height: params.height
+            })
+        },
+        [id]
+    )
 
-    const resizeGridStoryboardWithKeyboard = useCallback((
-        direction: 'expand' | 'shrink' | 'widen' | 'narrow',
-        step: number
-    ) => {
-        if (direction === 'widen' || direction === 'narrow') return
-        const state = useUiStore.getState()
-        const target = state.nodes.find((node) => node.id === id)
-        if (!target || !isGridStoryboardNode(target.data)) return
-        const current = nodeDimensions(target)
-        const requestedHeight = current.height + (direction === 'expand' ? step : -step)
-        const height = Math.max(
-            GRID_STORYBOARD_MIN_HEIGHT,
-            Math.min(GRID_STORYBOARD_MAX_HEIGHT, requestedHeight)
-        )
-        if (height === current.height) return
-        state.resizeNodeFrame(id, {
-            position: {x: target.position.x, y: target.position.y - (height - current.height)},
-            width: current.width,
-            height
-        })
-    }, [id])
+    const resizeGridStoryboardWithKeyboard = useCallback(
+        (direction: 'expand' | 'shrink' | 'widen' | 'narrow', step: number) => {
+            if (direction === 'widen' || direction === 'narrow') return
+            const state = useUiStore.getState()
+            const target = state.nodes.find((node) => node.id === id)
+            if (!target || !isGridStoryboardNode(target.data)) return
+            const current = nodeDimensions(target)
+            const requestedHeight = current.height + (direction === 'expand' ? step : -step)
+            const height = Math.max(GRID_STORYBOARD_MIN_HEIGHT, Math.min(GRID_STORYBOARD_MAX_HEIGHT, requestedHeight))
+            if (height === current.height) return
+            state.resizeNodeFrame(id, {
+                position: {x: target.position.x, y: target.position.y - (height - current.height)},
+                width: current.width,
+                height
+            })
+        },
+        [id]
+    )
     const generating = data.status === 'queued' || data.status === 'generating'
-    const connectionDisabledReason = useConnectionStore(state => {
+    const connectionDisabledReason = useConnectionStore((state) => {
         const connection = state.connection
         if (canvasMode !== 'free' || !connection.inProgress) return undefined
-        return connectionCandidateDisabledReason({
-            id: connection.fromNode.id,
-            kind: connection.fromNode.data.kind as NodeKind, role: connection.fromHandle.type
-        }, {id, kind: cardData.kind}, canvasMode)
+        return connectionCandidateDisabledReason(
+            {
+                id: connection.fromNode.id,
+                kind: connection.fromNode.data.kind as NodeKind,
+                role: connection.fromHandle.type
+            },
+            {id, kind: cardData.kind},
+            canvasMode
+        )
     })
     const manualInputAllowed = canvasMode !== 'free' || (cardData.kind !== 'voice' && !materialNode)
-    const connectionMotionTarget = canvasMode === 'free' && !serverReadOnly && !reducedMotion && !connectionDisabledReason && isConnectionMotionTarget(cardData)
+    const connectionMotionTarget =
+        canvasMode === 'free' &&
+        !serverReadOnly &&
+        !reducedMotion &&
+        !connectionDisabledReason &&
+        isConnectionMotionTarget(cardData)
     const uploading = uploadProgress !== null
-    const emptyPlaceholderNode = !frameBreakdownNode && isEmptyPlaceholderNode({
-        data: cardData,
-        textContent,
-        generating,
-        uploading,
-        scriptNode,
-        mediaFillNode,
-        gridStoryboardNode,
-        imagePendingNode,
-        videoPendingNode,
-        imageHdConfigNode,
-        imageMattingPendingNode,
-        videoHdConfigNode
-    })
-    const nextStepsEnabled = canvasMode === 'free'
-        && emptyPlaceholderNode
-        && !cardData.emptyNextStepConsumed
-    const showExternalTitle = scriptNode || frameBreakdownNode || mediaFillNode || gridStoryboardNode || imagePendingNode || imageHdConfigNode || imageMattingPendingNode || videoPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || emptyPlaceholderNode
+    const emptyPlaceholderNode =
+        !frameBreakdownNode &&
+        isEmptyPlaceholderNode({
+            data: cardData,
+            textContent,
+            generating,
+            uploading,
+            scriptNode,
+            mediaFillNode,
+            gridStoryboardNode,
+            imagePendingNode,
+            videoPendingNode,
+            imageHdConfigNode,
+            imageMattingPendingNode,
+            videoHdConfigNode
+        })
+    const nextStepsEnabled = canvasMode === 'free' && emptyPlaceholderNode && !cardData.emptyNextStepConsumed
+    const showExternalTitle =
+        scriptNode ||
+        frameBreakdownNode ||
+        mediaFillNode ||
+        gridStoryboardNode ||
+        imagePendingNode ||
+        imageHdConfigNode ||
+        imageMattingPendingNode ||
+        videoPendingNode ||
+        videoHdConfigNode ||
+        videoOperationResultNode ||
+        videoClipDraftNode ||
+        mediaDerivationNode ||
+        emptyPlaceholderNode
     const titleBusy = Boolean(canvasRuntime?.isNodeBusy(id)) || data.status === 'queued' || data.status === 'generating'
     const titleEditable = canvasMode === 'free' && !titleBusy && (!canvasRuntime || canvasRuntime.canEdit)
     const mediaPlaceholderShell = emptyPlaceholderNode
-    const retryKind = cardData.kind === 'image' || cardData.kind === 'video' || cardData.kind === 'text'
-        ? cardData.kind
-        : undefined
-    const retryConfig = useMemo(() => cardData.canvasGenerationRetry ?? (retryKind && cardData.prompt ? {
-        kind: retryKind,
-        prompt: cardData.prompt,
-        model: cardData.model,
-        negativePrompt: cardData.negativePrompt,
-        generationOptions: cardData.generationOptions
-    } : undefined), [cardData.canvasGenerationRetry, cardData.generationOptions, cardData.model,
-        cardData.negativePrompt, cardData.prompt, retryKind])
+    const retryKind =
+        cardData.kind === 'image' || cardData.kind === 'video' || cardData.kind === 'text' ? cardData.kind : undefined
+    const retryConfig = useMemo(
+        () =>
+            cardData.canvasGenerationRetry ??
+            (retryKind && cardData.prompt
+                ? {
+                      kind: retryKind,
+                      prompt: cardData.prompt,
+                      model: cardData.model,
+                      negativePrompt: cardData.negativePrompt,
+                      generationOptions: cardData.generationOptions
+                  }
+                : undefined),
+        [
+            cardData.canvasGenerationRetry,
+            cardData.generationOptions,
+            cardData.model,
+            cardData.negativePrompt,
+            cardData.prompt,
+            retryKind
+        ]
+    )
     const resultSyncFailed = cardData.status === 'failed' && cardData.canvasLatestTaskStatus === 'SUCCEEDED'
-    const retryable = Boolean(canvasRuntime && (retryConfig || resultSyncFailed) && !serverReadOnly && !cardData.canvasTransient && !cardData.mediaUrl
-        && (cardData.status === 'failed'
-            || (cardData.status === 'empty' && ['CANCELLED', 'CANCELED'].includes(String(cardData.canvasLatestTaskStatus || '').toUpperCase()))))
+    const retryable = Boolean(
+        canvasRuntime &&
+        (retryConfig || resultSyncFailed) &&
+        !serverReadOnly &&
+        !cardData.canvasTransient &&
+        !cardData.mediaUrl &&
+        (cardData.status === 'failed' ||
+            (cardData.status === 'empty' &&
+                ['CANCELLED', 'CANCELED'].includes(String(cardData.canvasLatestTaskStatus || '').toUpperCase())))
+    )
     const retryGeneration = useCallback(() => {
         if (!canvasRuntime || !retryable) return
         if (resultSyncFailed) {
-            void canvasRuntime.refreshWorkspace().catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.4e6831c3'))))
+            void canvasRuntime
+                .refreshWorkspace()
+                .catch((error: unknown) =>
+                    message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.4e6831c3')))
+                )
             return
         }
         if (!retryConfig) return
@@ -379,37 +469,53 @@ function NodeCardComponent({
             ...(retryConfig.negativePrompt ? {negativePrompt: retryConfig.negativePrompt} : {})
         })
         selectNodes([id])
-        void canvasRuntime.generateNode(retryConfig.kind, id, retryConfig.prompt, retryConfig.generationOptions as {
-            sessionId?: string
-            imageUpscale?: {
-                sourceNodeId: string;
-                modelCode: string;
-                sourceWidth: number;
-                sourceHeight: number;
-                scale: 2 | 4 | 6
-            }
-            imageEdit?: import('@/hooks/studio/use-canvas-project-workspace').CanvasImageEditInput
-        }).catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.ec6c048d'))))
+        void canvasRuntime
+            .generateNode(
+                retryConfig.kind,
+                id,
+                retryConfig.prompt,
+                retryConfig.generationOptions as {
+                    sessionId?: string
+                    imageUpscale?: {
+                        sourceNodeId: string
+                        modelCode: string
+                        sourceWidth: number
+                        sourceHeight: number
+                        scale: 2 | 4 | 6
+                    }
+                    imageEdit?: import('@/hooks/studio/use-canvas-project-workspace').CanvasImageEditInput
+                }
+            )
+            .catch((error: unknown) =>
+                message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.ec6c048d')))
+            )
     }, [canvasRuntime, id, resultSyncFailed, retryConfig, retryable, selectNodes, translate])
     const canvasOnlyInFlow = canvasMode === 'flow' && !data.flowBinding
-    const uploadable = !serverReadOnly && !data.flowBinding && !data.mediaDerivation && !data.videoSubjectEdit && !data.audioEdit && data.videoPurpose !== 'depth_capture' && (
-        data.kind === 'image'
-        || data.kind === 'video'
-        || data.kind === 'voice'
-        || data.kind === 'text'
-        || data.kind === 'storyboard_script'
-    )
-    const referenceCandidate = referencePicker && referenceTarget
-        ? {id, data}
-        : null
-    const referenceDisabledReason = referenceCandidate && referenceTarget
-        ? referencePickDisabledReason(referenceTarget, referenceCandidate)
-        : null
-    const referenceTooltip = referencePicker
-        ? referenceDisabledReason
-            ? referenceDisabledReason
-            : <><strong>{data.title}</strong><span>{meta.description}</span></>
-        : null
+    const uploadable =
+        !serverReadOnly &&
+        !data.flowBinding &&
+        !data.mediaDerivation &&
+        !data.videoSubjectEdit &&
+        !data.audioEdit &&
+        data.videoPurpose !== 'depth_capture' &&
+        (data.kind === 'image' ||
+            data.kind === 'video' ||
+            data.kind === 'voice' ||
+            data.kind === 'text' ||
+            data.kind === 'storyboard_script')
+    const referenceCandidate = referencePicker && referenceTarget ? {id, data} : null
+    const referenceDisabledReason =
+        referenceCandidate && referenceTarget ? referencePickDisabledReason(referenceTarget, referenceCandidate) : null
+    const referenceTooltip = referencePicker ? (
+        referenceDisabledReason ? (
+            referenceDisabledReason
+        ) : (
+            <>
+                <strong>{data.title}</strong>
+                <span>{meta.description}</span>
+            </>
+        )
+    ) : null
 
     useEffect(() => {
         if (canvasMode === 'free') return
@@ -421,19 +527,24 @@ function NodeCardComponent({
         return () => window.cancelAnimationFrame(frame)
     }, [dimensions.height, dimensions.width, id, canvasMode, updateNodeInternals])
 
-    const rememberIntrinsicMediaSize = useCallback((width: number, height: number) => {
-        const mediaUrl = cardData.mediaUrl
-        if (!mediaUrl) return
-        const aspectRatio = rememberMediaAspectRatio(mediaUrl, width, height)
-        if (!aspectRatio) return
-        setIntrinsicMedia((current) => current && current.url === mediaUrl && Math.abs(current.aspectRatio - aspectRatio) < .0001
-            ? current
-            : {url: mediaUrl, aspectRatio})
-        if (canvasMode === 'free') return
-        const persisted = useUiStore.getState().nodes.find((item) => item.id === id)?.data.mediaAspectRatio
-        if (typeof persisted === 'number' && Math.abs(persisted - aspectRatio) < 0.0001) return
-        useUiStore.getState().updateNodeData(id, {mediaAspectRatio: aspectRatio}, false)
-    }, [cardData.mediaUrl, id, canvasMode])
+    const rememberIntrinsicMediaSize = useCallback(
+        (width: number, height: number) => {
+            const mediaUrl = cardData.mediaUrl
+            if (!mediaUrl) return
+            const aspectRatio = rememberMediaAspectRatio(mediaUrl, width, height)
+            if (!aspectRatio) return
+            setIntrinsicMedia((current) =>
+                current && current.url === mediaUrl && Math.abs(current.aspectRatio - aspectRatio) < 0.0001
+                    ? current
+                    : {url: mediaUrl, aspectRatio}
+            )
+            if (canvasMode === 'free') return
+            const persisted = useUiStore.getState().nodes.find((item) => item.id === id)?.data.mediaAspectRatio
+            if (typeof persisted === 'number' && Math.abs(persisted - aspectRatio) < 0.0001) return
+            useUiStore.getState().updateNodeData(id, {mediaAspectRatio: aspectRatio}, false)
+        },
+        [cardData.mediaUrl, id, canvasMode]
+    )
 
     const updateConnectionHandle = useCallback((event: ReactPointerEvent<HTMLElement>) => {
         const shell = shellRef.current
@@ -468,16 +579,18 @@ function NodeCardComponent({
         shell.style.removeProperty('--connection-handle-right-y')
     }, [])
 
-    const openConnectedNodeMenu = useCallback((
-        side: 'source' | 'target',
-        event: React.MouseEvent<HTMLElement>
-    ) => {
-        event.preventDefault()
-        event.stopPropagation()
-        window.dispatchEvent(new CustomEvent('canvas:open-connected-node-menu', {
-            detail: {nodeId: id, side, clientX: event.clientX, clientY: event.clientY}
-        }))
-    }, [id])
+    const openConnectedNodeMenu = useCallback(
+        (side: 'source' | 'target', event: React.MouseEvent<HTMLElement>) => {
+            event.preventDefault()
+            event.stopPropagation()
+            window.dispatchEvent(
+                new CustomEvent('canvas:open-connected-node-menu', {
+                    detail: {nodeId: id, side, clientX: event.clientX, clientY: event.clientY}
+                })
+            )
+        },
+        [id]
+    )
 
     const selectFromHeader = useCallback(() => {
         if (!referencePicker) selectNodes([id])
@@ -494,8 +607,7 @@ function NodeCardComponent({
     const openStoryboardEditor = useCallback(() => {
         if (referencePicker) return
         selectNodes([id])
-        const binding = useUiStore.getState().nodes.find((item) => item.id === id)?.data.flowBinding
-            ?? data.flowBinding
+        const binding = useUiStore.getState().nodes.find((item) => item.id === id)?.data.flowBinding ?? data.flowBinding
         if (binding) {
             const store = useCreationStore.getState()
             if (!openFlowBoundEntity(binding, store.formData.storyboardScript.panels, store.currentProjectId)) {
@@ -520,138 +632,208 @@ function NodeCardComponent({
         }
     }, [cardData.mediaUrl, cardData.title, effectiveMediaKind])
 
-    const selectGalleryMain = useCallback(async (resultId: string) => {
-        if (!canvasRuntime || selectingGalleryResultId) return
-        setSelectingGalleryResultId(resultId)
-        try {
-            await canvasRuntime.selectNodeResult(id, resultId)
-        } catch (error) {
-            message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.8e3570ce')))
-        } finally {
-            setSelectingGalleryResultId(null)
-        }
-    }, [canvasRuntime, id, selectingGalleryResultId, translate])
+    const selectGalleryMain = useCallback(
+        async (resultId: string) => {
+            if (!canvasRuntime || selectingGalleryResultId) return
+            setSelectingGalleryResultId(resultId)
+            try {
+                await canvasRuntime.selectNodeResult(id, resultId)
+            } catch (error) {
+                message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.8e3570ce')))
+            } finally {
+                setSelectingGalleryResultId(null)
+            }
+        },
+        [canvasRuntime, id, selectingGalleryResultId, translate]
+    )
 
-    const downloadGalleryImage = useCallback((result: CanvasImageGalleryResult) => {
-        void downloadMediaFileWithToast(result.resultUrl, `${cardData.title}-${result.resultIndex + 1}`, translate('components.canvas.node.node.card.1f7ddfb7'))
-    }, [cardData.title, translate])
+    const downloadGalleryImage = useCallback(
+        (result: CanvasImageGalleryResult) => {
+            void downloadMediaFileWithToast(
+                result.resultUrl,
+                `${cardData.title}-${result.resultIndex + 1}`,
+                translate('components.canvas.node.node.card.1f7ddfb7')
+            )
+        },
+        [cardData.title, translate]
+    )
 
-    const previewGalleryImage = useCallback((result: CanvasImageGalleryResult) => {
-        openImagePreviewModal({
-            url: result.resultUrl,
-            title: translate('components.canvas.node.node.card.0e5b9337', {
-                p0: cardData.title,
-                p1: result.resultIndex + 1
+    const previewGalleryImage = useCallback(
+        (result: CanvasImageGalleryResult) => {
+            openImagePreviewModal({
+                url: result.resultUrl,
+                title: translate('components.canvas.node.node.card.0e5b9337', {
+                    p0: cardData.title,
+                    p1: result.resultIndex + 1
+                })
             })
-        })
-    }, [cardData.title, translate])
+        },
+        [cardData.title, translate]
+    )
 
-    const captureFrame = useCallback(async (frame: VideoCaptureFrame) => {
-        if (!data.mediaUrl || captureInFlight.current || isImagePreviewUrl(data.mediaUrl)
-            || canvasRuntime && !canvasRuntime.canMutate) return
-        const duration = Number(videoRef.current?.duration)
-        if (frame !== VIDEO_CAPTURE_FRAME_FIRST && (!Number.isFinite(duration) || duration <= 0)) {
-            message.warning(translate('components.canvas.node.node.card.45541fd2'))
-            return
-        }
-        const targetSeconds = frame === VIDEO_CAPTURE_FRAME_FIRST ? 0 : frame === VIDEO_CAPTURE_FRAME_LAST ? duration : Number(videoRef.current?.currentTime) || 0
-        const frameLabel = frame === VIDEO_CAPTURE_FRAME_FIRST
-            ? translate('components.canvas.node.node.card.b562915a')
-            : frame === VIDEO_CAPTURE_FRAME_LAST ? translate('components.canvas.node.node.card.f38a87a5') : translate('components.canvas.node.node.card.a1458186')
-        const initial = useUiStore.getState()
-        const source = initial.nodes.find(node => node.id === id)
-        if (!source || source.data.mediaUrl !== data.mediaUrl) return
-        const scopeKey = initial.scopeKey, sourceUrl = data.mediaUrl
-        captureInFlight.current = true
-        setCaptureBusy(true)
-        const position = placeNodeWithoutOverlap(
-            {x: source.position.x + 310, y: source.position.y},
-            {width: 240, height: 180}, initial.nodes.map(toNodeRect)
-        )
-        const targetId = addNode('image', position, {
-            title: `${data.title} · ${frameLabel}`,
-            subtitle: translate('components.canvas.node.node.card.db00a0cd', {p0: (data.title) ?? ''}),
-            zoneId: data.zoneId,
-            status: 'generating',
-            canvasTransient: true,
-            mediaKind: 'image',
-            imagePurpose: 'reference',
-            prompt: `${data.title} ${frameLabel}`,
-            resultSummary: translate('components.canvas.node.node.card.62617a00')
-        }, {nodeId: id, role: 'source', kind: 'reference'})
-        const runId = beginOperationRun(scopeKey, [targetId])
-        if (!runId) {
-            captureInFlight.current = false;
-            setCaptureBusy(false);
-            return
-        }
-        const targetHash = createOperationInputHash(scopeKey, [targetId])
-        const targetExists = () => useUiStore.getState().scopeKey === scopeKey
-            && useUiStore.getState().nodes.some(node => node.id === targetId)
-        const sourceCurrent = () => useUiStore.getState().nodes.some(node => node.id === id && node.data.mediaUrl === sourceUrl)
-        const targetCurrent = () => isOperationRunCurrent(scopeKey, runId, [targetId])
-            && isOperationInputCurrent(scopeKey, targetHash, [targetId])
-        let resultReady = false
-        try {
-            const file = await captureCanvasVideoFrame(sourceUrl, targetSeconds, `${data.title}-${frameLabel}`, (phase, progress) => {
-                if (!targetCurrent() || !sourceCurrent()) return
-                const labels = {
-                    reading: translate('components.canvas.node.node.card.223cb6b4'),
-                    seeking: translate('components.canvas.node.node.card.cabe437c'),
-                    encoding: translate('components.canvas.node.node.card.e12a40ad')
-                }
-                const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`
-                useUiStore.getState().updateNodeData(targetId, {resultSummary: `${labels[phase]}${percent}`}, false)
-            })
-            if (!targetCurrent()) return
-            if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
-            const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
-            const aspectRatio = await readMediaFileAspectRatio(file)
-            if (!targetCurrent()) return
-            if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
-            useUiStore.getState().updateNodeData(targetId, {resultSummary: translate('components.canvas.node.node.card.a20e665c')}, false)
-            const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
-            const mediaUrl = canvasRuntime ? resource?.resourceUrl : await uploadImageToOssWithToast(file, () => undefined)
-            if (!targetCurrent()) return
-            if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
-            if (!mediaUrl) throw new Error(translate('components.canvas.node.node.card.7e83df8c'))
-            useUiStore.getState().updateNodeData(targetId, {
-                status: 'success',
-                canvasTransient: false,
-                mediaUrl,
-                mediaAspectRatio: aspectRatio ?? undefined,
-                errorMessage: undefined,
-                resultSummary: translate('components.canvas.node.node.card.35ec3d42', {p0: (formatFrameTime(targetSeconds)) ?? ''}),
-                operationRunId: undefined,
-                ...(resource ? {
-                    canvasResourceIds: [String(resource.resourceId)],
-                    canvasPrimaryResourceId: String(resource.resourceId)
-                } : {})
-            })
-            resultReady = true
-            if (canvasRuntime) await canvasRuntime.saveNow()
-            message.success(translate('components.canvas.node.node.card.fca1edf8', {p0: frameLabel}))
-        } catch (error: unknown) {
-            if (!targetExists() || !resultReady && !targetCurrent()) return
-            const detail = (error as Error)?.message || translate('components.canvas.node.node.card.ad52968c', {p0: frameLabel})
-            if (!resultReady) useUiStore.getState().updateNodeData(targetId, {
-                status: 'failed', operationRunId: undefined, errorMessage: detail, resultSummary: detail
-            })
-            message.error(resultReady ? translate('components.canvas.node.node.card.1ae15e94', {p0: (detail) ?? ''}) : detail)
-        } finally {
-            const store = useUiStore.getState()
-            const target = store.scopeKey === scopeKey ? store.nodes.find(node => node.id === targetId) : undefined
-            if (!resultReady && target?.data.operationRunId === runId) store.updateNodeData(targetId, {
-                operationRunId: undefined,
-                ...(target.data.status === 'generating' ? {
-                    status: 'failed',
-                    errorMessage: translate('components.canvas.node.node.card.95ee0307')
-                } : {})
-            })
-            captureInFlight.current = false
-            setCaptureBusy(false)
-        }
-    }, [addNode, canvasRuntime, data.mediaUrl, data.title, data.zoneId, id, translate])
+    const captureFrame = useCallback(
+        async (frame: VideoCaptureFrame) => {
+            if (
+                !data.mediaUrl ||
+                captureInFlight.current ||
+                isImagePreviewUrl(data.mediaUrl) ||
+                (canvasRuntime && !canvasRuntime.canMutate)
+            )
+                return
+            const duration = Number(videoRef.current?.duration)
+            if (frame !== VIDEO_CAPTURE_FRAME_FIRST && (!Number.isFinite(duration) || duration <= 0)) {
+                message.warning(translate('components.canvas.node.node.card.45541fd2'))
+                return
+            }
+            const targetSeconds =
+                frame === VIDEO_CAPTURE_FRAME_FIRST
+                    ? 0
+                    : frame === VIDEO_CAPTURE_FRAME_LAST
+                      ? duration
+                      : Number(videoRef.current?.currentTime) || 0
+            const frameLabel =
+                frame === VIDEO_CAPTURE_FRAME_FIRST
+                    ? translate('components.canvas.node.node.card.b562915a')
+                    : frame === VIDEO_CAPTURE_FRAME_LAST
+                      ? translate('components.canvas.node.node.card.f38a87a5')
+                      : translate('components.canvas.node.node.card.a1458186')
+            const initial = useUiStore.getState()
+            const source = initial.nodes.find((node) => node.id === id)
+            if (!source || source.data.mediaUrl !== data.mediaUrl) return
+            const scopeKey = initial.scopeKey,
+                sourceUrl = data.mediaUrl
+            captureInFlight.current = true
+            setCaptureBusy(true)
+            const position = placeNodeWithoutOverlap(
+                {x: source.position.x + 310, y: source.position.y},
+                {width: 240, height: 180},
+                initial.nodes.map(toNodeRect)
+            )
+            const targetId = addNode(
+                'image',
+                position,
+                {
+                    title: `${data.title} · ${frameLabel}`,
+                    subtitle: translate('components.canvas.node.node.card.db00a0cd', {p0: data.title ?? ''}),
+                    zoneId: data.zoneId,
+                    status: 'generating',
+                    canvasTransient: true,
+                    mediaKind: 'image',
+                    imagePurpose: 'reference',
+                    prompt: `${data.title} ${frameLabel}`,
+                    resultSummary: translate('components.canvas.node.node.card.62617a00')
+                },
+                {nodeId: id, role: 'source', kind: 'reference'}
+            )
+            const runId = beginOperationRun(scopeKey, [targetId])
+            if (!runId) {
+                captureInFlight.current = false
+                setCaptureBusy(false)
+                return
+            }
+            const targetHash = createOperationInputHash(scopeKey, [targetId])
+            const targetExists = () =>
+                useUiStore.getState().scopeKey === scopeKey &&
+                useUiStore.getState().nodes.some((node) => node.id === targetId)
+            const sourceCurrent = () =>
+                useUiStore.getState().nodes.some((node) => node.id === id && node.data.mediaUrl === sourceUrl)
+            const targetCurrent = () =>
+                isOperationRunCurrent(scopeKey, runId, [targetId]) &&
+                isOperationInputCurrent(scopeKey, targetHash, [targetId])
+            let resultReady = false
+            try {
+                const file = await captureCanvasVideoFrame(
+                    sourceUrl,
+                    targetSeconds,
+                    `${data.title}-${frameLabel}`,
+                    (phase, progress) => {
+                        if (!targetCurrent() || !sourceCurrent()) return
+                        const labels = {
+                            reading: translate('components.canvas.node.node.card.223cb6b4'),
+                            seeking: translate('components.canvas.node.node.card.cabe437c'),
+                            encoding: translate('components.canvas.node.node.card.e12a40ad')
+                        }
+                        const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`
+                        useUiStore
+                            .getState()
+                            .updateNodeData(targetId, {resultSummary: `${labels[phase]}${percent}`}, false)
+                    }
+                )
+                if (!targetCurrent()) return
+                if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
+                const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
+                const aspectRatio = await readMediaFileAspectRatio(file)
+                if (!targetCurrent()) return
+                if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
+                useUiStore
+                    .getState()
+                    .updateNodeData(
+                        targetId,
+                        {resultSummary: translate('components.canvas.node.node.card.a20e665c')},
+                        false
+                    )
+                const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
+                const mediaUrl = canvasRuntime
+                    ? resource?.resourceUrl
+                    : await uploadImageToOssWithToast(file, () => undefined)
+                if (!targetCurrent()) return
+                if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
+                if (!mediaUrl) throw new Error(translate('components.canvas.node.node.card.7e83df8c'))
+                useUiStore.getState().updateNodeData(targetId, {
+                    status: 'success',
+                    canvasTransient: false,
+                    mediaUrl,
+                    mediaAspectRatio: aspectRatio ?? undefined,
+                    errorMessage: undefined,
+                    resultSummary: translate('components.canvas.node.node.card.35ec3d42', {
+                        p0: formatFrameTime(targetSeconds) ?? ''
+                    }),
+                    operationRunId: undefined,
+                    ...(resource
+                        ? {
+                              canvasResourceIds: [String(resource.resourceId)],
+                              canvasPrimaryResourceId: String(resource.resourceId)
+                          }
+                        : {})
+                })
+                resultReady = true
+                if (canvasRuntime) await canvasRuntime.saveNow()
+                message.success(translate('components.canvas.node.node.card.fca1edf8', {p0: frameLabel}))
+            } catch (error: unknown) {
+                if (!targetExists() || (!resultReady && !targetCurrent())) return
+                const detail =
+                    (error as Error)?.message ||
+                    translate('components.canvas.node.node.card.ad52968c', {p0: frameLabel})
+                if (!resultReady)
+                    useUiStore.getState().updateNodeData(targetId, {
+                        status: 'failed',
+                        operationRunId: undefined,
+                        errorMessage: detail,
+                        resultSummary: detail
+                    })
+                message.error(
+                    resultReady ? translate('components.canvas.node.node.card.1ae15e94', {p0: detail ?? ''}) : detail
+                )
+            } finally {
+                const store = useUiStore.getState()
+                const target =
+                    store.scopeKey === scopeKey ? store.nodes.find((node) => node.id === targetId) : undefined
+                if (!resultReady && target?.data.operationRunId === runId)
+                    store.updateNodeData(targetId, {
+                        operationRunId: undefined,
+                        ...(target.data.status === 'generating'
+                            ? {
+                                  status: 'failed',
+                                  errorMessage: translate('components.canvas.node.node.card.95ee0307')
+                              }
+                            : {})
+                    })
+                captureInFlight.current = false
+                setCaptureBusy(false)
+            }
+        },
+        [addNode, canvasRuntime, data.mediaUrl, data.title, data.zoneId, id, translate]
+    )
 
     useEffect(() => {
         const handleCaptureRequest = (event: Event) => {
@@ -663,162 +845,253 @@ function NodeCardComponent({
         return () => window.removeEventListener(CAPTURE_VIDEO_FRAME_EVENT, handleCaptureRequest)
     }, [captureFrame, id])
 
-    const handleLocalFile = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0]
-        event.target.value = ''
-        if (!file || data.flowBinding || fileUploadInFlight.current || uploadProgress !== null || (canvasRuntime && !canvasRuntime.canMutate)) return
-        fileUploadInFlight.current = true
-        setUploadProgress(0)
-        const expectedScope = useUiStore.getState().scopeKey
-        const expectedWorkspace = canvasRuntime?.project?.workspace.workspaceId
-        let expectedUrl = data.mediaUrl
-        const current = () => useUiStore.getState().scopeKey === expectedScope
-            && canvasRuntime?.project?.workspace.workspaceId === expectedWorkspace
-            && useUiStore.getState().nodes.some(node => node.id === id && node.data.kind === data.kind && node.data.mediaUrl === expectedUrl
-                && (data.kind !== 'text' && data.kind !== 'storyboard_script' || node.data.documentContent === data.documentContent))
-        try {
-            if (canvasRuntime) {
-                if (data.kind === 'text') {
-                    await canvasRuntime.importNodeText(id, file)
-                    return
-                }
-                if (data.kind === 'image' || data.kind === 'video' || data.kind === 'voice') {
-                    const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
-                    const aspectRatio = data.kind === 'voice' ? null : await readMediaFileAspectRatio(file)
-                    if (!current()) return
-                    const resource = await canvasRuntime.uploadResource(file, data.kind === 'image' ? 'IMAGE' : data.kind === 'video' ? 'VIDEO' : 'AUDIO')
-                    if (!current()) return
-                    if (!resource.resourceUrl) throw new Error(translate('components.canvas.node.node.card.89fe8885'))
-                    updateNodeData(id, {
-                        mediaUrl: resource.resourceUrl,
-                        mediaKind: data.kind === 'voice' ? 'audio' : data.kind,
-                        mediaAspectRatio: aspectRatio ?? undefined,
-                        status: 'success',
-                        canvasTransient: false,
-                        errorMessage: undefined,
-                        resultSummary: file.name,
-                        ...(!data.mediaUrl && (data.kind === 'image' || data.kind === 'video') ? {composerHidden: true} : {}),
-                        canvasResourceIds: [String(resource.resourceId)],
-                        canvasPrimaryResourceId: String(resource.resourceId)
-                    }, true)
-                    try {
-                        await canvasRuntime.saveNow()
-                    } catch (error) {
-                        throw new Error(translate('components.canvas.node.node.card.1754aa6d', {p0: (apiErrorMessage(error, translate('components.canvas.node.node.card.d92b4e90'))) ?? ''}))
-                    }
-                    return
-                }
-            }
-            if (data.kind === 'image' || data.kind === 'video') {
-                const {createTrackedObjectUrl, revokeObjectUrl} = await import('@/utils/object-url')
-                const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
-                const aspectRatio = await readMediaFileAspectRatio(file)
-                if (!current()) return
-                const localUrl = createTrackedObjectUrl(file)
-                const previousUrl = data.mediaUrl
-                expectedUrl = localUrl
-                updateNodeData(id, {
-                    mediaUrl: localUrl,
-                    mediaKind: data.kind === 'video' ? 'video' : 'image',
-                    mediaAspectRatio: aspectRatio ?? undefined,
-                    status: 'success',
-                    resultSummary: file.name
-                }, true)
-                setUploadProgress(0)
-                try {
-                    const resource = canvasRuntime
-                        ? await canvasRuntime.uploadResource(file, data.kind === 'image' ? 'IMAGE' : 'VIDEO')
-                        : null
-                    const mediaUrl = resource?.resourceUrl || (data.kind === 'image'
-                        ? await uploadImageToOssWithToast(file, setUploadProgress)
-                        : await uploadVideoToOssWithToast(file, setUploadProgress))
-                    if (!current()) {
-                        revokeObjectUrl(localUrl);
+    const handleLocalFile = useCallback(
+        async (event: ChangeEvent<HTMLInputElement>) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (
+                !file ||
+                data.flowBinding ||
+                fileUploadInFlight.current ||
+                uploadProgress !== null ||
+                (canvasRuntime && !canvasRuntime.canMutate)
+            )
+                return
+            fileUploadInFlight.current = true
+            setUploadProgress(0)
+            const expectedScope = useUiStore.getState().scopeKey
+            const expectedWorkspace = canvasRuntime?.project?.workspace.workspaceId
+            let expectedUrl = data.mediaUrl
+            const current = () =>
+                useUiStore.getState().scopeKey === expectedScope &&
+                canvasRuntime?.project?.workspace.workspaceId === expectedWorkspace &&
+                useUiStore
+                    .getState()
+                    .nodes.some(
+                        (node) =>
+                            node.id === id &&
+                            node.data.kind === data.kind &&
+                            node.data.mediaUrl === expectedUrl &&
+                            ((data.kind !== 'text' && data.kind !== 'storyboard_script') ||
+                                node.data.documentContent === data.documentContent)
+                    )
+            try {
+                if (canvasRuntime) {
+                    if (data.kind === 'text') {
+                        await canvasRuntime.importNodeText(id, file)
                         return
                     }
-                    if (mediaUrl) {
-                        updateNodeData(id, {
-                            mediaUrl,
+                    if (data.kind === 'image' || data.kind === 'video' || data.kind === 'voice') {
+                        const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
+                        const aspectRatio = data.kind === 'voice' ? null : await readMediaFileAspectRatio(file)
+                        if (!current()) return
+                        const resource = await canvasRuntime.uploadResource(
+                            file,
+                            data.kind === 'image' ? 'IMAGE' : data.kind === 'video' ? 'VIDEO' : 'AUDIO'
+                        )
+                        if (!current()) return
+                        if (!resource.resourceUrl)
+                            throw new Error(translate('components.canvas.node.node.card.89fe8885'))
+                        updateNodeData(
+                            id,
+                            {
+                                mediaUrl: resource.resourceUrl,
+                                mediaKind: data.kind === 'voice' ? 'audio' : data.kind,
+                                mediaAspectRatio: aspectRatio ?? undefined,
+                                status: 'success',
+                                canvasTransient: false,
+                                errorMessage: undefined,
+                                resultSummary: file.name,
+                                ...(!data.mediaUrl && (data.kind === 'image' || data.kind === 'video')
+                                    ? {composerHidden: true}
+                                    : {}),
+                                canvasResourceIds: [String(resource.resourceId)],
+                                canvasPrimaryResourceId: String(resource.resourceId)
+                            },
+                            true
+                        )
+                        try {
+                            await canvasRuntime.saveNow()
+                        } catch (error) {
+                            throw new Error(
+                                translate('components.canvas.node.node.card.1754aa6d', {
+                                    p0:
+                                        apiErrorMessage(
+                                            error,
+                                            translate('components.canvas.node.node.card.d92b4e90')
+                                        ) ?? ''
+                                })
+                            )
+                        }
+                        return
+                    }
+                }
+                if (data.kind === 'image' || data.kind === 'video') {
+                    const {createTrackedObjectUrl, revokeObjectUrl} = await import('@/utils/object-url')
+                    const {readMediaFileAspectRatio} = await import('@/utils/studio/media-file-aspect')
+                    const aspectRatio = await readMediaFileAspectRatio(file)
+                    if (!current()) return
+                    const localUrl = createTrackedObjectUrl(file)
+                    const previousUrl = data.mediaUrl
+                    expectedUrl = localUrl
+                    updateNodeData(
+                        id,
+                        {
+                            mediaUrl: localUrl,
                             mediaKind: data.kind === 'video' ? 'video' : 'image',
                             mediaAspectRatio: aspectRatio ?? undefined,
                             status: 'success',
-                            canvasTransient: false,
-                            errorMessage: undefined,
-                            resultSummary: file.name,
-                            ...(!previousUrl ? {composerHidden: true} : {}),
-                            ...(resource ? {
-                                canvasResourceIds: [String(resource.resourceId)],
-                                canvasPrimaryResourceId: String(resource.resourceId)
-                            } : {})
-                        }, false)
+                            resultSummary: file.name
+                        },
+                        true
+                    )
+                    setUploadProgress(0)
+                    try {
+                        const resource = canvasRuntime
+                            ? await canvasRuntime.uploadResource(file, data.kind === 'image' ? 'IMAGE' : 'VIDEO')
+                            : null
+                        const mediaUrl =
+                            resource?.resourceUrl ||
+                            (data.kind === 'image'
+                                ? await uploadImageToOssWithToast(file, setUploadProgress)
+                                : await uploadVideoToOssWithToast(file, setUploadProgress))
+                        if (!current()) {
+                            revokeObjectUrl(localUrl)
+                            return
+                        }
+                        if (mediaUrl) {
+                            updateNodeData(
+                                id,
+                                {
+                                    mediaUrl,
+                                    mediaKind: data.kind === 'video' ? 'video' : 'image',
+                                    mediaAspectRatio: aspectRatio ?? undefined,
+                                    status: 'success',
+                                    canvasTransient: false,
+                                    errorMessage: undefined,
+                                    resultSummary: file.name,
+                                    ...(!previousUrl ? {composerHidden: true} : {}),
+                                    ...(resource
+                                        ? {
+                                              canvasResourceIds: [String(resource.resourceId)],
+                                              canvasPrimaryResourceId: String(resource.resourceId)
+                                          }
+                                        : {})
+                                },
+                                false
+                            )
+                            revokeObjectUrl(localUrl)
+                            if (previousUrl?.startsWith('blob:')) revokeObjectUrl(previousUrl)
+                        } else {
+                            updateNodeData(
+                                id,
+                                {
+                                    mediaUrl: previousUrl,
+                                    mediaAspectRatio: data.mediaAspectRatio,
+                                    status: data.status
+                                },
+                                false
+                            )
+                            revokeObjectUrl(localUrl)
+                        }
+                    } catch (error: unknown) {
+                        if (current())
+                            updateNodeData(
+                                id,
+                                {
+                                    mediaUrl: previousUrl,
+                                    mediaAspectRatio: data.mediaAspectRatio,
+                                    status: data.status,
+                                    ...(data.canvasTransient
+                                        ? {
+                                              errorMessage: apiErrorMessage(
+                                                  error,
+                                                  translate('components.canvas.node.node.card.2b3cb5f1')
+                                              )
+                                          }
+                                        : {})
+                                },
+                                false
+                            )
                         revokeObjectUrl(localUrl)
-                        if (previousUrl?.startsWith('blob:')) revokeObjectUrl(previousUrl)
-                    } else {
-                        updateNodeData(id, {
-                            mediaUrl: previousUrl,
-                            mediaAspectRatio: data.mediaAspectRatio,
-                            status: data.status
-                        }, false)
-                        revokeObjectUrl(localUrl)
+                        throw error
                     }
-                } catch (error: unknown) {
-                    if (current()) updateNodeData(id, {
-                        mediaUrl: previousUrl,
-                        mediaAspectRatio: data.mediaAspectRatio,
-                        status: data.status,
-                        ...(data.canvasTransient ? {errorMessage: apiErrorMessage(error, translate('components.canvas.node.node.card.2b3cb5f1'))} : {})
-                    }, false)
-                    revokeObjectUrl(localUrl)
-                    throw error
+                    return
                 }
-                return
-            }
-            setUploadProgress(0)
-            if (data.kind === 'voice') {
-                const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'AUDIO') : null
-                const mediaUrl = resource?.resourceUrl || await uploadAudioToOssWithToast(file)
-                if (mediaUrl && current()) {
-                    updateNodeData(id, {
-                        mediaUrl,
-                        mediaKind: 'audio',
+                setUploadProgress(0)
+                if (data.kind === 'voice') {
+                    const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'AUDIO') : null
+                    const mediaUrl = resource?.resourceUrl || (await uploadAudioToOssWithToast(file))
+                    if (mediaUrl && current()) {
+                        updateNodeData(
+                            id,
+                            {
+                                mediaUrl,
+                                mediaKind: 'audio',
+                                status: 'success',
+                                canvasTransient: false,
+                                errorMessage: undefined,
+                                resultSummary: file.name,
+                                ...(resource
+                                    ? {
+                                          canvasResourceIds: [String(resource.resourceId)],
+                                          canvasPrimaryResourceId: String(resource.resourceId)
+                                      }
+                                    : {})
+                            },
+                            true
+                        )
+                    }
+                    return
+                }
+                if (data.kind !== 'text' && data.kind !== 'storyboard_script') return
+                if (file.size > 2 * 1024 * 1024) {
+                    message.warning(translate('components.canvas.node.node.card.07c6f74b'))
+                    return
+                }
+                const content = (await file.text()).trim()
+                if (!current()) return
+                if (!content) {
+                    message.warning(translate('components.canvas.node.node.card.3c4bd4c7'))
+                    return
+                }
+                updateNodeData(
+                    id,
+                    {
+                        documentContent: content,
+                        mediaKind: 'text',
                         status: 'success',
                         canvasTransient: false,
-                        errorMessage: undefined,
-                        resultSummary: file.name,
-                        ...(resource ? {
-                            canvasResourceIds: [String(resource.resourceId)],
-                            canvasPrimaryResourceId: String(resource.resourceId)
-                        } : {})
-                    }, true)
-                }
-                return
+                        errorMessage: undefined
+                    },
+                    true
+                )
+            } catch (error: unknown) {
+                const detail = error as {msg?: string; message?: string}
+                if (useUiStore.getState().scopeKey === expectedScope)
+                    message.error(
+                        detail.msg || detail.message || translate('components.canvas.node.node.card.3358fada')
+                    )
+            } finally {
+                fileUploadInFlight.current = false
+                setUploadProgress(null)
             }
-            if (data.kind !== 'text' && data.kind !== 'storyboard_script') return
-            if (file.size > 2 * 1024 * 1024) {
-                message.warning(translate('components.canvas.node.node.card.07c6f74b'))
-                return
-            }
-            const content = (await file.text()).trim()
-            if (!current()) return
-            if (!content) {
-                message.warning(translate('components.canvas.node.node.card.3c4bd4c7'))
-                return
-            }
-            updateNodeData(id, {
-                documentContent: content,
-                mediaKind: 'text',
-                status: 'success',
-                canvasTransient: false,
-                errorMessage: undefined
-            }, true)
-        } catch (error: unknown) {
-            const detail = error as { msg?: string; message?: string }
-            if (useUiStore.getState().scopeKey === expectedScope) message.error(detail.msg || detail.message || translate('components.canvas.node.node.card.3358fada'))
-        } finally {
-            fileUploadInFlight.current = false
-            setUploadProgress(null)
-        }
-    }, [canvasRuntime, data.canvasTransient, data.documentContent, data.flowBinding, data.kind, data.mediaAspectRatio, data.mediaUrl, data.status, id, updateNodeData, uploadProgress, translate])
+        },
+        [
+            canvasRuntime,
+            data.canvasTransient,
+            data.documentContent,
+            data.flowBinding,
+            data.kind,
+            data.mediaAspectRatio,
+            data.mediaUrl,
+            data.status,
+            id,
+            updateNodeData,
+            uploadProgress,
+            translate
+        ]
+    )
 
     const card = (
         <div
@@ -830,11 +1103,14 @@ function NodeCardComponent({
             onPointerMove={updateConnectionHandle}
             onPointerLeave={clearConnectionHandle}
         >
-            <NodeLabelDecoration data={cardData}/>
+            <NodeLabelDecoration data={cardData} />
             {showExternalTitle ? (
                 smartEditPreview ? (
-                    <NodeExternalTitle kind="video" title={translate('components.canvas.node.node.card.d2abcf47')}
-                                       plain/>
+                    <NodeExternalTitle
+                        kind="video"
+                        title={translate('components.canvas.node.node.card.d2abcf47')}
+                        plain
+                    />
                 ) : gridStoryboardNode ? (
                     <NodeExternalTitle
                         kind={cardData.kind}
@@ -856,56 +1132,106 @@ function NodeCardComponent({
             ) : null}
             <article
                 ref={cardRef}
-                className={`node-card node-card--${data.status} node-card--media-${cardData.mediaKind ?? 'none'} node-card--lod-${data.renderLod ?? 'full'}${generating ? ' node-card--generating' : ''}${selected ? ' is-selected' : ''}${canvasOnlyInFlow ? ' is-canvas-only' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' node-card--image-only' : ''}${showImageGallery ? ' node-card--image-gallery' : ''}${showImageGallery && galleryCollapsed ? ' is-gallery-collapsed' : ''}${emptyPlaceholderNode ? ' node-card--placeholder' : ''}${frameBreakdownNode ? ' node-card--frame-breakdown' : ''}${scriptNode ? ' node-card--script' : ''}${directorHasPreview ? ' node-card--director-has-preview' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${cardData.imagePurpose === 'matting' && cardData.mediaUrl ? ' is-matting-result' : ''}${serverReadOnly ? ' is-server-readonly' : ''}${referencePicker ? referenceDisabledReason ? ' is-reference-disabled' : ' is-reference-candidate' : ''}`}
+                className={`node-card node-card--${data.status} node-card--media-${cardData.mediaKind ?? 'none'} node-card--lod-${data.renderLod ?? 'full'}${generating ? ' node-card--generating' : ''}${selected ? ' is-selected' : ''}${canvasOnlyInFlow ? ' is-canvas-only' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' node-card--image-only' : ''}${showImageGallery ? ' node-card--image-gallery' : ''}${showImageGallery && galleryCollapsed ? ' is-gallery-collapsed' : ''}${emptyPlaceholderNode ? ' node-card--placeholder' : ''}${frameBreakdownNode ? ' node-card--frame-breakdown' : ''}${scriptNode ? ' node-card--script' : ''}${directorHasPreview ? ' node-card--director-has-preview' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${cardData.imagePurpose === 'matting' && cardData.mediaUrl ? ' is-matting-result' : ''}${serverReadOnly ? ' is-server-readonly' : ''}${referencePicker ? (referenceDisabledReason ? ' is-reference-disabled' : ' is-reference-candidate') : ''}`}
                 aria-label={translate('components.canvas.node.node.card.be061753', {
-                    p0: (meta.label) ?? '',
-                    p1: (data.title) ?? ''
+                    p0: meta.label ?? '',
+                    p1: data.title ?? ''
                 })}
                 aria-busy={generating || uploading}
-                style={animateAspectSize ? {width: '100%', height: '100%'} : {
-                    width: dimensions.width,
-                    height: dimensions.height
-                }}
+                style={
+                    animateAspectSize
+                        ? {width: '100%', height: '100%'}
+                        : {
+                              width: dimensions.width,
+                              height: dimensions.height
+                          }
+                }
             >
-                {canvasMode === 'free' ?
-                    <span className={`node-card__connection-mask${connectionDisabledReason ? ' is-visible' : ''}`}
-                          aria-hidden="true"><span>{connectionDisabledReason}</span></span> : null}
-                {connectionMotionTarget ? <span className="node-card__connection-glow" aria-hidden="true"/> : null}
-                {serverReadOnly ? <span className="node-card__readonly-shield" aria-hidden="true"/> : null}
-                {canvasOnlyInFlow ? (
+                {canvasMode === 'free' ? (
                     <span
-                        className="node-card__canvas-only-badge">{translate('components.canvas.node.node.card.398d4174')}</span>
+                        className={`node-card__connection-mask${connectionDisabledReason ? ' is-visible' : ''}`}
+                        aria-hidden="true"
+                    >
+                        <span>{connectionDisabledReason}</span>
+                    </span>
                 ) : null}
-                {CANVAS_NODE_BACKGROUND_LOCKED_MARKERS.some(marker => String(cardData.resultSummary || '').includes(marker)) ? (
-                    <span
-                        className="absolute left-2 top-2 z-[2] rounded-md bg-[var(--ant-color-bg-spotlight)] px-2 py-0.5 text-[11px] text-[var(--ant-color-white)]">
-          {translate('components.canvas.node.node.card.71719987')}</span>
+                {connectionMotionTarget ? <span className="node-card__connection-glow" aria-hidden="true" /> : null}
+                {serverReadOnly ? <span className="node-card__readonly-shield" aria-hidden="true" /> : null}
+                {canvasOnlyInFlow ? (
+                    <span className="node-card__canvas-only-badge">
+                        {translate('components.canvas.node.node.card.398d4174')}
+                    </span>
+                ) : null}
+                {CANVAS_NODE_BACKGROUND_LOCKED_MARKERS.some((marker) =>
+                    String(cardData.resultSummary || '').includes(marker)
+                ) ? (
+                    <span className="absolute left-2 top-2 z-[2] rounded-md bg-[var(--ant-color-bg-spotlight)] px-2 py-0.5 text-[11px] text-[var(--ant-color-white)]">
+                        {translate('components.canvas.node.node.card.71719987')}
+                    </span>
                 ) : null}
                 {canvasMode === 'free' && !generating && (hasContent || data.flowBinding) ? (
-                    !scriptNode && !mediaFillNode && !materialNode && !gridStoryboardNode && !imagePendingNode && !imageHdConfigNode && !imageMattingPendingNode && !videoPendingNode && !showExternalTitle ? (
+                    !scriptNode &&
+                    !mediaFillNode &&
+                    !materialNode &&
+                    !gridStoryboardNode &&
+                    !imagePendingNode &&
+                    !imageHdConfigNode &&
+                    !imageMattingPendingNode &&
+                    !videoPendingNode &&
+                    !showExternalTitle ? (
                         <NodeContentHeader
                             title={data.title}
                             status={data.status}
                             mediaKind={effectiveMediaKind}
-                            videoPlayable={effectiveMediaKind === 'video' && Boolean(data.mediaUrl) && !isImagePreviewUrl(data.mediaUrl || '')}
+                            videoPlayable={
+                                effectiveMediaKind === 'video' &&
+                                Boolean(data.mediaUrl) &&
+                                !isImagePreviewUrl(data.mediaUrl || '')
+                            }
                             captureBusy={captureBusy}
                             titleEditable={titleEditable}
                             onSelect={selectFromHeader}
                             onTitleChange={(title) => updateNodeData(id, {title}, true)}
-                            onOpenImageTools={!data.flowBinding && data.kind === 'image' ? openImageToolsFromHeader : undefined}
-                            onPreview={data.mediaUrl && (effectiveMediaKind === 'video' || effectiveMediaKind === 'image') ? openPreview : undefined}
-                            onDownload={data.mediaUrl ? () => {
-                                void downloadMediaFileWithToast(data.mediaUrl!, data.title, nodeMediaDownloadType(data.kind, data.mediaKind))
-                            } : undefined}
-                            onCaptureFirst={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_FIRST)
-                            } : undefined}
-                            onCaptureCurrent={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT)
-                            } : undefined}
-                            onCaptureLast={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_LAST)
-                            } : undefined}
+                            onOpenImageTools={
+                                !data.flowBinding && data.kind === 'image' ? openImageToolsFromHeader : undefined
+                            }
+                            onPreview={
+                                data.mediaUrl && (effectiveMediaKind === 'video' || effectiveMediaKind === 'image')
+                                    ? openPreview
+                                    : undefined
+                            }
+                            onDownload={
+                                data.mediaUrl
+                                    ? () => {
+                                          void downloadMediaFileWithToast(
+                                              data.mediaUrl!,
+                                              data.title,
+                                              nodeMediaDownloadType(data.kind, data.mediaKind)
+                                          )
+                                      }
+                                    : undefined
+                            }
+                            onCaptureFirst={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_FIRST)
+                                      }
+                                    : undefined
+                            }
+                            onCaptureCurrent={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT)
+                                      }
+                                    : undefined
+                            }
+                            onCaptureLast={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_LAST)
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : null
                 ) : null}
@@ -949,7 +1275,9 @@ function NodeCardComponent({
                             selected={selected}
                             data={cardData}
                             taskStage={task?.stage}
-                            progress={uploading ? uploadProgress : canvasRuntime ? task?.canvasProgress : task?.progress}
+                            progress={
+                                uploading ? uploadProgress : canvasRuntime ? task?.canvasProgress : task?.progress
+                            }
                             generating={generating}
                             uploading={uploading}
                             freeCanvas={canvasMode === 'free'}
@@ -976,23 +1304,35 @@ function NodeCardComponent({
                             onDownload={
                                 cardData.mediaUrl
                                     ? () => {
-                                        void downloadMediaFileWithToast(
-                                            cardData.mediaUrl!,
-                                            cardData.title,
-                                            nodeMediaDownloadType(cardData.kind, cardData.mediaKind)
-                                        )
-                                    }
+                                          void downloadMediaFileWithToast(
+                                              cardData.mediaUrl!,
+                                              cardData.title,
+                                              nodeMediaDownloadType(cardData.kind, cardData.mediaKind)
+                                          )
+                                      }
                                     : undefined
                             }
-                            onCaptureFirst={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_FIRST)
-                            } : undefined}
-                            onCaptureCurrent={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT)
-                            } : undefined}
-                            onCaptureLast={data.kind === 'video' ? () => {
-                                void captureFrame(VIDEO_CAPTURE_FRAME_LAST)
-                            } : undefined}
+                            onCaptureFirst={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_FIRST)
+                                      }
+                                    : undefined
+                            }
+                            onCaptureCurrent={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT)
+                                      }
+                                    : undefined
+                            }
+                            onCaptureLast={
+                                data.kind === 'video'
+                                    ? () => {
+                                          void captureFrame(VIDEO_CAPTURE_FRAME_LAST)
+                                      }
+                                    : undefined
+                            }
                             videoRef={videoRef}
                             onMediaIntrinsicSize={rememberIntrinsicMediaSize}
                             onUpload={() => fileInputRef.current?.click()}
@@ -1006,9 +1346,9 @@ function NodeCardComponent({
                             onGenerateStoryboardImage={
                                 isFlowStoryboardStillNode(data)
                                     ? () => {
-                                        selectNodes([id])
-                                        dispatchFlowGenerateStoryboardImage(id)
-                                    }
+                                          selectNodes([id])
+                                          dispatchFlowGenerateStoryboardImage(id)
+                                      }
                                     : undefined
                             }
                             retryable={retryable}
@@ -1016,31 +1356,39 @@ function NodeCardComponent({
                         />
                     )}
                     {imageGallery.error ? (
-                        <button type="button" className="image-gallery__retry nodrag" onClick={(event) => {
-                            event.stopPropagation();
-                            imageGallery.retry()
-                        }}>{translate('components.canvas.node.node.card.ec9a5012')}</button>
+                        <button
+                            type="button"
+                            className="image-gallery__retry nodrag"
+                            onClick={(event) => {
+                                event.stopPropagation()
+                                imageGallery.retry()
+                            }}
+                        >
+                            {translate('components.canvas.node.node.card.ec9a5012')}
+                        </button>
                     ) : null}
 
-                    {emotionSession ? <EmotionFaceOverlay key={emotionSession.id} session={emotionSession}/> : null}
-                    {imageEditSession?.mode === 'crop' ? <ImageCropOverlay nodeId={id}/> : null}
-                    {imageEditSession?.mode === 'expand' ? <ImageExpandOverlay nodeId={id}/> : null}
+                    {emotionSession ? <EmotionFaceOverlay key={emotionSession.id} session={emotionSession} /> : null}
+                    {imageEditSession?.mode === 'crop' ? <ImageCropOverlay nodeId={id} /> : null}
+                    {imageEditSession?.mode === 'expand' ? <ImageExpandOverlay nodeId={id} /> : null}
                 </NodeGenerationSurface>
 
-                {cardData.kind === 'director' ? <DirectorNodeEntry nodeId={id} title={cardData.title}/> : null}
+                {cardData.kind === 'director' ? <DirectorNodeEntry nodeId={id} title={cardData.title} /> : null}
 
                 {uploadable ? (
                     <input
                         ref={fileInputRef}
                         hidden
                         type="file"
-                        accept={data.kind === 'image'
-                            ? 'image/jpeg,image/png,image/webp'
-                            : data.kind === 'video'
-                                ? 'video/mp4,video/webm,video/quicktime'
-                                : data.kind === 'voice'
+                        accept={
+                            data.kind === 'image'
+                                ? 'image/jpeg,image/png,image/webp'
+                                : data.kind === 'video'
+                                  ? 'video/mp4,video/webm,video/quicktime'
+                                  : data.kind === 'voice'
                                     ? 'audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/webm,audio/*'
-                                    : '.txt,.md,.markdown,text/plain,text/markdown'}
+                                    : '.txt,.md,.markdown,text/plain,text/markdown'
+                        }
                         onChange={(event) => void handleLocalFile(event)}
                     />
                 ) : null}
@@ -1054,7 +1402,7 @@ function NodeCardComponent({
                         plainText={plainTextNode && Boolean(cardData.textEditingEnabled)}
                         readOnly={serverReadOnly}
                         onClose={() => setTextWorkspace('closing')}
-                        onExited={() => setTextWorkspace((state) => state === 'closing' ? 'closed' : state)}
+                        onExited={() => setTextWorkspace((state) => (state === 'closing' ? 'closed' : state))}
                     />
                 ) : null}
             </article>
@@ -1087,18 +1435,20 @@ function NodeCardComponent({
                         commitNodeResize(params)
                     }}
                 >
-                    <span aria-hidden/>
+                    <span aria-hidden />
                 </NodeResizeControl>
             ) : null}
-            {!materialNode ? <Handle
-                type="target"
-                id="target-hit"
-                position={Position.Left}
-                isConnectableStart={false}
-                isConnectableEnd={!manualInputAllowed || connectionDisabledReason ? false : undefined}
-                className="node-handle node-handle--hitzone"
-                aria-label={translate('components.canvas.node.node.card.03db1d54')}
-            /> : null}
+            {!materialNode ? (
+                <Handle
+                    type="target"
+                    id="target-hit"
+                    position={Position.Left}
+                    isConnectableStart={false}
+                    isConnectableEnd={!manualInputAllowed || connectionDisabledReason ? false : undefined}
+                    className="node-handle node-handle--hitzone"
+                    aria-label={translate('components.canvas.node.node.card.03db1d54')}
+                />
+            ) : null}
             <Handle
                 type="source"
                 isConnectableStart={materialNode && cardData.canvasTransient ? false : undefined}
@@ -1111,91 +1461,111 @@ function NodeCardComponent({
                     if (!materialNode || !cardData.canvasTransient) openConnectedNodeMenu('source', event)
                 }}
             >
-                <ConnectionHandleGlyph/>
+                <ConnectionHandleGlyph />
             </Handle>
-            {!materialNode ? <Handle
-                type="target"
-                id="target-left"
-                isConnectableStart={!manualInputAllowed ? false : undefined}
-                isConnectableEnd={!manualInputAllowed || connectionDisabledReason ? false : undefined}
-                aria-disabled={!manualInputAllowed || Boolean(connectionDisabledReason)}
-                position={Position.Left}
-                className="node-handle node-handle--left"
-                data-connection-anchor="target"
-                aria-label={manualInputAllowed ? translate('components.canvas.node.node.card.62c5d53a') : translate('components.canvas.node.node.card.75b87ba4')}
-                onClick={(event) => openConnectedNodeMenu('target', event)}
-            >
-                <ConnectionHandleGlyph/>
-            </Handle> : null}
-            {invalidReferences > 0 && <span className="node-reference-error" role="img"
-                                            aria-label={translate('components.canvas.node.node.card.8251d4e9', {p0: (invalidReferences) ?? ''})}>!</span>}
+            {!materialNode ? (
+                <Handle
+                    type="target"
+                    id="target-left"
+                    isConnectableStart={!manualInputAllowed ? false : undefined}
+                    isConnectableEnd={!manualInputAllowed || connectionDisabledReason ? false : undefined}
+                    aria-disabled={!manualInputAllowed || Boolean(connectionDisabledReason)}
+                    position={Position.Left}
+                    className="node-handle node-handle--left"
+                    data-connection-anchor="target"
+                    aria-label={
+                        manualInputAllowed
+                            ? translate('components.canvas.node.node.card.62c5d53a')
+                            : translate('components.canvas.node.node.card.75b87ba4')
+                    }
+                    onClick={(event) => openConnectedNodeMenu('target', event)}
+                >
+                    <ConnectionHandleGlyph />
+                </Handle>
+            ) : null}
+            {invalidReferences > 0 && (
+                <span
+                    className="node-reference-error"
+                    role="img"
+                    aria-label={translate('components.canvas.node.node.card.8251d4e9', {p0: invalidReferences ?? ''})}
+                >
+                    !
+                </span>
+            )}
         </div>
     )
     return referencePicker ? (
         <Tooltip title={referenceTooltip} mouseEnterDelay={0.12} classNames={{root: 'reference-picker-tooltip'}}>
             {card}
         </Tooltip>
-    ) : card
+    ) : (
+        card
+    )
 }
 
 function NodeCardWithAccess(props: NodeProps<CanvasNode>) {
     const readOnly = useUiStore((state) => state.readOnly)
     const runtime = useCanvasProjectRuntime()
-    return readOnly || Boolean(runtime && !runtime.canEdit)
-        ? <ReadOnlyNodeCard {...props} /> : <NodeCardComponent {...props} />
+    return readOnly || Boolean(runtime && !runtime.canEdit) ? (
+        <ReadOnlyNodeCard {...props} />
+    ) : (
+        <NodeCardComponent {...props} />
+    )
 }
 
-export const NodeCard = memo(NodeCardWithAccess, (prev, next) => (
-    prev.id === next.id
-    && prev.selected === next.selected
-    && prev.data === next.data
-    && prev.dragging === next.dragging
-    && prev.isConnectable === next.isConnectable
-))
+export const NodeCard = memo(
+    NodeCardWithAccess,
+    (prev, next) =>
+        prev.id === next.id &&
+        prev.selected === next.selected &&
+        prev.data === next.data &&
+        prev.dragging === next.dragging &&
+        prev.isConnectable === next.isConnectable
+)
 
 function NodeBody({
-                      nodeId,
-                      selected,
-                      data,
-                      taskStage,
-                      progress,
-                      generating,
-                      uploading,
-                      freeCanvas,
-                      uploadable,
-                      textContent,
-                      scriptNode,
-                      mediaFillNode,
-                      materialNode,
-                      canReplaceMaterial,
-                      gridStoryboardNode,
-                      imagePendingNode,
-                      imageHdConfigNode,
-                      imageMattingPendingNode,
-                      videoContentNode,
-                      videoPendingNode,
-                      videoHdConfigNode,
-                      videoOperationResultNode,
-                      videoClipDraftNode,
-                      emptyPlaceholderNode,
-                      nextStepsEnabled,
-                      storyboardAwaitingImage,
-                      captureBusy,
-                      onPreview,
-                      onDownload,
-                      onCaptureFirst,
-                      onCaptureCurrent,
-                      onCaptureLast,
-                      videoRef,
-                      onMediaIntrinsicSize,
-                      onUpload,
-                      onViewText,
-                      onOpenStoryboardEditor,
-                      onGenerateVideo,
-                      onGenerateStoryboardImage,
-                      retryable,
-                      onRetry
-                  }: {
+    nodeId,
+    selected,
+    data,
+    taskStage,
+    progress,
+    generating,
+    uploading,
+    freeCanvas,
+    uploadable,
+    textContent,
+    scriptNode,
+    mediaFillNode,
+    materialNode,
+    canReplaceMaterial,
+    gridStoryboardNode,
+    imagePendingNode,
+    imageHdConfigNode,
+    imageMattingPendingNode,
+    videoContentNode,
+    videoPendingNode,
+    videoHdConfigNode,
+    videoOperationResultNode,
+    videoClipDraftNode,
+    emptyPlaceholderNode,
+    nextStepsEnabled,
+    storyboardAwaitingImage,
+    captureBusy,
+    onPreview,
+    onDownload,
+    onCaptureFirst,
+    onCaptureCurrent,
+    onCaptureLast,
+    videoRef,
+    onMediaIntrinsicSize,
+    onUpload,
+    onViewText,
+    onOpenStoryboardEditor,
+    onGenerateVideo,
+    onGenerateStoryboardImage,
+    retryable,
+    onRetry
+}: {
     nodeId: string
     selected: boolean
     data: CanvasNode['data']
@@ -1240,26 +1610,34 @@ function NodeBody({
 }) {
     const translate = useTranslation()
     if (data.kind === 'frame_breakdown') {
-        return <FrameBreakdownNode nodeId={nodeId} data={data}/>
+        return <FrameBreakdownNode nodeId={nodeId} data={data} />
     }
-    if (data.kind === 'smart_edit') return <SmartEditNode nodeId={nodeId} data={data}/>
+    if (data.kind === 'smart_edit') return <SmartEditNode nodeId={nodeId} data={data} />
     if (imageMattingPendingNode) {
-        return <ImageMattingSparkle label={translate('components.canvas.node.node.card.81fafbd0')}/>
+        return <ImageMattingSparkle label={translate('components.canvas.node.node.card.81fafbd0')} />
     }
     if (generating || uploading) {
         return (
             <div className="node-card__generating">
-                <i className="node-card__sheen"/>
-                <i className="node-card__loader"/>
-                <span>{uploading ? translate('components.canvas.node.node.card.fa332602') : taskStage ?? translate('components.canvas.node.node.card.aeff4b49')}</span>
+                <i className="node-card__sheen" />
+                <i className="node-card__loader" />
+                <span>
+                    {uploading
+                        ? translate('components.canvas.node.node.card.fa332602')
+                        : (taskStage ?? translate('components.canvas.node.node.card.aeff4b49'))}
+                </span>
                 <b
                     role="progressbar"
-                    aria-label={uploading ? translate('components.canvas.node.node.card.12a55ec2') : translate('components.canvas.node.node.card.f4432273')}
+                    aria-label={
+                        uploading
+                            ? translate('components.canvas.node.node.card.12a55ec2')
+                            : translate('components.canvas.node.node.card.f4432273')
+                    }
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={normalizeProgress(progress)}
                 >
-                    <em style={{width: `${normalizeProgress(progress)}%`}}/>
+                    <em style={{width: `${normalizeProgress(progress)}%`}} />
                 </b>
             </div>
         )
@@ -1271,27 +1649,59 @@ function NodeBody({
                 uploadable={false}
                 onUpload={onUpload}
                 recoveryAction={{
-                    label: data.canvasLatestTaskStatus === 'SUCCEEDED' ? translate('components.canvas.node.node.card.af1fad78') : translate('components.canvas.node.node.card.68a267f5'),
+                    label:
+                        data.canvasLatestTaskStatus === 'SUCCEEDED'
+                            ? translate('components.canvas.node.node.card.af1fad78')
+                            : translate('components.canvas.node.node.card.68a267f5'),
                     onClick: onRetry
                 }}
-                statusMessage={data.status === 'failed'
-                    ? data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')
-                    : translate('components.canvas.node.node.card.3330b57a')}
+                statusMessage={
+                    data.status === 'failed'
+                        ? data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')
+                        : translate('components.canvas.node.node.card.3330b57a')
+                }
             />
         )
     }
-    if (freeCanvas && !data.mediaUrl && ['image', 'video', 'voice'].includes(data.kind)
-        && (data.status === 'failed' || ['CANCELLED', 'CANCELED'].includes(String(data.canvasLatestTaskStatus || '').toUpperCase()))) {
-        return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload}
-                                 statusMessage={data.status === 'failed' ? data.errorMessage || translate('components.canvas.node.node.card.0c99d0df') : translate('components.canvas.node.node.card.3330b57a')}/>
+    if (
+        freeCanvas &&
+        !data.mediaUrl &&
+        ['image', 'video', 'voice'].includes(data.kind) &&
+        (data.status === 'failed' ||
+            ['CANCELLED', 'CANCELED'].includes(String(data.canvasLatestTaskStatus || '').toUpperCase()))
+    ) {
+        return (
+            <NodeEmptyPreview
+                kind={data.kind}
+                uploadable={uploadable}
+                onUpload={onUpload}
+                statusMessage={
+                    data.status === 'failed'
+                        ? data.errorMessage || translate('components.canvas.node.node.card.0c99d0df')
+                        : translate('components.canvas.node.node.card.3330b57a')
+                }
+            />
+        )
     }
     if (data.imagePurpose === 'matting' && data.status === 'failed' && !data.mediaUrl) {
-        return <NodeEmptyPreview kind="image" uploadable={uploadable} onUpload={onUpload}
-                                 statusMessage={data.errorMessage || translate('components.canvas.node.node.card.d8320bd9')}/>
+        return (
+            <NodeEmptyPreview
+                kind="image"
+                uploadable={uploadable}
+                onUpload={onUpload}
+                statusMessage={data.errorMessage || translate('components.canvas.node.node.card.d8320bd9')}
+            />
+        )
     }
     if (data.canvasTransient && data.status === 'failed' && !data.mediaUrl) {
-        return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload}
-                                 statusMessage={data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')}/>
+        return (
+            <NodeEmptyPreview
+                kind={data.kind}
+                uploadable={uploadable}
+                onUpload={onUpload}
+                statusMessage={data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')}
+            />
+        )
     }
     if (data.kind === 'text' && data.textEditingEnabled) {
         return (
@@ -1307,8 +1717,12 @@ function NodeBody({
     if (data.kind === 'voice' && data.audioEdit && data.status === 'failed' && !data.mediaUrl) {
         return (
             <div className="audio-operation-error" role="alert">
-                <WarningOutlined aria-hidden="true"/>
-                <strong>{translate('components.canvas.node.node.card.0bef0d61', {p0: (AUDIO_OPERATION_LABELS[data.audioEdit.operation]) ?? ''})}</strong>
+                <WarningOutlined aria-hidden="true" />
+                <strong>
+                    {translate('components.canvas.node.node.card.0bef0d61', {
+                        p0: AUDIO_OPERATION_LABELS[data.audioEdit.operation] ?? ''
+                    })}
+                </strong>
                 <span>{data.errorMessage || translate('components.canvas.node.node.card.57925bba')}</span>
             </div>
         )
@@ -1334,12 +1748,7 @@ function NodeBody({
         )
     }
     if (gridStoryboardNode && data.gridStoryboard) {
-        return (
-            <GridStoryboardNodePreview
-                nodeId={nodeId}
-                storyboard={data.gridStoryboard}
-            />
-        )
+        return <GridStoryboardNodePreview nodeId={nodeId} storyboard={data.gridStoryboard} />
     }
     if (videoContentNode && data.mediaUrl) {
         return (
@@ -1373,57 +1782,64 @@ function NodeBody({
     }
     if (imageHdConfigNode) {
         return (
-            <div className="node-card__hd-placeholder"
-                 aria-label={translate('components.canvas.node.node.card.76b63a92')}>
-                {translate('components.canvas.node.node.card.aaa57ca2')}</div>
+            <div
+                className="node-card__hd-placeholder"
+                aria-label={translate('components.canvas.node.node.card.76b63a92')}
+            >
+                {translate('components.canvas.node.node.card.aaa57ca2')}
+            </div>
         )
     }
     if (data.mediaDerivation && data.status === 'failed' && !data.mediaUrl) {
-        return <NodeEmptyPreview kind={data.kind} uploadable={false} onUpload={onUpload}/>
+        return <NodeEmptyPreview kind={data.kind} uploadable={false} onUpload={onUpload} />
     }
     if (videoHdConfigNode) {
         return (
-            <div className="node-card__hd-placeholder"
-                 aria-label={translate('components.canvas.node.node.card.7f87c098')}>
-                {translate('components.canvas.node.node.card.d977d0ed')}</div>
+            <div
+                className="node-card__hd-placeholder"
+                aria-label={translate('components.canvas.node.node.card.7f87c098')}
+            >
+                {translate('components.canvas.node.node.card.d977d0ed')}
+            </div>
         )
     }
     if (videoOperationResultNode) {
         if (data.videoPurpose === 'depth_capture') {
             return (
-                <div className="node-card__hd-placeholder"
-                     aria-label={translate('components.canvas.node.node.card.b1dbcde5')}>
-                    <PlayCircleOutlined aria-hidden style={{fontSize: 42}}/>
+                <div
+                    className="node-card__hd-placeholder"
+                    aria-label={translate('components.canvas.node.node.card.b1dbcde5')}
+                >
+                    <PlayCircleOutlined aria-hidden style={{fontSize: 42}} />
                 </div>
             )
         }
         if (data.status === 'failed') {
-            return <NodeEmptyPreview kind="video" uploadable={false} onUpload={onUpload}/>
+            return <NodeEmptyPreview kind="video" uploadable={false} onUpload={onUpload} />
         }
         return (
-            <div className="node-card__hd-placeholder"
-                 aria-label={translate('components.canvas.node.node.card.47f691fb')}>
-                {translate('components.canvas.node.node.card.dbadb849')}</div>
+            <div
+                className="node-card__hd-placeholder"
+                aria-label={translate('components.canvas.node.node.card.47f691fb')}
+            >
+                {translate('components.canvas.node.node.card.dbadb849')}
+            </div>
         )
     }
     if (videoClipDraftNode) {
         return (
-            <div className="node-card__hd-placeholder"
-                 aria-label={translate('components.canvas.node.node.card.759e48f8')}>
-                <PlayCircleOutlined/>
+            <div
+                className="node-card__hd-placeholder"
+                aria-label={translate('components.canvas.node.node.card.759e48f8')}
+            >
+                <PlayCircleOutlined />
                 <span>{translate('components.canvas.node.node.card.68dad82f')}</span>
             </div>
         )
     }
     if (videoPendingNode) {
         if (uploadable) {
-            return (
-                <NodeEmptyPreview
-                    kind="video"
-                    uploadable={uploadable}
-                    onUpload={onUpload}
-                />
-            )
+            return <NodeEmptyPreview kind="video" uploadable={uploadable} onUpload={onUpload} />
         }
         return (
             <ImagePendingPreview
@@ -1439,7 +1855,9 @@ function NodeBody({
             <ImagePendingPreview
                 kind="image"
                 title={onGenerateStoryboardImage ? translate('components.canvas.node.node.card.52eb5a26') : undefined}
-                actionLabel={onGenerateStoryboardImage ? translate('components.canvas.node.node.card.d445acb5') : undefined}
+                actionLabel={
+                    onGenerateStoryboardImage ? translate('components.canvas.node.node.card.d445acb5') : undefined
+                }
                 onAction={onGenerateStoryboardImage}
             />
         )
@@ -1449,7 +1867,7 @@ function NodeBody({
         data.flowBinding.role === 'item' &&
         data.flowAssetForms?.length
     ) {
-        return <ImagePendingPreview kind="image"/>
+        return <ImagePendingPreview kind="image" />
     }
     if (scriptNode) {
         const isStoryboard = data.kind === 'storyboard_script'
@@ -1457,7 +1875,11 @@ function NodeBody({
             <ScriptNodePreview
                 content={textContent}
                 badge={storyboardAwaitingImage ? translate('components.canvas.node.node.card.0c4a6a24') : undefined}
-                viewLabel={isStoryboard ? translate('components.canvas.node.node.card.8f4c2368') : translate('components.canvas.node.node.card.4908ca45')}
+                viewLabel={
+                    isStoryboard
+                        ? translate('components.canvas.node.node.card.8f4c2368')
+                        : translate('components.canvas.node.node.card.4908ca45')
+                }
                 onView={isStoryboard ? onOpenStoryboardEditor : onViewText}
             />
         )
@@ -1475,36 +1897,41 @@ function NodeBody({
     if (data.flowBinding) {
         return (
             <div className="node-card__flow-content">
-                <NodeIcon kind={data.kind} variant="watermark"/>
-                {textContent ? <p>{textContent}</p> :
-                    <span>{translate('components.canvas.node.node.card.d5b69fb4')}</span>}
-                {textContent.length > 140 ? <button type="button" className="nodrag"
-                                                    onClick={onViewText}>{translate('components.canvas.node.node.card.d80cd6c9')}</button> : null}
+                <NodeIcon kind={data.kind} variant="watermark" />
+                {textContent ? (
+                    <p>{textContent}</p>
+                ) : (
+                    <span>{translate('components.canvas.node.node.card.d5b69fb4')}</span>
+                )}
+                {textContent.length > 140 ? (
+                    <button type="button" className="nodrag" onClick={onViewText}>
+                        {translate('components.canvas.node.node.card.d80cd6c9')}
+                    </button>
+                ) : null}
             </div>
         )
     }
-    if ((data.kind === 'text' || data.kind === 'voice' && data.documentContent) && textContent.trim()) {
+    if ((data.kind === 'text' || (data.kind === 'voice' && data.documentContent)) && textContent.trim()) {
         return (
             <div className="node-card__text-preview">
                 <p>{textContent}</p>
-                <button type="button" className="nodrag" onClick={(event) => {
-                    event.stopPropagation();
-                    onViewText()
-                }}>
-                    <ExpandAltOutlined/> {translate('components.canvas.node.node.card.4a16a42b')}</button>
+                <button
+                    type="button"
+                    className="nodrag"
+                    onClick={(event) => {
+                        event.stopPropagation()
+                        onViewText()
+                    }}
+                >
+                    <ExpandAltOutlined /> {translate('components.canvas.node.node.card.4a16a42b')}
+                </button>
             </div>
         )
     }
     if (data.mediaKind === 'audio' && data.mediaUrl) {
-        return <AudioNodePreview key={data.mediaUrl} nodeId={nodeId} url={data.mediaUrl}/>
+        return <AudioNodePreview key={data.mediaUrl} nodeId={nodeId} url={data.mediaUrl} />
     }
-    return (
-        <NodeEmptyPreview
-            kind={data.kind}
-            uploadable={uploadable}
-            onUpload={onUpload}
-        />
-    )
+    return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload} />
 }
 
 function normalizeProgress(progress: number | null | undefined): number {

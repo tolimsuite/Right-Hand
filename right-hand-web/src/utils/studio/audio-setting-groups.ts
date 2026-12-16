@@ -91,14 +91,31 @@ const LABELS: Record<string, string> = {
     speaker: 'components.utils.studio.audio.setting.groups.cd7735fc'
 }
 
-const SUMMARY = ['language_code', 'audio_sample_rate', 'sample_rate', 'format', 'output_format', 'duration', 'music_length_ms']
+const SUMMARY = [
+    'language_code',
+    'audio_sample_rate',
+    'sample_rate',
+    'format',
+    'output_format',
+    'duration',
+    'music_length_ms'
+]
 const RANK: Record<string, number> = {
-    language_code: 0, voice_id: 1, vocal_id: 1, audio_sample_rate: 2, sample_rate: 2,
-    format: 3, output_format: 3, bitrate: 4, duration: 5, music_length_ms: 5, lyrics: 6
+    language_code: 0,
+    voice_id: 1,
+    vocal_id: 1,
+    audio_sample_rate: 2,
+    sample_rate: 2,
+    format: 3,
+    output_format: 3,
+    bitrate: 4,
+    duration: 5,
+    music_length_ms: 5,
+    lyrics: 6
 }
 
 export interface AudioSettingOption {
-    value: unknown;
+    value: unknown
     label: string
 }
 
@@ -115,7 +132,7 @@ export interface AudioSettingGroup {
 }
 
 const SLIDER_FIELDS = new Set(['speech_rate', 'loudness_rate', 'speed', 'vol', 'pitch', 'pitch_rate'])
-const SLIDER_FALLBACK: Record<string, { min: number; max: number }> = {
+const SLIDER_FALLBACK: Record<string, {min: number; max: number}> = {
     speech_rate: {min: -50, max: 100},
     loudness_rate: {min: -50, max: 100},
     speed: {min: -50, max: 100},
@@ -133,16 +150,30 @@ function sliderBounds(name: string, schema: AudioSchema) {
     return {min, max}
 }
 
-function hasVisibleControl(contract: AudioClientContract, schema: AudioSchema, path: string, required: boolean, depth: number): boolean {
+function hasVisibleControl(
+    contract: AudioClientContract,
+    schema: AudioSchema,
+    path: string,
+    required: boolean,
+    depth: number
+): boolean {
     if (depth > 12 || path === contract.promptPath || contract.managedFields.includes(path)) return false
     const resolved = audioSchema(schema, contract.schema)
-    const name = path.split('.').filter(part => !/^\d+$/.test(part)).at(-1) ?? ''
-    if (name && (isImplicitAudioField(name, required) || name.endsWith('_data') || name.endsWith('_base64'))) return false
+    const name =
+        path
+            .split('.')
+            .filter((part) => !/^\d+$/.test(part))
+            .at(-1) ?? ''
+    if (name && (isImplicitAudioField(name, required) || name.endsWith('_data') || name.endsWith('_base64')))
+        return false
     if (audioFieldContract(contract, path)) return false
     if (audioSchemaType(resolved) === 'object' && resolved.properties) {
-        return Object.entries(resolved.properties).some(([key, child]) => hasVisibleControl(contract, child, `${path}.${key}`, resolved.required?.includes(key) ?? false, depth + 1))
+        return Object.entries(resolved.properties).some(([key, child]) =>
+            hasVisibleControl(contract, child, `${path}.${key}`, resolved.required?.includes(key) ?? false, depth + 1)
+        )
     }
-    if (audioSchemaType(resolved) === 'array') return hasVisibleControl(contract, resolved.items ?? {}, `${path}.0`, true, depth + 1)
+    if (audioSchemaType(resolved) === 'array')
+        return hasVisibleControl(contract, resolved.items ?? {}, `${path}.0`, true, depth + 1)
     return true
 }
 
@@ -152,13 +183,18 @@ export function audioSettingLabel(name: string, schema?: AudioSchema) {
     const title = schema?.title?.trim()
     if (title && !machineName(title)) return title
     const key = LABELS[name]
-    return key ? translateGlobal(key) : title ?? name
+    return key ? translateGlobal(key) : (title ?? name)
 }
 
 function choiceLabel(contract: AudioClientContract, name: string, item: unknown) {
     const custom = contract.choiceLabels?.[name]?.[String(item)]
     if (custom) return custom
-    if ((name === 'sample_rate' || name === 'audio_sample_rate') && typeof item === 'number' && item >= 1000 && item % 100 === 0) {
+    if (
+        (name === 'sample_rate' || name === 'audio_sample_rate') &&
+        typeof item === 'number' &&
+        item >= 1000 &&
+        item % 100 === 0
+    ) {
         const khz = item / 1000
         return `${Number.isInteger(khz) ? khz : Math.round(khz * 10) / 10}k`
     }
@@ -176,10 +212,13 @@ function pushGroup(
     const name = path.split('.').at(-1) ?? path
     const label = audioSettingLabel(name, schema)
     const isSampleRate = name === 'sample_rate' || name === 'audio_sample_rate'
-    const title = isSampleRate && !schema.enum?.length && !contract.sharedChoices[name]?.length ? translateGlobal('components.utils.studio.audio.setting.groups.14af7987') : label
+    const title =
+        isSampleRate && !schema.enum?.length && !contract.sharedChoices[name]?.length
+            ? translateGlobal('components.utils.studio.audio.setting.groups.14af7987')
+            : label
     const file = audioFieldContract(contract, path)
     if (file || isImplicitAudioField(name, required)) return
-    if (schema.oneOf?.length || schema.anyOf?.length || name === 'segments' && audioSchemaType(schema) === 'string') {
+    if (schema.oneOf?.length || schema.anyOf?.length || (name === 'segments' && audioSchemaType(schema) === 'string')) {
         groups.push({path, title, required, kind: 'field', value: current, schema})
         return
     }
@@ -206,22 +245,35 @@ function pushGroup(
     const choices = schema.enum ?? contract.sharedChoices[name]
     if (choices?.length && choices.length <= 8) {
         groups.push({
-            path, title, required, kind: 'segments', value: current, schema,
-            options: choices.map(item => ({value: item, label: choiceLabel(contract, name, item)}))
+            path,
+            title,
+            required,
+            kind: 'segments',
+            value: current,
+            schema,
+            options: choices.map((item) => ({value: item, label: choiceLabel(contract, name, item)}))
         })
         return
     }
     if (choices?.length) {
         groups.push({
-            path, title, required, kind: 'menu', value: current, schema,
-            options: choices.map(item => ({value: item, label: choiceLabel(contract, name, item)}))
+            path,
+            title,
+            required,
+            kind: 'menu',
+            value: current,
+            schema,
+            options: choices.map((item) => ({value: item, label: choiceLabel(contract, name, item)}))
         })
         return
     }
     groups.push({
-        path, title, required,
+        path,
+        title,
+        required,
         kind: type === 'boolean' ? 'switch' : type === 'number' || type === 'integer' ? 'number' : 'text',
-        value: current, schema
+        value: current,
+        schema
     })
 }
 
@@ -245,11 +297,26 @@ function visit(
     if (isImplicitAudioField(name, required)) return
     const base = audioSchema(raw, contract.schema)
     const schema = constraint?.choices
-        ? {...base, enum: constraint.choices.filter(option => !base.enum || base.enum.includes(option))}
+        ? {...base, enum: constraint.choices.filter((option) => !base.enum || base.enum.includes(option))}
         : base
-    if (audioSchemaType(schema) === 'object' && schema.properties && !schema.oneOf?.length && !schema.anyOf?.length && !audioFieldContract(contract, path)) {
+    if (
+        audioSchemaType(schema) === 'object' &&
+        schema.properties &&
+        !schema.oneOf?.length &&
+        !schema.anyOf?.length &&
+        !audioFieldContract(contract, path)
+    ) {
         for (const [key, child] of Object.entries(schema.properties)) {
-            visit(groups, contract, value, constraints, child, `${path}.${key}`, schema.required?.includes(key) ?? false, depth + 1)
+            visit(
+                groups,
+                contract,
+                value,
+                constraints,
+                child,
+                `${path}.${key}`,
+                schema.required?.includes(key) ?? false,
+                depth + 1
+            )
         }
         return
     }
@@ -260,10 +327,12 @@ function sortGroups(groups: AudioSettingGroup[]) {
     return groups
         .map((group, index) => ({group, index}))
         .sort((left, right) => {
-            const rank = (group: AudioSettingGroup) => RANK[group.path.split('.').at(-1) ?? ''] ?? (group.kind === 'segments' || group.kind === 'switch' ? 20 : 40)
+            const rank = (group: AudioSettingGroup) =>
+                RANK[group.path.split('.').at(-1) ?? ''] ??
+                (group.kind === 'segments' || group.kind === 'switch' ? 20 : 40)
             return rank(left.group) - rank(right.group) || left.index - right.index
         })
-        .map(item => item.group)
+        .map((item) => item.group)
 }
 
 export function projectAudioSettingGroups(
@@ -294,12 +363,21 @@ export function projectAudioSettingSlice(
 export function studioAudioSettingChipLabel(contract: AudioClientContract, groups: AudioSettingGroup[]) {
     const parts: string[] = []
     for (const name of SUMMARY) {
-        const group = groups.find(item => item.path.split('.').at(-1) === name && item.value != null && item.value !== '')
+        const group = groups.find(
+            (item) => item.path.split('.').at(-1) === name && item.value != null && item.value !== ''
+        )
         if (!group) continue
-        const matched = group.options?.find(option => option.value === group.value)?.label
-        parts.push(matched ?? (name === 'duration' && typeof group.value === 'number' ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', {p0: (group.value) ?? ''})
-            : name === 'music_length_ms' && typeof group.value === 'number' && group.value % 1000 === 0 ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', {p0: group.value / 1000})
-                : choiceLabel(contract, name, group.value)))
+        const matched = group.options?.find((option) => option.value === group.value)?.label
+        parts.push(
+            matched ??
+                (name === 'duration' && typeof group.value === 'number'
+                    ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', {p0: group.value ?? ''})
+                    : name === 'music_length_ms' && typeof group.value === 'number' && group.value % 1000 === 0
+                      ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', {
+                            p0: group.value / 1000
+                        })
+                      : choiceLabel(contract, name, group.value))
+        )
         if (parts.length === 4) break
     }
     return parts.length ? parts.join(' · ') : translateGlobal('components.utils.studio.audio.setting.groups.eba27e2e')

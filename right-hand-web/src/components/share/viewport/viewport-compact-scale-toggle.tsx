@@ -59,7 +59,7 @@ export function ViewportCompactScaleToggle() {
         if (typeof mq.addEventListener === 'function') {
             mq.addEventListener('change', onMediaChange)
         } else {
-            ;(mq as unknown as { addListener: (fn: () => void) => void }).addListener(onMediaChange)
+            ;(mq as unknown as {addListener: (fn: () => void) => void}).addListener(onMediaChange)
         }
 
         return () => {
@@ -67,12 +67,9 @@ export function ViewportCompactScaleToggle() {
             if (typeof mq.removeEventListener === 'function') {
                 mq.removeEventListener('change', onMediaChange)
             } else {
-                ;(mq as unknown as { removeListener: (fn: () => void) => void }).removeListener(
-                    onMediaChange
-                )
+                ;(mq as unknown as {removeListener: (fn: () => void) => void}).removeListener(onMediaChange)
             }
         }
-
     }, [])
 
     if (!canToggle) return null
@@ -84,9 +81,9 @@ export function ViewportCompactScaleToggle() {
             role="group"
             aria-label={translate('components.share.viewport.viewport.compact.scale.toggle.ff36bca0')}
         >
-      <span
-          className="viewport-compact-scale-toggle__label text-[12px] text-[var(--ant-color-text)] whitespace-nowrap select-none">
-        {translate('components.share.viewport.viewport.compact.scale.toggle.55a8db3e')}</span>
+            <span className="viewport-compact-scale-toggle__label text-[12px] text-[var(--ant-color-text)] whitespace-nowrap select-none">
+                {translate('components.share.viewport.viewport.compact.scale.toggle.55a8db3e')}
+            </span>
             <Switch
                 checked={userEnabled}
                 size="small"

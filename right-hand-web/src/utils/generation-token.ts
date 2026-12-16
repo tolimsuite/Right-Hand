@@ -11,6 +11,6 @@ export function invalidateGenerationToken(token: GenerationToken): void {
     token.current += 1
 }
 
-export function replaceRefValue<T>(ref: { current: T }, value: T): void {
+export function replaceRefValue<T>(ref: {current: T}, value: T): void {
     ref.current = value
 }

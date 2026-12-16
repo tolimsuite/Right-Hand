@@ -25,10 +25,7 @@ export * from './prompt-dictionary-vocabulary'
 let loadInflight: Promise<void> | null = null
 type Translate = ReturnType<typeof useTranslation>
 
-function mapRowsToOptions(
-    rows: OfficialPromptItem[],
-    translate: Translate
-): SettingSelectOption[] {
+function mapRowsToOptions(rows: OfficialPromptItem[], translate: Translate): SettingSelectOption[] {
     return [...rows]
         .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0))
         .map((row) => {
@@ -43,11 +40,7 @@ function mapRowsToOptions(
         })
 }
 
-function optionsForType(
-    all: OfficialPromptItem[],
-    promptType: string,
-    translate: Translate
-): SettingSelectOption[] {
+function optionsForType(all: OfficialPromptItem[], promptType: string, translate: Translate): SettingSelectOption[] {
     const mapped = mapRowsToOptions(
         all.filter((p) => p.categoryCode === promptType),
         translate
@@ -100,12 +93,10 @@ export const ENUM_TYPE_CANDIDATES = [
 
 export function resolveShotDensityValue(
     current: string | undefined,
-    options: { value: string; label?: string }[]
+    options: {value: string; label?: string}[]
 ): string {
     const values = options.map((o) => o.value)
-    const fallback = values.includes(DEFAULT_SHOT_DENSITY)
-        ? DEFAULT_SHOT_DENSITY
-        : (values[0] ?? DEFAULT_SHOT_DENSITY)
+    const fallback = values.includes(DEFAULT_SHOT_DENSITY) ? DEFAULT_SHOT_DENSITY : (values[0] ?? DEFAULT_SHOT_DENSITY)
     if (!current) return fallback
     if (values.includes(current)) return current
     const normalized = normalizeShotDensityValue(current)
@@ -121,7 +112,7 @@ export function resolveShotDensityValue(
 export function buildShotDensityEnumOptions(
     list: EnumDictGroup[],
     translate: Translate
-): { value: string; label: string; description: string }[] {
+): {value: string; label: string; description: string}[] {
     const group = list.find((item) => item.enumType === DICT_ENUM.StoryboardShotDensityEnum)
     const items = group?.items ?? []
     if (items.length === 0) {
@@ -149,27 +140,24 @@ export function buildShotDensityEnumOptions(
     })
 }
 
-export function buildEnumOptionsList(
-    list: EnumDictGroup[],
-    enumType: string
-): { value: string; label: string }[] {
+export function buildEnumOptionsList(list: EnumDictGroup[], enumType: string): {value: string; label: string}[] {
     const group = list.find((e) => e.enumType === enumType)
     const items = group?.items ?? []
     return items.map((e) => ({value: e.value, label: e.desc || e.value}))
 }
 
 export function filterAspectRatiosForVideoModal(
-    rows: { value: string; label: string }[]
-): { value: string; label: string }[] {
+    rows: {value: string; label: string}[]
+): {value: string; label: string}[] {
     const allow = new Set(['16:9', '9:16', '4:3', '1:1'])
     return rows.filter((r) => allow.has(r.value))
 }
 
 export function resolvePromptSelection(
-    current: { key: string; value: string } | null | undefined,
+    current: {key: string; value: string} | null | undefined,
     options: SettingSelectOption[],
     promptType: string
-): { key: string; value: string } | null {
+): {key: string; value: string} | null {
     if (!current) return null
     if (!options.length) return current
     if (current.key === 'none') return current
@@ -193,10 +181,7 @@ export type StyleLibraryCard = {
     promptText?: string | null
 }
 
-export function buildStyleLibraryCardId(
-    sourceFlag: string | null | undefined,
-    rowId: number | string
-): string {
+export function buildStyleLibraryCardId(sourceFlag: string | null | undefined, rowId: number | string): string {
     const source = String(sourceFlag || 'USER').toUpperCase()
     return `${source}-${rowId}`
 }
@@ -231,26 +216,22 @@ export function reorderStyleListSelectedFirst(
     return next
 }
 
-function findStyleCardByStoredId(
-    currentId: string,
-    list: StyleLibraryCard[]
-): StyleLibraryCard | undefined {
+function findStyleCardByStoredId(currentId: string, list: StyleLibraryCard[]): StyleLibraryCard | undefined {
     const exact = list.find((s) => s.id === currentId)
     if (exact) return exact
     const currentReference = resolveProjectStyleReference({id: currentId})
     if (currentReference) {
         return list.find((item) => {
             const itemReference = resolveProjectStyleReference(item)
-            return itemReference?.styleSource === currentReference.styleSource
-                && itemReference.styleAssetId === currentReference.styleAssetId
+            return (
+                itemReference?.styleSource === currentReference.styleSource &&
+                itemReference.styleAssetId === currentReference.styleAssetId
+            )
         })
     }
     if (/^\d+$/.test(currentId)) {
         const legacyMatches = list.filter(
-            (s) =>
-                s.id === `OFFICIAL-${currentId}` ||
-                s.id === `USER-${currentId}` ||
-                s.id.endsWith(`-${currentId}`)
+            (s) => s.id === `OFFICIAL-${currentId}` || s.id === `USER-${currentId}` || s.id.endsWith(`-${currentId}`)
         )
         return legacyMatches.length === 1 ? legacyMatches[0] : undefined
     }
@@ -275,22 +256,22 @@ export function buildStyleCardsFromPromptLib(
 
 export function resolveSelectedStyle(
     current: {
-        id: string;
-        name: string;
-        thumbnail: string;
-        assetId?: number;
-        sourceFlag?: 'official' | 'custom';
-        assetName?: string;
+        id: string
+        name: string
+        thumbnail: string
+        assetId?: number
+        sourceFlag?: 'official' | 'custom'
+        assetName?: string
         promptText?: string | null
     } | null,
     list: StyleLibraryCard[]
 ): {
-    id: string;
-    name: string;
-    thumbnail: string;
-    assetId?: number;
-    sourceFlag?: 'official' | 'custom';
-    assetName?: string;
+    id: string
+    name: string
+    thumbnail: string
+    assetId?: number
+    sourceFlag?: 'official' | 'custom'
+    assetName?: string
     promptText?: string | null
 } | null {
     if (!current) return null
@@ -453,15 +434,9 @@ export function usePromptDictionary() {
         [promptLibList, translate]
     )
 
-    const aspectRatioEnumOptions = useMemo(
-        () => buildEnumOptionsList(enumList, DICT_ENUM.AspectRatioEnum),
-        [enumList]
-    )
+    const aspectRatioEnumOptions = useMemo(() => buildEnumOptionsList(enumList, DICT_ENUM.AspectRatioEnum), [enumList])
 
-    const scriptTypeEnumOptions = useMemo(
-        () => buildEnumOptionsList(enumList, DICT_ENUM.ScriptTypeEnum),
-        [enumList]
-    )
+    const scriptTypeEnumOptions = useMemo(() => buildEnumOptionsList(enumList, DICT_ENUM.ScriptTypeEnum), [enumList])
 
     const creationModeEnumOptions = useMemo(
         () => buildEnumOptionsList(enumList, DICT_ENUM.CreationModeEnum),
@@ -473,20 +448,11 @@ export function usePromptDictionary() {
         [enumList, translate]
     )
 
-    const modelTypeEnumOptions = useMemo(
-        () => buildEnumOptionsList(enumList, DICT_ENUM.ModelTypeEnum),
-        [enumList]
-    )
+    const modelTypeEnumOptions = useMemo(() => buildEnumOptionsList(enumList, DICT_ENUM.ModelTypeEnum), [enumList])
 
-    const genModeEnumOptions = useMemo(
-        () => buildEnumOptionsList(enumList, DICT_ENUM.GenModeEnum),
-        [enumList]
-    )
+    const genModeEnumOptions = useMemo(() => buildEnumOptionsList(enumList, DICT_ENUM.GenModeEnum), [enumList])
 
-    const audioSourceEnumOptions = useMemo(
-        () => buildEnumOptionsList(enumList, DICT_ENUM.AudioSourceEnum),
-        [enumList]
-    )
+    const audioSourceEnumOptions = useMemo(() => buildEnumOptionsList(enumList, DICT_ENUM.AudioSourceEnum), [enumList])
 
     const styleLibraryCards = useMemo(
         () => buildStyleCardsFromPromptLib(promptLibList, translate),

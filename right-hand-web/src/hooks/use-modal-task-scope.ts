@@ -1,9 +1,6 @@
 import {parseFormEditorScopeKey} from '@/utils/step3-form-editor-scope-key'
 
-export function buildModalEditorScopeKey(
-    editorScopeKey: string,
-    sceneIndex: number
-): string {
+export function buildModalEditorScopeKey(editorScopeKey: string, sceneIndex: number): string {
     const base = String(editorScopeKey || '').trim()
     if (!base) return ''
     const formTyped = parseFormEditorScopeKey(base)
@@ -30,12 +27,8 @@ export function buildModalTaskOverlayKey(parts: {
 }): string {
     const scope = buildModalEditorScopeKey(parts.editorScopeKey, parts.sceneIdx)
     const prefix = scope || 'modal'
-    const entity =
-        parts.entityId != null && String(parts.entityId).trim() !== ''
-            ? String(parts.entityId)
-            : ''
-    const item =
-        parts.itemIdx != null && Number(parts.itemIdx) >= 0 ? String(parts.itemIdx) : '-1'
+    const entity = parts.entityId != null && String(parts.entityId).trim() !== '' ? String(parts.entityId) : ''
+    const item = parts.itemIdx != null && Number(parts.itemIdx) >= 0 ? String(parts.itemIdx) : '-1'
     const kind = String(parts.taskKind || 'default').trim()
     return `${prefix}|ent-${entity}|${parts.sceneIdx}|${item}|${kind}`
 }
@@ -65,7 +58,5 @@ export function matchesAnyModalTaskOverlayKey(
     }
 ): boolean {
     if (!targetKey) return false
-    return parts.taskKinds.some((taskKind) =>
-        matchesModalTaskOverlayKey(targetKey, {...parts, taskKind})
-    )
+    return parts.taskKinds.some((taskKind) => matchesModalTaskOverlayKey(targetKey, {...parts, taskKind}))
 }

@@ -13,11 +13,7 @@ export interface ImportReferenceImageModalProps {
     onImport: (file: File) => void
 }
 
-export function ImportReferenceImageModal({
-                                              open,
-                                              onOpenChange,
-                                              onImport
-                                          }: ImportReferenceImageModalProps) {
+export function ImportReferenceImageModal({open, onOpenChange, onImport}: ImportReferenceImageModalProps) {
     const translate = useTranslation()
     const [fileList, setFileList] = useState<any[]>([])
     const modalZIndex = useStackedModalZIndex(open)
@@ -72,9 +68,10 @@ export function ImportReferenceImageModal({
                 >
                     {fileList.length < 1 ? (
                         <div>
-                            <PlusOutlined/>
-                            <div
-                                style={{marginTop: 8}}>{translate('components.steps.import.reference.image.modal.8394d9a1')}</div>
+                            <PlusOutlined />
+                            <div style={{marginTop: 8}}>
+                                {translate('components.steps.import.reference.image.modal.8394d9a1')}
+                            </div>
                         </div>
                     ) : null}
                 </Upload>

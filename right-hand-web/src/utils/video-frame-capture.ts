@@ -23,7 +23,7 @@ interface TimelineFrameOptions {
     shouldContinue?: () => boolean
 }
 
-type TimelineThumb = { ts: number; img: Blob }
+type TimelineThumb = {ts: number; img: Blob}
 
 export function clampVideoFrameTime(target: number, duration: number): number {
     const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 0
@@ -76,9 +76,7 @@ export function pickEvenlySpacedItems<T>(items: T[], count: number): T[] {
 
 function isMp4ClipParseError(error: unknown): boolean {
     const message = error instanceof Error ? error.message : String(error || '')
-    return /MP4Clip stream is done, but not emit ready|MP4Clip stream not contain any sample/i.test(
-        message
-    )
+    return /MP4Clip stream is done, but not emit ready|MP4Clip stream not contain any sample/i.test(message)
 }
 
 async function loadVideoClip(sourceUrl: string) {
@@ -233,11 +231,7 @@ function encodeRgbaFrameToPng(frame: RgbaFrame): Blob {
     return new Blob([pngBuffer], {type: 'image/png'})
 }
 
-async function decodeVideoFrame(
-    clip: LoadedVideoClip,
-    targetUs: number,
-    maxWidth?: number
-): Promise<Blob> {
+async function decodeVideoFrame(clip: LoadedVideoClip, targetUs: number, maxWidth?: number): Promise<Blob> {
     const candidates = buildVideoFrameDecodeCandidates(targetUs, clip.meta.duration)
     let lastError: unknown
 
@@ -268,7 +262,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result || ''))
-        reader.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.video.frame.capture.f65e58fd')))
+        reader.onerror = () =>
+            reject(new Error(translateGlobal('components.supporting.utils.video.frame.capture.f65e58fd')))
         reader.readAsDataURL(blob)
     })
 }
@@ -277,11 +272,7 @@ function toMicroseconds(seconds: number): number {
     return Math.max(0, Math.round(seconds * MICROSECONDS_PER_SECOND))
 }
 
-export async function captureVideoUrlFrame(
-    sourceUrl: string,
-    targetSeconds: number,
-    fileName: string
-): Promise<File> {
+export async function captureVideoUrlFrame(sourceUrl: string, targetSeconds: number, fileName: string): Promise<File> {
     if (!sourceUrl) throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.f758a22a'))
 
     const clip = await loadVideoClip(sourceUrl)
@@ -317,8 +308,7 @@ async function loadTimelineThumbs(
             step
         })
         if (stepped.length > 0) return stepped
-    } catch {
-    }
+    } catch {}
 
     try {
         const byKeyFrame = await clip.thumbnails(maxWidth, {
@@ -326,8 +316,7 @@ async function loadTimelineThumbs(
             end: Math.max(lastFrameUs, clip.meta.duration)
         })
         if (byKeyFrame.length > 0) return byKeyFrame
-    } catch {
-    }
+    } catch {}
 
     const frames: TimelineThumb[] = []
     for (let index = 0; index < count; index += 1) {
@@ -335,8 +324,7 @@ async function loadTimelineThumbs(
         try {
             const img = await decodeVideoFrame(clip, targetUs, maxWidth)
             frames.push({ts: targetUs, img})
-        } catch {
-        }
+        } catch {}
     }
     return frames
 }

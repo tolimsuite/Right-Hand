@@ -8,69 +8,69 @@ export type CanvasMediaType = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'MODEL'
 export interface CanvasModelBundle {
     format: 'glb' | 'gltf' | 'fbx' | 'obj'
     rootPath: string
-    files: Array<{ path: string; resourceId: CanvasId; resourceUrl: string }>
-    references: Array<{ ownerPath: string; uri: string; path: string }>
+    files: Array<{path: string; resourceId: CanvasId; resourceUrl: string}>
+    references: Array<{ownerPath: string; uri: string; path: string}>
 }
 
 export interface CanvasModelUploadResult {
-    resourceId: CanvasId;
-    projectId: CanvasId;
+    resourceId: CanvasId
+    projectId: CanvasId
     workspaceId: CanvasId
-    bundle: CanvasModelBundle;
+    bundle: CanvasModelBundle
     replayed?: boolean
 }
 
 export interface CanvasSceneDocument {
-    schemaVersion: 1 | 2;
+    schemaVersion: 1 | 2
     scenes: Record<string, unknown>[]
 }
 
 export interface CanvasSceneAdoption {
-    sceneId: string;
-    projectId: string;
+    sceneId: string
+    projectId: string
     stepId: string
 }
 
 export interface CanvasPublicationCard {
-    publicationId: CanvasId;
-    projectId: CanvasId;
+    publicationId: CanvasId
+    projectId: CanvasId
     ownerUserId: CanvasId
-    contentType: 'CANVAS';
-    projectName: string;
+    contentType: 'CANVAS'
+    projectName: string
     projectDesc: string
-    videoUrl: string;
-    coverUrl: string;
+    videoUrl: string
+    coverUrl: string
     isPublic: boolean
-    visibility: 'PUBLIC' | 'PRIVATE' | 'ADMIN_OFFLINE';
-    allowCopy: boolean;
+    visibility: 'PUBLIC' | 'PRIVATE' | 'ADMIN_OFFLINE'
+    allowCopy: boolean
     isDerivative: boolean
 }
 
 export interface CanvasPublicationDetail extends CanvasPublicationCard {
     canvas: {
-        schemaVersion: number;
-        projectName: string;
-        objects: CanvasObjectRecord[];
+        schemaVersion: number
+        projectName: string
+        objects: CanvasObjectRecord[]
         resources: CanvasResource[]
-        currentResults: CanvasCurrentResult[];
-        sceneDocument: CanvasSceneDocument;
-        videoResourceId: CanvasId;
+        currentResults: CanvasCurrentResult[]
+        sceneDocument: CanvasSceneDocument
+        videoResourceId: CanvasId
         coverResourceId: CanvasId
     }
 }
 
 export interface CanvasCopyJob {
-    operationId: string;
+    operationId: string
     status: 'QUEUED' | 'COPYING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'NOT_FOUND'
-    jobId?: CanvasId;
-    projectId?: CanvasId | null;
+    jobId?: CanvasId
+    projectId?: CanvasId | null
     progress?: number
-    completedResources?: number;
-    totalResources?: number;
-    completedBytes?: string;
+    completedResources?: number
+    totalResources?: number
+    completedBytes?: string
     totalBytes?: string
-    cancelRequested?: boolean;
-    errorCode?: string;
+    cancelRequested?: boolean
+    errorCode?: string
     replayed?: boolean
 }
 
@@ -140,7 +140,10 @@ export interface CanvasProjectSummary {
     createTime?: string | null
 }
 
-export interface CanvasProjectDetail extends Omit<CanvasProjectSummary, 'workspaceId' | 'revision' | 'eventSeq' | 'nodeCount' | 'edgeCount' | 'groupCount'> {
+export interface CanvasProjectDetail extends Omit<
+    CanvasProjectSummary,
+    'workspaceId' | 'revision' | 'eventSeq' | 'nodeCount' | 'edgeCount' | 'groupCount'
+> {
     workspace: CanvasWorkspaceMeta
     settings?: CanvasProjectSetting[]
 }
@@ -179,8 +182,8 @@ export interface CanvasSmartEditComposeClip {
     rangeStartSeconds: number
     rangeEndSeconds: number
     volume: number
-    overlayRect?: { x: number; y: number; w: number; h: number }
-    transitionOut?: { type: 'cut' | 'fade' | 'dissolve' | 'wipe'; durationSeconds: number }
+    overlayRect?: {x: number; y: number; w: number; h: number}
+    transitionOut?: {type: 'cut' | 'fade' | 'dissolve' | 'wipe'; durationSeconds: number}
 }
 
 export interface CanvasSmartEditComposeSubmit {
@@ -194,15 +197,15 @@ export interface CanvasSmartEditComposeSubmit {
     durationSeconds: number
     hiddenTracks: string[]
     clips: CanvasSmartEditComposeClip[]
-    subtitles: Array<{ id: string; timelineStartSeconds: number; durationSeconds: number; text: string }>
+    subtitles: Array<{id: string; timelineStartSeconds: number; durationSeconds: number; text: string}>
     texts: Array<{
-        id: string;
-        timelineStartSeconds: number;
-        durationSeconds: number;
-        text: string;
-        fontSize: number;
-        color: string;
-        rect: { x: number; y: number; w: number; h: number };
+        id: string
+        timelineStartSeconds: number
+        durationSeconds: number
+        text: string
+        fontSize: number
+        color: string
+        rect: {x: number; y: number; w: number; h: number}
         animation: 'none' | 'fade' | 'slide'
     }>
 }
@@ -230,8 +233,8 @@ export interface CanvasImageSplitRequest {
     mode: 'GRID' | 'REGIONS'
     rows?: number
     columns?: number
-    selectedCells?: Array<{ row: number; col: number }>
-    regions?: Array<{ x: number; y: number; width: number; height: number }>
+    selectedCells?: Array<{row: number; col: number}>
+    regions?: Array<{x: number; y: number; width: number; height: number}>
 }
 
 export interface CanvasImageSplitOutput {
@@ -257,12 +260,12 @@ export interface CanvasImageLayerMergeRequest {
     sourceObjectId: string
     expectedVersion: number
     clientRequestId: string
-    canvas: { width: number; height: number }
+    canvas: {width: number; height: number}
     backgroundResourceId?: CanvasId
     layers: Array<{
         layerId: string
         resourceId: CanvasId
-        rect: { x: number; y: number; width: number; height: number }
+        rect: {x: number; y: number; width: number; height: number}
         rotationDeg: number
         flipX: boolean
         flipY: boolean
@@ -294,7 +297,7 @@ export interface CanvasTaskProjection {
     inputObjectVersion?: number
     canCancel?: boolean
     progress?: number | null
-    eta?: { displayProgress?: number | null; phase?: string | null; waitReasonCode?: string | null } | null
+    eta?: {displayProgress?: number | null; phase?: string | null; waitReasonCode?: string | null} | null
     executionPhase?: 'WAITING_FOR_CAPACITY' | 'SUBMITTING' | 'UPSTREAM_PROCESSING' | 'SAVING_MEDIA' | null
     queueWaitReason?: 'MODEL_CAPACITY' | 'PROVIDER_CAPACITY' | 'ACCOUNT_CAPACITY' | 'PLATFORM_CAPACITY' | null
     resultUrl?: string | null
@@ -479,12 +482,12 @@ export interface CanvasCollaborationTicket {
 }
 
 export interface CanvasEntitlements {
-    items?: Array<{ entitlementCode: string; name?: string; enabled: boolean; value?: string; source?: string }>
+    items?: Array<{entitlementCode: string; name?: string; enabled: boolean; value?: string; source?: string}>
     projectCapacityItems?: Array<{
-        entitlementCode: string;
-        name?: string;
-        enabled: boolean;
-        value?: string;
+        entitlementCode: string
+        name?: string
+        enabled: boolean
+        value?: string
         source?: string
     }>
     entitlements?: Record<string, unknown> | Array<Record<string, unknown>>
@@ -544,8 +547,8 @@ export interface CanvasTaskHistory {
         taskId?: CanvasId | null
         createTime?: string | null
         updateTime?: string | null
-        resultPreview?: { textContent?: string | null } | null
-        steps?: Array<{ stepIndex?: number; stepKind?: string; status?: string; taskId?: CanvasId | null }>
+        resultPreview?: {textContent?: string | null} | null
+        steps?: Array<{stepIndex?: number; stepKind?: string; status?: string; taskId?: CanvasId | null}>
     }>
     runtimeTotal?: number
 }

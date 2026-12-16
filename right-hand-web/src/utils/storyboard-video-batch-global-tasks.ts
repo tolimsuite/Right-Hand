@@ -16,9 +16,7 @@ import type {StoryboardVideoBatchCore} from '@/utils/storyboard-video-batch-foll
 import type {StoryboardVideoBatchPromptFollow} from '@/utils/storyboard-video-batch-prompt-follow'
 import type {StoryboardVideoBatchVideoFollow} from '@/utils/storyboard-video-batch-video-follow'
 
-export type StoryboardVideoBatchGlobalTasks = ReturnType<
-    typeof createStoryboardVideoBatchGlobalTasks
->
+export type StoryboardVideoBatchGlobalTasks = ReturnType<typeof createStoryboardVideoBatchGlobalTasks>
 
 export function createStoryboardVideoBatchGlobalTasks(
     state: StoryboardVideoBatchState,
@@ -28,13 +26,11 @@ export function createStoryboardVideoBatchGlobalTasks(
 ) {
     const {getStore} = core
 
-    async function requestStop(options?: { alreadyRequestedTaskId?: number | null }) {
+    async function requestStop(options?: {alreadyRequestedTaskId?: number | null}) {
         state.stopRequested = true
         core.closePromptStream()
-        const promptTaskId =
-            state.activePromptTaskId.value ?? getStore().storyboardVideoBatchActivePromptTaskId
-        const videoTaskId =
-            state.videoFollowOwner?.taskId ?? getStore().storyboardVideoBatchActiveVideoTaskId
+        const promptTaskId = state.activePromptTaskId.value ?? getStore().storyboardVideoBatchActivePromptTaskId
+        const videoTaskId = state.videoFollowOwner?.taskId ?? getStore().storyboardVideoBatchActiveVideoTaskId
         const taskIds = [promptTaskId, videoTaskId]
             .map((id) => parseTaskId(id))
             .filter((id): id is number => id != null)
@@ -46,8 +42,7 @@ export function createStoryboardVideoBatchGlobalTasks(
             try {
                 await requestCancelUserTaskById(taskId)
                 requestedCount++
-            } catch {
-            }
+            } catch {}
         }
         core.syncActivePromptTaskIdToStore(null)
         core.syncActiveVideoTaskIdToStore(null)
@@ -84,9 +79,9 @@ export function createStoryboardVideoBatchGlobalTasks(
         scriptPanels: StoryboardPanel[],
         videoPanels: StoryboardVideoPanel[],
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void,
-        onDone?: (result: { ok: boolean; message?: string }) => void
+        onDone?: (result: {ok: boolean; message?: string}) => void
     ) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         const ty = String(detail?.taskType ?? '')
             .trim()
             .toLowerCase()
@@ -98,9 +93,7 @@ export function createStoryboardVideoBatchGlobalTasks(
         const batchTargetIds = core.getActiveBatchTargetIds()
         const storyboardIds = batchTargetIds.length ? batchTargetIds : pairs.map((p) => p.storyboardId)
         const effectivePairs =
-            batchTargetIds.length > 0
-                ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                : pairs
+            batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
 
         if (ty === 'storyboard_video_prompt_batch') {
             void (async () => {
@@ -152,12 +145,18 @@ export function createStoryboardVideoBatchGlobalTasks(
                             return
                         }
                         core.finishVideoBatchUi(storyboardIds)
-                        onDone?.(videoOutcome.partial
-                            ? {
-                                ok: false,
-                                message: videoOutcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.global.tasks.d8633101')
-                            }
-                            : {ok: true})
+                        onDone?.(
+                            videoOutcome.partial
+                                ? {
+                                      ok: false,
+                                      message:
+                                          videoOutcome.message ||
+                                          translateGlobal(
+                                              'components.supporting.utils.storyboard.video.batch.global.tasks.d8633101'
+                                          )
+                                  }
+                                : {ok: true}
+                        )
                         return
                     }
                 }
@@ -170,16 +169,13 @@ export function createStoryboardVideoBatchGlobalTasks(
         if (ty === 'storyboard_video_generate') {
             void (async () => {
                 if (!videoFollow.shouldRestoreAsListBatchVideoTask(id)) {
-                    const entries = resolveModalVideoRestoreEntriesForTaskId(
-                        id,
-                        pairs,
-                        getStore(),
-                        core.getRoute()
-                    )
+                    const entries = resolveModalVideoRestoreEntriesForTaskId(id, pairs, getStore(), core.getRoute())
                     if (!entries.length) {
                         onDone?.({
                             ok: false,
-                            message: translateGlobal('components.supporting.utils.storyboard.video.batch.global.tasks.0cf89f01')
+                            message: translateGlobal(
+                                'components.supporting.utils.storyboard.video.batch.global.tasks.0cf89f01'
+                            )
                         })
                         return
                     }
@@ -217,9 +213,9 @@ export function createStoryboardVideoBatchGlobalTasks(
         scriptPanels: StoryboardPanel[],
         videoPanels: StoryboardVideoPanel[],
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void,
-        onDone?: (result: { ok: boolean; message?: string }) => void
+        onDone?: (result: {ok: boolean; message?: string}) => void
     ) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         const ty = String(detail?.taskType ?? '')
             .trim()
             .toLowerCase()
@@ -231,9 +227,7 @@ export function createStoryboardVideoBatchGlobalTasks(
         const batchTargetIds = core.getActiveBatchTargetIds()
         const storyboardIds = batchTargetIds.length ? batchTargetIds : pairs.map((p) => p.storyboardId)
         const effectivePairs =
-            batchTargetIds.length > 0
-                ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                : pairs
+            batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
 
         if (ty === 'storyboard_video_prompt_batch') {
             void (async () => {
@@ -260,11 +254,7 @@ export function createStoryboardVideoBatchGlobalTasks(
                             onDone?.({ok: false, message: promptOutcome.message})
                             return
                         }
-                        if (
-                            promptOutcome.ok ||
-                            promptOutcome.partial ||
-                            promptOutcome.chainChildTaskIds?.length
-                        ) {
+                        if (promptOutcome.ok || promptOutcome.partial || promptOutcome.chainChildTaskIds?.length) {
                             let working = core.applyPanelsGeneratingToLocal(videoPanels, scriptPanels, true)
                             onPanelsUpdate(working)
                             const videoOutcome = await videoFollow.followVideoGenerateAfterPrompt(
@@ -299,7 +289,11 @@ export function createStoryboardVideoBatchGlobalTasks(
                                 core.finishVideoBatchUi(storyboardIds)
                                 onDone?.({
                                     ok: !videoOutcome.partial,
-                                    message: videoOutcome.partial ? videoOutcome.message : promptOutcome.partial ? promptOutcome.message : undefined
+                                    message: videoOutcome.partial
+                                        ? videoOutcome.message
+                                        : promptOutcome.partial
+                                          ? promptOutcome.message
+                                          : undefined
                                 })
                                 return
                             }
@@ -356,8 +350,7 @@ export function createStoryboardVideoBatchGlobalTasks(
     function cancelResumeFollow(): Promise<void> {
         state.resumeFollowGeneration++
         core.closePromptStream()
-        const videoTaskId =
-            state.videoFollowOwner?.taskId ?? getStore().storyboardVideoBatchActiveVideoTaskId
+        const videoTaskId = state.videoFollowOwner?.taskId ?? getStore().storyboardVideoBatchActiveVideoTaskId
         if (videoTaskId != null) suspendTaskSseFollow(videoTaskId)
         return state.followIdleBarrier.waitForIdle()
     }

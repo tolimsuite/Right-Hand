@@ -26,11 +26,13 @@ export function useStudioPreferredModelCode(sceneCode?: string | null): string {
             projectId,
             episodeId,
             sceneCode
-        }).then((next) => {
-            if (active) setPreferredModelCode(next)
-        }).catch(() => {
-            if (active) setPreferredModelCode('')
         })
+            .then((next) => {
+                if (active) setPreferredModelCode(next)
+            })
+            .catch(() => {
+                if (active) setPreferredModelCode('')
+            })
         return () => {
             active = false
         }

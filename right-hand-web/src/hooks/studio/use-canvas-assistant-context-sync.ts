@@ -6,27 +6,60 @@ import type {AssistantSessionSnapshot} from '@/types/assistant-api'
 import type {AssistantSessionStore} from '@/utils/assistant/assistant-session-store'
 import {assistantCommandId} from '@/utils/assistant/assistant-request-coordinator'
 
-export function canvasAssistantContextSyncKey(snapshot: AssistantSessionSnapshot | null, conflict?: {
-    sessionId: string;
-    runId: string
-} | null): string | null {
+export function canvasAssistantContextSyncKey(
+    snapshot: AssistantSessionSnapshot | null,
+    conflict?: {
+        sessionId: string
+        runId: string
+    } | null
+): string | null {
     const run = snapshot?.activeRun
     if (!snapshot || !run || run.stopRequested || !['PAUSED', 'WAITING_APPROVAL'].includes(run.status)) return null
-    const analysis = [...snapshot.steps].reverse().find(step => step.stepKind === 'MAIN_AGENT' || step.operationKind === 'ASSISTANT_DECISION')
+    const analysis = [...snapshot.steps]
+        .reverse()
+        .find((step) => step.stepKind === 'MAIN_AGENT' || step.operationKind === 'ASSISTANT_DECISION')
     const latest = snapshot.steps.at(-1)
-    if (snapshot.steps.some(step => step.providerAcceptanceState === 'UNKNOWN' || step.status === 'RECONCILING')
-        || ['ASSISTANT_SCOPE_DENIED', 'CREATIVE_SOURCE_SCOPE_REQUIRED', 'CREATIVE_CONTEXT_INVALID'].includes(latest?.errorCode || '')) return null
-    const stale = conflict?.sessionId === snapshot.sessionId && conflict.runId === run.runId
-        || analysis === latest && run.nextAction === 'REPLANNING_REQUIRED' && analysis?.status === 'READY' && !analysis.mediaTaskId && analysis.errorCode === 'ASSISTANT_CONTEXT_STALE'
-        || run.pauseReason === 'OPERATION_PREPARATION_REJECTED' && snapshot.plan?.status === 'APPROVED'
-        && latest?.planRevision === snapshot.plan.revision
-        && latest?.status === 'FAILED_PRETASK' && latest.providerAcceptanceState === 'NOT_SUBMITTED'
-        && latest.errorCode === 'TOOL_PREPARATION_REFERENCE_CONTEXT_INVALID'
-    return stale ? JSON.stringify([snapshot.sessionId, run.runId, run.contextDigest || '', snapshot.inputRequest?.requestId || '', latest?.stepId || '']) : null
+    if (
+        snapshot.steps.some((step) => step.providerAcceptanceState === 'UNKNOWN' || step.status === 'RECONCILING') ||
+        ['ASSISTANT_SCOPE_DENIED', 'CREATIVE_SOURCE_SCOPE_REQUIRED', 'CREATIVE_CONTEXT_INVALID'].includes(
+            latest?.errorCode || ''
+        )
+    )
+        return null
+    const stale =
+        (conflict?.sessionId === snapshot.sessionId && conflict.runId === run.runId) ||
+        (analysis === latest &&
+            run.nextAction === 'REPLANNING_REQUIRED' &&
+            analysis?.status === 'READY' &&
+            !analysis.mediaTaskId &&
+            analysis.errorCode === 'ASSISTANT_CONTEXT_STALE') ||
+        (run.pauseReason === 'OPERATION_PREPARATION_REJECTED' &&
+            snapshot.plan?.status === 'APPROVED' &&
+            latest?.planRevision === snapshot.plan.revision &&
+            latest?.status === 'FAILED_PRETASK' &&
+            latest.providerAcceptanceState === 'NOT_SUBMITTED' &&
+            latest.errorCode === 'TOOL_PREPARATION_REFERENCE_CONTEXT_INVALID')
+    return stale
+        ? JSON.stringify([
+              snapshot.sessionId,
+              run.runId,
+              run.contextDigest || '',
+              snapshot.inputRequest?.requestId || '',
+              latest?.stepId || ''
+          ])
+        : null
 }
 
-export function useCanvasAssistantContextSync({enabled, store, prepare, blocked}: {
-    enabled: boolean; store: AssistantSessionStore; prepare?: () => Promise<void>; blocked: boolean
+export function useCanvasAssistantContextSync({
+    enabled,
+    store,
+    prepare,
+    blocked
+}: {
+    enabled: boolean
+    store: AssistantSessionStore
+    prepare?: () => Promise<void>
+    blocked: boolean
 }) {
     const translate = useTranslation()
     const state = store.getSnapshot()
@@ -38,34 +71,55 @@ export function useCanvasAssistantContextSync({enabled, store, prepare, blocked}
     useLayoutEffect(() => {
         latest.current = {enabled, prepare, blocked}
     })
-    const [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
+    const [failure, setFailure] = useState<{key: string; message: string} | null>(null)
     const [retry, setRetry] = useState(0)
     useEffect(() => {
         const token = {active: true}
-        lifetime.current = token;
-        flight.current = false;
+        lifetime.current = token
+        flight.current = false
         attempted.current.clear()
         return () => {
             token.active = false
         }
     }, [store, enabled])
     useEffect(() => {
-        if (!key || blocked || !state.writable || state.busy || state.pendingCommand || flight.current || attempted.current.has(key)) return
+        if (
+            !key ||
+            blocked ||
+            !state.writable ||
+            state.busy ||
+            state.pendingCommand ||
+            flight.current ||
+            attempted.current.has(key)
+        )
+            return
         const generation = lifetime.current
         const current = () => {
             const view = store.getSnapshot()
-            return generation.active && generation === lifetime.current && latest.current.enabled && !latest.current.blocked && view.writable && !view.busy && !view.pendingCommand
-                && canvasAssistantContextSyncKey(view.snapshot, view.contextConflict) === key
+            return (
+                generation.active &&
+                generation === lifetime.current &&
+                latest.current.enabled &&
+                !latest.current.blocked &&
+                view.writable &&
+                !view.busy &&
+                !view.pendingCommand &&
+                canvasAssistantContextSyncKey(view.snapshot, view.contextConflict) === key
+            )
         }
         attempted.current.add(key)
         flight.current = true
         setFailure(null)
         void (async () => {
-            let issued = false, failed = false
+            let issued = false,
+                failed = false
             try {
                 await store.refresh()
                 if (!current()) return
-                if (!await store.prepareContextReplacement()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.1b097437'))
+                if (!(await store.prepareContextReplacement()))
+                    throw new Error(
+                        translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.1b097437')
+                    )
                 if (!current()) return
                 await latest.current.prepare!()
                 if (!current()) return
@@ -78,28 +132,39 @@ export function useCanvasAssistantContextSync({enabled, store, prepare, blocked}
                     targetRefs: [],
                     preserveExistingTargets: true
                 })
-                if (!accepted) throw new Error(store.getSnapshot().error || translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437'))
+                if (!accepted)
+                    throw new Error(
+                        store.getSnapshot().error ||
+                            translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437')
+                    )
             } catch (error) {
                 failed = true
-                if (generation.active && generation === lifetime.current) setFailure({
-                    key,
-                    message: error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437')
-                })
+                if (generation.active && generation === lifetime.current)
+                    setFailure({
+                        key,
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : translate(
+                                      'components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437'
+                                  )
+                    })
             } finally {
                 if (generation.active && generation === lifetime.current) {
                     flight.current = false
                     if (!issued && !failed) attempted.current.delete(key)
-                    setRetry(value => value + 1)
+                    setRetry((value) => value + 1)
                 }
             }
         })()
     }, [key, blocked, state.writable, state.busy, state.pendingCommand, store, retry])
     return {
-        automatic: Boolean(key), error: failure?.key === key ? failure.message : '',
+        automatic: Boolean(key),
+        error: failure?.key === key ? failure.message : '',
         retry: () => {
             if (key && !flight.current) {
-                attempted.current.delete(key);
-                setRetry(value => value + 1)
+                attempted.current.delete(key)
+                setRetry((value) => value + 1)
             }
         }
     }

@@ -1,5 +1,5 @@
-import type {DirectorCameraBodyId, DirectorLensSeriesId, DirectorLensSpec} from "@/types"
-import {normalizeDirectorLensSpec} from "@/utils/studio/director-camera-catalog"
+import type {DirectorCameraBodyId, DirectorLensSeriesId, DirectorLensSpec} from '@/types'
+import {normalizeDirectorLensSpec} from '@/utils/studio/director-camera-catalog'
 
 export type DirectorCameraVisualPart = 'body' | 'lens' | 'focal' | 'aperture' | 'reel' | 'frustum' | 'target'
 
@@ -21,31 +21,34 @@ export interface DirectorCameraVisualProfile {
 export const DIRECTOR_CAMERA_FOCAL_COLOR = '#43D7FF'
 export const DIRECTOR_CAMERA_APERTURE_COLOR = '#FFC857'
 
-const CAMERA_BODY_METRE_SCALE = 0.30 / 0.44
+const CAMERA_BODY_METRE_SCALE = 0.3 / 0.44
 
-const BODY_PROFILES: Record<DirectorCameraBodyId, Pick<DirectorCameraVisualProfile, 'bodySize' | 'bodyColor' | 'bodyDetail'>> = {
+const BODY_PROFILES: Record<
+    DirectorCameraBodyId,
+    Pick<DirectorCameraVisualProfile, 'bodySize' | 'bodyColor' | 'bodyDetail'>
+> = {
     'virtual-production': {
         bodySize: [0.58, 0.38, 0.64],
         bodyColor: '#67E0FF',
-        bodyDetail: 'monitor',
+        bodyDetail: 'monitor'
     },
     'lightweight-handheld': {
         bodySize: [0.3, 0.24, 0.42],
         bodyColor: '#73E0A4',
-        bodyDetail: 'handle',
+        bodyDetail: 'handle'
     },
     'digital-cinema': {
         bodySize: [0.44, 0.34, 0.56],
         bodyColor: '#82A8FF',
-        bodyDetail: 'reels',
-    },
+        bodyDetail: 'reels'
+    }
 }
 
 const LENS_COLORS: Record<DirectorLensSeriesId, string> = {
     'cine-prime': '#B7A8FF',
     'cine-zoom': '#9A87FF',
     'anamorphic-prime': '#E28CFF',
-    'documentary-zoom': '#8BC7FF',
+    'documentary-zoom': '#8BC7FF'
 }
 
 export function resolveDirectorCameraVisualProfile(input?: Partial<DirectorLensSpec>): DirectorCameraVisualProfile {
@@ -58,7 +61,9 @@ export function resolveDirectorCameraVisualProfile(input?: Partial<DirectorLensS
     const lensLength = (zoom ? 0.38 : 0.25) + focalRatio * (zoom ? 0.2 : 0.12)
     const lensRadiusX = (anamorphic ? 0.21 : zoom ? 0.15 : 0.135) * CAMERA_BODY_METRE_SCALE
     const lensRadiusY = (anamorphic ? 0.115 : zoom ? 0.15 : 0.135) * CAMERA_BODY_METRE_SCALE
-    const bodySize: DirectorCameraVisualProfile['bodySize'] = body.bodySize.map(value => value * CAMERA_BODY_METRE_SCALE) as DirectorCameraVisualProfile['bodySize']
+    const bodySize: DirectorCameraVisualProfile['bodySize'] = body.bodySize.map(
+        (value) => value * CAMERA_BODY_METRE_SCALE
+    ) as DirectorCameraVisualProfile['bodySize']
 
     return {
         lens,
@@ -71,13 +76,13 @@ export function resolveDirectorCameraVisualProfile(input?: Partial<DirectorLensS
         apertureRadius: Math.min(lensRadiusX, lensRadiusY) * (0.32 + apertureRatio * 0.42),
         lensColor: LENS_COLORS[lens.lensSeries ?? 'cine-prime'],
         focalColor: DIRECTOR_CAMERA_FOCAL_COLOR,
-        apertureColor: DIRECTOR_CAMERA_APERTURE_COLOR,
+        apertureColor: DIRECTOR_CAMERA_APERTURE_COLOR
     }
 }
 
 export function resolveDirectorCameraVisualPartColor(
     profile: DirectorCameraVisualProfile,
-    part: DirectorCameraVisualPart,
+    part: DirectorCameraVisualPart
 ): string {
     if (part === 'body' || part === 'reel') return profile.bodyColor
     if (part === 'lens') return profile.lensColor

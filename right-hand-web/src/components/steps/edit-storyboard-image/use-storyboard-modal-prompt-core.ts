@@ -80,13 +80,9 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
     const storyboardPromptParamGroups = () => storyboardPromptParamGroupsRef.current
 
     const storyboardPromptAssets = () => {
-        const resolvedImageAssets = ctx.resolvedPromptAssets
-            .get()
-            .filter((asset) => asset.assetType !== 'audio')
+        const resolvedImageAssets = ctx.resolvedPromptAssets.get().filter((asset) => asset.assetType !== 'audio')
         const startIndex =
-            resolvedImageAssets.length > 0
-                ? Math.max(...resolvedImageAssets.map((asset) => asset.imageIndex)) + 1
-                : 1
+            resolvedImageAssets.length > 0 ? Math.max(...resolvedImageAssets.map((asset) => asset.imageIndex)) + 1 : 1
         const local = collectStoryboardPromptAssets(
             ctx.sceneImages.get(),
             ctx.characterImages.get(),
@@ -94,9 +90,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
             ctx.otherImages.get(),
             startIndex
         )
-        return ctx.resolvedPromptAssets.get().length
-            ? mergePromptAssets(ctx.resolvedPromptAssets.get(), local)
-            : local
+        return ctx.resolvedPromptAssets.get().length ? mergePromptAssets(ctx.resolvedPromptAssets.get(), local) : local
     }
 
     const storyboardPromptPlainText = () => storyboardPromptHtmlToPlain(ctx.storyboardPrompt.get())
@@ -111,10 +105,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
     }
 
     function applyParamSelectionsFromPlain(plain: string) {
-        const selections = extractImagePromptParamSelectionsFromPlain(
-            plain,
-            storyboardPromptParamGroups()
-        )
+        const selections = extractImagePromptParamSelectionsFromPlain(plain, storyboardPromptParamGroups())
         ctx.selectedComposition.set(selections[PROMPT_TYPE.composition] ?? null)
         ctx.selectedShotSize.set(selections[PROMPT_TYPE.shot_size] ?? null)
         ctx.selectedCameraAngle.set(selections[PROMPT_TYPE.camera_angle] ?? null)
@@ -142,9 +133,10 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
         const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
         if (!canApplyStoryboardPrompt(ticket)) return false
         const detail = await fetchUserStoryboardDetailOnce(Number(ctx.currentStoryboardId()))
-        const explicit = detail.imagePromptReferences == null
-            ? placeStoryboardScriptImageBindings(text, detail.scriptImageReferences ?? [])
-            : {prompt: text, bindings: detail.imagePromptReferences}
+        const explicit =
+            detail.imagePromptReferences == null
+                ? placeStoryboardScriptImageBindings(text, detail.scriptImageReferences ?? [])
+                : {prompt: text, bindings: detail.imagePromptReferences}
         text = explicit.prompt
         const boundIndices = new Set(explicit.bindings.map((ref) => ref.index))
         const legacyPrompt = replaceLegacyPromptImageTokens(text, (token, index) =>
@@ -153,18 +145,18 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
         const imageResolve = await resolveStoryboardImageAssetsFromPlain(legacyPrompt, saveCtx)
         if (!canApplyStoryboardPrompt(ticket)) return false
 
-        ctx.storyboardPromptProgrammaticSyncDepth.set(
-            ctx.storyboardPromptProgrammaticSyncDepth.get() + 1
-        )
+        ctx.storyboardPromptProgrammaticSyncDepth.set(ctx.storyboardPromptProgrammaticSyncDepth.get() + 1)
         try {
             ctx.resolvedPromptAssets.set([
                 ...storyboardBindingsToPromptAssets(explicit.bindings),
                 ...imageResolve.resolvedAssets
             ])
             if (imageResolve.unresolvedNames.length) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.a734fe9e', {
-                    p0: imageResolve.unresolvedNames.join(translate('components.shared.bac0ba03'))
-                }))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.a734fe9e', {
+                        p0: imageResolve.unresolvedNames.join(translate('components.shared.bac0ba03'))
+                    })
+                )
             }
 
             applyParamSelectionsFromPlain(text)
@@ -176,15 +168,17 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
             await nextTick()
             return true
         } finally {
-            ctx.storyboardPromptProgrammaticSyncDepth.set(
-                ctx.storyboardPromptProgrammaticSyncDepth.get() - 1
-            )
+            ctx.storyboardPromptProgrammaticSyncDepth.set(ctx.storyboardPromptProgrammaticSyncDepth.get() - 1)
         }
     }
 
     function storyboardBizErr(e: unknown): string {
-        const x = e as { msg?: string; message?: string }
-        return x?.msg || x?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.239244d4')
+        const x = e as {msg?: string; message?: string}
+        return (
+            x?.msg ||
+            x?.message ||
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.239244d4')
+        )
     }
 
     async function fetchStoryboardImagePrompt(storyboardId: number): Promise<string> {
@@ -198,12 +192,8 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
 
     async function resolveImagePromptSubmitFields() {
         const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
-        const manualAgent = resolveStoryboardPromptAgentCode(
-            ctx.store().storyboardStylistGenerateSettings
-        )
-        const manualModel = resolveStoryboardPromptModelCode(
-            ctx.store().storyboardStylistGenerateSettings
-        )
+        const manualAgent = resolveStoryboardPromptAgentCode(ctx.store().storyboardStylistGenerateSettings)
+        const manualModel = resolveStoryboardPromptModelCode(ctx.store().storyboardStylistGenerateSettings)
         const manualPick = Boolean(manualAgent || manualModel)
         return resolveStoryboardGenConfigLlmFields(
             saveCtx?.projectId ?? null,
@@ -226,8 +216,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
         try {
             const plain = await fetchStoryboardImagePrompt(id)
             await applyStoryboardPromptFromApi(plain, ticket)
-        } catch {
-        }
+        } catch {}
     }
 
     return {
@@ -245,6 +234,6 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
         storyboardPromptAssets,
         storyboardPromptParamGroups,
         storyboardPromptParamGroupsMemo,
-        storyboardPromptPlainText,
+        storyboardPromptPlainText
     }
 }

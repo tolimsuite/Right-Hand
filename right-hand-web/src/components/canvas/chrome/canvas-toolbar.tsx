@@ -43,8 +43,7 @@ import {resolveCatalogMaterial} from '@/utils/studio/material-library'
 
 const EMPTY_LIBRARY_ASSETS: SavedAsset[] = []
 
-const CANVAS_SUBMENU_CLASS =
-    'canvas-menu-overlay canvas-menu-overlay--canvas canvas-menu-overlay--submenu'
+const CANVAS_SUBMENU_CLASS = 'canvas-menu-overlay canvas-menu-overlay--canvas canvas-menu-overlay--submenu'
 
 function CanvasToolbarComponent() {
     const translate = useTranslation()
@@ -76,22 +75,31 @@ function CanvasToolbarComponent() {
     const [shortcutsOpen, setShortcutsOpen] = useState(false)
     const [libraryOpen, setLibraryOpen] = useState(false)
     const [disclaimerOpen, setDisclaimerOpen] = useState(false)
-    const assets = useUiStore((state) => libraryOpen ? state.savedAssets : EMPTY_LIBRARY_ASSETS)
+    const assets = useUiStore((state) => (libraryOpen ? state.savedAssets : EMPTY_LIBRARY_ASSETS))
     const userId = useUserStore((state) => state.user?.id)
 
     const undoReason = canvasRuntime
-        ? !canvasRuntime.canMutate ? translate('components.canvas.chrome.canvas.toolbar.66017b87')
-            : historyBusy ? translate('components.canvas.chrome.canvas.toolbar.803c6483')
-                : dirtyRevision > 0 ? translate('components.canvas.chrome.canvas.toolbar.5a246d7e')
-                    : !canvasRuntime.undoAvailable ? translate('components.canvas.chrome.canvas.toolbar.ee742488')
-                        : ''
-        : !historyPast.length ? translate('components.canvas.chrome.canvas.toolbar.85510d40') : ''
-    const redoReason = canvasRuntime ? translate('components.canvas.chrome.canvas.toolbar.98935d1b')
-        : !historyFuture.length ? translate('components.canvas.chrome.canvas.toolbar.9e0fcbc3') : ''
+        ? !canvasRuntime.canMutate
+            ? translate('components.canvas.chrome.canvas.toolbar.66017b87')
+            : historyBusy
+              ? translate('components.canvas.chrome.canvas.toolbar.803c6483')
+              : dirtyRevision > 0
+                ? translate('components.canvas.chrome.canvas.toolbar.5a246d7e')
+                : !canvasRuntime.undoAvailable
+                  ? translate('components.canvas.chrome.canvas.toolbar.ee742488')
+                  : ''
+        : !historyPast.length
+          ? translate('components.canvas.chrome.canvas.toolbar.85510d40')
+          : ''
+    const redoReason = canvasRuntime
+        ? translate('components.canvas.chrome.canvas.toolbar.98935d1b')
+        : !historyFuture.length
+          ? translate('components.canvas.chrome.canvas.toolbar.9e0fcbc3')
+          : ''
     const undoFromToolbar = async () => {
         if (undoReason || historyInFlight.current) return
         if (!canvasRuntime) {
-            undo();
+            undo()
             return
         }
         historyInFlight.current = true
@@ -101,7 +109,7 @@ function CanvasToolbarComponent() {
         } catch (error) {
             message.error(apiErrorMessage(error, translate('components.canvas.chrome.canvas.toolbar.b3b3bbf6')))
         } finally {
-            historyInFlight.current = false;
+            historyInFlight.current = false
             setHistoryBusy(false)
         }
     }
@@ -128,8 +136,10 @@ function CanvasToolbarComponent() {
             const flowCenter = screenToFlowPosition(center)
             const size = NODE_DEFAULT_DIMENSIONS[kind]
             const current = useUiStore.getState()
-            const position = current.nodes.length > 0 ? undefined
-                : {x: flowCenter.x - size.width / 2, y: flowCenter.y - size.height / 2}
+            const position =
+                current.nodes.length > 0
+                    ? undefined
+                    : {x: flowCenter.x - size.width / 2, y: flowCenter.y - size.height / 2}
             const nodeId = addUserNode(kind, position, {
                 title: STUDIO_NODE_META[kind].label,
                 zoneId: defaultZoneByKind(kind),
@@ -138,25 +148,28 @@ function CanvasToolbarComponent() {
             const added = useUiStore.getState().nodes.find((node) => node.id === nodeId)
             if (added) {
                 const actualSize = nodeDimensions(added)
-                void setCenter(added.position.x + actualSize.width / 2,
-                    added.position.y + actualSize.height / 2,
-                    {zoom: getViewport().zoom, duration: 220})
+                void setCenter(added.position.x + actualSize.width / 2, added.position.y + actualSize.height / 2, {
+                    zoom: getViewport().zoom,
+                    duration: 220
+                })
             }
             return nodeId
         }
         const zoneId = canvasMode === 'flow' ? defaultZoneByKind(kind) : undefined
         const zone = zones.find((item) => item.id === zoneId)
-        const peers = zoneId
-            ? nodes.filter((node) => node.data.zoneId === zoneId).length
-            : nodes.length
-        return addNode(kind, {
-            x: (zone?.position.x ?? 80) + 32 + (peers % 2) * 250,
-            y: (zone?.position.y ?? 80) + 72 + Math.floor(peers / 2) * 190
-        }, {
-            title: `${STUDIO_NODE_META[kind].label} ${peers + 1}`,
-            zoneId,
-            ...data
-        })
+        const peers = zoneId ? nodes.filter((node) => node.data.zoneId === zoneId).length : nodes.length
+        return addNode(
+            kind,
+            {
+                x: (zone?.position.x ?? 80) + 32 + (peers % 2) * 250,
+                y: (zone?.position.y ?? 80) + 72 + Math.floor(peers / 2) * 190
+            },
+            {
+                title: `${STUDIO_NODE_META[kind].label} ${peers + 1}`,
+                zoneId,
+                ...data
+            }
+        )
     }
 
     const openLibrary = () => {
@@ -167,11 +180,11 @@ function CanvasToolbarComponent() {
     const placeLibraryPick = (pick: MaterialPick) => {
         if (pick.kind === 'node') {
             if (!canvasRuntime) {
-                addAtZone(pick.nodeKind, pick.data);
+                addAtZone(pick.nodeKind, pick.data)
                 return
             }
             if (!canvasRuntime.canMutate) {
-                message.warning(translate('components.canvas.chrome.canvas.toolbar.66017b87'));
+                message.warning(translate('components.canvas.chrome.canvas.toolbar.66017b87'))
                 return
             }
             const {scopeKey} = useUiStore.getState()
@@ -179,9 +192,16 @@ function CanvasToolbarComponent() {
             if (!nodeId) return
             const isCurrent = () => {
                 const state = useUiStore.getState()
-                return state.scopeKey === scopeKey && state.nodes.some(({id, data}) =>
-                    id === nodeId && data.canvasTransient && data.status === 'queued'
-                    && data.kind === pick.nodeKind && data.mediaUrl === pick.data.mediaUrl
+                return (
+                    state.scopeKey === scopeKey &&
+                    state.nodes.some(
+                        ({id, data}) =>
+                            id === nodeId &&
+                            data.canvasTransient &&
+                            data.status === 'queued' &&
+                            data.kind === pick.nodeKind &&
+                            data.mediaUrl === pick.data.mediaUrl
+                    )
                 )
             }
             void resolveCatalogMaterial(pick, canvasRuntime.resolveResourceReference, isCurrent)
@@ -192,7 +212,10 @@ function CanvasToolbarComponent() {
                     if (!isCurrent()) return
                     useUiStore.getState().updateNodeData(nodeId, {
                         status: 'failed',
-                        errorMessage: apiErrorMessage(error, translate('components.canvas.chrome.canvas.toolbar.3ab7f002'))
+                        errorMessage: apiErrorMessage(
+                            error,
+                            translate('components.canvas.chrome.canvas.toolbar.3ab7f002')
+                        )
                     })
                 })
             return
@@ -218,7 +241,7 @@ function CanvasToolbarComponent() {
         className: 'add-menu add-menu--canvas',
         items: PANE_ADD_MENU.map(({kind}) => ({
             key: kind,
-            label: <AddNodeMenuLabel kind={kind}/>,
+            label: <AddNodeMenuLabel kind={kind} />,
             onClick: () => addAtZone(kind)
         }))
     }
@@ -228,20 +251,22 @@ function CanvasToolbarComponent() {
         items: [
             {
                 key: 'project-config',
-                icon: <DeploymentUnitOutlined/>,
+                icon: <DeploymentUnitOutlined />,
                 label: translate('components.canvas.chrome.canvas.toolbar.2a17fedd'),
                 onClick: () => requestFlowEditor('global-setting')
             },
-            ...([
-                ['story-script', translate('components.canvas.chrome.canvas.toolbar.d278a875')],
-                ['scene-character', translate('components.canvas.chrome.canvas.toolbar.420fba2a')],
-                ['storyboard-script', translate('components.canvas.chrome.canvas.toolbar.72be2adf')],
-                ['storyboard-video', translate('components.canvas.chrome.canvas.toolbar.3c611d26')],
-                ['dubbing', translate('components.canvas.chrome.canvas.toolbar.126494fb')],
-                ['preview', translate('components.canvas.chrome.canvas.toolbar.74d540bc')]
-            ] as const).map(([step, label]) => ({
+            ...(
+                [
+                    ['story-script', translate('components.canvas.chrome.canvas.toolbar.d278a875')],
+                    ['scene-character', translate('components.canvas.chrome.canvas.toolbar.420fba2a')],
+                    ['storyboard-script', translate('components.canvas.chrome.canvas.toolbar.72be2adf')],
+                    ['storyboard-video', translate('components.canvas.chrome.canvas.toolbar.3c611d26')],
+                    ['dubbing', translate('components.canvas.chrome.canvas.toolbar.126494fb')],
+                    ['preview', translate('components.canvas.chrome.canvas.toolbar.74d540bc')]
+                ] as const
+            ).map(([step, label]) => ({
                 key: step,
-                icon: <DeploymentUnitOutlined/>,
+                icon: <DeploymentUnitOutlined />,
                 label,
                 onClick: () => requestFlowEditor(step)
             }))
@@ -254,51 +279,79 @@ function CanvasToolbarComponent() {
         items: [
             {
                 key: 'edge',
-                icon: <DeploymentUnitOutlined/>,
+                icon: <DeploymentUnitOutlined />,
                 label: translate('components.canvas.chrome.canvas.toolbar.baa55dc0'),
                 popupClassName: CANVAS_SUBMENU_CLASS,
-                children: ([
-                    ['edge:flow', translate('components.canvas.chrome.canvas.toolbar.c7161476'), edgeKind === 'flow'],
-                    ['edge:reference', translate('components.canvas.chrome.canvas.toolbar.de325665'), edgeKind === 'reference'],
-                    ['edge:sequence', translate('components.canvas.chrome.canvas.toolbar.a14ba1a4'), edgeKind === 'sequence']
-                ] as const).map(([key, label, checked]) => ({
+                children: (
+                    [
+                        [
+                            'edge:flow',
+                            translate('components.canvas.chrome.canvas.toolbar.c7161476'),
+                            edgeKind === 'flow'
+                        ],
+                        [
+                            'edge:reference',
+                            translate('components.canvas.chrome.canvas.toolbar.de325665'),
+                            edgeKind === 'reference'
+                        ],
+                        [
+                            'edge:sequence',
+                            translate('components.canvas.chrome.canvas.toolbar.a14ba1a4'),
+                            edgeKind === 'sequence'
+                        ]
+                    ] as const
+                ).map(([key, label, checked]) => ({
                     key,
                     label: (
                         <span className="toolbar-more-option">
-              <span>{label}</span>
-                            {checked ? <CheckOutlined aria-hidden/> : null}
-            </span>
+                            <span>{label}</span>
+                            {checked ? <CheckOutlined aria-hidden /> : null}
+                        </span>
                     )
                 }))
             },
             {
                 key: 'filter',
-                icon: <FilterOutlined/>,
+                icon: <FilterOutlined />,
                 label: translate('components.canvas.chrome.canvas.toolbar.61ffb1a9'),
                 popupClassName: CANVAS_SUBMENU_CLASS,
-                children: ([
-                    ['filter:all', translate('components.canvas.chrome.canvas.toolbar.cf760bbd'), nodeFilter === 'all'],
-                    ['filter:rerun', translate('components.canvas.chrome.canvas.toolbar.583f72e9'), nodeFilter === 'rerun']
-                ] as const).map(([key, label, checked]) => ({
+                children: (
+                    [
+                        [
+                            'filter:all',
+                            translate('components.canvas.chrome.canvas.toolbar.cf760bbd'),
+                            nodeFilter === 'all'
+                        ],
+                        [
+                            'filter:rerun',
+                            translate('components.canvas.chrome.canvas.toolbar.583f72e9'),
+                            nodeFilter === 'rerun'
+                        ]
+                    ] as const
+                ).map(([key, label, checked]) => ({
                     key,
                     label: (
                         <span className="toolbar-more-option">
-              <span>{label}</span>
-                            {checked ? <CheckOutlined aria-hidden/> : null}
-            </span>
+                            <span>{label}</span>
+                            {checked ? <CheckOutlined aria-hidden /> : null}
+                        </span>
                     )
                 }))
             },
             {type: 'divider'},
-            ...(canvasMode === 'flow' ? [{
-                key: 'zones',
-                icon: <ApartmentOutlined/>,
-                label: translate('components.canvas.chrome.canvas.toolbar.49a8ba1a'),
-                disabled: true
-            } as const] : []),
+            ...(canvasMode === 'flow'
+                ? [
+                      {
+                          key: 'zones',
+                          icon: <ApartmentOutlined />,
+                          label: translate('components.canvas.chrome.canvas.toolbar.49a8ba1a'),
+                          disabled: true
+                      } as const
+                  ]
+                : []),
             {
                 key: 'diagnostics',
-                icon: <SafetyCertificateOutlined/>,
+                icon: <SafetyCertificateOutlined />,
                 label: translate('components.canvas.chrome.canvas.toolbar.7442bd5f')
             }
         ],
@@ -313,27 +366,31 @@ function CanvasToolbarComponent() {
                     message.success(translate('components.canvas.chrome.canvas.toolbar.eb98e1df'))
                     return
                 }
-                message.warning(translate('components.canvas.chrome.canvas.toolbar.5e26912b', {p0: (result.length) ?? ''}))
+                message.warning(
+                    translate('components.canvas.chrome.canvas.toolbar.5e26912b', {p0: result.length ?? ''})
+                )
                 if (canvasMode === 'flow') {
                     setRightCollapsed(false)
                     addMessage({
                         role: 'assistant',
                         content: [
-                            translate('components.canvas.chrome.canvas.toolbar.4e334f7a', {p0: (result.length) ?? ''}),
-                            ...result.map((item, index) => item.action
-                                ? translate('components.canvas.chrome.canvas.toolbar.diagnosticItemWithAction', {
-                                    p0: index + 1,
-                                    p1: item.severity,
-                                    p2: item.title,
-                                    p3: item.reason,
-                                    p4: item.action
-                                })
-                                : translate('components.canvas.chrome.canvas.toolbar.diagnosticItem', {
-                                    p0: index + 1,
-                                    p1: item.severity,
-                                    p2: item.title,
-                                    p3: item.reason
-                                }))
+                            translate('components.canvas.chrome.canvas.toolbar.4e334f7a', {p0: result.length ?? ''}),
+                            ...result.map((item, index) =>
+                                item.action
+                                    ? translate('components.canvas.chrome.canvas.toolbar.diagnosticItemWithAction', {
+                                          p0: index + 1,
+                                          p1: item.severity,
+                                          p2: item.title,
+                                          p3: item.reason,
+                                          p4: item.action
+                                      })
+                                    : translate('components.canvas.chrome.canvas.toolbar.diagnosticItem', {
+                                          p0: index + 1,
+                                          p1: item.severity,
+                                          p2: item.title,
+                                          p3: item.reason
+                                      })
+                            )
                         ].join('\n')
                     })
                 }
@@ -345,14 +402,32 @@ function CanvasToolbarComponent() {
 
     const addControl = (
         <CanvasTooltip
-            title={canvasMode === 'flow' ? translate('components.canvas.chrome.canvas.toolbar.598cf857') : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')}
-            key="add">
-            <span className="canvas-tool-trigger"><Dropdown menu={canvasMode === 'flow' ? flowAddMenu : addMenu}
-                                                            trigger={['click']} placement="bottomLeft"
-                                                            classNames={dropdownClassNames}><Button
-                className="canvas-tool canvas-tool--primary" type="text"
-                icon={<StudioChromeIcon name="addNode" fallback={<AppstoreAddOutlined/>}/>}
-                aria-label={canvasMode === 'flow' ? translate('components.canvas.chrome.canvas.toolbar.0f86ad37') : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')}/></Dropdown></span>
+            title={
+                canvasMode === 'flow'
+                    ? translate('components.canvas.chrome.canvas.toolbar.598cf857')
+                    : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')
+            }
+            key="add"
+        >
+            <span className="canvas-tool-trigger">
+                <Dropdown
+                    menu={canvasMode === 'flow' ? flowAddMenu : addMenu}
+                    trigger={['click']}
+                    placement="bottomLeft"
+                    classNames={dropdownClassNames}
+                >
+                    <Button
+                        className="canvas-tool canvas-tool--primary"
+                        type="text"
+                        icon={<StudioChromeIcon name="addNode" fallback={<AppstoreAddOutlined />} />}
+                        aria-label={
+                            canvasMode === 'flow'
+                                ? translate('components.canvas.chrome.canvas.toolbar.0f86ad37')
+                                : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')
+                        }
+                    />
+                </Dropdown>
+            </span>
         </CanvasTooltip>
     )
     const addFirst = toolbarControlOrder(canvasMode)[0] === 'add'
@@ -360,64 +435,122 @@ function CanvasToolbarComponent() {
     const toolbar = (
         <div className="canvas-toolbar" aria-label={translate('components.canvas.chrome.canvas.toolbar.5b3491c8')}>
             {addFirst ? addControl : null}
-            {addFirst ? <span className="canvas-toolbar__divider"/> : null}
+            {addFirst ? <span className="canvas-toolbar__divider" /> : null}
             <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.b9e7c1b2')}>
-                <Button className={`canvas-tool${canvasTool === 'select' ? ' is-active' : ''}`} type="text"
-                        icon={<StudioChromeIcon name="select" fallback={<BorderOutlined/>}/>}
-                        aria-label={translate('components.canvas.chrome.canvas.toolbar.c84d76b5')}
-                        onClick={() => setCanvasTool('select')}/>
+                <Button
+                    className={`canvas-tool${canvasTool === 'select' ? ' is-active' : ''}`}
+                    type="text"
+                    icon={<StudioChromeIcon name="select" fallback={<BorderOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.c84d76b5')}
+                    onClick={() => setCanvasTool('select')}
+                />
             </CanvasTooltip>
             <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.5a9614c7')}>
-                <Button className={`canvas-tool${canvasTool === 'pan' ? ' is-active' : ''}`} type="text"
-                        icon={<StudioChromeIcon name="hand" fallback={<DragOutlined/>}/>}
-                        aria-label={translate('components.canvas.chrome.canvas.toolbar.57cf066f')}
-                        onClick={() => setCanvasTool('pan')}/>
+                <Button
+                    className={`canvas-tool${canvasTool === 'pan' ? ' is-active' : ''}`}
+                    type="text"
+                    icon={<StudioChromeIcon name="hand" fallback={<DragOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.57cf066f')}
+                    onClick={() => setCanvasTool('pan')}
+                />
             </CanvasTooltip>
-            <span className="canvas-toolbar__divider"/>
+            <span className="canvas-toolbar__divider" />
             <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.ae26058f')}>
-                <Button className={`canvas-tool${libraryOpen ? ' is-active' : ''}`} type="text"
-                        icon={<StudioChromeIcon name="library" fallback={<DatabaseOutlined/>}/>}
-                        aria-label={translate('components.canvas.chrome.canvas.toolbar.ae26058f')}
-                        aria-expanded={libraryOpen} onClick={openLibrary}/>
+                <Button
+                    className={`canvas-tool${libraryOpen ? ' is-active' : ''}`}
+                    type="text"
+                    icon={<StudioChromeIcon name="library" fallback={<DatabaseOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.ae26058f')}
+                    aria-expanded={libraryOpen}
+                    onClick={openLibrary}
+                />
             </CanvasTooltip>
-            <CanvasTooltip title={undoReason || translate('components.canvas.chrome.canvas.toolbar.54ce54f6')}><Button
-                className="canvas-tool" type="text" icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined/>}/>}
-                aria-label={translate('components.canvas.chrome.canvas.toolbar.041da4d4')}
-                disabled={Boolean(undoReason)} onClick={() => void undoFromToolbar()}/></CanvasTooltip>
-            <CanvasTooltip title={redoReason || translate('components.canvas.chrome.canvas.toolbar.341ba4c6')}><Button
-                className="canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined/>}/>}
-                aria-label={translate('components.canvas.chrome.canvas.toolbar.57d02f90')}
-                disabled={Boolean(redoReason)} onClick={redo}/></CanvasTooltip>
-            <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')}><Button
-                className="canvas-tool" type="text"
-                icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined/>}/>}
-                aria-label={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')}
-                onClick={fitAll}/></CanvasTooltip>
-            <span className="canvas-toolbar__divider"/>
+            <CanvasTooltip title={undoReason || translate('components.canvas.chrome.canvas.toolbar.54ce54f6')}>
+                <Button
+                    className="canvas-tool"
+                    type="text"
+                    icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.041da4d4')}
+                    disabled={Boolean(undoReason)}
+                    onClick={() => void undoFromToolbar()}
+                />
+            </CanvasTooltip>
+            <CanvasTooltip title={redoReason || translate('components.canvas.chrome.canvas.toolbar.341ba4c6')}>
+                <Button
+                    className="canvas-tool"
+                    type="text"
+                    icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.57d02f90')}
+                    disabled={Boolean(redoReason)}
+                    onClick={redo}
+                />
+            </CanvasTooltip>
+            <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')}>
+                <Button
+                    className="canvas-tool"
+                    type="text"
+                    icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined />} />}
+                    aria-label={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')}
+                    onClick={fitAll}
+                />
+            </CanvasTooltip>
+            <span className="canvas-toolbar__divider" />
             {!addFirst ? addControl : null}
-            <CanvasPopover content={<CanvasShortcutSheet onClose={() => setShortcutsOpen(false)}/>} open={shortcutsOpen}
-                           onOpenChange={setShortcutsOpen} trigger="click" placement="bottom"
-                           classNames={{root: 'canvas-shortcuts-popover'}}>
-        <span className="canvas-tool-trigger">
-          <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')}>
-            <Button className={`canvas-tool${shortcutsOpen ? ' is-active' : ''}`} type="text"
-                    icon={<StudioChromeIcon name="shortcuts"
-                                            fallback={<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                                           stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
-                                                           aria-hidden="true">
-                                                <path
-                                                    d="M3 6h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm2 3h2m2 0h2m2 0h2m2 0h2M6 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/>
-                                            </svg>}/>}
-                    aria-label={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')}
-                    aria-expanded={shortcutsOpen}/>
-          </CanvasTooltip>
-        </span>
+            <CanvasPopover
+                content={<CanvasShortcutSheet onClose={() => setShortcutsOpen(false)} />}
+                open={shortcutsOpen}
+                onOpenChange={setShortcutsOpen}
+                trigger="click"
+                placement="bottom"
+                classNames={{root: 'canvas-shortcuts-popover'}}
+            >
+                <span className="canvas-tool-trigger">
+                    <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')}>
+                        <Button
+                            className={`canvas-tool${shortcutsOpen ? ' is-active' : ''}`}
+                            type="text"
+                            icon={
+                                <StudioChromeIcon
+                                    name="shortcuts"
+                                    fallback={
+                                        <svg
+                                            width="16"
+                                            height="16"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.6"
+                                            strokeLinecap="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="M3 6h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm2 3h2m2 0h2m2 0h2m2 0h2M6 12h2m2 0h2m2 0h2m2 0h2M8 15h8" />
+                                        </svg>
+                                    }
+                                />
+                            }
+                            aria-label={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')}
+                            aria-expanded={shortcutsOpen}
+                        />
+                    </CanvasTooltip>
+                </span>
             </CanvasPopover>
-            <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.98a1dacf')}><span
-                className="canvas-tool-trigger"><Dropdown menu={moreMenu} trigger={['click']} placement="bottomLeft"
-                                                          classNames={dropdownClassNames}><Button
-                className="canvas-tool" type="text" icon={<MoreOutlined/>}
-                aria-label={translate('components.canvas.chrome.canvas.toolbar.ae1c6e22')}/></Dropdown></span></CanvasTooltip>
+            <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.98a1dacf')}>
+                <span className="canvas-tool-trigger">
+                    <Dropdown
+                        menu={moreMenu}
+                        trigger={['click']}
+                        placement="bottomLeft"
+                        classNames={dropdownClassNames}
+                    >
+                        <Button
+                            className="canvas-tool"
+                            type="text"
+                            icon={<MoreOutlined />}
+                            aria-label={translate('components.canvas.chrome.canvas.toolbar.ae1c6e22')}
+                        />
+                    </Dropdown>
+                </span>
+            </CanvasTooltip>
         </div>
     )
     return (

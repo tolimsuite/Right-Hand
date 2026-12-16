@@ -15,7 +15,7 @@ function pruneExpiredTaskEntries(now: number, windowMs: number) {
 
 export function claimTaskStreamConnectSlot(
     taskId: number,
-    options?: { now?: number; windowMs?: number; maxConnects?: number }
+    options?: {now?: number; windowMs?: number; maxConnects?: number}
 ): boolean {
     const id = Number(taskId)
     if (!Number.isFinite(id) || id <= 0) return false

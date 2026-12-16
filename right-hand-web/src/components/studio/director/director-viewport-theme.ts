@@ -1,5 +1,5 @@
-import type {DirectorCamera} from "@/types"
-import {DEFAULT_DIRECTOR_OBSERVER_CAMERA} from "@/utils/studio/director-camera-pose"
+import type {DirectorCamera} from '@/types'
+import {DEFAULT_DIRECTOR_OBSERVER_CAMERA} from '@/utils/studio/director-camera-pose'
 
 export const DIRECTOR_VIEWPORT_DEFAULT_CAMERA: DirectorCamera = {
     ...DEFAULT_DIRECTOR_OBSERVER_CAMERA,

@@ -46,27 +46,25 @@ export interface GenerateSourceImagesStripProps {
 }
 
 export function GenerateSourceImagesStrip({
-                                              images,
-                                              variant = 'scene',
-                                              showAdder = false,
-                                              showAdderText = true,
-                                              adderText: adderTextProp,
-                                              emptyHint = '',
-                                              enablePreview = false,
-                                              useShimmer = true,
-                                              onRemove,
-                                              onPreview,
-                                              onOpenAdder
-                                          }: GenerateSourceImagesStripProps) {
+    images,
+    variant = 'scene',
+    showAdder = false,
+    showAdderText = true,
+    adderText: adderTextProp,
+    emptyHint = '',
+    enablePreview = false,
+    useShimmer = true,
+    onRemove,
+    onPreview,
+    onOpenAdder
+}: GenerateSourceImagesStripProps) {
     const translate = useTranslation()
     const adderText = adderTextProp ?? translate('components.steps.generate.source.images.strip.3a7b7e08')
     const [expanded, setExpanded] = useState(false)
     const {playingId, play} = useReferenceAudioPreview()
 
     function isAudioItem(img: GenerateSourceStripImage) {
-        return (
-            img?.kind === 'audio' || img?.audioSource === 'voice_sample' || img?.audioSource === 'upload'
-        )
+        return img?.kind === 'audio' || img?.audioSource === 'voice_sample' || img?.audioSource === 'upload'
     }
 
     function audioPlayKey(img: GenerateSourceStripImage, idx: number) {
@@ -110,7 +108,11 @@ export function GenerateSourceImagesStrip({
     }
 
     function resolveAlt(img: GenerateSourceStripImage, idx: number) {
-        return img?.title || img?.name || translate('components.steps.generate.source.images.strip.d2e28ec1', {p0: (idx + 1)})
+        return (
+            img?.title ||
+            img?.name ||
+            translate('components.steps.generate.source.images.strip.d2e28ec1', {p0: idx + 1})
+        )
     }
 
     function resolveItemKey(img: GenerateSourceStripImage, idx: number) {
@@ -133,7 +135,7 @@ export function GenerateSourceImagesStrip({
         }
     }
 
-    function renderThumb(entry: { img: GenerateSourceStripImage; originalIndex: number }) {
+    function renderThumb(entry: {img: GenerateSourceStripImage; originalIndex: number}) {
         const {img, originalIndex} = entry
         const thumbClass = [
             'generate-source-thumb',
@@ -153,18 +155,16 @@ export function GenerateSourceImagesStrip({
                 {isAudioItem(img) ? (
                     <>
                         {formatAudioDurationSec(img) ? (
-                            <span className="generate-source-audio-duration">
-                {formatAudioDurationSec(img)}
-              </span>
+                            <span className="generate-source-audio-duration">{formatAudioDurationSec(img)}</span>
                         ) : null}
                         {isAudioPlaying(img, originalIndex) ? (
                             <span className="generate-source-audio-eq" aria-hidden="true">
-                <span className="generate-source-eq-bar generate-source-eq-bar-1"/>
-                <span className="generate-source-eq-bar generate-source-eq-bar-2"/>
-                <span className="generate-source-eq-bar generate-source-eq-bar-3"/>
-              </span>
+                                <span className="generate-source-eq-bar generate-source-eq-bar-1" />
+                                <span className="generate-source-eq-bar generate-source-eq-bar-2" />
+                                <span className="generate-source-eq-bar generate-source-eq-bar-3" />
+                            </span>
                         ) : (
-                            <img className="generate-source-audio-icon" src={audioIconUrl} alt=""/>
+                            <img className="generate-source-audio-icon" src={audioIconUrl} alt="" />
                         )}
                         <span className="generate-source-audio-name">{resolveAlt(img, originalIndex)}</span>
                     </>
@@ -185,7 +185,7 @@ export function GenerateSourceImagesStrip({
                         revealDirection="fade"
                     />
                 ) : (
-                    <img src={resolveSrc(img)} alt={resolveAlt(img, originalIndex)}/>
+                    <img src={resolveSrc(img)} alt={resolveAlt(img, originalIndex)} />
                 )}
                 <button
                     type="button"
@@ -195,7 +195,7 @@ export function GenerateSourceImagesStrip({
                         onRemove(originalIndex)
                     }}
                 >
-                    <CloseOutlined/>
+                    <CloseOutlined />
                 </button>
             </div>
         )
@@ -212,7 +212,7 @@ export function GenerateSourceImagesStrip({
                         className="generate-source-thumb generate-source-thumb--adder"
                         onClick={() => onOpenAdder?.()}
                     >
-                        <PlusOutlined/>
+                        <PlusOutlined />
                         {showAdderText ? <span className="adder-text">{adderText}</span> : null}
                     </button>
                 ) : null}
@@ -226,10 +226,14 @@ export function GenerateSourceImagesStrip({
                         type="button"
                         className="generate-source-collapse-toggle"
                         aria-expanded={expanded}
-                        aria-label={expanded ? translate('components.steps.generate.source.images.strip.90380321') : translate('components.steps.generate.source.images.strip.faed6339')}
+                        aria-label={
+                            expanded
+                                ? translate('components.steps.generate.source.images.strip.90380321')
+                                : translate('components.steps.generate.source.images.strip.faed6339')
+                        }
                         onClick={() => setExpanded((v) => !v)}
                     >
-                        {expanded ? <UpOutlined/> : <DownOutlined/>}
+                        {expanded ? <UpOutlined /> : <DownOutlined />}
                     </button>
                 ) : null}
             </div>

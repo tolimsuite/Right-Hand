@@ -37,23 +37,36 @@ export function usePublicSiteHead() {
 
     useEffect(() => {
         const route = pathname.replace(/\/+$/, '') || '/'
-        const pageDefaults = route === '/faq'
-            ? {
-                title: translate('components.supporting.hooks.use.public.site.head.6f4c90d6', {p0: (siteName || DEFAULT_TITLE) ?? ''}),
-                description: translate('components.supporting.hooks.use.public.site.head.9aedd872')
-            }
-            : route === '/about'
+        const pageDefaults =
+            route === '/faq'
                 ? {
-                    title: translate('components.supporting.hooks.use.public.site.head.fbcb8cc0', {p0: (siteName || DEFAULT_TITLE) ?? ''}),
-                    description: translate('components.supporting.hooks.use.public.site.head.7d8f610a')
-                }
-                : null
+                      title: translate('components.supporting.hooks.use.public.site.head.6f4c90d6', {
+                          p0: (siteName || DEFAULT_TITLE) ?? ''
+                      }),
+                      description: translate('components.supporting.hooks.use.public.site.head.9aedd872')
+                  }
+                : route === '/about'
+                  ? {
+                        title: translate('components.supporting.hooks.use.public.site.head.fbcb8cc0', {
+                            p0: (siteName || DEFAULT_TITLE) ?? ''
+                        }),
+                        description: translate('components.supporting.hooks.use.public.site.head.7d8f610a')
+                    }
+                  : null
         const title = pageDefaults?.title || siteName || DEFAULT_TITLE
-        const description = pageDefaults?.description || siteDescription || translate('components.supporting.hooks.use.public.site.head.default_description')
+        const description =
+            pageDefaults?.description ||
+            siteDescription ||
+            translate('components.supporting.hooks.use.public.site.head.default_description')
         const keywords = siteKeywords
         const iconHref = faviconUrl || DEFAULT_FAVICON
         const isSvgIcon = /\.svg(?:$|\?)/i.test(iconHref)
-        const privateRoute = /^\/(?:admin|assets|billing|create|forgot-password|login|user|works|invite|mobile|index-legacy)(?:\/|$)/.test(pathname) || route === '/case' || route === '/discovery'
+        const privateRoute =
+            /^\/(?:admin|assets|billing|create|forgot-password|login|user|works|invite|mobile|index-legacy)(?:\/|$)/.test(
+                pathname
+            ) ||
+            route === '/case' ||
+            route === '/discovery'
         const robots = privateRoute ? 'noindex,nofollow' : 'index,follow'
         setBaseSeo({title, description, keywords, robots})
         upsertLink('icon', iconHref, isSvgIcon)

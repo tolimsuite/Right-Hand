@@ -37,19 +37,11 @@ function getRotatedBounds(width: number, height: number, deg: number) {
 
 export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePreviewViewerProps>(
     function ImagePreviewViewer(
-        {
-            url,
-            alt,
-            maxHeight = '66vh',
-            fillStage = false,
-            stageFitRatio = 1,
-            headerTitle = ''
-        },
+        {url, alt, maxHeight = '66vh', fillStage = false, stageFitRatio = 1, headerTitle = ''},
         ref
     ) {
         const translate = useTranslation()
-        const resolvedAlt =
-            alt ?? translate('components.share.media.image.preview.viewer.16a0a9b0')
+        const resolvedAlt = alt ?? translate('components.share.media.image.preview.viewer.16a0a9b0')
         const stageRef = useRef<HTMLDivElement | null>(null)
         const imgRef = useRef<HTMLImageElement | null>(null)
         const [scale, setScale] = useState(1)
@@ -60,7 +52,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
         const [imgBoundsStyle, setImgBoundsStyle] = useState<CSSProperties>({})
 
         const baseSizeRef = useRef({width: 0, height: 0})
-        const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+        const dragStartRef = useRef<{x: number; y: number; panX: number; panY: number} | null>(null)
         const latestRef = useRef({fillStage, stageFitRatio, scale, rotation})
         latestRef.current = {fillStage, stageFitRatio, scale, rotation}
 
@@ -154,12 +146,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
             })
         }, [updateImgBoundsStyle, measureBaseSize])
 
-        useImperativeHandle(ref, () => ({reset, zoomIn, zoomOut, rotate}), [
-            reset,
-            zoomIn,
-            zoomOut,
-            rotate
-        ])
+        useImperativeHandle(ref, () => ({reset, zoomIn, zoomOut, rotate}), [reset, zoomIn, zoomOut, rotate])
 
         useEffect(() => {
             const next = computeCanPan(scale, rotation)
@@ -233,17 +220,14 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
             dragStartRef.current = null
             try {
                 stageRef.current?.releasePointerCapture(event.pointerId)
-            } catch {
-            }
+            } catch {}
         }
 
         const canvasStyle: CSSProperties = {
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale}) rotate(${rotation}deg)`
         }
 
-        const imgStyle: CSSProperties = fillStage
-            ? {...imgBoundsStyle}
-            : {maxHeight, ...imgBoundsStyle}
+        const imgStyle: CSSProperties = fillStage ? {...imgBoundsStyle} : {maxHeight, ...imgBoundsStyle}
 
         const rootClass = [
             'image-preview-viewer',
@@ -263,8 +247,11 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
                             {headerTitle}
                         </div>
                     ) : null}
-                    <div className="image-preview-viewer__toolbar" role="toolbar"
-                         aria-label={translate('components.share.media.image.preview.viewer.5dba225a')}>
+                    <div
+                        className="image-preview-viewer__toolbar"
+                        role="toolbar"
+                        aria-label={translate('components.share.media.image.preview.viewer.5dba225a')}
+                    >
                         <button
                             type="button"
                             className="image-preview-viewer__tool-btn"
@@ -272,7 +259,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
                             title={translate('components.share.media.image.preview.viewer.cba98657')}
                             onClick={zoomIn}
                         >
-                            <ZoomInOutlined/>
+                            <ZoomInOutlined />
                         </button>
                         <button
                             type="button"
@@ -281,7 +268,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
                             title={translate('components.share.media.image.preview.viewer.e808632c')}
                             onClick={zoomOut}
                         >
-                            <ZoomOutOutlined/>
+                            <ZoomOutOutlined />
                         </button>
                         <button
                             type="button"
@@ -290,7 +277,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
                             title={translate('components.share.media.image.preview.viewer.574513bc')}
                             onClick={rotate}
                         >
-                            <RotateRightOutlined/>
+                            <RotateRightOutlined />
                         </button>
                         <button
                             type="button"
@@ -299,12 +286,10 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
                             title={translate('components.share.media.image.preview.viewer.f2486f0b')}
                             onClick={reset}
                         >
-                            <ReloadOutlined/>
+                            <ReloadOutlined />
                         </button>
                     </div>
-                    {headerTitle ? (
-                        <div className="image-preview-viewer__header-trail" aria-hidden="true"/>
-                    ) : null}
+                    {headerTitle ? <div className="image-preview-viewer__header-trail" aria-hidden="true" /> : null}
                 </div>
 
                 <div

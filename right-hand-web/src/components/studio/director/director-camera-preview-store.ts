@@ -1,7 +1,7 @@
 'use client'
 
 import {create} from 'zustand'
-import type {DirectorCamera, DirectorLensSpec} from "@/types"
+import type {DirectorCamera, DirectorLensSpec} from '@/types'
 
 interface DirectorCameraPreviewState {
     sceneId: string | null
@@ -23,14 +23,14 @@ export const useDirectorCameraPreviewStore = create<DirectorCameraPreviewState>(
         if (sceneId && current.sceneId !== sceneId) return
         if (cameraId && current.cameraId !== cameraId) return
         set({sceneId: null, cameraId: null, camera: null, lens: null})
-    },
+    }
 }))
 
 export function previewDirectorCamera(
     sceneId: string,
     cameraId: string,
     camera: DirectorCamera,
-    lens: DirectorLensSpec,
+    lens: DirectorLensSpec
 ): void {
     useDirectorCameraPreviewStore.getState().setPreview(sceneId, cameraId, camera, lens)
 }

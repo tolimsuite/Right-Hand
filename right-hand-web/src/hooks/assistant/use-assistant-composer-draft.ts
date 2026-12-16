@@ -9,21 +9,22 @@ export interface AssistantComposerDraftStore {
 
 export function useAssistantComposerDraft(sessionId: string, store?: AssistantComposerDraftStore) {
     const [drafts, setDrafts] = useState<Record<string, string>>({})
-    const [transition, setTransition] = useState<{ token: object; target?: string; text: string } | null>(null)
+    const [transition, setTransition] = useState<{token: object; target?: string; text: string} | null>(null)
     const current = useRef(transition)
     const unopened = useRef<string | null>(null)
-    const initialInput = useRef<{ text: string } | null>(null)
+    const initialInput = useRef<{text: string} | null>(null)
     const host = useRef(store)
     useLayoutEffect(() => {
         host.current = store
     }, [store])
-    const read = (id: string) => store ? store.read(id) : drafts[id] || ''
+    const read = (id: string) => (store ? store.read(id) : drafts[id] || '')
     const write = (id: string, value: SetStateAction<string>) => {
         if (host.current) host.current.update(id, value)
-        else setDrafts(previous => ({
-            ...previous,
-            [id]: typeof value === 'function' ? value(previous[id] || '') : value
-        }))
+        else
+            setDrafts((previous) => ({
+                ...previous,
+                [id]: typeof value === 'function' ? value(previous[id] || '') : value
+            }))
     }
     const text = transition?.text ?? read(sessionId)
     useEffect(() => {
@@ -50,7 +51,11 @@ export function useAssistantComposerDraft(sessionId: string, store?: AssistantCo
     const begin = (target?: string) => {
         if (current.current) return null
         const token = {}
-        const pending = {token, target, text: target ? read(target) : unopened.current ?? (!sessionId ? read('') : '')}
+        const pending = {
+            token,
+            target,
+            text: target ? read(target) : (unopened.current ?? (!sessionId ? read('') : ''))
+        }
         current.current = pending
         setTransition(pending)
         return token

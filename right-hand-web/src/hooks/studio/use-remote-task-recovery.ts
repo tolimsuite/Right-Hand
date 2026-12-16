@@ -13,11 +13,23 @@ export function useStudioRemoteTaskRecovery(enabled = true): void {
     const recoveredScopeRef = useRef('')
 
     useEffect(() => {
-        if (!enabled || useStudioUiStore.getState().readOnly || !hydrated || canvasMode !== 'free' || recoveredScopeRef.current === scopeKey) return
-        recoveredScopeRef.current = scopeKey
-        const tasks = useStudioUiStore.getState().tasks.filter((task) =>
-            task.resultKind !== 'director_space' && Boolean(task.remoteTaskId) && (task.status === 'running' || task.status === 'queued' || task.status === 'waiting')
+        if (
+            !enabled ||
+            useStudioUiStore.getState().readOnly ||
+            !hydrated ||
+            canvasMode !== 'free' ||
+            recoveredScopeRef.current === scopeKey
         )
+            return
+        recoveredScopeRef.current = scopeKey
+        const tasks = useStudioUiStore
+            .getState()
+            .tasks.filter(
+                (task) =>
+                    task.resultKind !== 'director_space' &&
+                    Boolean(task.remoteTaskId) &&
+                    (task.status === 'running' || task.status === 'queued' || task.status === 'waiting')
+            )
         for (const task of tasks) {
             void recoverStudioRemoteTask(task).catch(() => {
                 if (useStudioUiStore.getState().scopeKey === scopeKey) {

@@ -81,7 +81,11 @@ export async function pollStoryboardAudioTaskUntil(
     }
 
     if (last && isTerminalVo(last, options.mode)) return last
-    throw new Error(options.mode === 'lipSync' ? translateGlobal('components.supporting.utils.storyboard.audio.task.poll.76d7215a') : translateGlobal('components.supporting.utils.storyboard.audio.task.poll.79dc6230'))
+    throw new Error(
+        options.mode === 'lipSync'
+            ? translateGlobal('components.supporting.utils.storyboard.audio.task.poll.76d7215a')
+            : translateGlobal('components.supporting.utils.storyboard.audio.task.poll.79dc6230')
+    )
 }
 
 export async function resolveStoryboardGenerateAudio(
@@ -97,7 +101,11 @@ export async function resolveStoryboardGenerateAudio(
     const st = normalizeStatus(first.status)
     if (st === 'SUCCEEDED') return first
     if (st === 'FAILED') {
-        throw new Error(String(first.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e')).trim() || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e'))
+        throw new Error(
+            String(
+                first.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e')
+            ).trim() || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e')
+        )
     }
     if (st !== 'PROCESSING') return first
 

@@ -30,7 +30,12 @@ export function useScriptNodeSave(nodeId: string, flowBinding?: FlowBinding, pla
             const scopeKey = useUiStore.getState().scopeKey
             return runRequestSingleFlight(`${scopeKey}:${nodeId}:save-script`, async () => {
                 const currentNode = useUiStore.getState().nodes.find((node) => node.id === nodeId)
-                if (!currentNode || (canvasRuntime && !flowBinding && (!canvasRuntime.canEdit || !canvasRuntime.canMutate || canvasRuntime.isNodeBusy(nodeId)))) {
+                if (
+                    !currentNode ||
+                    (canvasRuntime &&
+                        !flowBinding &&
+                        (!canvasRuntime.canEdit || !canvasRuntime.canMutate || canvasRuntime.isNodeBusy(nodeId)))
+                ) {
                     message.error(translate('components.supporting.hooks.studio.use.script.node.save.1c964945'))
                     return false
                 }
@@ -48,8 +53,7 @@ export function useScriptNodeSave(nodeId: string, flowBinding?: FlowBinding, pla
 
                 const scope = resolveScriptScopeFromBinding(flowBinding)
                 const projectId = scope.projectId ?? useCreationStore.getState().currentProjectId
-                const isFlowScript =
-                    flowBinding?.entityType === 'story_script' || flowBinding?.step === 'story-script'
+                const isFlowScript = flowBinding?.entityType === 'story_script' || flowBinding?.step === 'story-script'
 
                 if (projectId && isFlowScript) {
                     const store = useCreationStore.getState()
@@ -73,7 +77,11 @@ export function useScriptNodeSave(nodeId: string, flowBinding?: FlowBinding, pla
                         })
                         await runtime?.refresh({taskIntent: 'read'})
                     } catch (error) {
-                        message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.script.node.save.9eac4215'))
+                        message.error(
+                            error instanceof Error
+                                ? error.message
+                                : translate('components.supporting.hooks.studio.use.script.node.save.9eac4215')
+                        )
                         return false
                     }
                 }
@@ -83,14 +91,29 @@ export function useScriptNodeSave(nodeId: string, flowBinding?: FlowBinding, pla
                         await canvasRuntime.saveNow()
                         const savedState = useUiStore.getState()
                         const savedNode = savedState.nodes.find((node) => node.id === nodeId)
-                        if (savedState.scopeKey !== scopeKey || savedState.dirtyRevision > 0 || !savedNode
-                            || resolveScriptNodeText(savedNode.data) !== trimmed) throw new Error(translate('components.supporting.hooks.studio.use.script.node.save.d5a8a12c'))
+                        if (
+                            savedState.scopeKey !== scopeKey ||
+                            savedState.dirtyRevision > 0 ||
+                            !savedNode ||
+                            resolveScriptNodeText(savedNode.data) !== trimmed
+                        )
+                            throw new Error(
+                                translate('components.supporting.hooks.studio.use.script.node.save.d5a8a12c')
+                            )
                     } catch (error) {
-                        message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.script.node.save.f0157b59'))
+                        message.error(
+                            error instanceof Error
+                                ? error.message
+                                : translate('components.supporting.hooks.studio.use.script.node.save.f0157b59')
+                        )
                         return false
                     }
                 }
-                message.success(plainText ? translate('components.supporting.hooks.studio.use.script.node.save.5f9145e7') : translate('components.supporting.hooks.studio.use.script.node.save.1dd6f9f2'))
+                message.success(
+                    plainText
+                        ? translate('components.supporting.hooks.studio.use.script.node.save.5f9145e7')
+                        : translate('components.supporting.hooks.studio.use.script.node.save.1dd6f9f2')
+                )
                 return true
             })
         },

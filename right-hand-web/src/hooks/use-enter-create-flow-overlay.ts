@@ -2,7 +2,7 @@
 
 import {create} from 'zustand'
 
-const useEnterCreateFlowOverlayStore = create<{ pending: boolean }>(() => ({
+const useEnterCreateFlowOverlayStore = create<{pending: boolean}>(() => ({
     pending: false
 }))
 

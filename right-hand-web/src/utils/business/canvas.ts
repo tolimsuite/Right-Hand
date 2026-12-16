@@ -55,7 +55,15 @@ function readPost<T>(path: string, data: unknown): Promise<T> {
     return canvasApiReadPost<T>(`${CANVAS}${path}`, data).then(unwrap).then(normalizeCanvasPayload)
 }
 
-const NON_ID_KEYS = new Set(['operationId', 'sessionId', 'pageId', 'localObjectId', 'sourceObjectId', 'targetObjectId', 'objectId'])
+const NON_ID_KEYS = new Set([
+    'operationId',
+    'sessionId',
+    'pageId',
+    'localObjectId',
+    'sourceObjectId',
+    'targetObjectId',
+    'objectId'
+])
 
 export function normalizeCanvasPayload<T>(value: T, key = ''): T {
     if (Array.isArray(value)) {
@@ -66,14 +74,21 @@ export function normalizeCanvasPayload<T>(value: T, key = ''): T {
         for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
             const isLongId = childKey === 'id' || (!NON_ID_KEYS.has(childKey) && /(?:Id|Ids)$/.test(childKey))
             if (isLongId && typeof child === 'number') {
-                if (!Number.isSafeInteger(child)) throw new Error(translateGlobal('components.supporting.utils.business.canvas.7cb6ba86', {p0: (childKey) ?? ''}))
+                if (!Number.isSafeInteger(child))
+                    throw new Error(
+                        translateGlobal('components.supporting.utils.business.canvas.7cb6ba86', {p0: childKey ?? ''})
+                    )
                 output[childKey] = String(child)
             } else if (isLongId && typeof child === 'string') {
                 output[childKey] = String(child)
             } else if (isLongId && Array.isArray(child)) {
                 output[childKey] = child.map((item) => {
                     if (typeof item === 'number' && !Number.isSafeInteger(item)) {
-                        throw new Error(translateGlobal('components.supporting.utils.business.canvas.4b53aae5', {p0: (childKey) ?? ''}))
+                        throw new Error(
+                            translateGlobal('components.supporting.utils.business.canvas.4b53aae5', {
+                                p0: childKey ?? ''
+                            })
+                        )
                     }
                     return String(item)
                 })
@@ -112,9 +127,9 @@ export function canvasProjectImport(data: {
     projectDesc?: string
     coverUrl?: string
     operationId: string
-    objects: Array<{ localObjectId: string; objectType: 'NODE' | 'EDGE' | 'GROUP'; payload: Record<string, unknown> }>
+    objects: Array<{localObjectId: string; objectType: 'NODE' | 'EDGE' | 'GROUP'; payload: Record<string, unknown>}>
 }) {
-    return post<CanvasProjectDetail & { idMap: Record<string, string> }>('/project/import', data)
+    return post<CanvasProjectDetail & {idMap: Record<string, string>}>('/project/import', data)
 }
 
 export function canvasProjectDetail(projectId: CanvasId) {
@@ -136,31 +151,33 @@ export function canvasProjectDelete(projectId: CanvasId) {
 }
 
 export function canvasPublicationPrepare(projectId: CanvasId) {
-    return readPost<CanvasPublicationState & {
-        storageReady: boolean;
-        requiresCompleteScenes: boolean
-    }>('/publication/prepare', {projectId})
+    return readPost<
+        CanvasPublicationState & {
+            storageReady: boolean
+            requiresCompleteScenes: boolean
+        }
+    >('/publication/prepare', {projectId})
 }
 
 export function canvasPublicationSubmit(data: CanvasPublicationSubmit) {
-    return post<{ publicationId: CanvasId; state: CanvasPublicationState }>('/publication/submit', data)
+    return post<{publicationId: CanvasId; state: CanvasPublicationState}>('/publication/submit', data)
 }
 
 export function canvasSmartEditComposeSubmit(data: CanvasSmartEditComposeSubmit) {
-    return post<{ jobId: CanvasId; status: CanvasSmartEditComposeStatus }>('/smart-edit/compose', data)
+    return post<{jobId: CanvasId; status: CanvasSmartEditComposeStatus}>('/smart-edit/compose', data)
 }
 
 export function canvasSmartEditComposeList(projectId: CanvasId) {
-    return readPost<{ jobs: CanvasSmartEditComposeJob[] }>('/smart-edit/compose/list', {projectId})
+    return readPost<{jobs: CanvasSmartEditComposeJob[]}>('/smart-edit/compose/list', {projectId})
 }
 
-export function canvasSmartEditComposeCancel(data: { projectId: CanvasId; nodeId: string; jobId: CanvasId }) {
-    return post<{ status: CanvasSmartEditComposeStatus }>('/smart-edit/compose/cancel', data)
+export function canvasSmartEditComposeCancel(data: {projectId: CanvasId; nodeId: string; jobId: CanvasId}) {
+    return post<{status: CanvasSmartEditComposeStatus}>('/smart-edit/compose/cancel', data)
 }
 
 export function canvasPublicationScenesRead(projectId: CanvasId) {
     return readPost<{
-        sceneVersion: string | number;
+        sceneVersion: string | number
         document: Record<string, unknown>
     }>('/publication/scenes/read', {projectId})
 }
@@ -182,19 +199,19 @@ export function canvasWorkspaceMutate(data: {
     sessionId: string
     mutations: CanvasMutation[]
     sceneWrite?: {
-        expectedVersion: string | number;
-        document: import('@/types/canvas-api').CanvasSceneDocument;
+        expectedVersion: string | number
+        document: import('@/types/canvas-api').CanvasSceneDocument
         adoption?: import('@/types/canvas-api').CanvasSceneAdoption
     }
 }) {
     return post<CanvasMutationResult>('/workspace/mutate', data)
 }
 
-export function canvasWorkspaceChanges(data: { workspaceId: CanvasId; afterSeq: number; limit?: number }) {
+export function canvasWorkspaceChanges(data: {workspaceId: CanvasId; afterSeq: number; limit?: number}) {
     return post<{
-        items: CanvasOperation[];
-        currentSeq: number;
-        lastSeq: number;
+        items: CanvasOperation[]
+        currentSeq: number
+        lastSeq: number
         hasMore: boolean
     }>('/workspace/changes', data)
 }
@@ -202,9 +219,9 @@ export function canvasWorkspaceChanges(data: { workspaceId: CanvasId; afterSeq: 
 export function canvasWorkspaceCopy(data: {
     workspaceId: CanvasId
     operationId: string
-    sources: Array<{ sourceObjectId: string; expectedVersion: number }>
+    sources: Array<{sourceObjectId: string; expectedVersion: number}>
 }) {
-    return post<CanvasMutationResult & { idMap?: Record<string, string> }>('/workspace/copy', data)
+    return post<CanvasMutationResult & {idMap?: Record<string, string>}>('/workspace/copy', data)
 }
 
 export function canvasWorkspaceUndo(data: {
@@ -226,11 +243,11 @@ export function canvasWorkspaceViewSave(data: {
     expectedVersion: number
     view: Record<string, unknown>
 }) {
-    return post<{ viewVersion: number }>('/workspace/view/save', data)
+    return post<{viewVersion: number}>('/workspace/view/save', data)
 }
 
 export function canvasWorkspaceDraftList(workspaceId: CanvasId) {
-    return post<{ items: CanvasDraft[] }>('/workspace/draft/list', {workspaceId})
+    return post<{items: CanvasDraft[]}>('/workspace/draft/list', {workspaceId})
 }
 
 export function canvasWorkspaceDraftSave(data: {
@@ -252,7 +269,7 @@ export function canvasWorkspaceDraftDelete(data: {
 }
 
 export function canvasProjectSettingList(projectId: CanvasId) {
-    return post<{ items: CanvasProjectSetting[] }>('/project/setting/list', {projectId})
+    return post<{items: CanvasProjectSetting[]}>('/project/setting/list', {projectId})
 }
 
 export function canvasProjectSettingUpdate(data: {
@@ -265,7 +282,7 @@ export function canvasProjectSettingUpdate(data: {
 }
 
 export function canvasMemberList(projectId: CanvasId) {
-    return post<{ items: CanvasMember[] }>('/member/list', {projectId})
+    return post<{items: CanvasMember[]}>('/member/list', {projectId})
 }
 
 export function canvasMemberRole(data: {
@@ -294,30 +311,26 @@ export function canvasInviteCreate(data: {
 }
 
 export function canvasInviteList(projectId: CanvasId) {
-    return post<{ items: CanvasInvite[] }>('/invite/list', {projectId})
+    return post<{items: CanvasInvite[]}>('/invite/list', {projectId})
 }
 
 export function canvasInviteRevoke(projectId: CanvasId, id: CanvasId) {
     return post<void>('/invite/revoke', {projectId, id})
 }
 
-export function canvasApplicationApply(data: { inviteToken: string; message?: string }) {
+export function canvasApplicationApply(data: {inviteToken: string; message?: string}) {
     return post<CanvasApplication>('/application/apply', data)
 }
 
 export function canvasApplicationList(projectId: CanvasId) {
-    return post<{ items: CanvasApplication[] }>('/application/list', {projectId})
+    return post<{items: CanvasApplication[]}>('/application/list', {projectId})
 }
 
-export function canvasApplicationReview(data: {
-    id: CanvasId
-    decision: 'APPROVE' | 'REJECT'
-    remark?: string
-}) {
+export function canvasApplicationReview(data: {id: CanvasId; decision: 'APPROVE' | 'REJECT'; remark?: string}) {
     return post<void>('/application/review', data)
 }
 
-export function canvasShareCreate(data: { projectId: CanvasId; validDays?: number }) {
+export function canvasShareCreate(data: {projectId: CanvasId; validDays?: number}) {
     return post<CanvasShare>('/share/create', data)
 }
 
@@ -326,7 +339,7 @@ export function canvasShareDetail(shareToken: string) {
 }
 
 export function canvasShareList(projectId: CanvasId) {
-    return post<{ items: CanvasShare[] }>('/share/list', {projectId})
+    return post<{items: CanvasShare[]}>('/share/list', {projectId})
 }
 
 export function canvasShareUpdate(projectId: CanvasId, id: CanvasId) {
@@ -369,7 +382,7 @@ export function canvasResourceTransfer(data: {
     return post<Record<string, unknown>>('/resource/transfer', data)
 }
 
-export function canvasResourceUpload(workspaceId: CanvasId, items: Array<{ file: File; mediaType: CanvasMediaType }>) {
+export function canvasResourceUpload(workspaceId: CanvasId, items: Array<{file: File; mediaType: CanvasMediaType}>) {
     const form = new FormData()
     form.append('workspaceId', workspaceId)
     for (const item of items) form.append('mediaTypes', item.mediaType)
@@ -386,7 +399,7 @@ export function canvasCollaborationState(workspaceId: CanvasId) {
 }
 
 export function canvasLockAcquire(workspaceId: CanvasId, sessionId: string, objectIds: string[]) {
-    return post<{ locks: CanvasCollaborationLock[] }>('/collaboration/lock/acquire', {
+    return post<{locks: CanvasCollaborationLock[]}>('/collaboration/lock/acquire', {
         workspaceId,
         sessionId,
         objectIds
@@ -394,7 +407,7 @@ export function canvasLockAcquire(workspaceId: CanvasId, sessionId: string, obje
 }
 
 export function canvasLockRenew(workspaceId: CanvasId, sessionId: string, locks: CanvasLockItem[]) {
-    return post<{ locks: CanvasCollaborationLock[] }>('/collaboration/lock/renew', {workspaceId, sessionId, locks})
+    return post<{locks: CanvasCollaborationLock[]}>('/collaboration/lock/renew', {workspaceId, sessionId, locks})
 }
 
 export function canvasLockRelease(workspaceId: CanvasId, sessionId: string, locks: CanvasLockItem[]) {
@@ -412,32 +425,42 @@ export type CanvasGenerateRequest<TRequest extends Record<string, unknown>> = {
     request: TRequest
 }
 
-export type CanvasAudioRequest = { modelCode: string; capabilityCode: string; parameters: Record<string, unknown> }
+export type CanvasAudioRequest = {modelCode: string; capabilityCode: string; parameters: Record<string, unknown>}
 
-export function canvasGenerateAudio(data: CanvasGenerateRequest<CanvasAudioRequest> & { funcCode?: string }) {
+export function canvasGenerateAudio(data: CanvasGenerateRequest<CanvasAudioRequest> & {funcCode?: string}) {
     return post<CanvasTaskProjection>('/generate/audio', data)
 }
 
-export function canvasQuoteAudio(data: {
-    workspaceId: CanvasId;
-    resourceIds: CanvasId[];
-    request: CanvasAudioRequest;
-    funcCode?: string
-}, ownerSignal?: AbortSignal) {
+export function canvasQuoteAudio(
+    data: {
+        workspaceId: CanvasId
+        resourceIds: CanvasId[]
+        request: CanvasAudioRequest
+        funcCode?: string
+    },
+    ownerSignal?: AbortSignal
+) {
     const snapshot = structuredClone(data)
-    return requestCanvasQuote('canvas-audio', snapshot, signal => canvasApiPost<BillingQuoteWire>(
-        `${CANVAS}/generate/audio/quote`, snapshot, {signal, requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS}
-    ).then(unwrap), ownerSignal)
+    return requestCanvasQuote(
+        'canvas-audio',
+        snapshot,
+        (signal) =>
+            canvasApiPost<BillingQuoteWire>(`${CANVAS}/generate/audio/quote`, snapshot, {
+                signal,
+                requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS
+            }).then(unwrap),
+        ownerSignal
+    )
 }
 
 export function canvasPrepareAudioAttachment(data: {
-    workspaceId: CanvasId;
-    modelCode: string;
-    capabilityCode: string;
-    field: string;
+    workspaceId: CanvasId
+    modelCode: string
+    capabilityCode: string
+    field: string
     resourceId: CanvasId
 }) {
-    return post<{ referenceId: string; resourceId: string }>('/generate/audio/attachment', data)
+    return post<{referenceId: string; resourceId: string}>('/generate/audio/attachment', data)
 }
 
 export function canvasGenerateImage<T extends Record<string, unknown>>(data: CanvasGenerateRequest<T>) {
@@ -448,17 +471,38 @@ export function canvasGenerateVideo<T extends Record<string, unknown>>(data: Can
     return post<CanvasTaskProjection>('/generate/video', data)
 }
 
-export function canvasQuoteVideoTool<T extends Record<string, unknown>>(data: {
-    workspaceId: CanvasId
-    resourceIds: CanvasId[]
-    videoTool: { operation: string; sourceObjectId: string; sourceExpectedVersion: number; sourceResourceId: CanvasId }
-    request: T
-}, ownerSignal?: AbortSignal) {
+export function canvasQuoteVideoTool<T extends Record<string, unknown>>(
+    data: {
+        workspaceId: CanvasId
+        resourceIds: CanvasId[]
+        videoTool: {
+            operation: string
+            sourceObjectId: string
+            sourceExpectedVersion: number
+            sourceResourceId: CanvasId
+        }
+        request: T
+    },
+    ownerSignal?: AbortSignal
+) {
     const request = structuredClone(data)
-    return requestCanvasQuote('video-tool', request, signal => quoteWithCanvasMetadataRecovery(request,
-        async quoteSignal => unwrap(await canvasApiPost<BillingQuoteWire>(
-            `${CANVAS}/generate/video/quote`, request, {signal: quoteSignal, requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS}
-        )), signal), ownerSignal)
+    return requestCanvasQuote(
+        'video-tool',
+        request,
+        (signal) =>
+            quoteWithCanvasMetadataRecovery(
+                request,
+                async (quoteSignal) =>
+                    unwrap(
+                        await canvasApiPost<BillingQuoteWire>(`${CANVAS}/generate/video/quote`, request, {
+                            signal: quoteSignal,
+                            requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS
+                        })
+                    ),
+                signal
+            ),
+        ownerSignal
+    )
 }
 
 export function canvasGenerateTask(workspaceId: CanvasId, taskId: CanvasId) {
@@ -479,28 +523,27 @@ export function canvasTextImport(workspaceId: CanvasId, file: File) {
     form.append('workspaceId', workspaceId)
     form.append('file', file)
     return canvasApiPost<{
-        textContent: string;
-        textFormat: 'TEXT';
+        textContent: string
+        textFormat: 'TEXT'
         characterCount: number
-    }>(`${CANVAS}/text/import`, form)
-        .then(unwrap)
+    }>(`${CANVAS}/text/import`, form).then(unwrap)
 }
 
 export function canvasTextSessions(data: {
-    workspaceId: CanvasId;
-    objectId: string;
-    pageNum?: number;
+    workspaceId: CanvasId
+    objectId: string
+    pageNum?: number
     pageSize?: number
 }) {
     return post<{
         items: Array<{
-            sessionId: CanvasId;
-            title?: string | null;
-            lastMessageSeq?: CanvasId;
+            sessionId: CanvasId
+            title?: string | null
+            lastMessageSeq?: CanvasId
             lastActiveTime?: string | null
-        }>;
-        total: number;
-        pageNum: number;
+        }>
+        total: number
+        pageNum: number
         pageSize: number
     }>('/text/sessions', data)
 }

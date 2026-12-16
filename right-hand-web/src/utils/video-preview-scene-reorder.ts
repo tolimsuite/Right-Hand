@@ -5,9 +5,7 @@ export type SceneClipLike = {
 }
 
 export type VideoSceneReorderDecision =
-    | { kind: 'noop' }
-    | { kind: 'swap'; targetId: string }
-    | { kind: 'insert'; toIndex: number }
+    {kind: 'noop'} | {kind: 'swap'; targetId: string} | {kind: 'insert'; toIndex: number}
 
 export const VIDEO_SCENE_SWAP_OVERLAP_RATIO = 0.6
 
@@ -16,9 +14,7 @@ function clipCenter(clip: SceneClipLike): number {
 }
 
 function overlapSeconds(a: SceneClipLike, b: SceneClipLike): number {
-    return (
-        Math.min(a.start + a.duration, b.start + b.duration) - Math.max(a.start, b.start)
-    )
+    return Math.min(a.start + a.duration, b.start + b.duration) - Math.max(a.start, b.start)
 }
 
 function sortByStart(clips: SceneClipLike[]): SceneClipLike[] {
@@ -77,11 +73,7 @@ export function buildReorderedSceneClips(
 
     if (decision.kind === 'swap') {
         const home = sortByStart(
-            clips.map((c) =>
-                c.id === movingId && movingOriginStart != null
-                    ? {...c, start: movingOriginStart}
-                    : c
-            )
+            clips.map((c) => (c.id === movingId && movingOriginStart != null ? {...c, start: movingOriginStart} : c))
         )
         const i = home.findIndex((c) => c.id === movingId)
         const j = home.findIndex((c) => c.id === decision.targetId)
@@ -91,13 +83,7 @@ export function buildReorderedSceneClips(
         return swapped
     }
 
-    const others = sortByStart(
-        clips
-            .filter((c) => c.id !== movingId)
-            .map((c) =>
-                c
-            )
-    )
+    const others = sortByStart(clips.filter((c) => c.id !== movingId).map((c) => c))
     const toIndex = Math.max(0, Math.min(decision.toIndex, others.length))
     return [...others.slice(0, toIndex), moving, ...others.slice(toIndex)]
 }
@@ -117,9 +103,7 @@ export function applyVideoSceneReorder(
     decision: VideoSceneReorderDecision,
     movingOriginStart?: number
 ): SceneClipLike[] {
-    return packSceneClipStarts(
-        buildReorderedSceneClips(clips, movingId, decision, movingOriginStart)
-    )
+    return packSceneClipStarts(buildReorderedSceneClips(clips, movingId, decision, movingOriginStart))
 }
 
 export function resolveInsertIndicatorSec(

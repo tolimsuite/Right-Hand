@@ -49,9 +49,10 @@ export function CanvasProjectAddDotField() {
                 for (let x = GAP / 2; x < width; x += GAP) {
                     const vertical = Math.exp(-Math.pow((y - height / 2) / (height * 0.5), 2) * 1.3)
                     const distanceFromCenter = Math.abs(x - width / 2) / Math.max(width / 2, 1)
-                    const wave = !motion.matches && !pointer.inside && phase < 1
-                        ? Math.exp(-Math.pow((distanceFromCenter - wavePosition) / 0.16, 2)) * vertical
-                        : 0
+                    const wave =
+                        !motion.matches && !pointer.inside && phase < 1
+                            ? Math.exp(-Math.pow((distanceFromCenter - wavePosition) / 0.16, 2)) * vertical
+                            : 0
                     const hoverDistance = Math.hypot(x - pointer.x, y - pointer.y)
                     const hover = pointer.inside ? Math.exp(-Math.pow(hoverDistance / HOVER_RADIUS, 2)) : 0
                     const light = Math.max(wave * 0.85, hover * 0.92)
@@ -103,7 +104,7 @@ export function CanvasProjectAddDotField() {
             visible = entry.isIntersecting
             if (visible) schedule()
             else {
-                cancelAnimationFrame(frame);
+                cancelAnimationFrame(frame)
                 frame = 0
             }
         })
@@ -126,5 +127,5 @@ export function CanvasProjectAddDotField() {
         }
     }, [])
 
-    return <canvas ref={canvasRef} className="canvas-project-card__dot-field" aria-hidden="true"/>
+    return <canvas ref={canvasRef} className="canvas-project-card__dot-field" aria-hidden="true" />
 }

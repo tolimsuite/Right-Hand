@@ -23,15 +23,9 @@ import {gridStoryboardContainsCanvasPoint} from '@/utils/studio/grid-storyboard-
 import {readMediaFileAspectRatio} from '@/utils/studio/media-file-aspect'
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
-type GridCellPosition = { row: number; col: number }
+type GridCellPosition = {row: number; col: number}
 
-export function GridStoryboardNodePreview({
-                                              nodeId,
-                                              storyboard
-                                          }: {
-    nodeId: string
-    storyboard: GridStoryboard
-}) {
+export function GridStoryboardNodePreview({nodeId, storyboard}: {nodeId: string; storyboard: GridStoryboard}) {
     const translate = useTranslation()
     const updateNodeData = useUiStore((state) => state.updateNodeData)
     const canvasRuntime = useCanvasProjectRuntime()
@@ -61,92 +55,142 @@ export function GridStoryboardNodePreview({
         moved: boolean
     } | null>(null)
 
-    const patchStoryboard = useCallback((next: GridStoryboard) => {
-        updateNodeData(nodeId, {
-            gridStoryboard: next,
-            canvasResourceIds: next.cells.flatMap((cell) => cell.resourceId ? [cell.resourceId] : [])
-        })
-    }, [nodeId, updateNodeData])
+    const patchStoryboard = useCallback(
+        (next: GridStoryboard) => {
+            updateNodeData(nodeId, {
+                gridStoryboard: next,
+                canvasResourceIds: next.cells.flatMap((cell) => (cell.resourceId ? [cell.resourceId] : []))
+            })
+        },
+        [nodeId, updateNodeData]
+    )
 
-    const applyCellMedia = useCallback((
-        row: number,
-        col: number,
-        mediaUrl: string,
-        mediaKind: 'image' | 'video',
-        mediaAspectRatio?: number,
-        title?: string,
-        resourceId?: string
-    ) => {
-        const latest = useUiStore.getState().nodes.find((item) => item.id === nodeId)
-        const latestStoryboard = latest?.data.gridStoryboard
-        if (!latest || !latestStoryboard) throw new Error(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.55d81290'))
-        const currentCell = latestStoryboard.cells.find((cell) => cell.row === row && cell.col === col)
-        if (!currentCell || currentCell.mediaUrl) throw new Error(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.87202fdf'))
-        const canvasSize = currentCell
-            ? resolveGridStoryboardCellCanvasSize(latest, currentCell, nodes)
-            : undefined
-        patchStoryboard(patchGridStoryboardCell(latestStoryboard, row, col, {
-            mediaUrl,
-            resourceId,
-            mediaKind,
-            mediaAspectRatio,
-            canvasWidth: canvasSize?.width,
-            canvasHeight: canvasSize?.height,
-            title: title ?? `${row + 1}-${col + 1}`,
-            status: 'success'
-        }))
-    }, [nodeId, nodes, patchStoryboard, translate])
+    const applyCellMedia = useCallback(
+        (
+            row: number,
+            col: number,
+            mediaUrl: string,
+            mediaKind: 'image' | 'video',
+            mediaAspectRatio?: number,
+            title?: string,
+            resourceId?: string
+        ) => {
+            const latest = useUiStore.getState().nodes.find((item) => item.id === nodeId)
+            const latestStoryboard = latest?.data.gridStoryboard
+            if (!latest || !latestStoryboard)
+                throw new Error(
+                    translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.55d81290')
+                )
+            const currentCell = latestStoryboard.cells.find((cell) => cell.row === row && cell.col === col)
+            if (!currentCell || currentCell.mediaUrl)
+                throw new Error(
+                    translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.87202fdf')
+                )
+            const canvasSize = currentCell ? resolveGridStoryboardCellCanvasSize(latest, currentCell, nodes) : undefined
+            patchStoryboard(
+                patchGridStoryboardCell(latestStoryboard, row, col, {
+                    mediaUrl,
+                    resourceId,
+                    mediaKind,
+                    mediaAspectRatio,
+                    canvasWidth: canvasSize?.width,
+                    canvasHeight: canvasSize?.height,
+                    title: title ?? `${row + 1}-${col + 1}`,
+                    status: 'success'
+                })
+            )
+        },
+        [nodeId, nodes, patchStoryboard, translate]
+    )
 
-    const onUploadLocal = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0]
-        event.target.value = ''
-        const cell = activeCell
-        if (!file || !cell) return
-        if (canvasRuntime && !canvasRuntime.canMutate) {
-            message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd'));
-            return
-        }
-        const mediaKind = file.type.startsWith('video/') ? 'video' : 'image'
-        try {
-            const [mediaAspectRatio, resource] = await Promise.all([
-                readMediaFileAspectRatio(file),
-                canvasRuntime ? canvasRuntime.uploadResource(file, mediaKind === 'video' ? 'VIDEO' : 'IMAGE') : Promise.resolve(null)
-            ])
-            const mediaUrl = resource?.resourceUrl || (canvasRuntime ? null : mediaKind === 'video'
-                ? await uploadVideoToOssWithToast(file, () => undefined)
-                : await uploadImageToOssWithToast(file, () => undefined))
-            if (!mediaUrl) return
-            applyCellMedia(cell.row, cell.col, mediaUrl, mediaKind, mediaAspectRatio ?? undefined, file.name, resource ? String(resource.resourceId) : undefined)
-            if (canvasRuntime) await canvasRuntime.saveNow()
-            setActiveCell(null)
-            setMenuCell(null)
-        } catch (error: unknown) {
-            message.error((error as Error)?.message || translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.9392234d'))
-        }
-    }, [activeCell, applyCellMedia, canvasRuntime, translate])
+    const onUploadLocal = useCallback(
+        async (event: ChangeEvent<HTMLInputElement>) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            const cell = activeCell
+            if (!file || !cell) return
+            if (canvasRuntime && !canvasRuntime.canMutate) {
+                message.warning(
+                    translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd')
+                )
+                return
+            }
+            const mediaKind = file.type.startsWith('video/') ? 'video' : 'image'
+            try {
+                const [mediaAspectRatio, resource] = await Promise.all([
+                    readMediaFileAspectRatio(file),
+                    canvasRuntime
+                        ? canvasRuntime.uploadResource(file, mediaKind === 'video' ? 'VIDEO' : 'IMAGE')
+                        : Promise.resolve(null)
+                ])
+                const mediaUrl =
+                    resource?.resourceUrl ||
+                    (canvasRuntime
+                        ? null
+                        : mediaKind === 'video'
+                          ? await uploadVideoToOssWithToast(file, () => undefined)
+                          : await uploadImageToOssWithToast(file, () => undefined))
+                if (!mediaUrl) return
+                applyCellMedia(
+                    cell.row,
+                    cell.col,
+                    mediaUrl,
+                    mediaKind,
+                    mediaAspectRatio ?? undefined,
+                    file.name,
+                    resource ? String(resource.resourceId) : undefined
+                )
+                if (canvasRuntime) await canvasRuntime.saveNow()
+                setActiveCell(null)
+                setMenuCell(null)
+            } catch (error: unknown) {
+                message.error(
+                    (error as Error)?.message ||
+                        translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.9392234d')
+                )
+            }
+        },
+        [activeCell, applyCellMedia, canvasRuntime, translate]
+    )
 
-    const onPickAsset = useCallback(async (ref: ComposerRef) => {
-        const cell = activeCell
-        if (canvasRuntime && !canvasRuntime.canMutate) {
-            message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd'));
-            return
-        }
-        const url = ref.previewUrl?.trim()
-        if (!cell || !url || (ref.mediaKind !== 'image' && ref.mediaKind !== 'video')) return
-        const sourceRatio = ref.nodeId
-            ? nodes.find((item) => item.id === ref.nodeId)?.data.mediaAspectRatio
-            : undefined
-        try {
-            const resource = canvasRuntime ? await canvasRuntime.resolveResourceReference(ref) : null
-            applyCellMedia(cell.row, cell.col, resource?.resourceUrl || url, ref.mediaKind, sourceRatio, ref.title, resource ? String(resource.resourceId) : undefined)
-            if (canvasRuntime) await canvasRuntime.saveNow()
-            setActiveCell(null)
-            setMenuCell(null)
-            setAssetOpen(false)
-        } catch (error: unknown) {
-            message.error((error as Error)?.message || translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.054087b2'))
-        }
-    }, [activeCell, applyCellMedia, canvasRuntime, nodes, translate])
+    const onPickAsset = useCallback(
+        async (ref: ComposerRef) => {
+            const cell = activeCell
+            if (canvasRuntime && !canvasRuntime.canMutate) {
+                message.warning(
+                    translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd')
+                )
+                return
+            }
+            const url = ref.previewUrl?.trim()
+            if (!cell || !url || (ref.mediaKind !== 'image' && ref.mediaKind !== 'video')) return
+            const sourceRatio = ref.nodeId
+                ? nodes.find((item) => item.id === ref.nodeId)?.data.mediaAspectRatio
+                : undefined
+            try {
+                const resource = canvasRuntime ? await canvasRuntime.resolveResourceReference(ref) : null
+                applyCellMedia(
+                    cell.row,
+                    cell.col,
+                    resource?.resourceUrl || url,
+                    ref.mediaKind,
+                    sourceRatio,
+                    ref.title,
+                    resource ? String(resource.resourceId) : undefined
+                )
+                if (canvasRuntime) await canvasRuntime.saveNow()
+                setActiveCell(null)
+                setMenuCell(null)
+                setAssetOpen(false)
+            } catch (error: unknown) {
+                message.error(
+                    (error as Error)?.message ||
+                        translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.054087b2')
+                )
+            }
+        },
+        [activeCell, applyCellMedia, canvasRuntime, nodes, translate]
+    )
 
     const onCellPointerDown = (cell: GridStoryboardCell, event: ReactPointerEvent) => {
         if (!cell.mediaUrl) return
@@ -186,7 +230,7 @@ export function GridStoryboardNodePreview({
         }
         if (!drag.moved || drag.cell.id !== cell.id || !node) return
         if (canvasRuntime && !canvasRuntime.canMutate) {
-            message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd'));
+            message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.e82418fd'))
             return
         }
         const dropPoint = screenToFlowPosition({x: event.clientX, y: event.clientY})
@@ -194,7 +238,16 @@ export function GridStoryboardNodePreview({
         const createdId = extractGridStoryboardCell(nodeId, cell.id, dropPoint)
         if (createdId) {
             const kind = resolveGridStoryboardCellMediaKind(cell)
-            message.success(translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.b86a6166', {p0: (kind === 'video' ? translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.f0387568') : translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.1f7ddfb7')) ?? ''}))
+            message.success(
+                translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.b86a6166', {
+                    p0:
+                        (kind === 'video'
+                            ? translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.f0387568')
+                            : translate(
+                                  'components.canvas.node.grid.storyboard.grid.storyboard.node.preview.1f7ddfb7'
+                              )) ?? ''
+                })
+            )
         }
     }
 
@@ -208,51 +261,72 @@ export function GridStoryboardNodePreview({
     }
 
     const cellMenu = (
-        <div className="grid-cell-menu nodrag" role="menu"
-             aria-label={translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.7f29ea6a')}>
-            <button type="button" role="menuitem" onClick={() => {
-                setMenuCell(null);
-                fileRef.current?.click()
-            }}>
-                <UploadOutlined/> {translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.93ea233d')}
+        <div
+            className="grid-cell-menu nodrag"
+            role="menu"
+            aria-label={translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.7f29ea6a')}
+        >
+            <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                    setMenuCell(null)
+                    fileRef.current?.click()
+                }}
+            >
+                <UploadOutlined />{' '}
+                {translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.93ea233d')}
             </button>
-            <button type="button" role="menuitem" onClick={() => {
-                setMenuCell(null);
-                setAssetOpen(true)
-            }}>
-                <PlusOutlined/> {translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.a2465fdc')}
+            <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                    setMenuCell(null)
+                    setAssetOpen(true)
+                }}
+            >
+                <PlusOutlined />{' '}
+                {translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.a2465fdc')}
             </button>
         </div>
     )
 
-    const dragOverlay = dragPreview && node && typeof document !== 'undefined' ? (() => {
-        const size = resolveGridStoryboardCellCanvasSize(node, dragPreview.cell, nodes)
-        const zoom = getViewport().zoom
-        const width = Math.max(48, size.width * zoom)
-        const height = Math.max(36, size.height * zoom)
-        const kind = resolveGridStoryboardCellMediaKind(dragPreview.cell)
-        return createPortal(
-            <div
-                className="pointer-events-none fixed z-[1200] overflow-hidden rounded-2xl opacity-90 shadow-2xl"
-                style={{
-                    left: dragPreview.clientX,
-                    top: dragPreview.clientY,
-                    width,
-                    height,
-                    transform: 'translate(-50%, -50%)'
-                }}
-                aria-hidden="true"
-            >
-                {kind === 'video' ? (
-                    <video className="h-full w-full object-cover" src={dragPreview.cell.mediaUrl} muted playsInline
-                           preload="metadata"/>
-                ) : (
-                    <img className="h-full w-full object-cover" src={dragPreview.cell.mediaUrl} alt=""/>
-                )}
-            </div>,
-            document.body
-        )
-    })() : null
+    const dragOverlay =
+        dragPreview && node && typeof document !== 'undefined'
+            ? (() => {
+                  const size = resolveGridStoryboardCellCanvasSize(node, dragPreview.cell, nodes)
+                  const zoom = getViewport().zoom
+                  const width = Math.max(48, size.width * zoom)
+                  const height = Math.max(36, size.height * zoom)
+                  const kind = resolveGridStoryboardCellMediaKind(dragPreview.cell)
+                  return createPortal(
+                      <div
+                          className="pointer-events-none fixed z-[1200] overflow-hidden rounded-2xl opacity-90 shadow-2xl"
+                          style={{
+                              left: dragPreview.clientX,
+                              top: dragPreview.clientY,
+                              width,
+                              height,
+                              transform: 'translate(-50%, -50%)'
+                          }}
+                          aria-hidden="true"
+                      >
+                          {kind === 'video' ? (
+                              <video
+                                  className="h-full w-full object-cover"
+                                  src={dragPreview.cell.mediaUrl}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                              />
+                          ) : (
+                              <img className="h-full w-full object-cover" src={dragPreview.cell.mediaUrl} alt="" />
+                          )}
+                      </div>,
+                      document.body
+                  )
+              })()
+            : null
 
     return (
         <>
@@ -265,8 +339,11 @@ export function GridStoryboardNodePreview({
             >
                 {storyboard.cells.map((cell) => {
                     const mediaKind = resolveGridStoryboardCellMediaKind(cell)
-                    const isDropTarget = Boolean(returningNodeId) && dropTarget?.gridNodeId === nodeId
-                        && dropTarget.row === cell.row && dropTarget.col === cell.col
+                    const isDropTarget =
+                        Boolean(returningNodeId) &&
+                        dropTarget?.gridNodeId === nodeId &&
+                        dropTarget.row === cell.row &&
+                        dropTarget.col === cell.col
                     const isDragging = dragPreview?.cell.id === cell.id
                     return (
                         <CanvasPopover
@@ -289,11 +366,14 @@ export function GridStoryboardNodePreview({
                         >
                             <button
                                 type="button"
-                                className={`grid-storyboard-preview__cell${cell.mediaUrl ? ' is-filled' : ' is-empty'}${cell.status === 'generating' ? ' is-generating' : ''}${isDragging ? ' opacity-35' : ''}${isDropTarget ? dropTarget.occupied ? ' ring-2 ring-[var(--ant-color-error)]' : ' ring-2 ring-[var(--ant-color-primary)]' : ''}`}
-                                aria-label={translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.31809c1a', {
-                                    p0: cell.row + 1,
-                                    p1: cell.col + 1
-                                })}
+                                className={`grid-storyboard-preview__cell${cell.mediaUrl ? ' is-filled' : ' is-empty'}${cell.status === 'generating' ? ' is-generating' : ''}${isDragging ? ' opacity-35' : ''}${isDropTarget ? (dropTarget.occupied ? ' ring-2 ring-[var(--ant-color-error)]' : ' ring-2 ring-[var(--ant-color-primary)]') : ''}`}
+                                aria-label={translate(
+                                    'components.canvas.node.grid.storyboard.grid.storyboard.node.preview.31809c1a',
+                                    {
+                                        p0: cell.row + 1,
+                                        p1: cell.col + 1
+                                    }
+                                )}
                                 onPointerDown={(event) => onCellPointerDown(cell, event)}
                                 onPointerMove={onCellPointerMove}
                                 onPointerUp={(event) => onCellPointerUp(cell, event)}
@@ -302,21 +382,30 @@ export function GridStoryboardNodePreview({
                             >
                                 {cell.mediaUrl ? (
                                     mediaKind === 'video' ? (
-                                        <video src={cell.mediaUrl} muted playsInline preload="metadata"
-                                               draggable={false}/>
+                                        <video
+                                            src={cell.mediaUrl}
+                                            muted
+                                            playsInline
+                                            preload="metadata"
+                                            draggable={false}
+                                        />
                                     ) : (
-                                        <img src={cell.mediaUrl} alt={cell.title ?? ''} draggable={false}/>
+                                        <img src={cell.mediaUrl} alt={cell.title ?? ''} draggable={false} />
                                     )
                                 ) : (
-                                    <PlusOutlined aria-hidden/>
+                                    <PlusOutlined aria-hidden />
                                 )}
                                 {storyboard.showSerial ? (
-                                    <span
-                                        className="grid-storyboard-preview__serial">{cell.row + 1}-{cell.col + 1}</span>
+                                    <span className="grid-storyboard-preview__serial">
+                                        {cell.row + 1}-{cell.col + 1}
+                                    </span>
                                 ) : null}
                                 {cell.mediaUrl && cell.status === 'success' ? (
-                                    <span
-                                        className="grid-storyboard-preview__badge">{translate('components.canvas.node.grid.storyboard.grid.storyboard.node.preview.87108ca8')}</span>
+                                    <span className="grid-storyboard-preview__badge">
+                                        {translate(
+                                            'components.canvas.node.grid.storyboard.grid.storyboard.node.preview.87108ca8'
+                                        )}
+                                    </span>
                                 ) : null}
                             </button>
                         </CanvasPopover>

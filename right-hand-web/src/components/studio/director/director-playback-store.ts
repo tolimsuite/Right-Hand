@@ -1,7 +1,7 @@
 'use client'
 
 import {create} from 'zustand'
-import {DEFAULT_DIRECTOR_TIMELINE_DURATION} from "@/utils/studio/director-timeline"
+import {DEFAULT_DIRECTOR_TIMELINE_DURATION} from '@/utils/studio/director-timeline'
 
 export interface DirectorPlaybackState {
     isPlaying: boolean
@@ -29,29 +29,42 @@ export const useDirectorPlaybackStore = create<DirectorPlaybackState>((set, get)
     duration: DEFAULT_DIRECTOR_TIMELINE_DURATION,
     motionEnd: DEFAULT_DIRECTOR_TIMELINE_DURATION,
     editingObjectId: null,
-    setPlaying: (isPlaying) => set(state => state.isPlaying === isPlaying ? state : {
-        isPlaying, playhead: isPlaying && state.playhead >= state.motionEnd ? 0 : state.playhead
-    }),
-    togglePlaying: () => set((state) => ({
-        isPlaying: !state.isPlaying,
-        playhead: !state.isPlaying && state.playhead >= state.motionEnd ? 0 : state.playhead
-    })),
-    setPlayhead: (time) => set(state => {
-        const playhead = clamp(time, 0, state.duration)
-        return playhead === state.playhead && state.editingObjectId === null ? state : {playhead, editingObjectId: null}
-    }),
-    seek: (time) => set(state => {
-        const playhead = clamp(time, 0, state.duration)
-        return playhead === state.playhead && !state.isPlaying && state.editingObjectId === null
-            ? state : {playhead, isPlaying: false, editingObjectId: null}
-    }),
-    setRange: (duration, end) => set(state => {
-        const nextDuration = Math.max(0.1, duration)
-        const motionEnd = clamp(end, 0.1, nextDuration)
-        if (state.duration === nextDuration && state.motionEnd === motionEnd) return state
-        const playhead = Math.min(state.playhead, nextDuration)
-        return {duration: nextDuration, motionEnd, playhead, isPlaying: state.isPlaying && playhead < motionEnd}
-    }),
+    setPlaying: (isPlaying) =>
+        set((state) =>
+            state.isPlaying === isPlaying
+                ? state
+                : {
+                      isPlaying,
+                      playhead: isPlaying && state.playhead >= state.motionEnd ? 0 : state.playhead
+                  }
+        ),
+    togglePlaying: () =>
+        set((state) => ({
+            isPlaying: !state.isPlaying,
+            playhead: !state.isPlaying && state.playhead >= state.motionEnd ? 0 : state.playhead
+        })),
+    setPlayhead: (time) =>
+        set((state) => {
+            const playhead = clamp(time, 0, state.duration)
+            return playhead === state.playhead && state.editingObjectId === null
+                ? state
+                : {playhead, editingObjectId: null}
+        }),
+    seek: (time) =>
+        set((state) => {
+            const playhead = clamp(time, 0, state.duration)
+            return playhead === state.playhead && !state.isPlaying && state.editingObjectId === null
+                ? state
+                : {playhead, isPlaying: false, editingObjectId: null}
+        }),
+    setRange: (duration, end) =>
+        set((state) => {
+            const nextDuration = Math.max(0.1, duration)
+            const motionEnd = clamp(end, 0.1, nextDuration)
+            if (state.duration === nextDuration && state.motionEnd === motionEnd) return state
+            const playhead = Math.min(state.playhead, nextDuration)
+            return {duration: nextDuration, motionEnd, playhead, isPlaying: state.isPlaying && playhead < motionEnd}
+        }),
     setEditingObjectId: (editingObjectId) => set({editingObjectId}),
     advance: (deltaSeconds) => {
         if (!get().isPlaying) return
@@ -63,11 +76,12 @@ export const useDirectorPlaybackStore = create<DirectorPlaybackState>((set, get)
             return {playhead: next}
         })
     },
-    reset: (duration = DEFAULT_DIRECTOR_TIMELINE_DURATION) => set({
-        isPlaying: false,
-        playhead: 0,
-        duration: Math.max(0.1, duration),
-        motionEnd: Math.max(0.1, duration),
-        editingObjectId: null
-    })
+    reset: (duration = DEFAULT_DIRECTOR_TIMELINE_DURATION) =>
+        set({
+            isPlaying: false,
+            playhead: 0,
+            duration: Math.max(0.1, duration),
+            motionEnd: Math.max(0.1, duration),
+            editingObjectId: null
+        })
 }))

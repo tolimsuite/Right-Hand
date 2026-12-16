@@ -5,14 +5,7 @@ import {
     type PromptAssetItem
 } from '@/utils/storyboard-prompt-asset-ref'
 
-export type AssetCategoryKey =
-    | 'scene'
-    | 'character'
-    | 'prop'
-    | 'pose'
-    | 'expression'
-    | 'effect'
-    | 'draft'
+export type AssetCategoryKey = 'scene' | 'character' | 'prop' | 'pose' | 'expression' | 'effect' | 'draft'
 
 export type ParamSettingsConfirmPayload = {
     sceneImages: any[]
@@ -20,25 +13,25 @@ export type ParamSettingsConfirmPayload = {
     propImages: any[]
     otherImages: any[]
     nineGridEnabled: boolean
-    referenceImage: { id?: string; url?: string; thumbnail?: string; title?: string } | null
+    referenceImage: {id?: string; url?: string; thumbnail?: string; title?: string} | null
     referenceImages: any[]
-    selectedComposition: { key: string; value: string } | null
-    selectedShotSize: { key: string; value: string } | null
-    selectedCameraAngle: { key: string; value: string } | null
-    selectedFocalLength: { key: string; value: string } | null
-    selectedColorTone: { key: string; value: string } | null
-    selectedLighting: { key: string; value: string } | null
-    selectedTechnique: { key: string; value: string } | null
+    selectedComposition: {key: string; value: string} | null
+    selectedShotSize: {key: string; value: string} | null
+    selectedCameraAngle: {key: string; value: string} | null
+    selectedFocalLength: {key: string; value: string} | null
+    selectedColorTone: {key: string; value: string} | null
+    selectedLighting: {key: string; value: string} | null
+    selectedTechnique: {key: string; value: string} | null
     compositionDesc: string
     activeSettingKey: string | null
-    selectedCameraMovement: { key: string; value: string } | null
+    selectedCameraMovement: {key: string; value: string} | null
     cameraMovementDesc: string
-    selectedShootingTechnique: { key: string; value: string } | null
+    selectedShootingTechnique: {key: string; value: string} | null
     activeVideoSettingKey: string | null
     imageToVideoNineGridEnabled?: boolean
-    imageToVideoSelectedCameraMovement?: { key: string; value: string } | null
+    imageToVideoSelectedCameraMovement?: {key: string; value: string} | null
     imageToVideoCameraMovementDesc?: string
-    imageToVideoSelectedShootingTechnique?: { key: string; value: string } | null
+    imageToVideoSelectedShootingTechnique?: {key: string; value: string} | null
     imageToVideoActiveVideoSettingKey?: string | null
 }
 
@@ -62,24 +55,24 @@ export interface ParamSettingsDraftState {
     otherImages: any[]
     nineGridEnabled: boolean
     referenceImages: any[]
-    referenceImage: { id?: string; url?: string; thumbnail?: string; title?: string } | null
+    referenceImage: {id?: string; url?: string; thumbnail?: string; title?: string} | null
     i2vNineGridEnabled: boolean
-    i2vSelectedCameraMovement: { key: string; value: string } | null
+    i2vSelectedCameraMovement: {key: string; value: string} | null
     i2vCameraMovementDesc: string
-    i2vSelectedShootingTechnique: { key: string; value: string } | null
+    i2vSelectedShootingTechnique: {key: string; value: string} | null
     i2vActiveVideoSettingKey: string | null
-    selectedComposition: { key: string; value: string } | null
-    selectedShotSize: { key: string; value: string } | null
-    selectedCameraAngle: { key: string; value: string } | null
-    selectedFocalLength: { key: string; value: string } | null
-    selectedColorTone: { key: string; value: string } | null
-    selectedLighting: { key: string; value: string } | null
-    selectedTechnique: { key: string; value: string } | null
+    selectedComposition: {key: string; value: string} | null
+    selectedShotSize: {key: string; value: string} | null
+    selectedCameraAngle: {key: string; value: string} | null
+    selectedFocalLength: {key: string; value: string} | null
+    selectedColorTone: {key: string; value: string} | null
+    selectedLighting: {key: string; value: string} | null
+    selectedTechnique: {key: string; value: string} | null
     compositionDesc: string
     activeSettingKey: string | null
-    selectedCameraMovement: { key: string; value: string } | null
+    selectedCameraMovement: {key: string; value: string} | null
     cameraMovementDesc: string
-    selectedShootingTechnique: { key: string; value: string } | null
+    selectedShootingTechnique: {key: string; value: string} | null
     activeVideoSettingKey: string | null
     selectedGridKeys: Set<string>
     i2vReferenceImages: any[]
@@ -146,7 +139,12 @@ export function buildGridItems(
                 img,
                 source: 'reference' as GridImageSource,
                 index,
-                displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', {p0: (index + 1)}),
+                displayName:
+                    img.title ||
+                    img.name ||
+                    translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', {
+                        p0: index + 1
+                    }),
                 removable: true
             }))
     }
@@ -158,7 +156,10 @@ export function buildGridItems(
             img,
             source: 'scene',
             index,
-            displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.af63fe21', {p0: (index + 1)}),
+            displayName:
+                img.title ||
+                img.name ||
+                translate('components.steps.storyboard.param.settings.param.settings.draft.af63fe21', {p0: index + 1}),
             removable: false
         })
     })
@@ -168,7 +169,10 @@ export function buildGridItems(
             img,
             source: 'character',
             index,
-            displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.457d1a09', {p0: (index + 1)}),
+            displayName:
+                img.title ||
+                img.name ||
+                translate('components.steps.storyboard.param.settings.param.settings.draft.457d1a09', {p0: index + 1}),
             removable: false
         })
     })
@@ -178,7 +182,10 @@ export function buildGridItems(
             img,
             source: 'prop',
             index,
-            displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.48ee80d6', {p0: (index + 1)}),
+            displayName:
+                img.title ||
+                img.name ||
+                translate('components.steps.storyboard.param.settings.param.settings.draft.48ee80d6', {p0: index + 1}),
             removable: false
         })
     })
@@ -188,7 +195,10 @@ export function buildGridItems(
             img,
             source: 'other',
             index,
-            displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.fadafb4f', {p0: (index + 1)}),
+            displayName:
+                img.title ||
+                img.name ||
+                translate('components.steps.storyboard.param.settings.param.settings.draft.fadafb4f', {p0: index + 1}),
             removable: true
         })
     })
@@ -204,9 +214,7 @@ export function computeDraftPromptAssets(
     const enable = mode === 'storyboard' || mode === 'imageToVideo' || mode === 'storyboardVideo'
     if (!enable) return []
     const startIndex =
-        (extraPromptAssets?.length ?? 0) > 0
-            ? Math.max(...extraPromptAssets.map((a) => a.imageIndex)) + 1
-            : 1
+        (extraPromptAssets?.length ?? 0) > 0 ? Math.max(...extraPromptAssets.map((a) => a.imageIndex)) + 1 : 1
     if (mode === 'storyboardVideo') {
         const refs = draft.referenceImages.filter((img) => img?.url || img?.thumbnail)
         if (!refs.length) {
@@ -216,7 +224,10 @@ export function computeDraftPromptAssets(
             refs.map((ref, idx) => ({
                 ...ref,
                 id: ref.id || `ref-${idx}-${ref.url || ref.thumbnail}`,
-                title: ref.title || ref.name || translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', {p0: (idx + 1)})
+                title:
+                    ref.title ||
+                    ref.name ||
+                    translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', {p0: idx + 1})
             })),
             [],
             [],

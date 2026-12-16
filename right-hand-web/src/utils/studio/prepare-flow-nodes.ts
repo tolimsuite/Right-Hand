@@ -6,7 +6,7 @@ const renderLodDataCache = new WeakMap<NodeData, Map<NodeLod, NodeData>>()
 const autoSizeStyleCache = new WeakMap<NonNullable<CanvasNode['style']>, NonNullable<CanvasNode['style']>>()
 
 function autoSizeNodeStyle(style: CanvasNode['style']): CanvasNode['style'] {
-    if (!style || !('width' in style) && !('height' in style)) return style
+    if (!style || (!('width' in style) && !('height' in style))) return style
     const cached = autoSizeStyleCache.get(style)
     if (cached) return cached
     const next = {...style}
@@ -16,10 +16,7 @@ function autoSizeNodeStyle(style: CanvasNode['style']): CanvasNode['style'] {
     return next
 }
 
-export function withNodeRenderLod(
-    data: NodeData,
-    renderLod: NodeLod
-): NodeData {
+export function withNodeRenderLod(data: NodeData, renderLod: NodeLod): NodeData {
     if (data.renderLod === renderLod) return data
     let byLod = renderLodDataCache.get(data)
     if (!byLod) {
@@ -34,9 +31,7 @@ export function withNodeRenderLod(
 }
 
 function nodeClassName(node: CanvasNode, highlightRefNodeId?: string): string {
-    return [node.className, node.id === highlightRefNodeId ? 'node--ref-highlight' : '']
-        .filter(Boolean)
-        .join(' ')
+    return [node.className, node.id === highlightRefNodeId ? 'node--ref-highlight' : ''].filter(Boolean).join(' ')
 }
 
 function canReuseBusinessNode(
@@ -51,9 +46,15 @@ function canReuseBusinessNode(
     if (previous.data !== data) return false
     if (previous.selected !== node.selected) return false
     if ((previous.className ?? '') !== className) return false
-    if (previous.measured?.width !== node.measured?.width || previous.measured?.height !== node.measured?.height) return false
+    if (previous.measured?.width !== node.measured?.width || previous.measured?.height !== node.measured?.height)
+        return false
     if (previous.width !== undefined || previous.height !== undefined) return false
-    if (previous.hidden !== node.hidden || previous.draggable !== node.draggable || previous.selectable !== node.selectable) return false
+    if (
+        previous.hidden !== node.hidden ||
+        previous.draggable !== node.draggable ||
+        previous.selectable !== node.selectable
+    )
+        return false
     if (previous.connectable !== node.connectable || previous.style !== style) return false
     if (group) {
         if (previous.parentId !== group.id) return false
@@ -65,21 +66,19 @@ function canReuseBusinessNode(
     return previous.position === node.position
 }
 
-function canReuseGroupNode(
-    previous: GroupNode | undefined,
-    group: Group,
-    selected: boolean
-): previous is GroupNode {
+function canReuseGroupNode(previous: GroupNode | undefined, group: Group, selected: boolean): previous is GroupNode {
     if (!previous || previous.type !== 'group') return false
     if (previous.selected !== selected) return false
     if (previous.position !== group.position) return false
     if (previous.width !== group.width || previous.height !== group.height) return false
     if (previous.style?.width !== group.width || previous.style?.height !== group.height) return false
     const prevData = previous.data
-    return prevData.title === group.title
-        && prevData.childIds === group.childIds
-        && (prevData.colorTag ?? null) === (group.colorTag ?? null)
-        && (prevData.layoutMode ?? 'auto') === (group.layoutMode ?? 'auto')
+    return (
+        prevData.title === group.title &&
+        prevData.childIds === group.childIds &&
+        (prevData.colorTag ?? null) === (group.colorTag ?? null) &&
+        (prevData.layoutMode ?? 'auto') === (group.layoutMode ?? 'auto')
+    )
 }
 
 export function prepareFlowNodes(
@@ -92,9 +91,10 @@ export function prepareFlowNodes(
     selectedNodeIds: string[] = [],
     seedViewportGeometry = false
 ): FlowNode[] {
-    const filtered = nodeFilter === 'rerun'
-        ? nodes.filter((node) => node.data.status === 'failed' || node.data.status === 'empty')
-        : nodes
+    const filtered =
+        nodeFilter === 'rerun'
+            ? nodes.filter((node) => node.data.status === 'failed' || node.data.status === 'empty')
+            : nodes
     const visibleIds = new Set(filtered.map((node) => node.id))
     const selectedIds = new Set(selectedNodeIds)
     const visibleGroups = groups.filter((group) => group.childIds.some((id) => visibleIds.has(id)))
@@ -108,8 +108,7 @@ export function prepareFlowNodes(
     }
 
     const groupNodes = visibleGroups.map((group): FlowNode => {
-        const selected = group.childIds.length >= 2
-            && group.childIds.every((id) => selectedIds.has(id))
+        const selected = group.childIds.length >= 2 && group.childIds.every((id) => selectedIds.has(id))
         const prev = previousGroups.get(group.id)
         if (prev && canReuseGroupNode(prev, group, selected)) return prev
         return {
@@ -181,9 +180,9 @@ function initialViewportGeometry(node: CanvasNode): Partial<CanvasNode> {
         initialWidth: width,
         initialHeight: height,
         handles: [
-            {id: 'target-hit', x: -.5, y, type: 'target', position: Position.Left},
+            {id: 'target-hit', x: -0.5, y, type: 'target', position: Position.Left},
             {id: 'target-left', x: -10.5, y, type: 'target', position: Position.Left},
-            {x: width - .5, y, type: 'source', position: Position.Right}
+            {x: width - 0.5, y, type: 'source', position: Position.Right}
         ]
     }
 }
@@ -198,12 +197,19 @@ export function createFlowNodeProjector(seedViewportGeometry = false) {
         renderLod: NodeLod,
         highlightRefNodeId?: string,
         selectedNodeIds: string[] = []
-    ): { nodes: FlowNode[]; visibleNodeIds: ReadonlySet<string> } => {
+    ): {nodes: FlowNode[]; visibleNodeIds: ReadonlySet<string>} => {
         previous = prepareFlowNodes(
-            nodes, groups, nodeFilter, renderLod, highlightRefNodeId, previous, selectedNodeIds, seedViewportGeometry
+            nodes,
+            groups,
+            nodeFilter,
+            renderLod,
+            highlightRefNodeId,
+            previous,
+            selectedNodeIds,
+            seedViewportGeometry
         )
-        const ids = previous.filter(node => node.type === 'node').map(node => node.id)
-        if (ids.length !== visibleNodeIds.size || ids.some(id => !visibleNodeIds.has(id))) {
+        const ids = previous.filter((node) => node.type === 'node').map((node) => node.id)
+        if (ids.length !== visibleNodeIds.size || ids.some((id) => !visibleNodeIds.has(id))) {
             visibleNodeIds = new Set(ids)
         }
         return {nodes: previous, visibleNodeIds}

@@ -2,14 +2,9 @@ import type {ComposerRef, MediaKind} from '@/types'
 import {type CameraMark, cameraMarkToken, readCameraMarkAt} from '@/utils/studio/camera-mark'
 
 export type PromptDocSpan =
-    | { type: 'text'; text: string }
-    | { type: 'mention'; ref: ComposerRef }
-    | { type: 'camera'; mark: CameraMark }
+    {type: 'text'; text: string} | {type: 'mention'; ref: ComposerRef} | {type: 'camera'; mark: CameraMark}
 
-export function parsePromptToSpans(
-    prompt: string,
-    refs: ComposerRef[]
-): PromptDocSpan[] {
+export function parsePromptToSpans(prompt: string, refs: ComposerRef[]): PromptDocSpan[] {
     const queues = new Map<string, ComposerRef[]>()
     const positioned = new Map<number, ComposerRef>()
     for (const ref of refs) {
@@ -84,11 +79,13 @@ export function parsePromptToSpans(
 }
 
 export function serializePromptSpans(spans: PromptDocSpan[]): string {
-    return spans.map((span) => {
-        if (span.type === 'text') return span.text
-        if (span.type === 'camera') return cameraMarkToken(span.mark)
-        return `@${span.ref.title}`
-    }).join('')
+    return spans
+        .map((span) => {
+            if (span.type === 'text') return span.text
+            if (span.type === 'camera') return cameraMarkToken(span.mark)
+            return `@${span.ref.title}`
+        })
+        .join('')
 }
 
 export function getPromptMentionOffsets(spans: PromptDocSpan[]): Map<string, number[]> {
@@ -111,7 +108,7 @@ export function withPromptMentionOffsets(
     offsets: ReadonlyMap<string, number[]>
 ): ComposerRef[] | undefined {
     let changed = false
-    const updated = refs?.flatMap(ref => {
+    const updated = refs?.flatMap((ref) => {
         const positions = offsets.get(ref.id)
         if (!positions && ref.channel === 'mention' && ref.promptMentionOffsets?.length) {
             changed = true
@@ -119,14 +116,18 @@ export function withPromptMentionOffsets(
         }
         if (!positions && !ref.promptMentionOffsets && !prompt.includes(`@${ref.title}`)) return ref
         const next = positions ?? []
-        if (ref.promptMentionOffsets?.length === next.length && next.every((value, i) => value === ref.promptMentionOffsets?.[i])) return ref
+        if (
+            ref.promptMentionOffsets?.length === next.length &&
+            next.every((value, i) => value === ref.promptMentionOffsets?.[i])
+        )
+            return ref
         changed = true
         return {...ref, promptMentionOffsets: next}
     })
     return changed ? updated : refs
 }
 
-type TiptapTextNode = { type: 'text'; text: string }
+type TiptapTextNode = {type: 'text'; text: string}
 type TiptapMentionNode = {
     type: 'studioMention'
     attrs: {
@@ -141,10 +142,10 @@ type TiptapCameraNode = {
     type: 'studioCameraMark'
     attrs: CameraMark
 }
-type TiptapInline = TiptapTextNode | TiptapMentionNode | TiptapCameraNode | { type: 'hardBreak' }
+type TiptapInline = TiptapTextNode | TiptapMentionNode | TiptapCameraNode | {type: 'hardBreak'}
 type TiptapDoc = {
     type: 'doc'
-    content: Array<{ type: 'paragraph'; content?: TiptapInline[] }>
+    content: Array<{type: 'paragraph'; content?: TiptapInline[]}>
 }
 
 export function promptSpansToTiptapDoc(spans: PromptDocSpan[]): TiptapDoc {
@@ -184,10 +185,7 @@ export function promptSpansToTiptapDoc(spans: PromptDocSpan[]): TiptapDoc {
     return {type: 'doc', content: paragraphs}
 }
 
-export function tiptapDocToPromptSpans(
-    doc: TiptapDoc | object,
-    refsById: Map<string, ComposerRef>
-): PromptDocSpan[] {
+export function tiptapDocToPromptSpans(doc: TiptapDoc | object, refsById: Map<string, ComposerRef>): PromptDocSpan[] {
     const root = doc as TiptapDoc
     const spans: PromptDocSpan[] = []
     const paragraphs = root.content ?? []

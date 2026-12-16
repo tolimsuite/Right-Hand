@@ -29,19 +29,19 @@ function formatPlaybackClock(seconds: number): string {
 }
 
 export function VideoNodePreview({
-                                     nodeId,
-                                     mediaUrl,
-                                     directPlayback,
-                                     title,
-                                     videoRef,
-                                     captureBusy,
-                                     onIntrinsicSize,
-                                     onPreview,
-                                     onDownload,
-                                     onCaptureFirst,
-                                     onCaptureCurrent,
-                                     onCaptureLast
-                                 }: {
+    nodeId,
+    mediaUrl,
+    directPlayback,
+    title,
+    videoRef,
+    captureBusy,
+    onIntrinsicSize,
+    onPreview,
+    onDownload,
+    onCaptureFirst,
+    onCaptureCurrent,
+    onCaptureLast
+}: {
     nodeId?: string
     mediaUrl: string
     directPlayback?: boolean
@@ -58,14 +58,17 @@ export function VideoNodePreview({
     const translate = useTranslation()
     const editing = useUiStore((state) => Boolean(nodeId && state.videoClipSession?.nodeId === nodeId))
     const posterOnly = isImagePreviewUrl(mediaUrl)
-    const playbackUrl = posterOnly || directPlayback
-        ? (inspectMediaUrl(mediaUrl).allowed ? mediaUrl : '')
-        : resolveMediaPlaybackUrl(mediaUrl)
+    const playbackUrl =
+        posterOnly || directPlayback
+            ? inspectMediaUrl(mediaUrl).allowed
+                ? mediaUrl
+                : ''
+            : resolveMediaPlaybackUrl(mediaUrl)
     const localVideoRef = useRef<HTMLVideoElement | null>(null)
     const previewRef = useRef<HTMLDivElement | null>(null)
     const inlinePoster = posterOnly && /^data:image\//i.test(playbackUrl)
     const previewRequested = useMediaInView(previewRef, Boolean(directPlayback) && !inlinePoster)
-    const [load, setLoad] = useState<{ url: string; failed: boolean } | null>(null)
+    const [load, setLoad] = useState<{url: string; failed: boolean} | null>(null)
     const [posterAttempt, setPosterAttempt] = useState(0)
     const mediaSettled = load?.url === playbackUrl
     const mediaFailed = mediaSettled && load.failed
@@ -77,36 +80,48 @@ export function VideoNodePreview({
     const [currentTime, setCurrentTime] = useState(0)
     const [duration, setDuration] = useState(0)
 
-    const assignVideoRef = useCallback((node: HTMLVideoElement | null) => {
-        localVideoRef.current = node
-        if (videoRef) videoRef.current = node
-    }, [videoRef])
+    const assignVideoRef = useCallback(
+        (node: HTMLVideoElement | null) => {
+            localVideoRef.current = node
+            if (videoRef) videoRef.current = node
+        },
+        [videoRef]
+    )
 
     const getVideo = useCallback(() => localVideoRef.current ?? videoRef?.current ?? null, [videoRef])
 
-    const captureMenu: MenuProps = useMemo(() => ({
-        className: 'toolbar-more-menu toolbar-more-menu--canvas',
-        selectable: false,
-        items: [
-            onCaptureFirst ? {
-                key: 'first',
-                label: translate('components.canvas.node.video.video.node.preview.cb541a84')
-            } : null,
-            onCaptureCurrent ? {
-                key: 'current',
-                label: translate('components.canvas.node.video.video.node.preview.83474218')
-            } : null,
-            onCaptureLast ? {
-                key: 'last',
-                label: translate('components.canvas.node.video.video.node.preview.6bf0fda3')
-            } : null
-        ].filter((item) => item !== null),
-        onClick: ({key}) => {
-            if (key === 'first') onCaptureFirst?.()
-            if (key === 'current') onCaptureCurrent?.()
-            if (key === 'last') onCaptureLast?.()
-        }
-    }), [onCaptureCurrent, onCaptureFirst, onCaptureLast, translate])
+    const captureMenu: MenuProps = useMemo(
+        () => ({
+            className: 'toolbar-more-menu toolbar-more-menu--canvas',
+            selectable: false,
+            items: [
+                onCaptureFirst
+                    ? {
+                          key: 'first',
+                          label: translate('components.canvas.node.video.video.node.preview.cb541a84')
+                      }
+                    : null,
+                onCaptureCurrent
+                    ? {
+                          key: 'current',
+                          label: translate('components.canvas.node.video.video.node.preview.83474218')
+                      }
+                    : null,
+                onCaptureLast
+                    ? {
+                          key: 'last',
+                          label: translate('components.canvas.node.video.video.node.preview.6bf0fda3')
+                      }
+                    : null
+            ].filter((item) => item !== null),
+            onClick: ({key}) => {
+                if (key === 'first') onCaptureFirst?.()
+                if (key === 'current') onCaptureCurrent?.()
+                if (key === 'last') onCaptureLast?.()
+            }
+        }),
+        [onCaptureCurrent, onCaptureFirst, onCaptureLast, translate]
+    )
 
     const hasCaptureMenu = !posterOnly && captureMenu.items && captureMenu.items.length > 0
 
@@ -162,8 +177,7 @@ export function VideoNodePreview({
             setMuted(true)
             try {
                 await video.play()
-            } catch {
-            }
+            } catch {}
         }
     }, [getVideo])
 
@@ -173,14 +187,14 @@ export function VideoNodePreview({
         video.pause()
         try {
             video.currentTime = 0
-        } catch {
-        }
+        } catch {}
         setPlaying(false)
         setCurrentTime(0)
     }, [getVideo])
 
     const handlePointerEnter = useCallback(() => {
-        if (posterOnly || hoveredRef.current || (directPlayback && previewRef.current?.closest('.is-viewport-moving'))) return
+        if (posterOnly || hoveredRef.current || (directPlayback && previewRef.current?.closest('.is-viewport-moving')))
+            return
         hoveredRef.current = true
         setHovered(true)
         if (editing) return
@@ -196,37 +210,49 @@ export function VideoNodePreview({
         pauseAndReset()
     }, [captureMenuOpen, editing, pauseAndReset, posterOnly])
 
-    const handleCaptureMenuOpenChange = useCallback((open: boolean) => {
-        setCaptureMenuOpen(open)
-        if (!open && !hoveredRef.current) {
-            setHovered(false)
-            if (!editing) pauseAndReset()
-        }
-    }, [editing, pauseAndReset])
+    const handleCaptureMenuOpenChange = useCallback(
+        (open: boolean) => {
+            setCaptureMenuOpen(open)
+            if (!open && !hoveredRef.current) {
+                setHovered(false)
+                if (!editing) pauseAndReset()
+            }
+        },
+        [editing, pauseAndReset]
+    )
 
-    const togglePlay = useCallback((event: MouseEvent) => {
-        event.stopPropagation()
-        const video = getVideo()
-        if (!video) return
-        if (video.paused || video.ended) void playVideo()
-        else video.pause()
-    }, [getVideo, playVideo])
+    const togglePlay = useCallback(
+        (event: MouseEvent) => {
+            event.stopPropagation()
+            const video = getVideo()
+            if (!video) return
+            if (video.paused || video.ended) void playVideo()
+            else video.pause()
+        },
+        [getVideo, playVideo]
+    )
 
-    const toggleMute = useCallback((event: MouseEvent) => {
-        event.stopPropagation()
-        const video = getVideo()
-        if (!video) return
-        video.muted = !video.muted
-        setMuted(video.muted)
-    }, [getVideo])
+    const toggleMute = useCallback(
+        (event: MouseEvent) => {
+            event.stopPropagation()
+            const video = getVideo()
+            if (!video) return
+            video.muted = !video.muted
+            setMuted(video.muted)
+        },
+        [getVideo]
+    )
 
-    const seekTo = useCallback((ratio: number) => {
-        const video = getVideo()
-        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return
-        const next = Math.min(Math.max(ratio, 0), 1) * video.duration
-        video.currentTime = next
-        setCurrentTime(next)
-    }, [getVideo])
+    const seekTo = useCallback(
+        (ratio: number) => {
+            const video = getVideo()
+            if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return
+            const next = Math.min(Math.max(ratio, 0), 1) * video.duration
+            video.currentTime = next
+            setCurrentTime(next)
+        },
+        [getVideo]
+    )
 
     const progress = duration > 0 ? Math.min(Math.max(currentTime / duration, 0), 1) : 0
 
@@ -247,10 +273,10 @@ export function VideoNodePreview({
                 <img
                     key={posterAttempt}
                     src={previewRequested ? playbackUrl : undefined}
-                    alt={translate('components.canvas.node.video.video.node.preview.1cc56feb', {p0: (title) ?? ''})}
+                    alt={translate('components.canvas.node.video.video.node.preview.1cc56feb', {p0: title ?? ''})}
                     draggable={false}
                     decoding={directPlayback ? 'async' : 'auto'}
-                    onLoad={event => {
+                    onLoad={(event) => {
                         if (directPlayback) setLoad({url: playbackUrl, failed: false})
                         onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
                     }}
@@ -265,7 +291,9 @@ export function VideoNodePreview({
                     playsInline
                     preload={!previewRequested && !hovered && !editing ? 'none' : 'metadata'}
                     muted={muted}
-                    aria-label={translate('components.canvas.node.video.video.node.preview.1539864c', {p0: (title) ?? ''})}
+                    aria-label={translate('components.canvas.node.video.video.node.preview.1539864c', {
+                        p0: title ?? ''
+                    })}
                     onLoadedData={() => {
                         if (directPlayback) setLoad({url: playbackUrl, failed: false})
                     }}
@@ -276,28 +304,40 @@ export function VideoNodePreview({
                         onIntrinsicSize?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)
                     }
                 >
-                    {translate('components.canvas.node.video.video.node.preview.f14a595b')}</video>
+                    {translate('components.canvas.node.video.video.node.preview.f14a595b')}
+                </video>
             )}
             {directPlayback && (!mediaSettled || mediaFailed || !playbackUrl) ? (
-                <NodeMediaPlaceholder kind="video" failed={mediaFailed || !playbackUrl} onRetry={playbackUrl ? () => {
-                    setLoad(null)
-                    if (posterOnly) setPosterAttempt(attempt => attempt + 1)
-                    else getVideo()?.load()
-                } : undefined}/>
+                <NodeMediaPlaceholder
+                    kind="video"
+                    failed={mediaFailed || !playbackUrl}
+                    onRetry={
+                        playbackUrl
+                            ? () => {
+                                  setLoad(null)
+                                  if (posterOnly) setPosterAttempt((attempt) => attempt + 1)
+                                  else getVideo()?.load()
+                              }
+                            : undefined
+                    }
+                />
             ) : null}
             {posterOnly ? (
                 <button
                     type="button"
                     className="video-node-preview__play nodrag"
-                    aria-label={translate('components.canvas.node.video.video.node.preview.d5a81ca7', {p0: (title) ?? ''})}
+                    aria-label={translate('components.canvas.node.video.video.node.preview.d5a81ca7', {
+                        p0: title ?? ''
+                    })}
                     onClick={(event) => {
                         event.stopPropagation()
                         onPreview()
                     }}
                 >
-                    <PlayCircleOutlined/>
-                    <span
-                        className="node-card__video-placeholder">{translate('components.canvas.node.video.video.node.preview.b9496cca')}</span>
+                    <PlayCircleOutlined />
+                    <span className="node-card__video-placeholder">
+                        {translate('components.canvas.node.video.video.node.preview.b9496cca')}
+                    </span>
                 </button>
             ) : null}
             <div className="image-node-preview__actions nodrag">
@@ -311,7 +351,7 @@ export function VideoNodePreview({
                             onPreview()
                         }}
                     >
-                        <ExpandAltOutlined/>
+                        <ExpandAltOutlined />
                     </button>
                 </Tooltip>
                 {onDownload ? (
@@ -325,7 +365,7 @@ export function VideoNodePreview({
                                 onDownload()
                             }}
                         >
-                            <DownloadOutlined/>
+                            <DownloadOutlined />
                         </button>
                     </Tooltip>
                 ) : null}
@@ -338,10 +378,14 @@ export function VideoNodePreview({
                     <button
                         type="button"
                         className="video-node-preview__bar-btn"
-                        aria-label={playing ? translate('components.canvas.node.video.video.node.preview.706a8603') : translate('components.canvas.node.video.video.node.preview.556ae3cc')}
+                        aria-label={
+                            playing
+                                ? translate('components.canvas.node.video.video.node.preview.706a8603')
+                                : translate('components.canvas.node.video.video.node.preview.556ae3cc')
+                        }
                         onClick={togglePlay}
                     >
-                        {playing ? <PauseOutlined/> : <PlayCircleOutlined/>}
+                        {playing ? <PauseOutlined /> : <PlayCircleOutlined />}
                     </button>
                     <span className="video-node-preview__time">{formatPlaybackClock(currentTime)}</span>
                     <input
@@ -358,10 +402,14 @@ export function VideoNodePreview({
                     <button
                         type="button"
                         className="video-node-preview__bar-btn"
-                        aria-label={muted ? translate('components.canvas.node.video.video.node.preview.ab7216fc') : translate('components.canvas.node.video.video.node.preview.ea7e1e03')}
+                        aria-label={
+                            muted
+                                ? translate('components.canvas.node.video.video.node.preview.ab7216fc')
+                                : translate('components.canvas.node.video.video.node.preview.ea7e1e03')
+                        }
                         onClick={toggleMute}
                     >
-                        {muted ? <AudioMutedOutlined/> : <SoundOutlined/>}
+                        {muted ? <AudioMutedOutlined /> : <SoundOutlined />}
                     </button>
                     {hasCaptureMenu ? (
                         <Dropdown
@@ -378,7 +426,7 @@ export function VideoNodePreview({
                                 disabled={captureBusy}
                                 onClick={(event) => event.stopPropagation()}
                             >
-                                <CameraOutlined/>
+                                <CameraOutlined />
                             </button>
                         </Dropdown>
                     ) : null}

@@ -6,10 +6,14 @@ type StyleCategoryLike = {
 }
 
 const ALL_STYLE_CATEGORY_CODE = 'all'
-const ALL_STYLE_CATEGORY_LABELS = new Set(localeMessageValues('components.canvas.chrome.material.library.modal.a163379e'))
+const ALL_STYLE_CATEGORY_LABELS = new Set(
+    localeMessageValues('components.canvas.chrome.material.library.modal.a163379e')
+)
 
 export function isAllStyleCategory(category: StyleCategoryLike): boolean {
-    const code = String(category.code || '').trim().toLowerCase()
+    const code = String(category.code || '')
+        .trim()
+        .toLowerCase()
     if (code === ALL_STYLE_CATEGORY_CODE) return true
     const label = String(category.label || '').trim()
     return ALL_STYLE_CATEGORY_LABELS.has(label) || label.toLowerCase() === ALL_STYLE_CATEGORY_CODE

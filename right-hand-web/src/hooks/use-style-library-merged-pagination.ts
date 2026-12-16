@@ -11,10 +11,7 @@ import {
     STYLE_LIBRARY_PAGE_SIZE
 } from '@/utils/map-merged-style-assets'
 
-export function useStyleLibraryMergedPagination(
-    scrollRootRef: RefObject<HTMLElement | null>,
-    categoryCode: string
-) {
+export function useStyleLibraryMergedPagination(scrollRootRef: RefObject<HTMLElement | null>, categoryCode: string) {
     const loadedCardsRef = useRef<StyleLibraryCard[]>([])
     const flagsRef = useRef({hasMore: true, loadError: false})
 
@@ -53,21 +50,12 @@ export function useStyleLibraryMergedPagination(
         loadedCardsRef.current = items
     }, [items])
 
-    const customStyles = useMemo(
-        () => items.filter((c) => !isOfficialStyleLibraryCard(c)),
-        [items]
-    )
+    const customStyles = useMemo(() => items.filter((c) => !isOfficialStyleLibraryCard(c)), [items])
 
-    const officialStyles = useMemo(
-        () => items.filter(isOfficialStyleLibraryCard),
-        [items]
-    )
+    const officialStyles = useMemo(() => items.filter(isOfficialStyleLibraryCard), [items])
 
     const mergedStyleList = useMemo(
-        () =>
-            dedupeStyleLibraryCardsPreferOfficial(
-                orderStyleLibraryCardsCustomFirst(items)
-            ),
+        () => dedupeStyleLibraryCardsPreferOfficial(orderStyleLibraryCardsCustomFirst(items)),
         [items]
     )
 
@@ -104,16 +92,10 @@ export function useStyleLibraryMergedPagination(
         []
     )
 
-    const getOfficialStylesNow = useCallback(
-        () => loadedCardsRef.current.filter(isOfficialStyleLibraryCard),
-        []
-    )
+    const getOfficialStylesNow = useCallback(() => loadedCardsRef.current.filter(isOfficialStyleLibraryCard), [])
 
     const getMergedStyleListNow = useCallback(
-        () =>
-            dedupeStyleLibraryCardsPreferOfficial(
-                orderStyleLibraryCardsCustomFirst(loadedCardsRef.current)
-            ),
+        () => dedupeStyleLibraryCardsPreferOfficial(orderStyleLibraryCardsCustomFirst(loadedCardsRef.current)),
         []
     )
 

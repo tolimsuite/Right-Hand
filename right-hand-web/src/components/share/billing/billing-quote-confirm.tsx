@@ -8,7 +8,7 @@ import {
     useRef,
     useState
 } from 'react'
-import type {BillingQuoteRequest} from "@/types/business-api"
+import type {BillingQuoteRequest} from '@/types/business-api'
 
 interface DirectActionChildProps {
     disabled?: boolean
@@ -26,11 +26,7 @@ interface Props {
     cancelText?: string
 }
 
-export function BillingQuoteConfirm({
-                                        children,
-                                        onConfirm,
-                                        disabled = false
-                                    }: Props) {
+export function BillingQuoteConfirm({children, onConfirm, disabled = false}: Props) {
     const runningRef = useRef(false)
     const [running, setRunning] = useState(false)
     const child = children as ReactElement<DirectActionChildProps>

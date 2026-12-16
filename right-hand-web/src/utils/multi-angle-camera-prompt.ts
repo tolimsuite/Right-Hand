@@ -44,7 +44,7 @@ export type MultiAngleGeneratePayload = {
     verticalAngle: number
     focalLength: number
     imageUrl: string
-    angles: Array<{ angle: string; url: string }>
+    angles: Array<{angle: string; url: string}>
     multiAnglePromptConcat: string
     multiAnglePromptParts: MultiAnglePromptParts
     nineGridAngles?: string[]
@@ -59,7 +59,20 @@ export function buildMultiAnglePromptParts(
     const pitchTags = mapPitchDegreesToPromptTags(pitchDegrees)
     const focalTags = mapFocalUi0to10ToPromptTags(focalUi0to10)
     const yaw = ((yawDegrees % 360) + 360) % 360
-    const direction = yaw > 180 ? 'camera on the left side of the subject' : yaw > 0 && yaw < 180 ? 'camera on the right side of the subject' : ''
-    const concat = [yawTags, direction, `camera azimuth ${yaw} degrees, elevation ${pitchDegrees} degrees`, pitchTags, focalTags].filter(Boolean).join(', ')
+    const direction =
+        yaw > 180
+            ? 'camera on the left side of the subject'
+            : yaw > 0 && yaw < 180
+              ? 'camera on the right side of the subject'
+              : ''
+    const concat = [
+        yawTags,
+        direction,
+        `camera azimuth ${yaw} degrees, elevation ${pitchDegrees} degrees`,
+        pitchTags,
+        focalTags
+    ]
+        .filter(Boolean)
+        .join(', ')
     return {yawTags, pitchTags, focalTags, concat}
 }

@@ -31,27 +31,21 @@ export function EllipsisTooltip({title, placement = 'top', children}: EllipsisTo
         const resizeObserver = new ResizeObserver(checkOverflow)
         resizeObserver.observe(textRef.current)
         return () => resizeObserver.disconnect()
-
     }, [])
 
     useEffect(() => {
         const raf = requestAnimationFrame(checkOverflow)
         return () => cancelAnimationFrame(raf)
-
     }, [title])
 
     return (
-        <Tooltip
-            title={showTooltip ? title : undefined}
-            placement={placement}
-            zIndex={ELLIPSIS_TOOLTIP_Z_INDEX}
-        >
-      <span
-          ref={textRef}
-          className="ellipsis-tooltip-text inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom"
-      >
-        {children ?? title}
-      </span>
+        <Tooltip title={showTooltip ? title : undefined} placement={placement} zIndex={ELLIPSIS_TOOLTIP_Z_INDEX}>
+            <span
+                ref={textRef}
+                className="ellipsis-tooltip-text inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom"
+            >
+                {children ?? title}
+            </span>
         </Tooltip>
     )
 }

@@ -3,12 +3,12 @@ import type {StoryboardGenerateImageRequest, UserStoryboardGenerateEditImageRequ
 export function buildStoryboardModalGenerateRequest(
     input: StoryboardGenerateImageRequest
 ): StoryboardGenerateImageRequest {
-    const size = String(input.size || '').trim().toUpperCase()
+    const size = String(input.size || '')
+        .trim()
+        .toUpperCase()
     const agentCode = String(input.agentCode || '').trim()
     return {
-        storyboardIds: (input.storyboardIds || [])
-            .map(Number)
-            .filter((id) => Number.isFinite(id) && id > 0),
+        storyboardIds: (input.storyboardIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0),
         ...(agentCode ? {agentCode} : {}),
         imagePrompt: String(input.imagePrompt || '').trim(),
         ...(input.imageReferences !== undefined ? {imageReferences: input.imageReferences} : {}),
@@ -28,7 +28,10 @@ export function buildStoryboardModalEditRequest(
         prompt: String(input.prompt || '').trim(),
         modelCode: String(input.modelCode || '').trim(),
         aspectRatio: String(input.aspectRatio || '').trim() || '16:9',
-        size: String(input.size || '').trim().toUpperCase() || '2K',
+        size:
+            String(input.size || '')
+                .trim()
+                .toUpperCase() || '2K',
         imageCount: Math.max(1, Math.min(4, Number(input.imageCount) || 1))
     }
 }

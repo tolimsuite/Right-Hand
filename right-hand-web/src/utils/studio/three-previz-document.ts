@@ -15,11 +15,13 @@ import {
 
 export const THREE_PREVIZ_FORMAT = 'STUDIO-3D-PREVIZ'
 export const THREE_PREVIZ_MAX_BYTES = 128 * 1024 * 1024
-const radians = (degrees: number) => degrees * Math.PI / 180
-const degrees = (radians: number) => radians * 180 / Math.PI
+const radians = (degrees: number) => (degrees * Math.PI) / 180
+const degrees = (radians: number) => (radians * 180) / Math.PI
 
 export function createThreePrevizModeling(scene: DirectorSceneData): PrevizProject {
-    const project = createProject(scene.name || translateGlobal('components.utils.studio.three-previz-document.2c6bdb8a'))
+    const project = createProject(
+        scene.name || translateGlobal('components.utils.studio.three-previz-document.2c6bdb8a')
+    )
     project.id = `canvas-${scene.id}`
     project.scene.nodes = []
     project.scene.shots[0].cameraId = PREVIZ_DIRECTOR_VIEW_ID
@@ -35,11 +37,17 @@ export function createThreePrevizModeling(scene: DirectorSceneData): PrevizProje
     return project
 }
 
-export function projectThreePreviz(scene: DirectorSceneData, project = scene.modeling?.project ?? createThreePrevizModeling(scene)): PrevizProject {
+export function projectThreePreviz(
+    scene: DirectorSceneData,
+    project = scene.modeling?.project ?? createThreePrevizModeling(scene)
+): PrevizProject {
     const bindings: ThreePrevizDirectorLayer['bindings'] = {}
-    const ids = new Set(project.scene.nodes.map(node => node.id))
+    const ids = new Set(project.scene.nodes.map((node) => node.id))
     const id = (kind: 'object' | 'camera' | 'light', sourceId: string) => {
-        let value = Object.entries(scene.modeling?.directorBindings ?? {}).find(([, binding]) => binding.kind === kind && binding.id === sourceId)?.[0] ?? `director-${kind}-${sourceId}`
+        let value =
+            Object.entries(scene.modeling?.directorBindings ?? {}).find(
+                ([, binding]) => binding.kind === kind && binding.id === sourceId
+            )?.[0] ?? `director-${kind}-${sourceId}`
         while (ids.has(value)) value = `d-${value}`
         ids.add(value)
         bindings[value] = {kind, id: sourceId}
@@ -47,7 +55,16 @@ export function projectThreePreviz(scene: DirectorSceneData, project = scene.mod
     }
     const nodes: PrevizNode[] = []
     for (const object of scene.objects) {
-        const node = createNode(object.kind === 'actor' ? 'ACTOR' : object.shape === 'sphere' ? 'SPHERE' : object.shape === 'cone' || object.shape === 'pyramid' ? 'CONE' : 'BOX', object.name)
+        const node = createNode(
+            object.kind === 'actor'
+                ? 'ACTOR'
+                : object.shape === 'sphere'
+                  ? 'SPHERE'
+                  : object.shape === 'cone' || object.shape === 'pyramid'
+                    ? 'CONE'
+                    : 'BOX',
+            object.name
+        )
         Object.assign(node, {
             id: id('object', object.id),
             color: object.color,
@@ -83,19 +100,24 @@ export function projectThreePreviz(scene: DirectorSceneData, project = scene.mod
     }
     const {modeling: _modeling, ...director} = scene
     for (const node of nodes) node.directorBinding = bindings[node.id]
-    const frameCount = Math.max(project.scene.timeline.frameCount, Math.round(normalizeDirectorTimeline(scene.timeline).duration * 30))
+    const frameCount = Math.max(
+        project.scene.timeline.frameCount,
+        Math.round(normalizeDirectorTimeline(scene.timeline).duration * 30)
+    )
     const graph = {
         ...project.scene,
         nodes: [...project.scene.nodes, ...nodes],
         directorLayer: {scene: director, bindings}
     }
-    const resized = frameCount === graph.timeline.frameCount ? graph : applyCommands(graph, [resizeDuration(graph, frameCount)])
+    const resized =
+        frameCount === graph.timeline.frameCount ? graph : applyCommands(graph, [resizeDuration(graph, frameCount)])
     return {
         ...project,
         title: scene.name,
         scene: {
             ...resized,
-            aspectRatio: scene.aspectRatio && scene.aspectRatio !== 'adaptive' ? scene.aspectRatio : resized.aspectRatio,
+            aspectRatio:
+                scene.aspectRatio && scene.aspectRatio !== 'adaptive' ? scene.aspectRatio : resized.aspectRatio,
             environment: {
                 ...resized.environment,
                 presetCode: scene.environmentPreset ?? resized.environment.presetCode,
@@ -120,19 +142,39 @@ export function applyThreePrevizProject(scene: DirectorSceneData, project: Previ
     if (!layer) return {...scene, modeling: {schemaVersion: 1, project}, updatedAt: new Date().toISOString()}
     const bindings = layer.bindings
     for (const node of project.scene.nodes) {
-        if (!bindings[node.id] && node.directorBinding) throw new Error(translateGlobal('components.utils.studio.three-previz-document.ab69cbdc'))
-        if (bindings[node.id] && node.parentId) throw new Error(translateGlobal('components.utils.studio.three-previz-document.54517d13'))
-        if (!bindings[node.id] && node.parentId && bindings[node.parentId]) throw new Error(translateGlobal('components.utils.studio.three-previz-document.47fc4ea5'))
-        if (bindings[node.id]?.kind === 'object' && (node.motionFacing || node.action && node.action !== 'idle')) throw new Error(translateGlobal('components.utils.studio.three-previz-document.05bba306'))
-        if (bindings[node.id]?.kind === 'camera' && (node.camera?.projection === 'orthographic' || node.camera?.followNodeId || node.camera?.near !== 0.1 || node.camera?.far !== 200)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.5a929f7b'))
+        if (!bindings[node.id] && node.directorBinding)
+            throw new Error(translateGlobal('components.utils.studio.three-previz-document.ab69cbdc'))
+        if (bindings[node.id] && node.parentId)
+            throw new Error(translateGlobal('components.utils.studio.three-previz-document.54517d13'))
+        if (!bindings[node.id] && node.parentId && bindings[node.parentId])
+            throw new Error(translateGlobal('components.utils.studio.three-previz-document.47fc4ea5'))
+        if (bindings[node.id]?.kind === 'object' && (node.motionFacing || (node.action && node.action !== 'idle')))
+            throw new Error(translateGlobal('components.utils.studio.three-previz-document.05bba306'))
+        if (
+            bindings[node.id]?.kind === 'camera' &&
+            (node.camera?.projection === 'orthographic' ||
+                node.camera?.followNodeId ||
+                node.camera?.near !== 0.1 ||
+                node.camera?.far !== 200)
+        )
+            throw new Error(translateGlobal('components.utils.studio.three-previz-document.5a929f7b'))
     }
     const duration = project.scene.timeline.frameCount / 30
     const directorTimeline = normalizeDirectorTimeline(scene.timeline)
-    if (duration + 1 / 30 < getDirectorMotionEnd(directorTimeline) && (directorTimeline.tracks.length || directorTimeline.cameraTracks.length || directorTimeline.poseTracks.length || directorTimeline.actionClips?.length || directorTimeline.pathClips?.length)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.64aabb09'))
-    const bySource = (kind: 'object' | 'camera' | 'light', sourceId: string) => project.scene.nodes.find(node => bindings[node.id]?.kind === kind && bindings[node.id]?.id === sourceId)
-    const removed = scene.objects.filter(object => !bySource('object', object.id)).map(object => object.id)
+    if (
+        duration + 1 / 30 < getDirectorMotionEnd(directorTimeline) &&
+        (directorTimeline.tracks.length ||
+            directorTimeline.cameraTracks.length ||
+            directorTimeline.poseTracks.length ||
+            directorTimeline.actionClips?.length ||
+            directorTimeline.pathClips?.length)
+    )
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.64aabb09'))
+    const bySource = (kind: 'object' | 'camera' | 'light', sourceId: string) =>
+        project.scene.nodes.find((node) => bindings[node.id]?.kind === kind && bindings[node.id]?.id === sourceId)
+    const removed = scene.objects.filter((object) => !bySource('object', object.id)).map((object) => object.id)
     const next = removed.length ? removeDirectorObjects(scene, removed) : {...scene}
-    next.objects = next.objects.map(object => {
+    next.objects = next.objects.map((object) => {
         const node = bySource('object', object.id)!
         return {
             ...object,
@@ -155,36 +197,48 @@ export function applyThreePrevizProject(scene: DirectorSceneData, project: Previ
         delete next.mainCameraLocked
         delete next.mainCameraVisible
     }
-    next.cameraBookmarks = next.cameraBookmarks?.flatMap(camera => {
+    next.cameraBookmarks = next.cameraBookmarks?.flatMap((camera) => {
         const node = bySource('camera', camera.id)
-        return node?.camera ? [{
-            ...camera,
-            name: node.name,
-            visible: node.visible,
-            locked: node.locked,
-            camera: cameraFromNode(node, camera.camera)
-        }] : []
+        return node?.camera
+            ? [
+                  {
+                      ...camera,
+                      name: node.name,
+                      visible: node.visible,
+                      locked: node.locked,
+                      camera: cameraFromNode(node, camera.camera)
+                  }
+              ]
+            : []
     })
-    next.lights = next.lights.flatMap(light => {
+    next.lights = next.lights.flatMap((light) => {
         if (light.kind === 'ambient') return [light]
         const node = bySource('light', light.id)
-        return node?.light ? [{
-            ...light,
-            name: node.name,
-            color: node.color,
-            enabled: node.visible,
-            position: [...node.localTransform.position] as [number, number, number],
-            intensity: node.light.intensity,
-            kind: node.light.kind
-        }] : []
+        return node?.light
+            ? [
+                  {
+                      ...light,
+                      name: node.name,
+                      color: node.color,
+                      enabled: node.visible,
+                      position: [...node.localTransform.position] as [number, number, number],
+                      intensity: node.light.intensity,
+                      kind: node.light.kind
+                  }
+              ]
+            : []
     })
-    const referenced = new Set(project.scene.nodes.filter(node => node.parentId && bindings[node.parentId]).map(node => node.parentId!))
+    const referenced = new Set(
+        project.scene.nodes.filter((node) => node.parentId && bindings[node.parentId]).map((node) => node.parentId!)
+    )
     for (const track of project.scene.timeline.tracks) if (bindings[track.nodeId]) referenced.add(track.nodeId)
     for (const shot of project.scene.shots) if (bindings[shot.cameraId]) referenced.add(shot.cameraId)
-    for (const annotation of project.annotations) for (const id of annotation.nodeIds) if (bindings[id]) referenced.add(id)
-    for (const node of project.scene.nodes) if (node.camera?.followNodeId && bindings[node.camera.followNodeId]) referenced.add(node.camera.followNodeId)
+    for (const annotation of project.annotations)
+        for (const id of annotation.nodeIds) if (bindings[id]) referenced.add(id)
+    for (const node of project.scene.nodes)
+        if (node.camera?.followNodeId && bindings[node.camera.followNodeId]) referenced.add(node.camera.followNodeId)
     const {directorLayer: _layer, ...graph} = project.scene
-    const owned = graph.nodes.filter(node => !bindings[node.id])
+    const owned = graph.nodes.filter((node) => !bindings[node.id])
     const retainedBindings = Object.fromEntries(Object.entries(bindings).filter(([id]) => referenced.has(id)))
     const native: PrevizProject = {...project, scene: {...graph, nodes: owned}}
     next.modeling = {schemaVersion: 1, project: native, directorBindings: retainedBindings}
@@ -192,7 +246,7 @@ export function applyThreePrevizProject(scene: DirectorSceneData, project: Previ
     next.aspectRatio = graph.aspectRatio
     next.environmentColor = graph.environment.background
     next.environmentPreset = graph.environment.presetCode
-    const cameraIds = new Set(listDirectorAuthoredCameras(next).map(camera => camera.id))
+    const cameraIds = new Set(listDirectorAuthoredCameras(next).map((camera) => camera.id))
     if (!cameraIds.has(next.activeCameraId ?? '')) {
         next.activeCameraId = resolveDirectorActiveCameraId(next) || undefined
         if (scene.activeCameraId || !next.activeCameraId) next.viewMode = 'director'
@@ -202,30 +256,37 @@ export function applyThreePrevizProject(scene: DirectorSceneData, project: Previ
         ...retainedTimeline,
         duration,
         currentTime: Math.min(retainedTimeline.currentTime, duration),
-        cameraTracks: retainedTimeline.cameraTracks.filter(track => cameraIds.has(track.cameraId)),
-        laneIds: retainedTimeline.laneIds?.filter(id => !id.startsWith('camera:') || cameraIds.has(id.slice(7)))
+        cameraTracks: retainedTimeline.cameraTracks.filter((track) => cameraIds.has(track.cameraId)),
+        laneIds: retainedTimeline.laneIds?.filter((id) => !id.startsWith('camera:') || cameraIds.has(id.slice(7)))
     }
     next.updatedAt = new Date().toISOString()
     return next
 }
 
 export function threePrevizDuration(scene: DirectorSceneData) {
-    return Math.max(normalizeDirectorTimeline(scene.timeline).duration, scene.modeling ? scene.modeling.project.scene.timeline.frameCount / 30 : 0)
+    return Math.max(
+        normalizeDirectorTimeline(scene.timeline).duration,
+        scene.modeling ? scene.modeling.project.scene.timeline.frameCount / 30 : 0
+    )
 }
 
 export function threePrevizPlaybackEnd(scene: DirectorSceneData) {
-    return Math.max(getDirectorMotionEnd(normalizeDirectorTimeline(scene.timeline)), scene.modeling ? scene.modeling.project.scene.timeline.frameCount / 30 : 0)
+    return Math.max(
+        getDirectorMotionEnd(normalizeDirectorTimeline(scene.timeline)),
+        scene.modeling ? scene.modeling.project.scene.timeline.frameCount / 30 : 0
+    )
 }
 
 export function serializeThreePreviz(scene: DirectorSceneData): string {
     const packed = packThreePrevizAssets(scene)
     const value: ThreePrevizProjectPackage = {format: THREE_PREVIZ_FORMAT, packageVersion: 1, ...packed}
     const text = JSON.stringify(value)
-    if (new TextEncoder().encode(text).byteLength > THREE_PREVIZ_MAX_BYTES) throw new Error(translateGlobal('components.utils.studio.three-previz-document.cce179dc'))
+    if (new TextEncoder().encode(text).byteLength > THREE_PREVIZ_MAX_BYTES)
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.cce179dc'))
     return text
 }
 
-export function packThreePrevizAssets(scene: DirectorSceneData): { scene: DirectorSceneData; assetPool?: string[] } {
+export function packThreePrevizAssets(scene: DirectorSceneData): {scene: DirectorSceneData; assetPool?: string[]} {
     if (!scene.modeling) return {scene}
     const assetPool: string[] = []
     const indices = new Map<string, number>()
@@ -233,15 +294,15 @@ export function packThreePrevizAssets(scene: DirectorSceneData): { scene: Direct
         if (!url.startsWith('data:')) return url
         let index = indices.get(url)
         if (index === undefined) {
-            index = assetPool.length;
-            indices.set(url, index);
+            index = assetPool.length
+            indices.set(url, index)
             assetPool.push(url)
         }
         return `@asset:${index}`
     }
     const graph = (value: PrevizScene): PrevizScene => ({
         ...value,
-        assets: value.assets.map(asset => ({...asset, dataUrl: pool(asset.dataUrl)}))
+        assets: value.assets.map((asset) => ({...asset, dataUrl: pool(asset.dataUrl)}))
     })
     const project = scene.modeling.project
     return {
@@ -252,21 +313,30 @@ export function packThreePrevizAssets(scene: DirectorSceneData): { scene: Direct
                 project: {
                     ...project,
                     scene: graph(project.scene),
-                    versions: project.versions.map(version => ({...version, scene: graph(version.scene)})),
-                    annotations: project.annotations.map(annotation => ({
+                    versions: project.versions.map((version) => ({...version, scene: graph(version.scene)})),
+                    annotations: project.annotations.map((annotation) => ({
                         ...annotation,
                         image: pool(annotation.image)
                     })),
                     thumbnail: project.thumbnail ? pool(project.thumbnail) : undefined
                 }
             }
-        }, assetPool
+        },
+        assetPool
     }
 }
 
 export function unpackThreePrevizAssets(scene: DirectorSceneData, assetPool?: string[]): DirectorSceneData {
     if (!assetPool) return scene
-    if (!Array.isArray(assetPool) || assetPool.length > 2048 || assetPool.some(value => typeof value !== 'string' || !/^data:(model\/gltf-binary|image\/(png|jpeg|webp));base64,/.test(value))) throw new Error(translateGlobal('components.utils.studio.three-previz-document.c2b5ac3f'))
+    if (
+        !Array.isArray(assetPool) ||
+        assetPool.length > 2048 ||
+        assetPool.some(
+            (value) =>
+                typeof value !== 'string' || !/^data:(model\/gltf-binary|image\/(png|jpeg|webp));base64,/.test(value)
+        )
+    )
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.c2b5ac3f'))
     const decode = (value: string) => {
         if (!value.startsWith('@asset:')) return value
         const match = /^@asset:(0|[1-9]\d*)$/.exec(value)
@@ -279,7 +349,7 @@ export function unpackThreePrevizAssets(scene: DirectorSceneData, assetPool?: st
     const project = modeling.project
     const graph = (value: PrevizScene): PrevizScene => ({
         ...value,
-        assets: value.assets.map(asset => ({...asset, dataUrl: decode(asset.dataUrl)}))
+        assets: value.assets.map((asset) => ({...asset, dataUrl: decode(asset.dataUrl)}))
     })
     return {
         ...scene,
@@ -288,8 +358,11 @@ export function unpackThreePrevizAssets(scene: DirectorSceneData, assetPool?: st
             project: {
                 ...project,
                 scene: graph(project.scene),
-                versions: project.versions.map(version => ({...version, scene: graph(version.scene)})),
-                annotations: project.annotations.map(annotation => ({...annotation, image: decode(annotation.image)})),
+                versions: project.versions.map((version) => ({...version, scene: graph(version.scene)})),
+                annotations: project.annotations.map((annotation) => ({
+                    ...annotation,
+                    image: decode(annotation.image)
+                })),
                 thumbnail: project.thumbnail ? decode(project.thumbnail) : undefined
             }
         }
@@ -297,15 +370,29 @@ export function unpackThreePrevizAssets(scene: DirectorSceneData, assetPool?: st
 }
 
 export function isThreePrevizPackage(value: unknown): value is ThreePrevizProjectPackage {
-    return !!value && typeof value === 'object' && (value as ThreePrevizProjectPackage).format === THREE_PREVIZ_FORMAT && (value as ThreePrevizProjectPackage).packageVersion === 1
+    return (
+        !!value &&
+        typeof value === 'object' &&
+        (value as ThreePrevizProjectPackage).format === THREE_PREVIZ_FORMAT &&
+        (value as ThreePrevizProjectPackage).packageVersion === 1
+    )
 }
 
 export function validateThreePrevizModeling(scene: DirectorSceneData) {
     if (!scene.modeling) return
     const {project, schemaVersion} = scene.modeling
-    if (schemaVersion !== 1 || typeof project?.id !== 'string' || !project.id) throw new Error(translateGlobal('components.utils.studio.three-previz-document.262a966e'))
-    if (!project.scene || project.scene.directorLayer || !Array.isArray(project.versions) || project.versions.length > 20 || !Array.isArray(project.annotations)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.0c5be7dc'))
-    if (hasMissingThreePrevizBinding(scene)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.184ea11e'))
+    if (schemaVersion !== 1 || typeof project?.id !== 'string' || !project.id)
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.262a966e'))
+    if (
+        !project.scene ||
+        project.scene.directorLayer ||
+        !Array.isArray(project.versions) ||
+        project.versions.length > 20 ||
+        !Array.isArray(project.annotations)
+    )
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.0c5be7dc'))
+    if (hasMissingThreePrevizBinding(scene))
+        throw new Error(translateGlobal('components.utils.studio.three-previz-document.184ea11e'))
     validateScene(projectThreePreviz(scene).scene)
     for (const version of project.versions) validateScene(version.scene)
 }
@@ -313,10 +400,10 @@ export function validateThreePrevizModeling(scene: DirectorSceneData) {
 export function hasMissingThreePrevizBinding(scene: DirectorSceneData) {
     const bindings = scene.modeling?.directorBindings
     if (!bindings) return false
-    const objects = new Set(scene.objects.map(object => object.id))
-    const lights = new Set(scene.lights.map(light => light.id))
-    const cameras = new Set(listDirectorAuthoredCameras(scene).map(camera => camera.id))
-    return Object.values(bindings).some(binding => {
+    const objects = new Set(scene.objects.map((object) => object.id))
+    const lights = new Set(scene.lights.map((light) => light.id))
+    const cameras = new Set(listDirectorAuthoredCameras(scene).map((camera) => camera.id))
+    return Object.values(bindings).some((binding) => {
         if (binding.kind === 'object') return !objects.has(binding.id)
         if (binding.kind === 'light') return !lights.has(binding.id)
         return binding.kind !== 'camera' || !cameras.has(binding.id)
@@ -325,7 +412,7 @@ export function hasMissingThreePrevizBinding(scene: DirectorSceneData) {
 
 export function threePrevizObjectCount(scene: DirectorSceneData) {
     const graph = scene.modeling?.project.scene
-    return scene.objects.length + (graph?.nodes.filter(node => !['CAMERA', 'LIGHT'].includes(node.kind)).length ?? 0)
+    return scene.objects.length + (graph?.nodes.filter((node) => !['CAMERA', 'LIGHT'].includes(node.kind)).length ?? 0)
 }
 
 export async function threePrevizHistoryFingerprint(scene: DirectorSceneData): Promise<string> {

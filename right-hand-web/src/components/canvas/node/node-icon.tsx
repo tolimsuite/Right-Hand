@@ -28,9 +28,9 @@ function VoiceNoteIcon({className, ...props}: SVGProps<SVGSVGElement>) {
             strokeLinejoin="round"
             {...props}
         >
-            <path d="M8 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
+            <path d="M8 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
         </svg>
     )
 }
@@ -60,18 +60,18 @@ const CANVAS_NODE_ICON: Record<NodeKind, StudioChromeIconName> = {
     style_library: 'nodeStyle',
     official_asset: 'nodeAsset',
     voice: 'nodeVoice',
-    note: 'nodeNote',
+    note: 'nodeNote'
 }
 
-export function NodeIcon({
-                             kind,
-                             variant = 'default'
-                         }: {
-    kind: NodeKind
-    variant?: 'default' | 'watermark' | 'chip'
-}) {
+export function NodeIcon({kind, variant = 'default'}: {kind: NodeKind; variant?: 'default' | 'watermark' | 'chip'}) {
     const Icon = NODE_ICON[kind]
     const className = `node-icon node-icon--${variant}`
-    return <StudioChromeIcon name={CANVAS_NODE_ICON[kind]} size="1em" className={className}
-                             fallback={<Icon className={className} aria-hidden={variant !== 'default'}/>}/>
+    return (
+        <StudioChromeIcon
+            name={CANVAS_NODE_ICON[kind]}
+            size="1em"
+            className={className}
+            fallback={<Icon className={className} aria-hidden={variant !== 'default'} />}
+        />
+    )
 }

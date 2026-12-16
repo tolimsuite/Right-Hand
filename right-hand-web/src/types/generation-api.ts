@@ -1,13 +1,7 @@
 import type {CanvasApiId, CanvasId} from '@/types/canvas-api'
 
 export type UserGenerationKind = 'text' | 'image' | 'video' | 'audio'
-export type UserGenerationStatus =
-    | 'QUEUED'
-    | 'PENDING'
-    | 'PROCESSING'
-    | 'SUCCEEDED'
-    | 'FAILED'
-    | 'CANCELLED'
+export type UserGenerationStatus = 'QUEUED' | 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED'
 
 export type UserGenerationReferenceRole = 'REFERENCE' | 'FIRST_FRAME' | 'LAST_FRAME'
 
@@ -32,7 +26,7 @@ export interface UserGenerationBaseRequest {
     episodeId?: CanvasId | number
     workspaceId?: CanvasId
     clientRequestId: string
-    session?: { sessionId?: CanvasId; title?: string }
+    session?: {sessionId?: CanvasId; title?: string}
     canvasNode?: {
         objectId: string
         expectedVersion: number
@@ -60,13 +54,23 @@ export interface UserImageGenerationRequest extends UserGenerationBaseRequest {
     references?: UserGenerationReference[]
     nodeReferences?: UserGenerationNodeReference[]
     imageEdit?: {
-        operation: 'REDRAW' | 'ERASE' | 'EXPAND' | 'RELIGHT' | 'LAYER_SPLIT' | 'TOUCH_EDIT' | 'EMOTION' | 'PORTRAIT_TEXTURE' | 'MULTI_VIEW' | 'STYLE_APPLY'
+        operation:
+            | 'REDRAW'
+            | 'ERASE'
+            | 'EXPAND'
+            | 'RELIGHT'
+            | 'LAYER_SPLIT'
+            | 'TOUCH_EDIT'
+            | 'EMOTION'
+            | 'PORTRAIT_TEXTURE'
+            | 'MULTI_VIEW'
+            | 'STYLE_APPLY'
         sourceResourceId: CanvasId
         sourceObjectId?: string
         sourceExpectedVersion?: number
         maskResourceId?: CanvasId
         maskEncoding?: 'BLACK_WHITE' | 'ALPHA'
-        expand?: { targetWidth: number; targetHeight: number; sourceX: number; sourceY: number }
+        expand?: {targetWidth: number; targetHeight: number; sourceX: number; sourceY: number}
         lighting?: {
             brightness?: number
             colorTemperature?: number
@@ -76,11 +80,11 @@ export interface UserImageGenerationRequest extends UserGenerationBaseRequest {
             rimLightAzimuth?: number
             rimLightElevation?: number
         }
-        selections?: Array<{ x: number; y: number; width: number; height: number; instruction: string }>
-        faces?: Array<{ region: { x: number; y: number; width: number; height: number }; expression: string }>
-        portrait?: { skinTexture?: number; surfaceTexture?: number; sharpness?: number }
-        camera?: { yaw: number; pitch: number; framing: 'WIDE' | 'MEDIUM' | 'CLOSE' }
-        style?: { styleSource: 'official' | 'custom'; styleAssetId: CanvasId }
+        selections?: Array<{x: number; y: number; width: number; height: number; instruction: string}>
+        faces?: Array<{region: {x: number; y: number; width: number; height: number}; expression: string}>
+        portrait?: {skinTexture?: number; surfaceTexture?: number; sharpness?: number}
+        camera?: {yaw: number; pitch: number; framing: 'WIDE' | 'MEDIUM' | 'CLOSE'}
+        style?: {styleSource: 'official' | 'custom'; styleAssetId: CanvasId}
     }
 }
 

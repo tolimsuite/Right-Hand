@@ -6,7 +6,7 @@ import {getAntdLocale, useClientLocaleSync, useLocale} from '@/locales'
 import {rightHandBrand, StyleProvider, ThemeProvider} from './antd-style'
 import {GlobalStyleHost} from './global-style-registry'
 
-function AppLocaleProvider({children}: { children: ReactNode }) {
+function AppLocaleProvider({children}: {children: ReactNode}) {
     useClientLocaleSync()
     const locale = useLocale()
 
@@ -17,7 +17,7 @@ function AppLocaleProvider({children}: { children: ReactNode }) {
     )
 }
 
-export function AppThemeProvider({children}: { children: ReactNode }) {
+export function AppThemeProvider({children}: {children: ReactNode}) {
     return (
         <StyleProvider>
             <ThemeProvider
@@ -30,7 +30,7 @@ export function AppThemeProvider({children}: { children: ReactNode }) {
                     }
                 }}
             >
-                <GlobalStyleHost/>
+                <GlobalStyleHost />
                 <AppLocaleProvider>{children}</AppLocaleProvider>
             </ThemeProvider>
         </StyleProvider>

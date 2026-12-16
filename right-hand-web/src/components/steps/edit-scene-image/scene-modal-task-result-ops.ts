@@ -17,7 +17,7 @@ import type {
     EditSceneImageModalCtx,
     GenericModalTaskFollowResult,
     SceneModalTaskDetail,
-    SceneModalTaskOwner,
+    SceneModalTaskOwner
 } from './types'
 
 const FORM_IMAGE_TASK_SETTLED_EVENT = 'create-flow-form-image-task-settled'
@@ -57,7 +57,7 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
 
     async function followGenericExtractTaskForModal(payload: {
         taskId: number
-        onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+        onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
     }): Promise<GenericModalTaskFollowResult> {
         const taskId = Number(payload.taskId)
         if (!Number.isFinite(taskId) || taskId <= 0) {
@@ -80,7 +80,9 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
             if (terminal.kind === 'timeout') {
                 return {
                     ok: false,
-                    errorMessage: translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.472c5a95')
+                    errorMessage: translateGlobal(
+                        'components.steps.edit.scene.image.scene.modal.task.result.ops.472c5a95'
+                    )
                 }
             }
 
@@ -91,17 +93,24 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
             if (r.type === 'cancelled') {
                 return {
                     ok: false,
-                    errorMessage: r.message || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.44e60ec3')
+                    errorMessage:
+                        r.message ||
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.44e60ec3')
                 }
             }
             return {
                 ok: false,
-                errorMessage: r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.2c5d0c2a')
+                errorMessage:
+                    r.errorMessage ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.2c5d0c2a')
             }
         } catch (e: unknown) {
             return {
                 ok: false,
-                errorMessage: String((e as Error)?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.b8d7370e'))
+                errorMessage: String(
+                    (e as Error)?.message ||
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.b8d7370e')
+                )
             }
         }
     }
@@ -143,7 +152,7 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
     }
 
     async function applySettingCardGenerateSuccess(
-        result: { imageUrl: string; imageId: number | null },
+        result: {imageUrl: string; imageId: number | null},
         opts?: {
             silentComplete?: boolean
             skipClaim?: boolean
@@ -163,9 +172,7 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
         if (!isCurrent()) return
         let idx = ctx.localSceneImages.get().findIndex((x: any) => {
             const byId =
-                result.imageId != null &&
-                Number.isFinite(result.imageId) &&
-                Number(x?.rpsImageId) === result.imageId
+                result.imageId != null && Number.isFinite(result.imageId) && Number(x?.rpsImageId) === result.imageId
             const byUrl = String(x?.url || '').trim() === result.imageUrl
             return byId || byUrl
         })
@@ -178,7 +185,8 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
         }
         if (idx >= 0) ctx.currentImageIndex.set(idx)
         ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-        if (!opts?.silentComplete) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa'))
+        if (!opts?.silentComplete)
+            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa'))
     }
 
     async function resolveSettingCardFollowResult(
@@ -209,10 +217,7 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
         }
         const isCurrent =
             opts?.isCurrent ??
-            (() =>
-                ctx.props().open &&
-                ctx.currentSceneIndex.get() === sceneIdx &&
-                ctx.isSameModalScope(modalScope))
+            (() => ctx.props().open && ctx.currentSceneIndex.get() === sceneIdx && ctx.isSameModalScope(modalScope))
         const taskOwner: SceneModalTaskOwner = {
             editorScopeKey: snap.editorScopeKey,
             taskId: snap.taskId,
@@ -227,27 +232,40 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
         if (taskKind === 'edit-image' || taskKind === 'dialogue') {
             const r = result as Awaited<ReturnType<typeof followEditImageTask>>
             if (r.ok === false) {
-                if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.error(
+                        r.errorMessage ||
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574')
+                    )
                 clearTaskUi()
                 return undefined
             }
             await claimFormImagesFromSceneModalTaskResult(snap.taskId, taskKind, r)
             if (isCurrent()) await ctx.refreshAfterEditChatGenerate(r.items, modalScope)
             clearTaskUi()
-            if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094'))
+            if (!opts?.silentComplete && isCurrent())
+                message.success(
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094')
+                )
             return undefined
         }
 
         if (taskKind === 'form-image') {
             const r = result as GenericModalTaskFollowResult
             if (r.ok === false) {
-                if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.error(
+                        r.errorMessage ||
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574')
+                    )
                 clearTaskUi()
                 notifyFormImageTaskSettledFromModal({
                     taskId: snap.taskId,
                     ok: false,
                     completeData: r.completeData,
-                    errorMessage: r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'),
+                    errorMessage:
+                        r.errorMessage ||
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'),
                     taskType: 'form_image'
                 })
                 return undefined
@@ -263,14 +281,21 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
                 completeData: r.completeData,
                 taskType: r.eventType === 'partial_failed' ? 'form_image_batch' : 'form_image'
             })
-            if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094'))
+            if (!opts?.silentComplete && isCurrent())
+                message.success(
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094')
+                )
             return undefined
         }
 
         if (taskKind === 'upscale') {
             const r = result as Awaited<ReturnType<typeof followFormImageUpscaleTask>>
             if (r.ok === false) {
-                if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.be14e1d4'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.error(
+                        r.errorMessage ||
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.be14e1d4')
+                    )
                 clearTaskUi()
                 return undefined
             }
@@ -284,21 +309,31 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
                 ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
             }
             clearTaskUi()
-            if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.f610555b'))
+            if (!opts?.silentComplete && isCurrent())
+                message.success(
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.f610555b')
+                )
             return undefined
         }
 
         if (taskKind === 'multi-view') {
             const r = result as Awaited<ReturnType<typeof followMultiViewImageTask>>
             if (r.ok === false) {
-                if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.822a47a6'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.error(
+                        r.errorMessage ||
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.822a47a6')
+                    )
                 clearTaskUi()
                 return undefined
             }
             await claimFormImagesFromSceneModalTaskResult(snap.taskId, taskKind, r)
             if (isCurrent()) await ctx.refreshFormImageListAfterTask(r.imageId, {isCurrent})
             clearTaskUi()
-            if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.5cc78dde'))
+            if (!opts?.silentComplete && isCurrent())
+                message.success(
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.5cc78dde')
+                )
             return undefined
         }
 
@@ -315,15 +350,18 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
                 if (detail?.resultData != null) {
                     await ctx.claimFormImagesForModal(taskId, 'form_card_image_batch', detail.resultData)
                 }
-            } catch {
-            }
+            } catch {}
             if (!sourceImageIds.length && snap.imageId != null) {
                 const single = Number(snap.imageId)
                 if (Number.isFinite(single) && single > 0) sourceImageIds = [single]
             }
 
             if (r.ok === false) {
-                if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.c211f90d'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.error(
+                        r.errorMessage ||
+                            translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.c211f90d')
+                    )
                 clearTaskUi()
                 return sourceImageIds
             }
@@ -336,7 +374,10 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
             } else if (isCurrent()) {
                 await ctx.initFormImageListOnOpen()
                 if (isCurrent()) ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-                if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa'))
+                if (!opts?.silentComplete && isCurrent())
+                    message.success(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa')
+                    )
             }
 
             clearTaskUi()
@@ -345,7 +386,6 @@ export function createSceneModalTaskResultOps(ctx: EditSceneImageModalCtx) {
 
         return undefined
     }
-
 
     return {
         resolveModalStep3Tab,

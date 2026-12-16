@@ -49,12 +49,12 @@ export function resolveCanvasShortcut(event: ShortcutEvent): CanvasShortcutActio
 }
 
 export type CanvasShortcutToken =
-    | { kind: 'command' }
-    | { kind: 'text'; text: string }
-    | { kind: 'wheel' }
-    | { kind: 'pinch' }
-    | { kind: 'pointer' }
-    | { kind: 'trackpad' }
+    | {kind: 'command'}
+    | {kind: 'text'; text: string}
+    | {kind: 'wheel'}
+    | {kind: 'pinch'}
+    | {kind: 'pointer'}
+    | {kind: 'trackpad'}
 
 export interface CanvasShortcutItem {
     id: string
@@ -231,15 +231,17 @@ export function canvasShortcutPlatform(): 'mac' | 'win' {
 
 export function canvasShortcutSections(mode: Mode) {
     const items = buildShortcutItems()
-    return buildShortcutGroups().map((group) => ({
-        ...group,
-        items: items.filter((item) => item.group === group.id && (!item.modes || item.modes.includes(mode)))
-    })).filter((group) => group.items.length > 0)
+    return buildShortcutGroups()
+        .map((group) => ({
+            ...group,
+            items: items.filter((item) => item.group === group.id && (!item.modes || item.modes.includes(mode)))
+        }))
+        .filter((group) => group.items.length > 0)
 }
 
 export function canvasShortcutHints(): string[] {
     return buildShortcutItems()
-        .flatMap((item) => item.hint ? [{hint: item.hint, order: item.hintOrder ?? 0}] : [])
+        .flatMap((item) => (item.hint ? [{hint: item.hint, order: item.hintOrder ?? 0}] : []))
         .sort((left, right) => left.order - right.order)
         .map((item) => item.hint)
 }

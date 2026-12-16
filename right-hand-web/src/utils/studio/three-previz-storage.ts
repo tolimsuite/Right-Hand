@@ -19,7 +19,8 @@ export class ThreePrevizLocalConflict extends Error {
 }
 
 export function threePrevizStorageKey(owner: string, scope: string, sceneId: string) {
-    if (!owner || !scope || !sceneId) throw new Error(translateGlobal('components.utils.studio.three-previz-storage.1ad8d689'))
+    if (!owner || !scope || !sceneId)
+        throw new Error(translateGlobal('components.utils.studio.three-previz-storage.1ad8d689'))
     return JSON.stringify([owner, scope, sceneId])
 }
 
@@ -28,8 +29,10 @@ function open(): Promise<IDBDatabase> {
         const request = indexedDB.open('right_hand_three_previz_v1', 1)
         request.onupgradeneeded = () => request.result.createObjectStore('scenes', {keyPath: 'key'})
         request.onsuccess = () => resolve(request.result)
-        request.onerror = () => reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.b23bd98e')))
-        request.onblocked = () => reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.7ad037d7')))
+        request.onerror = () =>
+            reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.b23bd98e')))
+        request.onblocked = () =>
+            reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.7ad037d7')))
     })
 }
 
@@ -42,23 +45,33 @@ export async function readThreePrevizLocal(key: string): Promise<ThreePrevizLoca
             db.close()
             try {
                 const record = request.result as ThreePrevizLocalRecord | undefined
-                resolve(record ? {
-                    ...record,
-                    scene: unpackThreePrevizAssets(record.scene, record.assetPool),
-                    assetPool: undefined
-                } : undefined)
+                resolve(
+                    record
+                        ? {
+                              ...record,
+                              scene: unpackThreePrevizAssets(record.scene, record.assetPool),
+                              assetPool: undefined
+                          }
+                        : undefined
+                )
             } catch (error) {
                 reject(error)
             }
         }
         transaction.onerror = () => {
-            db.close();
+            db.close()
             reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.e2685469')))
         }
     })
 }
 
-export async function saveThreePrevizLocal(key: string, scene: DirectorSceneData, expectedRevision: number, preparedScene?: Record<string, unknown>, canvasBase?: string): Promise<ThreePrevizLocalRecord> {
+export async function saveThreePrevizLocal(
+    key: string,
+    scene: DirectorSceneData,
+    expectedRevision: number,
+    preparedScene?: Record<string, unknown>,
+    canvasBase?: string
+): Promise<ThreePrevizLocalRecord> {
     const db = await open()
     return new Promise((resolve, reject) => {
         const transaction = db.transaction('scenes', 'readwrite')
@@ -69,29 +82,30 @@ export async function saveThreePrevizLocal(key: string, scene: DirectorSceneData
         request.onsuccess = () => {
             const previous = request.result as ThreePrevizLocalRecord | undefined
             if ((previous?.revision ?? 0) !== expectedRevision) {
-                error = new ThreePrevizLocalConflict();
-                transaction.abort();
+                error = new ThreePrevizLocalConflict()
+                transaction.abort()
                 return
             }
             result = {
                 key,
                 revision: expectedRevision + 1,
                 scene: structuredClone(scene),
-                savedAt: new Date().toISOString(), ...(preparedScene ? {preparedScene} : {}), ...(canvasBase ? {canvasBase} : {})
+                savedAt: new Date().toISOString(),
+                ...(preparedScene ? {preparedScene} : {}),
+                ...(canvasBase ? {canvasBase} : {})
             }
             store.put({...result, ...packThreePrevizAssets(scene)})
         }
         transaction.oncomplete = () => {
-            db.close();
+            db.close()
             resolve(result)
         }
         transaction.onerror = transaction.onabort = () => {
-            db.close();
+            db.close()
             reject(error ?? new Error(translateGlobal('components.utils.studio.three-previz-storage.206f5039')))
         }
     })
 }
-
 
 export async function deleteThreePrevizLocal(key: string, revision: number, savedAt: string): Promise<void> {
     const db = await open()
@@ -104,11 +118,11 @@ export async function deleteThreePrevizLocal(key: string, revision: number, save
             if (current?.revision === revision && current.savedAt === savedAt) store.delete(key)
         }
         transaction.oncomplete = () => {
-            db.close();
+            db.close()
             resolve()
         }
         transaction.onerror = transaction.onabort = () => {
-            db.close();
+            db.close()
             reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.57dfe23b')))
         }
     })

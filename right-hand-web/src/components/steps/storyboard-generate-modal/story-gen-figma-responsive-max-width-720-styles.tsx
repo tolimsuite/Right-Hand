@@ -55,4 +55,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/storyboard-generate-modal/story-gen-figma-responsive-max-width-720-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/storyboard-generate-modal/story-gen-figma-responsive-max-width-720-styles',
+    OwnStyles
+)

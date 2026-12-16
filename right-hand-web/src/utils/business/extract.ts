@@ -65,16 +65,11 @@ export async function userAssetExtractFormGenerateEditImage(
 export async function userAssetExtractEstimate(
     body: UserAssetExtractEstimateRequest
 ): Promise<UserAssetExtractEstimateData> {
-    const res = await request.post<ApiEnvelope<UserAssetExtractEstimateData>>(
-        '/api/user/asset/extract/estimate',
-        body
-    )
+    const res = await request.post<ApiEnvelope<UserAssetExtractEstimateData>>('/api/user/asset/extract/estimate', body)
     return unwrap(res)
 }
 
-export async function userAssetExtractParallel(
-    body: UserAssetExtractParallelRequest
-): Promise<UserTaskRow> {
+export async function userAssetExtractParallel(body: UserAssetExtractParallelRequest): Promise<UserTaskRow> {
     const res = await request.post<ApiEnvelope<UserTaskRow>>('/api/user/asset/extract/parallel', body)
     return unwrap(res)
 }
@@ -83,9 +78,7 @@ export async function userAssetExtractCancel(body: UserAssetExtractCancelRequest
     return userTaskCancel({taskId: body.taskId})
 }
 
-export async function userAssetExtractResume(
-    body: UserAssetExtractResumeRequest
-): Promise<UserAssetExtractResumeData> {
+export async function userAssetExtractResume(body: UserAssetExtractResumeRequest): Promise<UserAssetExtractResumeData> {
     return userTaskResume(body)
 }
 

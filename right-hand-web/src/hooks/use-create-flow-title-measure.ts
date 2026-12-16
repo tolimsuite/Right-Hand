@@ -11,7 +11,10 @@ export function useCreateFlowTitleMeasure(pageReady: boolean) {
     const [titleInputWidthPx, setTitleInputWidthPx] = useState(160)
 
     const trimmedTitle = workTitle?.trim()
-    const titleMeasureText = trimmedTitle && trimmedTitle.length > 0 ? trimmedTitle : translate('components.supporting.hooks.use.create.flow.title.measure.4335111b')
+    const titleMeasureText =
+        trimmedTitle && trimmedTitle.length > 0
+            ? trimmedTitle
+            : translate('components.supporting.hooks.use.create.flow.title.measure.4335111b')
     const titleInputWrapStyle: CSSProperties = {width: `${titleInputWidthPx}px`}
 
     const syncTitleInputWidth = useCallback(() => {

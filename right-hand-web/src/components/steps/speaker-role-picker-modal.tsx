@@ -20,15 +20,21 @@ export interface SpeakerRolePickerModalProps {
 }
 
 export function SpeakerRolePickerModal({
-                                           open,
-                                           characters = [],
-                                           initialName = '',
-                                           characterAvatars = {},
-                                           onOpenChange,
-                                           onConfirm
-                                       }: SpeakerRolePickerModalProps) {
+    open,
+    characters = [],
+    initialName = '',
+    characterAvatars = {},
+    onOpenChange,
+    onConfirm
+}: SpeakerRolePickerModalProps) {
     const translate = useTranslation()
-    const list = characters && characters.length ? characters : [translate('components.steps.speaker.role.picker.modal.3bb1c2c0'), translate('components.steps.speaker.role.picker.modal.9f7d06ee')]
+    const list =
+        characters && characters.length
+            ? characters
+            : [
+                  translate('components.steps.speaker.role.picker.modal.3bb1c2c0'),
+                  translate('components.steps.speaker.role.picker.modal.9f7d06ee')
+              ]
     const displayCharacters = [...new Set(list.map((s) => (s || '').trim()).filter(Boolean))]
 
     const [selectedName, setSelectedName] = useState<string | null>(null)
@@ -36,7 +42,13 @@ export function SpeakerRolePickerModal({
     useEffect(() => {
         if (open) {
             const initial = (initialName || '').trim()
-            const current = characters && characters.length ? characters : [translate('components.steps.speaker.role.picker.modal.3bb1c2c0'), translate('components.steps.speaker.role.picker.modal.9f7d06ee')]
+            const current =
+                characters && characters.length
+                    ? characters
+                    : [
+                          translate('components.steps.speaker.role.picker.modal.3bb1c2c0'),
+                          translate('components.steps.speaker.role.picker.modal.9f7d06ee')
+                      ]
             const display = [...new Set(current.map((s) => (s || '').trim()).filter(Boolean))]
             setSelectedName(display.includes(initial) ? initial : (display[0] ?? null))
         }
@@ -76,10 +88,12 @@ export function SpeakerRolePickerModal({
             centered
             zIndex={11000}
             onCancel={handleCancel}
-            closeIcon={<CloseOutlined className="speaker-picker-close"/>}
+            closeIcon={<CloseOutlined className="speaker-picker-close" />}
         >
             <div className="speaker-picker-shell">
-                <h2 className="speaker-picker-title">{translate('components.steps.speaker.role.picker.modal.85af0d7e')}</h2>
+                <h2 className="speaker-picker-title">
+                    {translate('components.steps.speaker.role.picker.modal.85af0d7e')}
+                </h2>
 
                 <div className="speaker-picker-list">
                     {displayCharacters.map((name, idx) => (
@@ -90,14 +104,15 @@ export function SpeakerRolePickerModal({
                             onClick={() => selectName(name)}
                         >
                             {hasAvatar(name) ? (
-                                <img className="speaker-picker-cover" src={getAvatarUrl(name)} alt={name}/>
+                                <img className="speaker-picker-cover" src={getAvatarUrl(name)} alt={name} />
                             ) : (
                                 <div className="speaker-picker-cover speaker-picker-cover--placeholder">
-                                    <img src={characterPlaceholderUrl} alt=""/>
+                                    <img src={characterPlaceholderUrl} alt="" />
                                 </div>
                             )}
-                            <span
-                                className="speaker-picker-name">{name || translate('components.steps.speaker.role.picker.modal.e62776b1')}</span>
+                            <span className="speaker-picker-name">
+                                {name || translate('components.steps.speaker.role.picker.modal.e62776b1')}
+                            </span>
                         </button>
                     ))}
                     {displayCharacters.length === 0 ? (
@@ -109,8 +124,9 @@ export function SpeakerRolePickerModal({
 
                 <div className="speaker-picker-footer">
                     <Button className="speaker-picker-btn-cancel" onClick={handleCancel}>
-                        <div
-                            className="text-gradient">{translate('components.steps.speaker.role.picker.modal.000894d0')}</div>
+                        <div className="text-gradient">
+                            {translate('components.steps.speaker.role.picker.modal.000894d0')}
+                        </div>
                     </Button>
                     <Button
                         type="primary"
@@ -118,7 +134,8 @@ export function SpeakerRolePickerModal({
                         disabled={selectedName === null}
                         onClick={handleConfirm}
                     >
-                        {translate('components.steps.speaker.role.picker.modal.276b46df')}</Button>
+                        {translate('components.steps.speaker.role.picker.modal.276b46df')}
+                    </Button>
                 </div>
             </div>
         </Modal>

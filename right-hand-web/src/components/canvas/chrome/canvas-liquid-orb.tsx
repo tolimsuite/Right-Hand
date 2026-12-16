@@ -28,8 +28,11 @@ import {
 import {useTheme} from '@/styles/antd-style'
 import {useUiStore} from '@/stores/canvas/ui'
 
-export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPresent = false}: {
-    scopeKey: string;
+export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({
+    scopeKey,
+    panelPresent = false
+}: {
+    scopeKey: string
     panelPresent?: boolean
 }) {
     const translate = useTranslation()
@@ -37,7 +40,8 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
     const visible = collapsed && !panelPresent
     const setCollapsed = useUiStore((state) => state.setRightCollapsed)
     const busy = useUiStore((state) =>
-        state.messages.some((item) => item.status === 'thinking' || item.status === 'generating'))
+        state.messages.some((item) => item.status === 'thinking' || item.status === 'generating')
+    )
     const canvasEmpty = useUiStore((state) => state.nodes.length === 0)
     const {isDarkMode} = useTheme()
     const hostRef = useRef<HTMLButtonElement>(null)
@@ -90,24 +94,34 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
         }
     }, [readWorkspace])
 
-    const resolveAutoPoint = useCallback((viewport = readViewport()) => canvasEmpty
-            ? defaultLiquidOrbDock(LIQUID_ORB_DOCK_SIZE, viewport, LIQUID_ORB_DOCK_GAP, readEmptyGuideAnchor())
-            : rightLiquidOrbDock(LIQUID_ORB_DOCK_SIZE, viewport, LIQUID_ORB_DOCK_GAP),
-        [canvasEmpty, readEmptyGuideAnchor, readViewport])
+    const resolveAutoPoint = useCallback(
+        (viewport = readViewport()) =>
+            canvasEmpty
+                ? defaultLiquidOrbDock(LIQUID_ORB_DOCK_SIZE, viewport, LIQUID_ORB_DOCK_GAP, readEmptyGuideAnchor())
+                : rightLiquidOrbDock(LIQUID_ORB_DOCK_SIZE, viewport, LIQUID_ORB_DOCK_GAP),
+        [canvasEmpty, readEmptyGuideAnchor, readViewport]
+    )
 
-    const resolveInitialPoint = useCallback((viewport = readViewport()) => clampLiquidOrbDock(
-        (canvasEmpty ? null : readLiquidOrbDock(scopeKey)) ?? resolveAutoPoint(viewport),
-        LIQUID_ORB_DOCK_SIZE,
-        viewport,
-        LIQUID_ORB_DOCK_GAP
-    ), [canvasEmpty, readViewport, resolveAutoPoint, scopeKey])
+    const resolveInitialPoint = useCallback(
+        (viewport = readViewport()) =>
+            clampLiquidOrbDock(
+                (canvasEmpty ? null : readLiquidOrbDock(scopeKey)) ?? resolveAutoPoint(viewport),
+                LIQUID_ORB_DOCK_SIZE,
+                viewport,
+                LIQUID_ORB_DOCK_GAP
+            ),
+        [canvasEmpty, readViewport, resolveAutoPoint, scopeKey]
+    )
 
-    const commitPoint = useCallback((next: LiquidOrbDockPoint) => {
-        const snapped = snapLiquidOrbDock(next, LIQUID_ORB_DOCK_SIZE, readViewport(), LIQUID_ORB_DOCK_GAP)
-        autoPositionRef.current = false
-        setPoint(snapped)
-        writeLiquidOrbDock(scopeKey, snapped)
-    }, [readViewport, scopeKey])
+    const commitPoint = useCallback(
+        (next: LiquidOrbDockPoint) => {
+            const snapped = snapLiquidOrbDock(next, LIQUID_ORB_DOCK_SIZE, readViewport(), LIQUID_ORB_DOCK_GAP)
+            autoPositionRef.current = false
+            setPoint(snapped)
+            writeLiquidOrbDock(scopeKey, snapped)
+        },
+        [readViewport, scopeKey]
+    )
 
     useLayoutEffect(() => {
         dragRef.current = null
@@ -124,7 +138,9 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
         if (stateChanged) autoPositionRef.current = true
         setPoint((current) => {
             const next = clampLiquidOrbDock(
-                (stateChanged || autoPositionRef.current) ? resolveAutoPoint(viewport) : current ?? resolveInitialPoint(viewport),
+                stateChanged || autoPositionRef.current
+                    ? resolveAutoPoint(viewport)
+                    : (current ?? resolveInitialPoint(viewport)),
                 LIQUID_ORB_DOCK_SIZE,
                 viewport,
                 LIQUID_ORB_DOCK_GAP
@@ -142,7 +158,7 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
             const viewport = {width: workspace.clientWidth, height: workspace.clientHeight}
             setPoint((current) => {
                 const next = clampLiquidOrbDock(
-                    autoPositionRef.current ? resolveAutoPoint(viewport) : current ?? resolveInitialPoint(viewport),
+                    autoPositionRef.current ? resolveAutoPoint(viewport) : (current ?? resolveInitialPoint(viewport)),
                     LIQUID_ORB_DOCK_SIZE,
                     viewport,
                     LIQUID_ORB_DOCK_GAP
@@ -177,8 +193,7 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
         }
         try {
             event.currentTarget.setPointerCapture(event.pointerId)
-        } catch {
-        }
+        } catch {}
     }
 
     const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -208,8 +223,7 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
         dragRef.current = null
         try {
             event.currentTarget.releasePointerCapture(event.pointerId)
-        } catch {
-        }
+        } catch {}
         if (drag.dragging) {
             event.preventDefault()
             event.stopPropagation()
@@ -222,10 +236,15 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({scopeKey, panelPre
         if (!point || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
         event.preventDefault()
         const step = event.shiftKey ? 48 : 16
-        const next = clampLiquidOrbDock({
-            x: point.x + (event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0),
-            y: point.y + (event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0)
-        }, LIQUID_ORB_DOCK_SIZE, readViewport(), LIQUID_ORB_DOCK_GAP)
+        const next = clampLiquidOrbDock(
+            {
+                x: point.x + (event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0),
+                y: point.y + (event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0)
+            },
+            LIQUID_ORB_DOCK_SIZE,
+            readViewport(),
+            LIQUID_ORB_DOCK_GAP
+        )
         setPoint(next)
     }
 

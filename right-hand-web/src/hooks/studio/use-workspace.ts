@@ -17,14 +17,17 @@ import {serializeFlowLayoutWorkspace as serializeStudioFlowLayoutWorkspace} from
 import {useCanvasProjectWorkspace} from './use-canvas-project-workspace'
 import {type CanvasPublicationSource, useCanvasPublicationWorkspace} from './use-canvas-publication-workspace'
 
-export function useStudioWorkspace(scopeKey: string, options?: {
-    perfNodeCount?: number
-    studioMode?: StudioMode
-    projectId?: number | null
-    readOnly?: boolean
-    canvasProjectId?: string | null
-    publication?: CanvasPublicationSource
-}) {
+export function useStudioWorkspace(
+    scopeKey: string,
+    options?: {
+        perfNodeCount?: number
+        studioMode?: StudioMode
+        projectId?: number | null
+        readOnly?: boolean
+        canvasProjectId?: string | null
+        publication?: CanvasPublicationSource
+    }
+) {
     const translate = useTranslation()
     const perfNodeCount = options?.perfNodeCount
     const studioMode = options?.studioMode
@@ -50,10 +53,15 @@ export function useStudioWorkspace(scopeKey: string, options?: {
         writerIdRef.current = `studio-tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     }
     const skipFirstSaveRef = useRef(true)
-    const saveTransactionsRef = useRef(new Map<string, {
-        promise: Promise<void>
-        queued: boolean
-    }>())
+    const saveTransactionsRef = useRef(
+        new Map<
+            string,
+            {
+                promise: Promise<void>
+                queued: boolean
+            }
+        >()
+    )
 
     useEffect(() => {
         if (canvasProjectId || publication) return
@@ -74,7 +82,10 @@ export function useStudioWorkspace(scopeKey: string, options?: {
             })
             .catch((error: unknown) => {
                 if (cancelled) return
-                const message = error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.workspace.a3b26bd3')
+                const message =
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.supporting.hooks.studio.use.workspace.a3b26bd3')
                 setLoadError(message)
             })
         return () => {
@@ -111,9 +122,12 @@ export function useStudioWorkspace(scopeKey: string, options?: {
                     storageRevisionRef.current = storageRevision
                     if (loadedScopeRef.current === scopeKey) markSaved(savedAt, revision)
                 } catch (error: unknown) {
-                    const saveMessage = error instanceof StudioWorkspaceConflictError
-                        ? error.message
-                        : error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.workspace.5f79916b')
+                    const saveMessage =
+                        error instanceof StudioWorkspaceConflictError
+                            ? error.message
+                            : error instanceof Error
+                              ? error.message
+                              : translate('components.supporting.hooks.studio.use.workspace.5f79916b')
                     if (loadedScopeRef.current === scopeKey) {
                         markSaveError(saveMessage)
                         if (error instanceof StudioWorkspaceConflictError) antdMessage.warning(saveMessage)
@@ -129,7 +143,19 @@ export function useStudioWorkspace(scopeKey: string, options?: {
         transaction.promise = savePromise
         saveTransactionsRef.current.set(scopeKey, transaction)
         return savePromise
-    }, [canvasProjectId, hydrated, markSaveError, markSaved, markSaving, perfNodeCount, preserveLocalFlowContent, readOnly, remote, scopeKey, translate])
+    }, [
+        canvasProjectId,
+        hydrated,
+        markSaveError,
+        markSaved,
+        markSaving,
+        perfNodeCount,
+        preserveLocalFlowContent,
+        readOnly,
+        remote,
+        scopeKey,
+        translate
+    ])
 
     useEffect(() => {
         if (canvasProjectId || publication || readOnly || perfNodeCount) return
@@ -139,7 +165,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
             let nextRevision = 0
             let writerId = ''
             try {
-                const parsed = JSON.parse(event.newValue) as { revision?: number; writerId?: string }
+                const parsed = JSON.parse(event.newValue) as {revision?: number; writerId?: string}
                 nextRevision = Number(parsed.revision)
                 writerId = String(parsed.writerId || '')
             } catch {
@@ -153,13 +179,16 @@ export function useStudioWorkspace(scopeKey: string, options?: {
                 antdMessage.warning(conflictMessage)
                 return
             }
-            void mockStudioApi.loadWorkspace(scopeKey, studioMode).then((workspace) => {
-                if (loadedScopeRef.current !== scopeKey || useStudioUiStore.getState().dirtyRevision > 0) return
-                storageRevisionRef.current = mockStudioApi.readWorkspaceRevision(scopeKey).revision
-                hydrate(migrateStudioWorkspaceData(workspace))
-            }).catch(() => {
-                markSaveError(translate('components.supporting.hooks.studio.use.workspace.29f80fc5'))
-            })
+            void mockStudioApi
+                .loadWorkspace(scopeKey, studioMode)
+                .then((workspace) => {
+                    if (loadedScopeRef.current !== scopeKey || useStudioUiStore.getState().dirtyRevision > 0) return
+                    storageRevisionRef.current = mockStudioApi.readWorkspaceRevision(scopeKey).revision
+                    hydrate(migrateStudioWorkspaceData(workspace))
+                })
+                .catch(() => {
+                    markSaveError(translate('components.supporting.hooks.studio.use.workspace.29f80fc5'))
+                })
         }
         window.addEventListener('storage', handleExternalWorkspaceChange)
         return () => window.removeEventListener('storage', handleExternalWorkspaceChange)
@@ -188,8 +217,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
                     {expectedRevision: storageRevisionRef.current, writerId: writerIdRef.current}
                 )
                 storageRevisionRef.current = result.revision
-            } catch {
-            }
+            } catch {}
         }
         window.addEventListener('beforeunload', handleBeforeUnload)
         return () => {

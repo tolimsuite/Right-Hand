@@ -47,9 +47,8 @@ export function ImportAssetVideoThumb({src, title}: ImportAssetVideoThumbProps) 
                 onPause={() => setPlaying(false)}
                 onEnded={() => setPlaying(false)}
                 errorSlot={
-                    <div
-                        className="absolute inset-0 flex items-center justify-center text-4xl text-[var(--ant-color-text-tertiary)]">
-                        <VideoCameraOutlined/>
+                    <div className="absolute inset-0 flex items-center justify-center text-4xl text-[var(--ant-color-text-tertiary)]">
+                        <VideoCameraOutlined />
                     </div>
                 }
             />
@@ -61,11 +60,19 @@ export function ImportAssetVideoThumb({src, title}: ImportAssetVideoThumbProps) 
                         background: 'color-mix(in srgb, var(--ant-color-bg-spotlight) 65%, transparent)',
                         borderColor: 'color-mix(in srgb, var(--ant-color-white) 70%, transparent)'
                     }}
-                    title={playing ? translate('components.steps.import.asset.video.thumb.0ac0ba72', {p0: (title) ?? ''}) : translate('components.steps.import.asset.video.thumb.fee5e5fe', {p0: (title) ?? ''})}
-                    aria-label={playing ? translate('components.steps.import.asset.video.thumb.0ac0ba72', {p0: (title) ?? ''}) : translate('components.steps.import.asset.video.thumb.fee5e5fe', {p0: (title) ?? ''})}
+                    title={
+                        playing
+                            ? translate('components.steps.import.asset.video.thumb.0ac0ba72', {p0: title ?? ''})
+                            : translate('components.steps.import.asset.video.thumb.fee5e5fe', {p0: title ?? ''})
+                    }
+                    aria-label={
+                        playing
+                            ? translate('components.steps.import.asset.video.thumb.0ac0ba72', {p0: title ?? ''})
+                            : translate('components.steps.import.asset.video.thumb.fee5e5fe', {p0: title ?? ''})
+                    }
                     onClick={togglePlayback}
                 >
-                    {playing ? <PauseOutlined/> : <CaretRightFilled className="ml-0.5"/>}
+                    {playing ? <PauseOutlined /> : <CaretRightFilled className="ml-0.5" />}
                 </button>
             ) : null}
         </div>

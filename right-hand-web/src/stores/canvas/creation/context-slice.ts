@@ -7,10 +7,7 @@ import {liveGenScopeKeyFromIds} from './types'
 export interface ContextActions {
     setWorkTitle: (title: string) => void
     setCurrentStepIndex: (index: number) => void
-    setCurrentProjectContext: (payload: {
-        projectId?: number | null
-        episodeId?: number | null
-    }) => void
+    setCurrentProjectContext: (payload: {projectId?: number | null; episodeId?: number | null}) => void
     resetStepFormDataForContextSwitch: () => void
     resetLiveStep3TransientUiForContextSwitch: () => void
     setStep3AssetListSyncReady: (ready: boolean) => void
@@ -47,7 +44,7 @@ export function createContextSlice(set: CreationSet, get: CreationGet): ContextA
             set({currentStepIndex: index})
         },
 
-        setCurrentProjectContext(payload: { projectId?: number | null; episodeId?: number | null }) {
+        setCurrentProjectContext(payload: {projectId?: number | null; episodeId?: number | null}) {
             const prevProjectId = get().currentProjectId
             const prevEpisodeId = get().currentEpisodeId
 

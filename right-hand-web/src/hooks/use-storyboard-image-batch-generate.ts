@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {useState} from 'react'
 import {captureCreationLiveGenScope} from '@/hooks/use-creation-live-gen-scope-guard'
@@ -64,7 +63,7 @@ function createStoryboardImageBatchGenerate() {
             genScenario?: string
             genNegativePrompt?: string
         }
-    ): Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }> {
+    ): Promise<{ok: boolean; panels: StoryboardPanel[]; message?: string}> {
         state.stopRequested = false
         const scopeAtEntry = captureCreationLiveGenScope()
         const generationAtEntry = state.resumeFollowGeneration
@@ -134,7 +133,9 @@ function createStoryboardImageBatchGenerate() {
                 return {
                     ok: false,
                     panels,
-                    message: submitOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.9529243d')
+                    message:
+                        submitOutcome.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.9529243d')
                 }
             }
 
@@ -166,15 +167,11 @@ function createStoryboardImageBatchGenerate() {
 
             if (!promptOutcome.ok) {
                 if (promptOutcome.partial && submitOutcome.taskId) {
-                    promptOutcome = await follow.handlePromptPartialResume(
-                        submitOutcome.taskId,
-                        storyboardIds
-                    )
+                    promptOutcome = await follow.handlePromptPartialResume(submitOutcome.taskId, storyboardIds)
                     if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
                         core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, panels, {
                             promptTaskId: submitOutcome.taskId,
-                            imageTaskId: (promptOutcome as { chainChildTaskIds?: number[] })
-                                .chainChildTaskIds?.[0]
+                            imageTaskId: (promptOutcome as {chainChildTaskIds?: number[]}).chainChildTaskIds?.[0]
                         })
                         return {ok: false, panels, message: getTaskBackgroundRunningMessage()}
                     }
@@ -196,9 +193,8 @@ function createStoryboardImageBatchGenerate() {
             let workingPanels = panels
             try {
                 workingPanels = await core.refreshPanelsFromApi()
-            } catch {
-            }
-            const promptChildIds = (promptOutcome as { chainChildTaskIds?: number[] }).chainChildTaskIds
+            } catch {}
+            const promptChildIds = (promptOutcome as {chainChildTaskIds?: number[]}).chainChildTaskIds
             if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
                 core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, workingPanels, {
                     promptTaskId: submitOutcome.taskId,
@@ -249,7 +245,10 @@ function createStoryboardImageBatchGenerate() {
             return {
                 ok: true,
                 panels: workingPanels,
-                message: promptOutcome.partial || imageOutcome.partial ? translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.99eefc06') : undefined
+                message:
+                    promptOutcome.partial || imageOutcome.partial
+                        ? translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.99eefc06')
+                        : undefined
             }
         } finally {
             state.batchRunInFlight = false
@@ -271,8 +270,7 @@ function createStoryboardImageBatchGenerate() {
         for (const taskId of [...new Set(taskIds)]) {
             try {
                 await requestCancelUserTaskById(taskId)
-            } catch {
-            }
+            } catch {}
         }
         core.syncActiveTaskIdToStore(null)
         core.syncActiveImageTaskIdToStore(null)
@@ -280,7 +278,7 @@ function createStoryboardImageBatchGenerate() {
     }
 
     function onGlobalStopTask(event: Event) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         const id = parseTaskId(detail?.taskId)
         if (!id) return
         if (
@@ -298,9 +296,9 @@ function createStoryboardImageBatchGenerate() {
 
     function onGlobalTrackTask(
         event: Event,
-        onDone?: (result: { ok: boolean; panels: StoryboardPanel[]; message?: string }) => void
+        onDone?: (result: {ok: boolean; panels: StoryboardPanel[]; message?: string}) => void
     ) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         if (!isStoryboardImagePromptBatchTask(detail?.taskType)) return
         const id = parseTaskId(detail?.taskId)
         if (!id) return
@@ -349,9 +347,9 @@ function createStoryboardImageBatchGenerate() {
     function onGlobalResumeTask(
         event: Event,
         onPanelsUpdate: (panels: StoryboardPanel[]) => void,
-        onDone?: (result: { ok: boolean; panels: StoryboardPanel[]; message?: string }) => void
+        onDone?: (result: {ok: boolean; panels: StoryboardPanel[]; message?: string}) => void
     ) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         if (!isStoryboardImagePromptBatchTask(detail?.taskType)) return
         const id = parseTaskId(detail?.taskId)
         if (!id) return
@@ -408,11 +406,14 @@ function createStoryboardImageBatchGenerate() {
                     getStore().setStoryboardImageBatchGenerating(false)
                     core.clearPanelGeneratingStatuses(core.getActiveImageBatchTargetIdsLocal())
                     core.clearImageBatchTargetIds()
-                    const err = e as { msg?: string; message?: string }
+                    const err = e as {msg?: string; message?: string}
                     onDone?.({
                         ok: false,
                         panels,
-                        message: err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.7978b694')
+                        message:
+                            err?.msg ||
+                            err?.message ||
+                            translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.7978b694')
                     })
                 }
             } finally {

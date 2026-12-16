@@ -27,11 +27,10 @@ import {
     sanitizePastedHtml
 } from './rich-text-editor-internals'
 
-
 type QuillInstance = import('quill').default
 type QuillCtorType = typeof import('quill').default
 
-type MutableRef<T> = { current: T }
+type MutableRef<T> = {current: T}
 
 export interface RichTextEditorMountDeps {
     mountToken: number
@@ -63,7 +62,7 @@ export interface RichTextEditorMountDeps {
     warnMaxLengthReached: () => void
     applyHtml: (html: string) => void
     emitModelValue: (html: string) => void
-    openAssetPicker: (payload: { index: number; assetId?: string; rect: DOMRect }) => void
+    openAssetPicker: (payload: {index: number; assetId?: string; rect: DOMRect}) => void
     openParamPicker: (payload: {
         index: number
         paramType: PromptParamType
@@ -81,10 +80,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
     const {mountToken, mountGate} = deps
 
     try {
-        const [{default: Quill}] = await Promise.all([
-            import('quill'),
-            import('quill/dist/quill.snow.css')
-        ])
+        const [{default: Quill}] = await Promise.all([import('quill'), import('quill/dist/quill.snow.css')])
 
         if (
             !shouldProceedQuillMount({
@@ -142,10 +138,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
                 const text = e.clipboardData?.getData('text/plain') ?? ''
                 const pastedDelta = quill.clipboard.convert({html: sanitized, text})
                 const normalized = normalizeClipboardDelta(Delta, pastedDelta)
-                quill.updateContents(
-                    new Delta().retain(range.index).delete(range.length).concat(normalized),
-                    'user'
-                )
+                quill.updateContents(new Delta().retain(range.index).delete(range.length).concat(normalized), 'user')
                 quill.setSelection(range.index + normalized.length(), 0, 'silent')
                 quill.scrollSelectionIntoView()
             },
@@ -188,15 +181,13 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
             }
 
             const {index} = range
-            const leafPair = q.getLeaf(index) as
-                | [InstanceType<typeof import('parchment').LeafBlot>, number]
-                | undefined
+            const leafPair = q.getLeaf(index) as [InstanceType<typeof import('parchment').LeafBlot>, number] | undefined
             if (!leafPair) {
                 q.focus()
                 return
             }
             const [leaf, offset] = leafPair
-            const blotName = (leaf.constructor as { blotName?: string }).blotName
+            const blotName = (leaf.constructor as {blotName?: string}).blotName
             if (blotName === 'characterSettingKey' || blotName === 'characterSettingSection') {
                 const leafLen = typeof leaf.length === 'function' ? leaf.length() : 1
                 const afterEmb = index - offset + leafLen
@@ -238,10 +229,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
                 onTextSelectionChange(null)
                 return
             }
-            const endBounds = quill.getBounds(
-                activeTextSelectionRange.index + activeTextSelectionRange.length,
-                0
-            )
+            const endBounds = quill.getBounds(activeTextSelectionRange.index + activeTextSelectionRange.length, 0)
             if (!endBounds) {
                 onTextSelectionChange(null)
                 return
@@ -316,7 +304,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
                 if (!el || !deps.quillRef.current || !deps.quillCtorRef.current) return
                 ev.preventDefault()
                 ev.stopPropagation()
-                const blot = deps.quillCtorRef.current.find(el) as { length?: () => number } | null
+                const blot = deps.quillCtorRef.current.find(el) as {length?: () => number} | null
                 if (!blot) return
                 deps.openAssetPicker({
                     index: deps.quillRef.current.getIndex(blot as never),
@@ -325,8 +313,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
                 })
             }
             editorRoot.addEventListener('click', onAssetRefClick)
-            deps.cleanupAssetRefClickRef.current = () =>
-                editorRoot.removeEventListener('click', onAssetRefClick)
+            deps.cleanupAssetRefClickRef.current = () => editorRoot.removeEventListener('click', onAssetRefClick)
         }
 
         if (p0.enablePromptParamRefs) {
@@ -336,7 +323,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
                 if (!el || !deps.quillRef.current || !deps.quillCtorRef.current) return
                 ev.preventDefault()
                 ev.stopPropagation()
-                const blot = deps.quillCtorRef.current.find(el) as { length?: () => number } | null
+                const blot = deps.quillCtorRef.current.find(el) as {length?: () => number} | null
                 if (!blot) return
                 const refValue = readParamRefFromNode(el)
                 const group = findParamGroup(deps.getProps().promptParamGroups, refValue.paramType)

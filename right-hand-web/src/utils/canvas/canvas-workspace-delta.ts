@@ -3,7 +3,11 @@ import type {CanvasObjectRecord, CanvasOperation, CanvasWorkspaceLoad} from '@/t
 
 const OBJECT_OPERATIONS = new Set(['MUTATE', 'COPY', 'UNDO', 'IMPORT'])
 const PROJECTION_OPERATIONS = new Set([
-    'TASK_ACCEPTED', 'TASK_TERMINAL', 'RESULT_SELECTED', 'RESULT_AUTO_SELECTED', 'ASSET_TRANSFER'
+    'TASK_ACCEPTED',
+    'TASK_TERMINAL',
+    'RESULT_SELECTED',
+    'RESULT_AUTO_SELECTED',
+    'ASSET_TRANSFER'
 ])
 
 export class CanvasDeltaGapError extends Error {
@@ -27,9 +31,15 @@ function applyTextResult(objects: Map<string, CanvasObjectRecord>, operation: Ca
     const objectVersion = Number(operation.data?.objectVersion)
     const textContent = operation.data?.textContent
     const current = objects.get(objectId)
-    if (!current || current.objectType !== 'NODE' || current.content?.nodeType !== 'TEXT'
-        || !Number.isSafeInteger(objectVersion) || objectVersion !== current.objectVersion + 1
-        || typeof textContent !== 'string') throw new CanvasDeltaGapError()
+    if (
+        !current ||
+        current.objectType !== 'NODE' ||
+        current.content?.nodeType !== 'TEXT' ||
+        !Number.isSafeInteger(objectVersion) ||
+        objectVersion !== current.objectVersion + 1 ||
+        typeof textContent !== 'string'
+    )
+        throw new CanvasDeltaGapError()
     const content: Record<string, unknown> = {...current.content, textContent}
     delete content.textFormat
     delete content.content

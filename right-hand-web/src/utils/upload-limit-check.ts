@@ -1,9 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
-import type {AuthUploadPublicConfig, AuthUploadTypeLimit} from '@/types/business-api';
+import type {AuthUploadPublicConfig, AuthUploadTypeLimit} from '@/types/business-api'
 
-export type UploadLimitCheckResult =
-    | { ok: true }
-    | { ok: false; message: string }
+export type UploadLimitCheckResult = {ok: true} | {ok: false; message: string}
 
 function fileExt(fileName: string): string {
     const name = String(fileName || '').trim()
@@ -26,14 +24,22 @@ function mbToBytes(mb: number): number {
 }
 
 function findUploadTypeLimit(limits: AuthUploadTypeLimit[], extension: string) {
-    return limits.find(limit =>
-            Array.isArray(limit.extensions) && limit.extensions.some(
-                value => String(value || '').replace(/^\./, '').toLowerCase() === extension
+    return limits.find(
+        (limit) =>
+            Array.isArray(limit.extensions) &&
+            limit.extensions.some(
+                (value) =>
+                    String(value || '')
+                        .replace(/^\./, '')
+                        .toLowerCase() === extension
             )
     )
 }
 
-export function getUploadMaxSizeMb(config: AuthUploadPublicConfig | null | undefined, extension: string): number | null {
+export function getUploadMaxSizeMb(
+    config: AuthUploadPublicConfig | null | undefined,
+    extension: string
+): number | null {
     if (!config) return null
     const limits = Array.isArray(config.typeLimits) ? config.typeLimits : []
     const typeLimit = findUploadTypeLimit(limits, extension.replace(/^\./, '').toLowerCase())
@@ -61,7 +67,7 @@ export function checkFileAgainstUploadLimits(
                 ok: false,
                 message: translateGlobal('components.supporting.utils.upload.limit.check.8bd146f1', {
                     p0: (hit.name || translateGlobal('components.supporting.utils.upload.limit.check.9293d5dd')) ?? '',
-                    p1: (maxMb) ?? ''
+                    p1: maxMb ?? ''
                 })
             }
         }
@@ -76,7 +82,7 @@ export function checkFileAgainstUploadLimits(
     if (Number.isFinite(globalMb) && globalMb > 0 && file.size > mbToBytes(globalMb)) {
         return {
             ok: false,
-            message: translateGlobal('components.supporting.utils.upload.limit.check.2a2a51ea', {p0: (globalMb) ?? ''})
+            message: translateGlobal('components.supporting.utils.upload.limit.check.2a2a51ea', {p0: globalMb ?? ''})
         }
     }
     return {ok: true}

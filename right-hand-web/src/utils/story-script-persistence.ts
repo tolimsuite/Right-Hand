@@ -8,8 +8,7 @@ import {userScriptAutoSave, userScriptDetailByProject} from '@/utils/business-ap
 export const STORY_SCRIPT_AUTOSAVE_IDLE_MS = 5_000
 export const STORY_SCRIPT_AUTOSAVE_MAX_WAIT_MS = 20_000
 export const STORY_SCRIPT_AUTOSAVE_RETRY_MS = [10_000, 20_000, 40_000, 60_000] as const
-export const EMPTY_STORY_SCRIPT_CONTENT_HASH =
-    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+export const EMPTY_STORY_SCRIPT_CONTENT_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 
 export type StoryScriptSaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict'
 export type StoryScriptFlushResult = 'clean' | 'saved' | 'error' | 'conflict'
@@ -69,10 +68,7 @@ function baselineFromRow(row: ScriptDetailRow | null): StoryScriptBaseline {
     }
 }
 
-function syncCurrentCreationStore(
-    ctx: ScriptDetailByProjectRequest,
-    baseline: StoryScriptBaseline
-): void {
+function syncCurrentCreationStore(ctx: ScriptDetailByProjectRequest, baseline: StoryScriptBaseline): void {
     const store = useCreationStore.getState()
     const projectId = Number(store.currentProjectId)
     const episodeId = Number(store.currentEpisodeId ?? (store.currentProjectType === 'movie' ? 0 : NaN))
@@ -81,10 +77,7 @@ function syncCurrentCreationStore(
     store.setScriptComicVersion(baseline.comicVersion)
 }
 
-function writeBaseline(
-    ctx: ScriptDetailByProjectRequest,
-    row: ScriptDetailRow | null
-): StoryScriptBaseline {
+function writeBaseline(ctx: ScriptDetailByProjectRequest, row: ScriptDetailRow | null): StoryScriptBaseline {
     const baseline = baselineFromRow(row)
     baselines.set(storyScriptScopeKey(ctx), baseline)
     syncCurrentCreationStore(ctx, baseline)
@@ -100,9 +93,7 @@ export function setStoryScriptServerBaseline(
     return baseline
 }
 
-export function getStoryScriptServerBaseline(
-    ctx: ScriptDetailByProjectRequest
-): StoryScriptBaseline {
+export function getStoryScriptServerBaseline(ctx: ScriptDetailByProjectRequest): StoryScriptBaseline {
     return baselines.get(storyScriptScopeKey(ctx)) ?? baselineFromRow(null)
 }
 
@@ -123,9 +114,7 @@ function snapshotStorageKey(ctx: ScriptDetailByProjectRequest): string {
     return `${LOCAL_SNAPSHOT_PREFIX}${storyScriptScopeKey(ctx)}`
 }
 
-export function readStoryScriptLocalSnapshot(
-    ctx: ScriptDetailByProjectRequest
-): StoryScriptLocalSnapshot | null {
+export function readStoryScriptLocalSnapshot(ctx: ScriptDetailByProjectRequest): StoryScriptLocalSnapshot | null {
     if (typeof window === 'undefined') return null
     try {
         const raw = localStorage.getItem(snapshotStorageKey(ctx))
@@ -149,22 +138,20 @@ export function saveStoryScriptLocalSnapshot(
     if (typeof window === 'undefined') return
     try {
         localStorage.setItem(snapshotStorageKey(ctx), JSON.stringify({content, savedAt}))
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearStoryScriptLocalSnapshot(ctx: ScriptDetailByProjectRequest): void {
     if (typeof window === 'undefined') return
     try {
         localStorage.removeItem(snapshotStorageKey(ctx))
-    } catch {
-    }
+    } catch {}
 }
 
 export function isStoryScriptConflictError(error: unknown): boolean {
     const err = error as {
         code?: number | string
-        response?: { data?: { code?: number | string } }
+        response?: {data?: {code?: number | string}}
     }
     return Number(err?.code ?? err?.response?.data?.code) === 409
 }
@@ -173,10 +160,14 @@ function errorMessage(error: unknown): string {
     const err = error as {
         msg?: string
         message?: string
-        response?: { data?: { msg?: string; message?: string } }
+        response?: {data?: {msg?: string; message?: string}}
     }
     return String(
-        err?.msg || err?.response?.data?.msg || err?.message || err?.response?.data?.message || translateGlobal('components.supporting.utils.story.script.persistence.3912b4b3')
+        err?.msg ||
+            err?.response?.data?.msg ||
+            err?.message ||
+            err?.response?.data?.message ||
+            translateGlobal('components.supporting.utils.story.script.persistence.3912b4b3')
     )
 }
 
@@ -351,9 +342,8 @@ export class StoryScriptAutoSaveCoordinator {
 
     private scheduleRetry(): void {
         this.clearTimer('retryTimer')
-        const delay = STORY_SCRIPT_AUTOSAVE_RETRY_MS[
-            Math.min(this.retryIndex, STORY_SCRIPT_AUTOSAVE_RETRY_MS.length - 1)
-            ]
+        const delay =
+            STORY_SCRIPT_AUTOSAVE_RETRY_MS[Math.min(this.retryIndex, STORY_SCRIPT_AUTOSAVE_RETRY_MS.length - 1)]
         this.retryIndex = Math.min(this.retryIndex + 1, STORY_SCRIPT_AUTOSAVE_RETRY_MS.length - 1)
         this.retryTimer = setTimeout(() => {
             this.retryTimer = null
@@ -414,9 +404,7 @@ export class StoryScriptAutoSaveCoordinator {
     }
 }
 
-export function getStoryScriptAutoSaveCoordinator(
-    ctx: ScriptDetailByProjectRequest
-): StoryScriptAutoSaveCoordinator {
+export function getStoryScriptAutoSaveCoordinator(ctx: ScriptDetailByProjectRequest): StoryScriptAutoSaveCoordinator {
     const key = storyScriptScopeKey(ctx)
     let coordinator = coordinators.get(key)
     if (!coordinator) {
@@ -426,16 +414,11 @@ export function getStoryScriptAutoSaveCoordinator(
     return coordinator
 }
 
-export async function flushStoryScriptAutoSave(
-    ctx: ScriptDetailByProjectRequest
-): Promise<StoryScriptFlushResult> {
+export async function flushStoryScriptAutoSave(ctx: ScriptDetailByProjectRequest): Promise<StoryScriptFlushResult> {
     const coordinator = coordinators.get(storyScriptScopeKey(ctx))
     return coordinator ? coordinator.flush() : 'clean'
 }
 
-export function queueStoryScriptAutoSave(
-    ctx: ScriptDetailByProjectRequest,
-    content: string
-): void {
+export function queueStoryScriptAutoSave(ctx: ScriptDetailByProjectRequest, content: string): void {
     getStoryScriptAutoSaveCoordinator(ctx).updateContent(content, true)
 }

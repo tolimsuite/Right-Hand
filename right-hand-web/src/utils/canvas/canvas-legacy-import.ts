@@ -28,10 +28,22 @@ export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandid
         if (!raw || raw.length > MAX_LOCAL_JSON_LENGTH) continue
         try {
             const parsed: unknown = JSON.parse(raw)
-            if (!parsed || typeof parsed !== 'object' || (parsed as {
-                studioMode?: unknown
-            }).studioMode !== 'free') continue
-            const validated = validateStudioWorkspace(parsed, scopeKey, 'free', createEmptyStudioWorkspace(scopeKey, 'free'))
+            if (
+                !parsed ||
+                typeof parsed !== 'object' ||
+                (
+                    parsed as {
+                        studioMode?: unknown
+                    }
+                ).studioMode !== 'free'
+            )
+                continue
+            const validated = validateStudioWorkspace(
+                parsed,
+                scopeKey,
+                'free',
+                createEmptyStudioWorkspace(scopeKey, 'free')
+            )
             if (!validated) continue
             const workspace = validated.workspace
             const objectCount = workspace.nodes.length + workspace.edges.length + workspace.groups.length
@@ -40,16 +52,19 @@ export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandid
             if (new Set(objectIds).size !== objectCount) continue
             candidates.push({
                 scopeKey,
-                title: workspace.title?.trim() || translateGlobal('components.supporting.utils.canvas.canvas.legacy.import.bb27d4a4'),
+                title:
+                    workspace.title?.trim() ||
+                    translateGlobal('components.supporting.utils.canvas.canvas.legacy.import.bb27d4a4'),
                 savedAt: workspace.savedAt,
                 nodeCount: workspace.nodes.length,
                 objectCount,
-                omittedMediaCount: workspace.nodes.filter((node) => Boolean(node.data.mediaUrl || node.data.canvasResourceIds?.length || node.data.composerRefs?.length)).length,
+                omittedMediaCount: workspace.nodes.filter((node) =>
+                    Boolean(node.data.mediaUrl || node.data.canvasResourceIds?.length || node.data.composerRefs?.length)
+                ).length,
                 repairedEntries: validated.repairedEntries,
                 workspace
             })
-        } catch {
-        }
+        } catch {}
     }
     return candidates.sort((a, b) => b.savedAt.localeCompare(a.savedAt))
 }
@@ -84,9 +99,14 @@ export function buildLegacyCanvasImport(candidate: LegacyCanvasCandidate, operat
     const rewrite = (value: unknown, key = ''): unknown => {
         if (Array.isArray(value)) return value.map((item) => rewrite(item, key))
         if (value && typeof value === 'object') {
-            return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [childKey, rewrite(child, childKey)]))
+            return Object.fromEntries(
+                Object.entries(value).map(([childKey, child]) => [childKey, rewrite(child, childKey)])
+            )
         }
-        if (typeof value === 'string' && !['prompt', 'negativePrompt', 'documentContent', 'title', 'description'].includes(key)) {
+        if (
+            typeof value === 'string' &&
+            !['prompt', 'negativePrompt', 'documentContent', 'title', 'description'].includes(key)
+        ) {
             return aliases.get(value) || value
         }
         return value

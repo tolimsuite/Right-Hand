@@ -27,26 +27,26 @@ export interface StyleLibraryMorePanelProps {
 }
 
 export function StyleLibraryMorePanel({
-                                          open,
-                                          onOpenChange,
-                                          categories,
-                                          categoriesLoading,
-                                          categoriesError,
-                                          activeCategoryCode,
-                                          onSelectCategory,
-                                          categoryDisabled = false,
-                                          scrollRootRef,
-                                          onScroll,
-                                          loadError,
-                                          loaded,
-                                          loadingMore,
-                                          hasItems,
-                                          appending = false,
-                                          children
-                                      }: StyleLibraryMorePanelProps) {
+    open,
+    onOpenChange,
+    categories,
+    categoriesLoading,
+    categoriesError,
+    activeCategoryCode,
+    onSelectCategory,
+    categoryDisabled = false,
+    scrollRootRef,
+    onScroll,
+    loadError,
+    loaded,
+    loadingMore,
+    hasItems,
+    appending = false,
+    children
+}: StyleLibraryMorePanelProps) {
     const translate = useTranslation()
     const panelId = useId()
-    const activeCategory = categories.find(category => category.code === activeCategoryCode)
+    const activeCategory = categories.find((category) => category.code === activeCategoryCode)
     return (
         <GlobalSettingStyleDialog open={open} onOpenChange={onOpenChange}>
             <div className="style-browser-shell">
@@ -58,11 +58,19 @@ export function StyleLibraryMorePanel({
                         aria-orientation="horizontal"
                         onKeyDown={(event) => {
                             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-                            const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]:not(:disabled)')]
+                            const tabs = [
+                                ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                                    'button[role="tab"]:not(:disabled)'
+                                )
+                            ]
                             if (!tabs.length) return
                             const current = Math.max(0, tabs.indexOf(document.activeElement as HTMLButtonElement))
-                            const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-                                : (current + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length
+                            const next =
+                                event.key === 'Home'
+                                    ? 0
+                                    : event.key === 'End'
+                                      ? tabs.length - 1
+                                      : (current + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length
                             event.preventDefault()
                             tabs[next].focus()
                             tabs[next].scrollIntoView({block: 'nearest', inline: 'nearest'})
@@ -70,18 +78,21 @@ export function StyleLibraryMorePanel({
                         }}
                     >
                         {categoriesLoading ? (
-                            <span
-                                className="style-category-filter__hint">{translate('components.steps.global.setting.style.library.more.panel.67d1fb1f')}</span>
+                            <span className="style-category-filter__hint">
+                                {translate('components.steps.global.setting.style.library.more.panel.67d1fb1f')}
+                            </span>
                         ) : categoriesError ? (
-                            <span
-                                className="style-category-filter__hint">{translate('components.steps.global.setting.style.library.more.panel.b0dd366c')}</span>
+                            <span className="style-category-filter__hint">
+                                {translate('components.steps.global.setting.style.library.more.panel.b0dd366c')}
+                            </span>
                         ) : (
                             categories.map((category) => (
                                 <button
                                     key={category.code}
                                     type="button"
                                     role="tab"
-                                    id={`${panelId}-${category.code}`} data-category-code={category.code}
+                                    id={`${panelId}-${category.code}`}
+                                    data-category-code={category.code}
                                     aria-controls={panelId}
                                     tabIndex={(activeCategory?.code ?? categories[0]?.code) === category.code ? 0 : -1}
                                     className={`style-category-filter__item${activeCategoryCode === category.code ? ' is-active' : ''}`}
@@ -100,21 +111,28 @@ export function StyleLibraryMorePanel({
                         scrollRootRef.current = element
                     }}
                     className="style-browser-popover__body"
-                    id={panelId} role="tabpanel"
+                    id={panelId}
+                    role="tabpanel"
                     aria-labelledby={activeCategory ? `${panelId}-${activeCategory.code}` : undefined}
                     onScroll={onScroll}
                 >
                     {loadError ? (
-                        <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.b6f8fc8e')}</p>
+                        <p className="dict-placeholder">
+                            {translate('components.steps.global.setting.style.library.more.panel.b6f8fc8e')}
+                        </p>
                     ) : !loaded ? (
-                        <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.f54539fd')}</p>
+                        <p className="dict-placeholder">
+                            {translate('components.steps.global.setting.style.library.more.panel.f54539fd')}
+                        </p>
                     ) : !hasItems ? (
-                        <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.89d9ae34')}</p>
+                        <p className="dict-placeholder">
+                            {translate('components.steps.global.setting.style.library.more.panel.89d9ae34')}
+                        </p>
                     ) : null}
                     {loaded && !loadError ? (
                         <div className={`styles-grid${appending ? ' styles-grid--appending' : ''}`}>{children}</div>
                     ) : null}
-                    {loadingMore ? <InfiniteScrollLoadFooter loading/> : null}
+                    {loadingMore ? <InfiniteScrollLoadFooter loading /> : null}
                 </div>
             </div>
         </GlobalSettingStyleDialog>

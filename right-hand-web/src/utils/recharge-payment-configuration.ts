@@ -6,11 +6,13 @@ let pending: Promise<AuthPublicConfigData> | null = null
 
 export function loadRechargePaymentConfiguration(): Promise<AuthPublicConfigData> {
     if (pending) return pending
-    pending = authPublicConfig().then(config => {
-        setAuthPublicConfigData(config)
-        return config
-    }).finally(() => {
-        pending = null
-    })
+    pending = authPublicConfig()
+        .then((config) => {
+            setAuthPublicConfigData(config)
+            return config
+        })
+        .finally(() => {
+            pending = null
+        })
     return pending
 }

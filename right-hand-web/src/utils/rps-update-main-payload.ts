@@ -17,10 +17,7 @@ function asAppearanceItem(raw: unknown, fallbackId: number): RpsExpectedAppearan
     if (typeof raw !== 'object') return null
     const o = raw as Record<string, unknown>
     const idRaw = o.id
-    const id =
-        idRaw != null && Number.isFinite(Number(idRaw)) && Number(idRaw) >= 0
-            ? Number(idRaw)
-            : fallbackId
+    const id = idRaw != null && Number.isFinite(Number(idRaw)) && Number(idRaw) >= 0 ? Number(idRaw) : fallbackId
     const name = String(o.name ?? o.label ?? '').trim()
     const changeReason = String(o.change_reason ?? o.changeReason ?? name).trim() || name
     if (!name) return null
@@ -46,7 +43,7 @@ export function expectedAppearancesFromPlain(text: string): RpsExpectedAppearanc
         const m2 = line.match(/^#(\d+)\s*$/)
         if (m2) {
             const id = Number(m2[1])
-            const name = translateGlobal('components.supporting.utils.rps.update.main.payload.dcc0a7c1', {p0: (id) ?? ''})
+            const name = translateGlobal('components.supporting.utils.rps.update.main.payload.dcc0a7c1', {p0: id ?? ''})
             arr.push({id, name, change_reason: name})
             continue
         }
@@ -81,9 +78,7 @@ export function normalizeExpectedAppearancesForUpdateMain(
     return out
 }
 
-export function pickManualUpdateMainFields(
-    body: UserAssetRpsUpdateMainRequest
-): UserAssetRpsUpdateMainRequest {
+export function pickManualUpdateMainFields(body: UserAssetRpsUpdateMainRequest): UserAssetRpsUpdateMainRequest {
     const next: UserAssetRpsUpdateMainRequest = {id: body.id}
     if (body.name !== undefined) next.name = body.name
     if (body.aliases !== undefined) next.aliases = body.aliases
@@ -93,10 +88,9 @@ export function pickManualUpdateMainFields(
 
 export function normalizeUpdateMainRequest(
     body: UserAssetRpsUpdateMainRequest,
-    options?: { createSource?: string | null; isManual?: boolean }
+    options?: {createSource?: string | null; isManual?: boolean}
 ): UserAssetRpsUpdateMainRequest {
-    const isManual =
-        options?.isManual === true || String(options?.createSource || '').toLowerCase() === 'manual'
+    const isManual = options?.isManual === true || String(options?.createSource || '').toLowerCase() === 'manual'
 
     if (isManual) return pickManualUpdateMainFields(body)
 

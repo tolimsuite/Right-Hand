@@ -58,13 +58,17 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
             const storyboardId = ctx.currentStoryboardId()
             if (!storyboardId) {
-                message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a'))
+                message.warning(
+                    translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a')
+                )
                 return
             }
 
             const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
             if (!saveCtx) {
-                message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32'))
+                message.warning(
+                    translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32')
+                )
                 return
             }
 
@@ -73,7 +77,10 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
             ctx.uploadingLocalImageAtKey.set(
                 buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, 'local-upload'))
             )
-            const hideLoading = message.loading(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.3fa304a5'), 0)
+            const hideLoading = message.loading(
+                translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.3fa304a5'),
+                0
+            )
             try {
                 const url = await uploadImageToOssWithToast(file)
                 if (!url) return
@@ -88,7 +95,9 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
                 const recordId = Number(record?.id)
                 if (!Number.isFinite(recordId) || recordId <= 0) {
-                    throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.353baf9c'))
+                    throw new Error(
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.353baf9c')
+                    )
                 }
 
                 ctx.pendingImage.current = null
@@ -97,20 +106,22 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
                 await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), recordId, undefined, {
                     force: true
                 })
-                message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.6ae0d599'))
+                message.success(
+                    translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.6ae0d599')
+                )
             } catch (err: unknown) {
-                const ax = err as { msg?: string; message?: string }
-                message.error(ax?.msg || ax?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.aaeb748d'))
+                const ax = err as {msg?: string; message?: string}
+                message.error(
+                    ax?.msg ||
+                        ax?.message ||
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.aaeb748d')
+                )
             } finally {
                 hideLoading()
                 if (
                     ctx.uploadingLocalImageAtKey.get() ===
                     buildModalTaskOverlayKey(
-                        ctx.overlayKeyParts(
-                            ctx.currentSceneIndex.get(),
-                            ctx.currentImageIndex.get(),
-                            'local-upload'
-                        )
+                        ctx.overlayKeyParts(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get(), 'local-upload')
                     )
                 ) {
                     ctx.uploadingLocalImageAtKey.set('')
@@ -127,7 +138,9 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
     const handleAssetLibraryImport = (asset: any) => {
         const imageUrl = String(asset?.url || asset?.thumbnail || '').trim()
         if (!imageUrl) {
-            message.error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.561c1817'))
+            message.error(
+                translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.561c1817')
+            )
             return
         }
         if (ctx.assetLibraryImportInFlight.current) return
@@ -141,17 +154,24 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
             ctx.uploadingLocalImageAtKey.set(
                 buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, 'asset-import'))
             )
-            const hideLoading = message.loading(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.ef9b45b9'), 0)
+            const hideLoading = message.loading(
+                translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.ef9b45b9'),
+                0
+            )
             try {
                 const storyboardId = ctx.currentStoryboardId()
                 if (!storyboardId) {
-                    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a'))
+                    message.warning(
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a')
+                    )
                     return
                 }
 
                 const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
                 if (!saveCtx) {
-                    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32'))
+                    message.warning(
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32')
+                    )
                     return
                 }
 
@@ -164,7 +184,9 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
                 if (existing) {
                     ctx.pendingImage.current = null
                     await ctx.refreshSceneRecords(sceneIdx, Number(existing.id), undefined, {force: true})
-                    message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7849a85b'))
+                    message.success(
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7849a85b')
+                    )
                     return
                 }
 
@@ -178,27 +200,31 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
                 const recordId = Number(record?.id)
                 if (!Number.isFinite(recordId) || recordId <= 0) {
-                    throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.71b4f075'))
+                    throw new Error(
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.71b4f075')
+                    )
                 }
 
                 ctx.pendingImage.current = null
                 clearProjectStoryboardRecordCache(saveCtx)
                 await ctx.refreshSceneRecords(sceneIdx, recordId, undefined, {force: true})
-                message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.02288e4a'))
+                message.success(
+                    translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.02288e4a')
+                )
             } catch (err: unknown) {
-                const ax = err as { msg?: string; message?: string }
-                message.error(ax?.msg || ax?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.8beb92af'))
+                const ax = err as {msg?: string; message?: string}
+                message.error(
+                    ax?.msg ||
+                        ax?.message ||
+                        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.8beb92af')
+                )
             } finally {
                 hideLoading()
                 ctx.assetLibraryImportInFlight.current = false
                 if (
                     ctx.uploadingLocalImageAtKey.get() ===
                     buildModalTaskOverlayKey(
-                        ctx.overlayKeyParts(
-                            ctx.currentSceneIndex.get(),
-                            ctx.currentImageIndex.get(),
-                            'asset-import'
-                        )
+                        ctx.overlayKeyParts(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get(), 'asset-import')
                     )
                 ) {
                     ctx.uploadingLocalImageAtKey.set('')
@@ -213,6 +239,6 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
         handleUploadLocalImage,
         isUploadingLocalImage,
         switchImage,
-        switchScene,
+        switchScene
     }
 }

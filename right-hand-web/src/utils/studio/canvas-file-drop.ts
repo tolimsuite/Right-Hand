@@ -40,16 +40,24 @@ export function resolveCanvasDropFileKind(file: File): CanvasDropFileKind | null
     return null
 }
 
-export function canvasFileImportBlockedReason(runtime: {
-    canMutate: boolean
-    role: CanvasProjectRole | null
-    collaborationError: string | null
-} | null | undefined): string | null {
+export function canvasFileImportBlockedReason(
+    runtime:
+        | {
+              canMutate: boolean
+              role: CanvasProjectRole | null
+              collaborationError: string | null
+          }
+        | null
+        | undefined
+): string | null {
     if (!runtime || runtime.canMutate) return null
     if (runtime.role === 'VIEWER') return translateGlobal('components.utils.studio.canvas.file.drop.e1e2faed')
-    return runtime.collaborationError || (runtime.role
-        ? translateGlobal('components.utils.studio.canvas.file.drop.71ce7e30')
-        : translateGlobal('components.utils.studio.canvas.file.drop.91f10586'))
+    return (
+        runtime.collaborationError ||
+        (runtime.role
+            ? translateGlobal('components.utils.studio.canvas.file.drop.71ce7e30')
+            : translateGlobal('components.utils.studio.canvas.file.drop.91f10586'))
+    )
 }
 
 export function canvasDropKindToNodeKind(kind: CanvasDropFileKind): NodeKind {
@@ -67,15 +75,15 @@ export type CanvasDropImport = Partial<NodeData> & {
     finalizeUpload: () => Promise<Partial<NodeData>>
 }
 
-type CanvasDropUploader = (file: File, mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO') => Promise<{
-    resourceUrl: string;
+type CanvasDropUploader = (
+    file: File,
+    mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
+) => Promise<{
+    resourceUrl: string
     resourceId: string | number
 }>
 
-export function importCanvasDropFile(
-    file: File,
-    canvasUploader?: CanvasDropUploader
-): CanvasDropImport | null {
+export function importCanvasDropFile(file: File, canvasUploader?: CanvasDropUploader): CanvasDropImport | null {
     const dropKind = resolveCanvasDropFileKind(file)
     if (!dropKind) return null
 
@@ -84,7 +92,7 @@ export function importCanvasDropFile(
 
     if (dropKind !== 'text') {
         const localPreviewUrl = createTrackedObjectUrl(file)
-        const mediaKind = dropKind === 'voice' ? 'audio' as const : dropKind
+        const mediaKind = dropKind === 'voice' ? ('audio' as const) : dropKind
         return {
             title,
             status: 'generating',
@@ -97,18 +105,29 @@ export function importCanvasDropFile(
             finalizeUpload: async () => {
                 const aspectRatio = dropKind === 'voice' ? null : await readMediaFileAspectRatio(file)
                 const resource = canvasUploader
-                    ? await canvasUploader(file, dropKind === 'voice' ? 'AUDIO' : dropKind === 'image' ? 'IMAGE' : 'VIDEO')
+                    ? await canvasUploader(
+                          file,
+                          dropKind === 'voice' ? 'AUDIO' : dropKind === 'image' ? 'IMAGE' : 'VIDEO'
+                      )
                     : null
-                const mediaUrl = canvasUploader ? resource?.resourceUrl : dropKind === 'image'
-                    ? await uploadImageToOssWithToast(file)
-                    : dropKind === 'video' ? await uploadVideoToOssWithToast(file) : await uploadAudioToOssWithToast(file)
+                const mediaUrl = canvasUploader
+                    ? resource?.resourceUrl
+                    : dropKind === 'image'
+                      ? await uploadImageToOssWithToast(file)
+                      : dropKind === 'video'
+                        ? await uploadVideoToOssWithToast(file)
+                        : await uploadAudioToOssWithToast(file)
                 if (!mediaUrl) throw new Error(translateGlobal('components.utils.studio.canvas.file.drop.0e675c7b'))
                 return {
-                    mediaUrl, mediaKind, mediaAspectRatio: aspectRatio ?? undefined,
-                    ...(resource ? {
-                        canvasResourceIds: [String(resource.resourceId)],
-                        canvasPrimaryResourceId: String(resource.resourceId)
-                    } : {})
+                    mediaUrl,
+                    mediaKind,
+                    mediaAspectRatio: aspectRatio ?? undefined,
+                    ...(resource
+                        ? {
+                              canvasResourceIds: [String(resource.resourceId)],
+                              canvasPrimaryResourceId: String(resource.resourceId)
+                          }
+                        : {})
                 }
             }
         }

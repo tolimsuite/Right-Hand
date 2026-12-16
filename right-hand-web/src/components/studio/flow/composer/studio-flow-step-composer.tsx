@@ -3,11 +3,11 @@
 import {useTranslation} from '@/locales'
 import {useMemo} from 'react'
 import {Tag} from 'antd'
-import type {CanvasNode as StudioCanvasNode, FlowStep as StudioFlowStep} from "@/types"
-import {useCreationStore} from "@/stores/canvas/creation"
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
+import type {CanvasNode as StudioCanvasNode, FlowStep as StudioFlowStep} from '@/types'
+import {useCreationStore} from '@/stores/canvas/creation'
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {StudioComposerFrame} from '@/components/studio/composer/studio-composer-frame'
-import {selectFlowStepNode as selectStudioFlowStepNode} from "@/utils/studio/flow-node-selection"
+import {selectFlowStepNode as selectStudioFlowStepNode} from '@/utils/studio/flow-node-selection'
 import {StudioFlowComposerHeader} from './studio-flow-composer-shared'
 
 const STEP_HINT_KEYS: Record<StudioFlowStep, string> = {
@@ -20,46 +20,62 @@ const STEP_HINT_KEYS: Record<StudioFlowStep, string> = {
     preview: 'components.studio.flow.composer.studio.flow.step.composer.059c6329'
 }
 
-export function StudioFlowStepComposer({node, step}: { node: StudioCanvasNode; step: StudioFlowStep }) {
+export function StudioFlowStepComposer({node, step}: {node: StudioCanvasNode; step: StudioFlowStep}) {
     const translate = useTranslation()
     const nodes = useStudioUiStore((state) => state.nodes)
     const panels = useCreationStore((state) => state.formData.storyboardScript.panels)
     const stats = useMemo(() => {
-        const items = nodes.filter((item) => item.data.flowBinding?.role === 'item' && item.data.flowBinding.step === step)
+        const items = nodes.filter(
+            (item) => item.data.flowBinding?.role === 'item' && item.data.flowBinding.step === step
+        )
         const success = items.filter((item) => item.data.status === 'success').length
         return {total: items.length, success}
     }, [nodes, step])
 
-    const extraTags = step === 'storyboard-script'
-        ? [translate('components.studio.flow.composer.studio.flow.step.composer.aba3a0fc', {p0: (panels.length) ?? ''})]
-        : step === 'scene-character'
-            ? [translate('components.studio.flow.composer.studio.flow.step.composer.53582874', {
-                p0: (stats.success) ?? '',
-                p1: (stats.total || stats.total) ?? ''
-            })]
-            : [translate('components.studio.flow.composer.studio.flow.step.composer.cf78569c', {
-                p0: (stats.success) ?? '',
-                p1: (stats.total || 0) ?? ''
-            })]
+    const extraTags =
+        step === 'storyboard-script'
+            ? [
+                  translate('components.studio.flow.composer.studio.flow.step.composer.aba3a0fc', {
+                      p0: panels.length ?? ''
+                  })
+              ]
+            : step === 'scene-character'
+              ? [
+                    translate('components.studio.flow.composer.studio.flow.step.composer.53582874', {
+                        p0: stats.success ?? '',
+                        p1: (stats.total || stats.total) ?? ''
+                    })
+                ]
+              : [
+                    translate('components.studio.flow.composer.studio.flow.step.composer.cf78569c', {
+                        p0: stats.success ?? '',
+                        p1: (stats.total || 0) ?? ''
+                    })
+                ]
 
     return (
         <div className="studio-flow-composer nodrag nowheel">
-            <StudioFlowComposerHeader node={node} subtitle={translate(STEP_HINT_KEYS[step])}/>
+            <StudioFlowComposerHeader node={node} subtitle={translate(STEP_HINT_KEYS[step])} />
             <div className="studio-flow-composer__parameters">
-                {extraTags.map((item) => <Tag key={item}>{item}</Tag>)}
+                {extraTags.map((item) => (
+                    <Tag key={item}>{item}</Tag>
+                ))}
             </div>
             <StudioComposerFrame
                 node={node}
                 readOnly
                 showSend={false}
-                placeholder={translate('components.studio.flow.composer.studio.flow.step.composer.33afe0ae', {p0: (node.data.title) ?? ''})}
+                placeholder={translate('components.studio.flow.composer.studio.flow.step.composer.33afe0ae', {
+                    p0: node.data.title ?? ''
+                })}
             />
             <button
                 type="button"
                 className="studio-flow-composer__secondary-action"
                 onClick={() => selectStudioFlowStepNode(step)}
             >
-                {translate('components.studio.flow.composer.studio.flow.step.composer.cb975b76')}</button>
+                {translate('components.studio.flow.composer.studio.flow.step.composer.cb975b76')}
+            </button>
         </div>
     )
 }

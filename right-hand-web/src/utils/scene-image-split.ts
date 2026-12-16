@@ -64,9 +64,7 @@ export function resolveCanvasImageElement(expectedUrl?: string): HTMLImageElemen
     const root = document.querySelector('.canvas-image')
     if (!root) return null
     const img =
-        root instanceof HTMLImageElement
-            ? root
-            : (root.querySelector('img.ant-image-img') ?? root.querySelector('img'))
+        root instanceof HTMLImageElement ? root : (root.querySelector('img.ant-image-img') ?? root.querySelector('img'))
     if (!(img instanceof HTMLImageElement)) return null
     if (img.naturalWidth < 2 || img.naturalHeight < 2) return null
     if (expectedUrl) {
@@ -85,7 +83,8 @@ async function decodeBlobToImage(blob: Blob): Promise<HTMLImageElement> {
         const img = new Image()
         await new Promise<void>((resolve, reject) => {
             img.onload = () => resolve()
-            img.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.57523a41')))
+            img.onerror = () =>
+                reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.57523a41')))
             img.src = objectUrl
         })
         if (img.naturalWidth < 2 || img.naturalHeight < 2) {
@@ -149,15 +148,17 @@ async function fetchImageBlobDirect(imageUrl: string): Promise<Blob> {
     const url = resolveAbsoluteImageUrl(imageUrl)
     if (!url) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.ad97a528'))
 
-    const sameOrigin =
-        typeof window !== 'undefined' && new URL(url).origin === window.location.origin
+    const sameOrigin = typeof window !== 'undefined' && new URL(url).origin === window.location.origin
 
     const res = await diagnosticFetch(url, {
         mode: sameOrigin ? 'same-origin' : 'cors',
         credentials: 'omit',
         referrerPolicy: 'no-referrer'
     })
-    if (!res.ok) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.279759d5', {p0: (res.status) ?? ''}))
+    if (!res.ok)
+        throw new Error(
+            translateGlobal('components.supporting.utils.scene.image.split.279759d5', {p0: res.status ?? ''})
+        )
     const blob = await res.blob()
     if (blob.size === 0) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.36d7e013'))
     return blob
@@ -172,17 +173,16 @@ async function fetchImageBlobViaSameOriginProxy(imageUrl: string): Promise<Blob>
     })
     if (!res.ok) {
         const errText = await res.text().catch(() => '')
-        throw new Error(errText || translateGlobal('components.supporting.utils.scene.image.split.7184e2a5', {p0: (res.status) ?? ''}))
+        throw new Error(
+            errText || translateGlobal('components.supporting.utils.scene.image.split.7184e2a5', {p0: res.status ?? ''})
+        )
     }
     const blob = await res.blob()
     if (blob.size === 0) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.36d7e013'))
     return blob
 }
 
-async function resolveImageForCanvas(
-    imageUrl: string,
-    options?: SplitSceneImageOptions
-): Promise<HTMLImageElement> {
+async function resolveImageForCanvas(imageUrl: string, options?: SplitSceneImageOptions): Promise<HTMLImageElement> {
     const url = imageUrl.trim()
     if (!url) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.ad97a528'))
 
@@ -226,11 +226,17 @@ async function resolveImageForCanvas(
         try {
             return await strategy()
         } catch (e: unknown) {
-            errors.push(String((e as Error)?.message || translateGlobal('components.supporting.utils.scene.image.split.afc437c3')))
+            errors.push(
+                String(
+                    (e as Error)?.message || translateGlobal('components.supporting.utils.scene.image.split.afc437c3')
+                )
+            )
         }
     }
 
-    throw new Error(errors[errors.length - 1] || translateGlobal('components.supporting.utils.scene.image.split.34a4021f'))
+    throw new Error(
+        errors[errors.length - 1] || translateGlobal('components.supporting.utils.scene.image.split.34a4021f')
+    )
 }
 
 function canvasToPngFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
@@ -249,10 +255,7 @@ function canvasToPngFile(canvas: HTMLCanvasElement, name: string): Promise<File>
     })
 }
 
-export async function splitLoadedImageIntoFourFiles(
-    img: HTMLImageElement,
-    baseName = 'scene-split'
-): Promise<File[]> {
+export async function splitLoadedImageIntoFourFiles(img: HTMLImageElement, baseName = 'scene-split'): Promise<File[]> {
     const w = img.naturalWidth
     const h = img.naturalHeight
     if (w < 2 || h < 2) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.1c8813aa'))
@@ -266,8 +269,7 @@ export async function splitLoadedImageIntoFourFiles(
         [hw, hh, w - hw, h - hh]
     ]
 
-    const safeBase =
-        baseName.replace(/[^\w\u4e00-\u9fa5-]+/g, '_').slice(0, 48) || 'scene-split'
+    const safeBase = baseName.replace(/[^\w\u4e00-\u9fa5-]+/g, '_').slice(0, 48) || 'scene-split'
     const files: File[] = []
     const quadrantLabels = sceneSplitQuadrantLabels()
 
@@ -279,8 +281,7 @@ export async function splitLoadedImageIntoFourFiles(
         const ctx = canvas.getContext('2d')
         if (!ctx) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.80340357'))
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh)
-        const label = (quadrantLabels[i] ?? `part${i + 1}`)
-            .replace(/[^\w\u4e00-\u9fa5-]+/g, '_')
+        const label = (quadrantLabels[i] ?? `part${i + 1}`).replace(/[^\w\u4e00-\u9fa5-]+/g, '_')
         files.push(await canvasToPngFile(canvas, `${safeBase}_${label}.png`))
     }
 

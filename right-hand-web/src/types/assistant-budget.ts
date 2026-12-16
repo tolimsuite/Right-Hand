@@ -1,17 +1,17 @@
 export interface AssistantBudgetTargetRef {
     kind: 'FREE_CANVAS' | 'FLOW_ENTITY' | 'SCRIPT' | 'CANVAS_RESOURCE'
     resourceId?: string
-    workspaceId?: string;
-    objectId?: string;
+    workspaceId?: string
+    objectId?: string
     version?: string
-    projectId?: string;
-    episodeId?: string;
-    entityType?: string;
+    projectId?: string
+    episodeId?: string
+    entityType?: string
     entityId?: string
-    scriptId?: string;
-    contentHash?: string;
+    scriptId?: string
+    contentHash?: string
     reason?: string
-    selection?: { start: number; end: number; selectedTextHash: string }
+    selection?: {start: number; end: number; selectedTextHash: string}
 }
 
 export interface AssistantBudgetPermissions {
@@ -31,10 +31,10 @@ export interface AssistantRunBudgetScope extends AssistantBudgetPermissions {
     maxOperations: number
     amountScale: number
     conversationBudget?: {
-        absoluteMaxCharge: string;
-        perCallMaxCharge: string;
-        maxIterations: number;
-        maxOperations: number;
+        absoluteMaxCharge: string
+        perCallMaxCharge: string
+        maxIterations: number
+        maxOperations: number
         ttlSeconds: number
     }
 }

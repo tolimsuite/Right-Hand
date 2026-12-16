@@ -1,9 +1,6 @@
 import {EmbedBlot} from 'parchment'
 import type QuillType from 'quill'
-import {
-    promptAssetDisplayLabel,
-    type PromptAssetRefValue
-} from '@/utils/storyboard-prompt-asset-core'
+import {promptAssetDisplayLabel, type PromptAssetRefValue} from '@/utils/storyboard-prompt-asset-core'
 
 let registered = false
 

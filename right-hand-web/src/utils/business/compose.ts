@@ -28,23 +28,13 @@ import {unwrap} from '@/utils/business/shared'
 import {isInsufficientBalanceMessage} from '@/utils/insufficient-balance-recharge'
 import {createTrackedObjectUrl, revokeObjectUrl} from '@/utils/object-url'
 
-export async function userComposeVoiceover(
-    body: StoryboardComposeRequest
-): Promise<ComposeAcceptResult> {
-    const res = await request.post<ApiEnvelope<ComposeAcceptResult>>(
-        '/api/user/compose/voiceover',
-        body
-    )
+export async function userComposeVoiceover(body: StoryboardComposeRequest): Promise<ComposeAcceptResult> {
+    const res = await request.post<ApiEnvelope<ComposeAcceptResult>>('/api/user/compose/voiceover', body)
     return unwrap(res)
 }
 
-export async function userComposeStatus(
-    body: ComposeStatusRequest
-): Promise<ComposeStatusResult> {
-    const res = await request.post<ApiEnvelope<ComposeStatusResult>>(
-        '/api/user/compose/status',
-        body
-    )
+export async function userComposeStatus(body: ComposeStatusRequest): Promise<ComposeStatusResult> {
+    const res = await request.post<ApiEnvelope<ComposeStatusResult>>('/api/user/compose/status', body)
     return unwrap(res)
 }
 
@@ -53,49 +43,31 @@ export async function userEpisodeExport(body: EpisodeExportRequest): Promise<Epi
     return unwrap(res)
 }
 
-export async function userEpisodeExportStatus(
-    body: EpisodeExportStatusRequest
-): Promise<EpisodeExportStatusResult> {
-    const res = await request.post<ApiEnvelope<EpisodeExportStatusResult>>(
-        '/api/user/episode/export/status',
-        body
-    )
+export async function userEpisodeExportStatus(body: EpisodeExportStatusRequest): Promise<EpisodeExportStatusResult> {
+    const res = await request.post<ApiEnvelope<EpisodeExportStatusResult>>('/api/user/episode/export/status', body)
     return unwrap(res)
 }
 
-export async function userEpisodeTimelineGet(
-    body: EpisodeTimelineGetRequest
-): Promise<EpisodeTimelineResult> {
-    const res = await request.post<ApiEnvelope<EpisodeTimelineResult>>(
-        '/api/user/episode/timeline/get',
-        body
-    )
+export async function userEpisodeTimelineGet(body: EpisodeTimelineGetRequest): Promise<EpisodeTimelineResult> {
+    const res = await request.post<ApiEnvelope<EpisodeTimelineResult>>('/api/user/episode/timeline/get', body)
     return unwrap(res)
 }
 
-export async function userEpisodeTimelineSave(
-    body: EpisodeTimelineSaveRequest
-): Promise<EpisodeTimelineResult> {
-    const res = await request.post<ApiEnvelope<EpisodeTimelineResult>>(
-        '/api/user/episode/timeline/save',
-        body
-    )
+export async function userEpisodeTimelineSave(body: EpisodeTimelineSaveRequest): Promise<EpisodeTimelineResult> {
+    const res = await request.post<ApiEnvelope<EpisodeTimelineResult>>('/api/user/episode/timeline/save', body)
     return unwrap(res)
 }
 
 export async function userEpisodeExportSegments(
     body: EpisodeSegmentVideosRequest
 ): Promise<EpisodeSegmentVideosResult> {
-    const res = await request.post<ApiEnvelope<EpisodeSegmentVideosResult>>(
-        '/api/user/episode/export/segments',
-        body
-    )
+    const res = await request.post<ApiEnvelope<EpisodeSegmentVideosResult>>('/api/user/episode/export/segments', body)
     return unwrap(res)
 }
 
 export async function userEpisodeExportSegmentsZip(
     body: EpisodeSegmentZipDownloadRequest
-): Promise<{ blob: Blob; filename: string }> {
+): Promise<{blob: Blob; filename: string}> {
     const url = resolveClientApiUrl('/api/user/episode/export/segments/zip')
     const res = await diagnosticFetch(url, {
         method: 'POST',
@@ -118,13 +90,12 @@ export async function userEpisodeExportSegmentsZip(
     if (!res.ok || contentType.includes('application/json')) {
         let msg = translateGlobal('components.supporting.utils.business.compose.361f8bf4')
         try {
-            const data = (await res.json()) as { msg?: string; message?: string; code?: number }
+            const data = (await res.json()) as {msg?: string; message?: string; code?: number}
             msg = String(data?.msg || data?.message || msg)
             if (isInsufficientBalanceMessage(msg)) {
                 openRechargeModalFromInsufficientBalance(msg)
             }
-        } catch {
-        }
+        } catch {}
         throw new Error(msg)
     }
 
@@ -139,8 +110,8 @@ export async function userEpisodeExportSegmentsZip(
     const filename =
         headerName ||
         translateGlobal('components.supporting.utils.business.compose.9c83c15e', {
-            p0: (body.projectId) ?? '',
-            p1: (body.episodeId) ?? ''
+            p0: body.projectId ?? '',
+            p1: body.episodeId ?? ''
         })
 
     return {blob, filename}
@@ -148,7 +119,7 @@ export async function userEpisodeExportSegmentsZip(
 
 export async function userEpisodeExportDownload(
     body: EpisodeFinalVideoDownloadRequest
-): Promise<{ blob: Blob; filename: string }> {
+): Promise<{blob: Blob; filename: string}> {
     const url = resolveClientApiUrl('/api/user/episode/export/download')
     const payload: Record<string, number> = {}
     const editorId = Number(body.episodeEditorId)
@@ -178,13 +149,12 @@ export async function userEpisodeExportDownload(
     if (!res.ok || contentType.includes('application/json')) {
         let msg = translateGlobal('components.supporting.utils.business.compose.2da7c8a3')
         try {
-            const data = (await res.json()) as { msg?: string; message?: string; code?: number }
+            const data = (await res.json()) as {msg?: string; message?: string; code?: number}
             msg = String(data?.msg || data?.message || msg)
             if (isInsufficientBalanceMessage(msg)) {
                 openRechargeModalFromInsufficientBalance(msg)
             }
-        } catch {
-        }
+        } catch {}
         throw new Error(msg)
     }
 
@@ -196,7 +166,11 @@ export async function userEpisodeExportDownload(
     const headerName =
         String(res.headers.get('download-filename') || '').trim() ||
         parseContentDispositionFilename(res.headers.get('content-disposition'))
-    const filename = headerName || translateGlobal('components.supporting.utils.business.compose.d82c2b43', {p0: (payload.projectId ?? payload.episodeEditorId) ?? ''})
+    const filename =
+        headerName ||
+        translateGlobal('components.supporting.utils.business.compose.d82c2b43', {
+            p0: payload.projectId ?? payload.episodeEditorId ?? ''
+        })
 
     return {blob, filename}
 }
@@ -230,7 +204,6 @@ export function triggerBrowserBlobDownload(blob: Blob, filename: string) {
         try {
             a.remove()
             revokeObjectUrl(href)
-        } catch {
-        }
+        } catch {}
     }, 2_000)
 }

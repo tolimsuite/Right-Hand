@@ -85,8 +85,12 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
             restoreNavSelection()
             message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.0461596f'))
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159')
+            )
         } finally {
             S.isSettingFinalDubbing.set(false)
         }
@@ -97,10 +101,7 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
         if (storyboardId && composeRecordId != null) {
             S.isSettingFinalDubbing.set(true)
             try {
-                const saveCtx = await resolveStoryScriptSaveContext(
-                    useCreationStore.getState(),
-                    ctx.route()
-                )
+                const saveCtx = await resolveStoryScriptSaveContext(useCreationStore.getState(), ctx.route())
                 await userStoryboardUnSetFinalVideo({
                     ...(saveCtx ? {projectId: saveCtx.projectId, episodeId: saveCtx.episodeId} : {}),
                     storyboardId,
@@ -109,8 +110,12 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
                 if (saveCtx) clearProjectStoryboardRecordCache(saveCtx)
                 await refreshServerVideoRecords(ctx, i, {force: true})
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159')
+                )
                 S.isSettingFinalDubbing.set(false)
                 return
             } finally {
@@ -119,9 +124,7 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
         }
         const prev = S.preConfirmPanelByIndex.get()[i]
         if (prev) {
-            const next = ctx.props().dubbingPanels.map((p, idx) =>
-                idx === i ? ({...prev} as DubbingPanel) : p
-            )
+            const next = ctx.props().dubbingPanels.map((p, idx) => (idx === i ? ({...prev} as DubbingPanel) : p))
             ctx.emitPanelsUpdate(next)
         } else {
             clearDubbingLipSyncLocal(ctx, i)

@@ -17,7 +17,8 @@ export interface CameraMarkDraft {
     description?: string
 }
 
-const CAMERA_MARK_PATTERN = /^\{\{camera:([^|{}]+)\|(motion|technique|shot_size|camera_angle)\|([^|{}]*)\|([^|{}]*)(?:\|([^{}]*))?\}\}/
+const CAMERA_MARK_PATTERN =
+    /^\{\{camera:([^|{}]+)\|(motion|technique|shot_size|camera_angle)\|([^|{}]*)\|([^|{}]*)(?:\|([^{}]*))?\}\}/
 
 let cameraMarkSerial = 0
 
@@ -34,7 +35,7 @@ export function cameraMarkToken(mark: CameraMark): string {
 export function readCameraMarkAt(
     prompt: string,
     index: number
-): { mark: CameraMark; length: number } | { raw: string } | null {
+): {mark: CameraMark; length: number} | {raw: string} | null {
     if (!prompt.startsWith('{{camera:', index)) return null
     const match = CAMERA_MARK_PATTERN.exec(prompt.slice(index))
     if (!match) return null
@@ -75,7 +76,8 @@ export function promptForModel(prompt: string): string {
         const token = readCameraMarkAt(prompt, index)
         if (token && 'mark' in token) {
             const description = token.mark.description?.trim()
-            if (!description) throw new Error(translateGlobal('components.utils.studio.camera.mark.a48b3526', {p0: token.mark.label}))
+            if (!description)
+                throw new Error(translateGlobal('components.utils.studio.camera.mark.a48b3526', {p0: token.mark.label}))
             result += description
             index += token.length
             continue
@@ -91,11 +93,17 @@ export function promptForModel(prompt: string): string {
     return result
 }
 
-export function cameraMarkParameters(prompt: string): { motion?: string; shootingTechnique?: string } {
+export function cameraMarkParameters(prompt: string): {motion?: string; shootingTechnique?: string} {
     const marks = listCameraMarks(prompt)
     const separator = translateGlobal('components.shared.bac0ba03')
-    const motion = marks.filter((mark) => mark.kind === 'motion').map((mark) => mark.label).join(separator)
-    const shootingTechnique = marks.filter((mark) => mark.kind === 'technique').map((mark) => mark.label).join(separator)
+    const motion = marks
+        .filter((mark) => mark.kind === 'motion')
+        .map((mark) => mark.label)
+        .join(separator)
+    const shootingTechnique = marks
+        .filter((mark) => mark.kind === 'technique')
+        .map((mark) => mark.label)
+        .join(separator)
     return {
         ...(motion ? {motion} : {}),
         ...(shootingTechnique ? {shootingTechnique} : {})

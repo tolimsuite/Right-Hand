@@ -13,23 +13,21 @@ interface UseCreateFlowStepPreloadOptions {
     query: RouteLikeLocation['query']
 }
 
-export function useCreateFlowStepPreload({
-                                             enabled,
-                                             currentStep,
-                                             stepKeys,
-                                             query
-                                         }: UseCreateFlowStepPreloadOptions) {
+export function useCreateFlowStepPreload({enabled, currentStep, stepKeys, query}: UseCreateFlowStepPreloadOptions) {
     const router = useRouter()
     const hrefByStep = useMemo(
         () => new Map(stepKeys.map((step) => [step, buildCreateFlowStepPrefetchHref(step, query)])),
         [query, stepKeys]
     )
 
-    const preloadStep = useCallback((step: CreationStep) => {
-        const href = hrefByStep.get(step)
-        if (!href) return
-        router.prefetch(href)
-    }, [hrefByStep, router])
+    const preloadStep = useCallback(
+        (step: CreationStep) => {
+            const href = hrefByStep.get(step)
+            if (!href) return
+            router.prefetch(href)
+        },
+        [hrefByStep, router]
+    )
 
     useEffect(() => {
         if (!enabled) return

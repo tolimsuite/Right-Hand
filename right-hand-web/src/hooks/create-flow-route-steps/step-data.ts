@@ -1,6 +1,5 @@
 'use client'
 
-
 import {translate as translateGlobal} from '@/locales'
 import {message, Modal} from 'antd'
 import {applyStoryboardScriptPanelsFromApi} from '@/hooks/use-create-flow-storyboard-sync'
@@ -60,11 +59,7 @@ export async function loadStoryScriptFromApi(ctx: RouteStepsCtx): Promise<void> 
     if (shouldSkipFlowProjectScopedApis(route)) return
 
     const stepKey = routePathToCreationStep(route.path)
-    if (
-        stepKey !== 'story-script' &&
-        stepKey !== 'scene-character' &&
-        !isSeriesEpisodeListPath(route.path)
-    ) {
+    if (stepKey !== 'story-script' && stepKey !== 'scene-character' && !isSeriesEpisodeListPath(route.path)) {
         return
     }
 
@@ -82,24 +77,15 @@ export async function loadStoryScriptFromApi(ctx: RouteStepsCtx): Promise<void> 
     setBox(ctx, ctx.storyScriptLoadGeneration, ctx.storyScriptLoadGeneration.value + 1)
     const gen = ctx.storyScriptLoadGeneration.value
 
-    const previousEditorHtml = (
-        useCreationStore.getState().formData.storyScript.content || ''
-    ).trim()
+    const previousEditorHtml = (useCreationStore.getState().formData.storyScript.content || '').trim()
 
     setBox(ctx, ctx.storyScriptDetailLoading, true)
     try {
         const data = await userScriptDetailByProject(saveCtx)
         if (gen !== ctx.storyScriptLoadGeneration.value) return
 
-        const ctxAfter = await resolveStoryScriptSaveContext(
-            useCreationStore.getState(),
-            ctx.getRoute()
-        )
-        if (
-            !ctxAfter ||
-            ctxAfter.projectId !== saveCtx.projectId ||
-            ctxAfter.episodeId !== saveCtx.episodeId
-        ) {
+        const ctxAfter = await resolveStoryScriptSaveContext(useCreationStore.getState(), ctx.getRoute())
+        if (!ctxAfter || ctxAfter.projectId !== saveCtx.projectId || ctxAfter.episodeId !== saveCtx.episodeId) {
             return
         }
 
@@ -128,8 +114,12 @@ export async function loadStoryScriptFromApi(ctx: RouteStepsCtx): Promise<void> 
             }
         })
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.717bc973'))
+        const err = e as {msg?: string; message?: string}
+        message.error(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.717bc973')
+        )
     } finally {
         setBox(ctx, ctx.storyScriptDetailLoading, false)
         if (ctx.storyScriptDetailInFlightKey.value === fetchKey) {
@@ -166,8 +156,7 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
     }
 
     const fetchKey = `${saveCtx.projectId}-${saveCtx.episodeId}`
-    const shouldForceRefresh =
-        stepKey === 'storyboard-video' || stepKey === 'dubbing' || stepKey === 'preview'
+    const shouldForceRefresh = stepKey === 'storyboard-video' || stepKey === 'dubbing' || stepKey === 'preview'
     const requestKey = fetchKey
     if (ctx.storyboardListInFlightKey.value === requestKey) return
     if (!shouldForceRefresh && ctx.storyboardListFetchedKey.value === fetchKey) {
@@ -187,15 +176,8 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
         })
         if (gen !== ctx.storyboardListLoadGeneration.value) return
 
-        const ctxAfter = await resolveStoryScriptSaveContext(
-            useCreationStore.getState(),
-            ctx.getRoute()
-        )
-        if (
-            !ctxAfter ||
-            ctxAfter.projectId !== saveCtx.projectId ||
-            ctxAfter.episodeId !== saveCtx.episodeId
-        ) {
+        const ctxAfter = await resolveStoryScriptSaveContext(useCreationStore.getState(), ctx.getRoute())
+        if (!ctxAfter || ctxAfter.projectId !== saveCtx.projectId || ctxAfter.episodeId !== saveCtx.episodeId) {
             return
         }
 
@@ -207,8 +189,7 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
         const scriptPanels = storeNow.formData.storyboardScript.panels as StoryboardPanel[]
         applyStoryboardImageImmediatePanelLoadingRestore(storeNow, ctx.getRoute(), scriptPanels)
         hydrateStoryboardVideoLiveGenFromScopes(useCreationStore.getState(), ctx.getRoute())
-        const videoPanels = useCreationStore.getState().formData.storyboardVideo.panels as
-            StoryboardVideoPanel[]
+        const videoPanels = useCreationStore.getState().formData.storyboardVideo.panels as StoryboardVideoPanel[]
         applyStoryboardVideoImmediatePanelLoadingRestore(
             useCreationStore.getState(),
             ctx.getRoute(),
@@ -228,8 +209,12 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
         }))
         setBox(ctx, ctx.storyboardListFetchedKey, fetchKey)
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.6e3be556'))
+        const err = e as {msg?: string; message?: string}
+        message.error(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.6e3be556')
+        )
     } finally {
         if (ctx.storyboardListInFlightKey.value === requestKey) {
             setBox(ctx, ctx.storyboardListInFlightKey, null)
@@ -245,9 +230,7 @@ export async function saveStoryScriptToServer(ctx: RouteStepsCtx): Promise<boole
         message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.9f66fe5a'))
         return false
     }
-    const originalText = storyScriptOriginalTextForApi(
-        useCreationStore.getState().formData.storyScript.content || ''
-    )
+    const originalText = storyScriptOriginalTextForApi(useCreationStore.getState().formData.storyScript.content || '')
     try {
         queueStoryScriptAutoSave(saveCtx, originalText)
         const row = await saveStoryScriptAsNewVersion(saveCtx, originalText, (server) => {
@@ -265,8 +248,12 @@ export async function saveStoryScriptToServer(ctx: RouteStepsCtx): Promise<boole
         }
         return true
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.cfd01331'))
+        const err = e as {msg?: string; message?: string}
+        message.error(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.cfd01331')
+        )
         return false
     }
 }
@@ -289,16 +276,13 @@ export function storyScriptFetchKeyFromDeps(deps: readonly unknown[]): string | 
         Number.isFinite(storePid) && storePid > 0
             ? storePid
             : Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0
-                ? routeProjectIdRaw
-                : null
+              ? routeProjectIdRaw
+              : null
     if (!projectId) return null
     const routeEpRaw = deps[7]
     const storeEp = deps[2]
     const routeEp =
-        routeEpRaw !== undefined &&
-        routeEpRaw !== '' &&
-        Number.isFinite(Number(routeEpRaw)) &&
-        Number(routeEpRaw) >= 0
+        routeEpRaw !== undefined && routeEpRaw !== '' && Number.isFinite(Number(routeEpRaw)) && Number(routeEpRaw) >= 0
             ? Number(routeEpRaw)
             : null
     const projectType = deps[3] as UserProjectType | null
@@ -311,8 +295,8 @@ export function storyScriptFetchKeyFromDeps(deps: readonly unknown[]): string | 
             routeEp != null && routeEp > 0
                 ? routeEp
                 : storeMatchesProject && storeEp != null && Number(storeEp) > 0
-                    ? Number(storeEp)
-                    : null
+                  ? Number(storeEp)
+                  : null
         if (e == null) return null
         episodeId = e
     } else {
@@ -326,9 +310,7 @@ export function storyScriptFetchKeyFromDeps(deps: readonly unknown[]): string | 
 
 export function shouldLoadStoryScriptForRoute(path: string): boolean {
     const stepKey = routePathToCreationStep(path)
-    return (
-        stepKey === 'story-script' || stepKey === 'scene-character' || isSeriesEpisodeListPath(path)
-    )
+    return stepKey === 'story-script' || stepKey === 'scene-character' || isSeriesEpisodeListPath(path)
 }
 
 export function shouldLoadStoryboardListForRoute(path: string): boolean {

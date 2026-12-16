@@ -9,7 +9,7 @@ type StoreSlice = {
     currentEpisodeId: number | null
     currentProjectType: UserProjectType | null
     setCurrentProjectType: (t: UserProjectType | null) => void
-    setCurrentProjectContext: (p: { projectId?: number | null; episodeId?: number | null }) => void
+    setCurrentProjectContext: (p: {projectId?: number | null; episodeId?: number | null}) => void
 }
 
 function parseRouteEpisodeId(route: RouteLikeLocation): number | null {
@@ -22,15 +22,13 @@ function parseRouteEpisodeId(route: RouteLikeLocation): number | null {
 export async function ensureScriptSaveContextForUpload(
     store: StoreSlice,
     route: RouteLikeLocation
-): Promise<{ projectId: number; episodeId: number; projectType: UserProjectType } | null> {
+): Promise<{projectId: number; episodeId: number; projectType: UserProjectType} | null> {
     const routePid = Number(route.query.projectId ?? route.query.id ?? route.query.workId)
-    const projectId =
-        store.currentProjectId ?? (Number.isFinite(routePid) && routePid > 0 ? routePid : null)
+    const projectId = store.currentProjectId ?? (Number.isFinite(routePid) && routePid > 0 ? routePid : null)
     if (!projectId) return null
 
     const storePid = Number(store.currentProjectId)
-    const storeMatchesProject =
-        Number.isFinite(storePid) && storePid > 0 && storePid === projectId
+    const storeMatchesProject = Number.isFinite(storePid) && storePid > 0 && storePid === projectId
 
     let projectType: UserProjectType | null = storeMatchesProject ? store.currentProjectType : null
     if (!projectType) {

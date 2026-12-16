@@ -6,7 +6,11 @@ export function parseStudioMode(value: string | null | undefined): StudioMode | 
 }
 
 export function safeStudioScopePart(value: string | null | undefined, fallback = 'default'): string {
-    return String(value ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || fallback
+    return (
+        String(value ?? '')
+            .replace(/[^a-zA-Z0-9_-]/g, '')
+            .slice(0, 64) || fallback
+    )
 }
 
 export function buildStudioModeHref(search: string, mode: StudioMode): string {

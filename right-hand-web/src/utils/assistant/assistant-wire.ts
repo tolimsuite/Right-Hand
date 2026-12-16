@@ -25,7 +25,8 @@ import {assistantActivity} from './assistant-activities'
 type JsonObject = Record<string, unknown>
 
 function object(value: unknown): JsonObject {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.b0580510'))
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.b0580510'))
     return value as JsonObject
 }
 
@@ -37,14 +38,17 @@ function id(value: unknown): string {
 
 function revision(value: unknown): number {
     const parsed = Number(value)
-    if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.1e4473da'))
+    if (!Number.isSafeInteger(parsed) || parsed < 0)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.1e4473da'))
     return parsed
 }
 
 function messageReference(value: unknown): AssistantMessageReference {
     const row = object(value)
     const available = row.status === 'AVAILABLE'
-    const mediaKind = ['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'].includes(String(row.mediaKind)) ? row.mediaKind as AssistantMessageReference['mediaKind'] : undefined
+    const mediaKind = ['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'].includes(String(row.mediaKind))
+        ? (row.mediaKind as AssistantMessageReference['mediaKind'])
+        : undefined
     const kind = String(row.kind || '')
     return {
         ordinal: revision(row.ordinal),
@@ -65,7 +69,12 @@ function messageReference(value: unknown): AssistantMessageReference {
 
 export function assistantSessionSummary(value: unknown): AssistantSessionSummary {
     const row = object(value)
-    if (row.moduleCode !== 'UNIVERSAL' && row.moduleCode !== 'SCREENWRITER' && row.moduleCode !== 'SPATIAL_PREVIS' && row.moduleCode !== 'PREVIZ_3DBOX')
+    if (
+        row.moduleCode !== 'UNIVERSAL' &&
+        row.moduleCode !== 'SCREENWRITER' &&
+        row.moduleCode !== 'SPATIAL_PREVIS' &&
+        row.moduleCode !== 'PREVIZ_3DBOX'
+    )
         throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.d442a156'))
     return {
         sessionId: id(row.sessionId),
@@ -78,7 +87,8 @@ export function assistantSessionSummary(value: unknown): AssistantSessionSummary
         workspaceId: row.workspaceId == null ? undefined : id(row.workspaceId),
         nodeObjectId: optionalText(row.nodeObjectId),
         previzProjectId: optionalText(row.previzProjectId),
-        updatedAt: (row.updatedAt ?? row.lastActiveTime) == null ? undefined : String(row.updatedAt ?? row.lastActiveTime)
+        updatedAt:
+            (row.updatedAt ?? row.lastActiveTime) == null ? undefined : String(row.updatedAt ?? row.lastActiveTime)
     }
 }
 
@@ -86,13 +96,16 @@ export function assistantRun(value: unknown): AssistantRun | null {
     if (value == null) return null
     const row = object(value)
     return {
-        runId: id(row.runId), stateRevision: revision(row.revision ?? row.stateRevision),
-        executionPreference: row.executionPreference === 'AUTO' ? 'AUTO' : row.executionPreference === 'MANUAL' ? 'MANUAL' : undefined,
+        runId: id(row.runId),
+        stateRevision: revision(row.revision ?? row.stateRevision),
+        executionPreference:
+            row.executionPreference === 'AUTO' ? 'AUTO' : row.executionPreference === 'MANUAL' ? 'MANUAL' : undefined,
         automaticTextExecution: row.automaticTextExecution === true,
         automaticTextFailure: typeof row.automaticTextFailure === 'string' ? row.automaticTextFailure : undefined,
         selectedSkillCode: row.selectedSkillCode == null ? undefined : String(row.selectedSkillCode),
         selectedModels: assistantModelSelections(row.selectedModels),
-        status: String(row.status), pauseReason: row.pauseReason == null ? undefined : String(row.pauseReason),
+        status: String(row.status),
+        pauseReason: row.pauseReason == null ? undefined : String(row.pauseReason),
         requestDigest: row.requestDigest == null ? undefined : String(row.requestDigest),
         contextDigest: row.contextDigest == null ? undefined : String(row.contextDigest),
         planningAttempt: Number(row.planningAttempt || 0),
@@ -107,11 +120,14 @@ export function assistantRun(value: unknown): AssistantRun | null {
 export function assistantAnswerDraft(value: unknown): AssistantAnswerDraft {
     const row = object(value)
     const state = row.answerState
-    if (state !== 'ANSWERED' && state !== 'PARTIAL' && state !== 'UNANSWERED' && state !== 'CLEARED') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.0e1cc862'))
+    if (state !== 'ANSWERED' && state !== 'PARTIAL' && state !== 'UNANSWERED' && state !== 'CLEARED')
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.0e1cc862'))
     return {
-        questionId: String(row.questionId), revision: revision(row.draftRevision),
+        questionId: String(row.questionId),
+        revision: revision(row.draftRevision),
         selectedOptionIds: Array.isArray(row.selectedOptionIds) ? row.selectedOptionIds.map(String) : [],
-        freeText: row.freeText == null ? '' : String(row.freeText), state
+        freeText: row.freeText == null ? '' : String(row.freeText),
+        state
     }
 }
 
@@ -148,17 +164,22 @@ function inputRequest(value: unknown): AssistantInputRequest | null {
                     label: String(option.label),
                     description: option.description == null ? undefined : String(option.description),
                     exclusive: option.exclusive === true,
-                    controlAction: option.controlAction === 'PAUSE_RUN' ? 'PAUSE_RUN' as const : undefined
+                    controlAction: option.controlAction === 'PAUSE_RUN' ? ('PAUSE_RUN' as const) : undefined
                 }
             })
         }
     })
     const view = row.view == null ? null : object(row.view)
     return {
-        schemaVersion: Number(row.schemaVersion || 1), requestId: id(row.requestId), runId: id(row.runId),
-        createdAt: optionalText(row.createdAt), completedAt: optionalText(row.completedAt),
-        schemaDigest: String(row.schemaDigest), contextDigest: String(row.contextDigest),
-        status: row.status as AssistantInputRequest['status'], questions,
+        schemaVersion: Number(row.schemaVersion || 1),
+        requestId: id(row.requestId),
+        runId: id(row.runId),
+        createdAt: optionalText(row.createdAt),
+        completedAt: optionalText(row.completedAt),
+        schemaDigest: String(row.schemaDigest),
+        contextDigest: String(row.contextDigest),
+        status: row.status as AssistantInputRequest['status'],
+        questions,
         drafts: (Array.isArray(row.drafts) ? row.drafts : []).map(assistantAnswerDraft),
         cursorQuestionId: view?.cursorQuestionId == null ? undefined : String(view.cursorQuestionId)
     }
@@ -170,39 +191,56 @@ export function assistantSessionSnapshot(value: unknown, actorId: string): Assis
     const messages = (Array.isArray(row.messages) ? row.messages : []).map((value): AssistantMessage => {
         const message = object(value)
         const role = String(message.role).toLowerCase()
-        const draft = role === 'assistant' && message.status === 'COMPLETE' && message.flowScreenplayDraft
-            ? object(message.flowScreenplayDraft) : undefined
+        const draft =
+            role === 'assistant' && message.status === 'COMPLETE' && message.flowScreenplayDraft
+                ? object(message.flowScreenplayDraft)
+                : undefined
         const selection = draft?.selection ? object(draft.selection) : undefined
-        const range = selection && typeof selection.start === 'number' && typeof selection.end === 'number'
-        && Number.isSafeInteger(selection.start) && Number.isSafeInteger(selection.end)
-        && selection.start >= 0 && selection.end > selection.start
-            ? {start: selection.start, end: selection.end} : undefined
-        const flowScreenplayDraft = draft && typeof draft.baseline === 'string'
-        && /^script:[0-9]+:v[0-9]+:[a-f0-9]{64}$/.test(draft.baseline)
-        && (draft.outcome === 'EPISODE_DRAFT' || draft.outcome === 'SELECTION_DRAFT' && range)
-            ? {
-                baseline: draft.baseline,
-                outcome: draft.outcome,
-                selection: range
-            } as AssistantMessage['flowScreenplayDraft'] : undefined
+        const range =
+            selection &&
+            typeof selection.start === 'number' &&
+            typeof selection.end === 'number' &&
+            Number.isSafeInteger(selection.start) &&
+            Number.isSafeInteger(selection.end) &&
+            selection.start >= 0 &&
+            selection.end > selection.start
+                ? {start: selection.start, end: selection.end}
+                : undefined
+        const flowScreenplayDraft =
+            draft &&
+            typeof draft.baseline === 'string' &&
+            /^script:[0-9]+:v[0-9]+:[a-f0-9]{64}$/.test(draft.baseline) &&
+            (draft.outcome === 'EPISODE_DRAFT' || (draft.outcome === 'SELECTION_DRAFT' && range))
+                ? ({
+                      baseline: draft.baseline,
+                      outcome: draft.outcome,
+                      selection: range
+                  } as AssistantMessage['flowScreenplayDraft'])
+                : undefined
         return {
             id: id(message.messageId ?? message.id),
             seq: revision(message.seq),
             runId: message.runtimeRunId == null ? undefined : id(message.runtimeRunId),
             role: role === 'user' || role === 'assistant' ? role : 'system',
-            content: Array.isArray(message.parts) && message.parts.some((part) => object(part).type === 'TEXT')
-                ? message.parts.filter((part) => object(part).type === 'TEXT').map((part) => String(object(part).text ?? '')).join('\n')
-                : String(message.content ?? message.contentText ?? ''),
+            content:
+                Array.isArray(message.parts) && message.parts.some((part) => object(part).type === 'TEXT')
+                    ? message.parts
+                          .filter((part) => object(part).type === 'TEXT')
+                          .map((part) => String(object(part).text ?? ''))
+                          .join('\n')
+                    : String(message.content ?? message.contentText ?? ''),
             messageKind: optionalText(message.messageKind),
             status: String(message.status || ''),
             createdAt: String(message.createdAt || ''),
             ...(flowScreenplayDraft ? {flowScreenplayDraft} : {}),
-            references: role === 'user' && Array.isArray(message.references) ? message.references.map(messageReference) : []
+            references:
+                role === 'user' && Array.isArray(message.references) ? message.references.map(messageReference) : []
         }
     })
     const tasks = Array.isArray(row.tasks) ? row.tasks.map(assistantTask) : []
     const activeRun = assistantRun(row.activeRun)
-    if (activeRun && tasks.some((task) => !['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(task.status))) activeRun.hasActiveTasks = true
+    if (activeRun && tasks.some((task) => !['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(task.status)))
+        activeRun.hasActiveTasks = true
     return {
         ...assistantSessionSummary(session),
         actorId,
@@ -211,11 +249,17 @@ export function assistantSessionSnapshot(value: unknown, actorId: string): Assis
         nextMessageCursor: row.hasEarlierMessages === true && messages.length ? String(messages[0].seq) : null,
         activeRun,
         inputRequest: inputRequest(row.inputRequest),
-        inputHistory: Array.isArray(row.inputHistory) ? row.inputHistory.map(inputRequest).filter((input): input is AssistantInputRequest => input !== null) : [],
+        inputHistory: Array.isArray(row.inputHistory)
+            ? row.inputHistory.map(inputRequest).filter((input): input is AssistantInputRequest => input !== null)
+            : [],
         inputHistoryHasMore: row.inputHistoryHasMore === true,
-        conversationArtifacts: Array.isArray(row.conversationArtifacts) ? row.conversationArtifacts.map(assistantArtifact) : [],
+        conversationArtifacts: Array.isArray(row.conversationArtifacts)
+            ? row.conversationArtifacts.map(assistantArtifact)
+            : [],
         conversationArtifactsHasMore: row.conversationArtifactsHasMore === true,
-        activities: Array.isArray(row.activities) ? row.activities.map(assistantActivity).filter((item): item is NonNullable<typeof item> => !!item) : [],
+        activities: Array.isArray(row.activities)
+            ? row.activities.map(assistantActivity).filter((item): item is NonNullable<typeof item> => !!item)
+            : [],
         activitiesHasMore: row.activitiesHasMore === true,
         plan: assistantPlan(row.plan),
         budget: undefined,
@@ -231,7 +275,8 @@ export function assistantSessionSnapshot(value: unknown, actorId: string): Assis
 
 export function assistantSessionPage(value: unknown): AssistantPage<AssistantSessionSummary> {
     const row = object(value)
-    if (!Array.isArray(row.items)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.166cce4d'))
+    if (!Array.isArray(row.items))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.166cce4d'))
     return {
         rows: row.items.map(assistantSessionSummary),
         nextCursor: row.nextCursor == null ? null : String(row.nextCursor)
@@ -240,10 +285,13 @@ export function assistantSessionPage(value: unknown): AssistantPage<AssistantSes
 
 export function assistantEventsPage(value: unknown): AssistantEventsPage {
     const row = object(value)
-    if (!Array.isArray(row.items)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.7695d28a'))
+    if (!Array.isArray(row.items))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.7695d28a'))
     return {
-        events: row.items as AssistantEventsPage['events'], nextSeq: revision(row.scannedThroughSeq),
-        hasMore: row.hasMore === true, snapshotRequired: row.snapshotRequired === true
+        events: row.items as AssistantEventsPage['events'],
+        nextSeq: revision(row.scannedThroughSeq),
+        hasMore: row.hasMore === true,
+        snapshotRequired: row.snapshotRequired === true
     }
 }
 
@@ -261,16 +309,26 @@ function optionalRevision(value: unknown): number | undefined {
 
 function artifactInputRefs(value: unknown): string[] {
     if (value == null) return []
-    if (!Array.isArray(value) || value.some((ref) => typeof ref !== 'string' || !ref)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.01bf6f58'))
+    if (!Array.isArray(value) || value.some((ref) => typeof ref !== 'string' || !ref))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.01bf6f58'))
     return value as string[]
 }
 
 function artifactInputBindings(value: unknown): AssistantPlan['steps'][number]['inputArtifactBindings'] {
     if (value == null) return []
-    if (!Array.isArray(value)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.a7c5111a'))
+    if (!Array.isArray(value))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.a7c5111a'))
     return value.map((entry) => {
         const binding = object(entry)
-        if (typeof binding.sourceStableStepId !== 'string' || !binding.sourceStableStepId || typeof binding.logicalArtifactId !== 'string' || !binding.logicalArtifactId || typeof binding.artifactType !== 'string' || !binding.artifactType) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.652cc969'))
+        if (
+            typeof binding.sourceStableStepId !== 'string' ||
+            !binding.sourceStableStepId ||
+            typeof binding.logicalArtifactId !== 'string' ||
+            !binding.logicalArtifactId ||
+            typeof binding.artifactType !== 'string' ||
+            !binding.artifactType
+        )
+            throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.652cc969'))
         return {
             sourceStableStepId: binding.sourceStableStepId,
             logicalArtifactId: binding.logicalArtifactId,
@@ -295,7 +353,7 @@ export function assistantPlan(value: unknown): AssistantPlan | null {
         deliverables: strings(row.deliverables),
         allowedActions: strings(row.allowedActions),
         steps: (Array.isArray(row.steps) ? row.steps : []).map((value) => {
-            const step = object(value);
+            const step = object(value)
             return {
                 stableStepId: id(step.stableStepId),
                 position: optionalRevision(step.position),
@@ -314,7 +372,7 @@ export function assistantPlan(value: unknown): AssistantPlan | null {
             }
         }),
         completionCriteria: (Array.isArray(row.completionCriteria) ? row.completionCriteria : []).map((value) => {
-            const criterion = object(value);
+            const criterion = object(value)
             return {
                 criterionId: id(criterion.criterionId),
                 criterionKind: String(criterion.criterionKind),
@@ -329,7 +387,10 @@ export function assistantRunStep(value: unknown): AssistantRunStep {
     return {
         stepId: id(row.stepId),
         createdAt: optionalText(row.createdAt),
-        effects: assistantTargetEffects(row.effects).filter((effect) => effect.sourceKind === 'RUNTIME_STEP' && effect.sourceId === row.stepId && row.status === 'SUCCEEDED'),
+        effects: assistantTargetEffects(row.effects).filter(
+            (effect) =>
+                effect.sourceKind === 'RUNTIME_STEP' && effect.sourceId === row.stepId && row.status === 'SUCCEEDED'
+        ),
         stableStepId: optionalText(row.stableStepId),
         planRevision: revision(row.planRevision),
         position: optionalRevision(row.position),
@@ -349,7 +410,10 @@ export function assistantRunStep(value: unknown): AssistantRunStep {
 
 function assistantTask(value: unknown): AssistantTask {
     const row = object(value)
-    const progress = typeof row.progress === 'number' && Number.isFinite(row.progress) && row.progress >= 0 && row.progress <= 100 ? row.progress : undefined
+    const progress =
+        typeof row.progress === 'number' && Number.isFinite(row.progress) && row.progress >= 0 && row.progress <= 100
+            ? row.progress
+            : undefined
     return {
         eta: normalizeTaskEta(row.eta),
         queuePosition: optionalRevision(row.queuePosition),
@@ -379,7 +443,8 @@ function assistantArtifact(value: unknown): AssistantArtifact {
         createdAt: optionalText(row.createdAt),
         title: optionalText(row.title),
         artifactId: id(row.artifactId),
-        latestTargetEffect: effect?.sourceKind === 'ARTIFACT_ADOPTION' && effect.artifactId === row.artifactId ? effect : undefined,
+        latestTargetEffect:
+            effect?.sourceKind === 'ARTIFACT_ADOPTION' && effect.artifactId === row.artifactId ? effect : undefined,
         ref: optionalText(row.ref),
         type: String(row.type),
         revision: revision(row.revision),
@@ -392,7 +457,8 @@ function assistantArtifact(value: unknown): AssistantArtifact {
 function assistantOperationApproval(value: unknown): AssistantOperationApproval | null {
     if (value == null) return null
     const row = object(value)
-    if (typeof row.maxCharge !== 'string') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.d4a87821'))
+    if (typeof row.maxCharge !== 'string')
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.d4a87821'))
     return {
         approvalId: id(row.approvalId),
         approvalRevision: revision(row.approvalRevision),

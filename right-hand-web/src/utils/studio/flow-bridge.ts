@@ -15,14 +15,18 @@ export interface StudioFlowBridgeGraph {
 export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridgeGraph {
     const nodes: StudioCanvasNode[] = []
     const edges: StudioFlowEdge[] = []
-    const script = createStudioNode('storyboard_script', {x: 38, y: 84}, {
-        title: translateGlobal('components.utils.studio.flow.bridge.b409003e'),
-        prompt: formData.storyScript.content,
-        resultSummary: formData.storyScript.content.slice(0, 180),
-        status: formData.storyScript.content.trim() ? 'success' : 'empty',
-        zoneId: 'story-script',
-        bindingKey: 'storyScript.content'
-    })
+    const script = createStudioNode(
+        'storyboard_script',
+        {x: 38, y: 84},
+        {
+            title: translateGlobal('components.utils.studio.flow.bridge.b409003e'),
+            prompt: formData.storyScript.content,
+            resultSummary: formData.storyScript.content.slice(0, 180),
+            status: formData.storyScript.content.trim() ? 'success' : 'empty',
+            zoneId: 'story-script',
+            bindingKey: 'storyScript.content'
+        }
+    )
     nodes.push(script)
 
     const assets = [
@@ -43,42 +47,54 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
         }))
     ]
     assets.forEach((asset, index) => {
-        const node = createStudioNode('image', {x: 405 + (index % 3) * 255, y: 84 + Math.floor(index / 3) * 132}, {
-            title: asset.title || translateGlobal('components.utils.studio.flow.bridge.b9ea860d', {p0: index + 1}),
-            imagePurpose: asset.imagePurpose,
-            prompt: asset.title,
-            status: asset.title ? 'success' : 'empty',
-            zoneId: 'scene-character',
-            bindingKey: asset.bindingKey
-        })
+        const node = createStudioNode(
+            'image',
+            {x: 405 + (index % 3) * 255, y: 84 + Math.floor(index / 3) * 132},
+            {
+                title: asset.title || translateGlobal('components.utils.studio.flow.bridge.b9ea860d', {p0: index + 1}),
+                imagePurpose: asset.imagePurpose,
+                prompt: asset.title,
+                status: asset.title ? 'success' : 'empty',
+                zoneId: 'scene-character',
+                bindingKey: asset.bindingKey
+            }
+        )
         nodes.push(node)
         edges.push(createStudioEdge(script.id, node.id, 'reference'))
     })
 
     formData.storyboardScript.panels.forEach((panel, index) => {
         const videoUrl = panel.finalComposeVideoUrl || panel.finalVideoUrl
-        const unit = createStudioNode('image', {x: 1438 + (index % 4) * 255, y: 84 + Math.floor(index / 4) * 132}, {
-            title: panel.title || translateGlobal('components.utils.studio.flow.bridge.71f26509', {p0: index + 1}),
-            prompt: panel.description || panel.scriptContent || '',
-            resultSummary: panel.description,
-            status: 'success',
-            imagePurpose: 'storyboard',
-            mediaUrl: panel.finalImageUrl || undefined,
-            zoneId: 'storyboard-script',
-            storyboardId: panel.id,
-            bindingKey: `storyboardScript.panels.${panel.id}`
-        })
+        const unit = createStudioNode(
+            'image',
+            {x: 1438 + (index % 4) * 255, y: 84 + Math.floor(index / 4) * 132},
+            {
+                title: panel.title || translateGlobal('components.utils.studio.flow.bridge.71f26509', {p0: index + 1}),
+                prompt: panel.description || panel.scriptContent || '',
+                resultSummary: panel.description,
+                status: 'success',
+                imagePurpose: 'storyboard',
+                mediaUrl: panel.finalImageUrl || undefined,
+                zoneId: 'storyboard-script',
+                storyboardId: panel.id,
+                bindingKey: `storyboardScript.panels.${panel.id}`
+            }
+        )
         nodes.push(unit)
         edges.push(createStudioEdge(script.id, unit.id, 'flow'))
         if (!videoUrl) return
-        const result = createStudioNode('video', {x: unit.position.x + 235, y: unit.position.y}, {
-            title: translateGlobal('components.utils.studio.flow.bridge.a6c1e604', {p0: (unit.data.title) ?? ''}),
-            status: 'success',
-            mediaUrl: videoUrl,
-            zoneId: 'storyboard-video',
-            storyboardId: panel.id,
-            bindingKey: `storyboardResult.${panel.id}`
-        })
+        const result = createStudioNode(
+            'video',
+            {x: unit.position.x + 235, y: unit.position.y},
+            {
+                title: translateGlobal('components.utils.studio.flow.bridge.a6c1e604', {p0: unit.data.title ?? ''}),
+                status: 'success',
+                mediaUrl: videoUrl,
+                zoneId: 'storyboard-video',
+                storyboardId: panel.id,
+                bindingKey: `storyboardResult.${panel.id}`
+            }
+        )
         nodes.push(result)
         edges.push(createStudioEdge(unit.id, result.id, 'flow'))
     })
@@ -86,13 +102,15 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
 }
 
 export function exportStudioToCreationFlow(nodes: StudioCanvasNode[], current: WorkData): Partial<WorkData> {
-    const script = nodes.find((node) => node.data.bindingKey === 'storyScript.content')
-        ?? nodes.find((node) => node.data.kind === 'storyboard_script')
-    const valueFor = (imagePurpose: StudioImagePurpose) => nodes
-        .filter((node) => node.data.kind === 'image' && node.data.imagePurpose === imagePurpose)
-        .sort(bindingOrder)
-        .map((node) => node.data.title.trim())
-        .filter(Boolean)
+    const script =
+        nodes.find((node) => node.data.bindingKey === 'storyScript.content') ??
+        nodes.find((node) => node.data.kind === 'storyboard_script')
+    const valueFor = (imagePurpose: StudioImagePurpose) =>
+        nodes
+            .filter((node) => node.data.kind === 'image' && node.data.imagePurpose === imagePurpose)
+            .sort(bindingOrder)
+            .map((node) => node.data.title.trim())
+            .filter(Boolean)
     const panels: StoryboardPanel[] = nodes
         .filter((node) => node.data.kind === 'image' && node.data.imagePurpose === 'storyboard')
         .sort(bindingOrder)

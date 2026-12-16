@@ -89,8 +89,7 @@ export function appendVideoFrame(
     const saved: VideoFrameLocalItem = {
         ...item,
         projectId: Number(projectId),
-        episodeId:
-            Number.isFinite(normalizedEpisodeId) && normalizedEpisodeId > 0 ? normalizedEpisodeId : null,
+        episodeId: Number.isFinite(normalizedEpisodeId) && normalizedEpisodeId > 0 ? normalizedEpisodeId : null,
         createdAt: item.createdAt || new Date().toISOString()
     }
     const target = resolveStorage(storage)
@@ -99,7 +98,6 @@ export function appendVideoFrame(
     const next = [...listVideoFrames(projectId, episodeId, target), saved]
     try {
         target.setItem(storageKey(projectId, episodeId), JSON.stringify(next))
-    } catch {
-    }
+    } catch {}
     return saved
 }

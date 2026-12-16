@@ -5,7 +5,7 @@ import type {
     DirectorObject,
     DirectorPathClip,
     DirectorSceneData,
-    DirectorTransformTuple as Vec,
+    DirectorTransformTuple as Vec
 } from '@/types'
 import {activeDirectorClip, sampleDirectorPath} from './director-path-clips'
 
@@ -13,9 +13,11 @@ export function directorAnchor(object: DirectorObject, anchor = 'chest'): Vec {
     return [
         object.transform.position[0],
         object.transform.position[1] +
-        (anchor === 'origin' ? 0 : directorActorHeight(object) * (anchor === 'head' ? 0.95 : 0.7)
-            + (object.pose.rootHeight ?? 0) * object.transform.scale[1]),
-        object.transform.position[2],
+            (anchor === 'origin'
+                ? 0
+                : directorActorHeight(object) * (anchor === 'head' ? 0.95 : 0.7) +
+                  (object.pose.rootHeight ?? 0) * object.transform.scale[1]),
+        object.transform.position[2]
     ]
 }
 
@@ -23,7 +25,7 @@ export function evaluateDirectorFollow(
     clip: DirectorPathClip,
     objects: DirectorObject[],
     time: number,
-    base: DirectorCamera,
+    base: DirectorCamera
 ): DirectorCamera {
     const p = sampleDirectorPath(clip, time)
     let camera: DirectorCamera = {
@@ -45,7 +47,7 @@ export function evaluateDirectorFollow(
     if (clip.kind === 'follow_relative') {
         const offset = new Vector3(...(follow.offset ?? [0, 1, 3])).applyAxisAngle(
             new Vector3(0, 1, 0),
-            actor.transform.rotation[1],
+            actor.transform.rotation[1]
         )
         camera = {...camera, position: offset.add(new Vector3(...anchor)).toArray()}
     }
@@ -72,7 +74,7 @@ function actorPathHeading(clip: DirectorPathClip, time: number) {
 export function applyDirectorPaths(
     scene: DirectorSceneData,
     source: DirectorSceneData,
-    time: number,
+    time: number
 ): DirectorSceneData {
     const clips = source.timeline?.pathClips ?? []
     const objects = scene.objects.map((object) => {
@@ -84,28 +86,37 @@ export function applyDirectorPaths(
         const transform = {
             ...object.transform,
             position: p.position,
-            rotation: p.rotation ?? [pitch, heading ?? yaw, roll] as Vec,
+            rotation: p.rotation ?? ([pitch, heading ?? yaw, roll] as Vec)
         }
         const pose = {...object.pose}
         const locomotion = object.actorMeta?.locomotion
         const next = sampleDirectorPath(clip, Math.min(clip.end, time + 0.02))
         const previous = sampleDirectorPath(clip, Math.max(clip.start, time - 0.02))
-        const speed = Math.hypot(next.position[0] - previous.position[0], next.position[2] - previous.position[2])
-            / Math.max(0.001, next.time - previous.time)
-        if (locomotion && locomotion !== 'idle' && speed > 0.05 && !source.timeline?.actionClips?.some(action => action.actorId === object.id)) {
+        const speed =
+            Math.hypot(next.position[0] - previous.position[0], next.position[2] - previous.position[2]) /
+            Math.max(0.001, next.time - previous.time)
+        if (
+            locomotion &&
+            locomotion !== 'idle' &&
+            speed > 0.05 &&
+            !source.timeline?.actionClips?.some((action) => action.actorId === object.id)
+        ) {
             const multiplier = locomotion === 'run' ? 1.4 : 1
-            const frequency = Math.min(locomotion === 'run' ? 1.35 : .85, Math.max(.3, speed / (locomotion === 'run' ? 2.2 : 1.4)))
+            const frequency = Math.min(
+                locomotion === 'run' ? 1.35 : 0.85,
+                Math.max(0.3, speed / (locomotion === 'run' ? 2.2 : 1.4))
+            )
             const phase = (time - clip.start) * 2 * Math.PI * frequency
             const protectedJoints = new Set(
                 (source.timeline?.poseTracks ?? [])
                     .filter((t) => t.objectId === object.id)
-                    .flatMap((t) => t.keyframes.flatMap((k) => Object.keys(k.value))),
+                    .flatMap((t) => t.keyframes.flatMap((k) => Object.keys(k.value)))
             )
             for (const [joint, value] of Object.entries({
                 leftHip: Math.sin(phase) * 25 * multiplier,
                 rightHip: -Math.sin(phase) * 25 * multiplier,
                 leftKnee: Math.max(0, -Math.sin(phase)) * 30 * multiplier,
-                rightKnee: Math.max(0, Math.sin(phase)) * 30 * multiplier,
+                rightKnee: Math.max(0, Math.sin(phase)) * 30 * multiplier
             })) {
                 if (!protectedJoints.has(joint)) pose[joint] = value
             }
@@ -120,6 +131,6 @@ export function applyDirectorPaths(
         ...scene,
         objects,
         camera: cameraAt('main-camera', scene.camera),
-        cameraBookmarks: scene.cameraBookmarks?.map((b) => ({...b, camera: cameraAt(b.id, b.camera)})),
+        cameraBookmarks: scene.cameraBookmarks?.map((b) => ({...b, camera: cameraAt(b.id, b.camera)}))
     }
 }

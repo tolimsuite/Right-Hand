@@ -23,20 +23,14 @@ export interface ModalTaskActions {
         scopeKey?: string
     ) => void
     clearStoryboardImageGenTask: (storyboardId: number, scopeKey?: string) => void
-    getStoryboardImageGenTask: (
-        storyboardId: number,
-        scopeKey?: string
-    ) => StoryboardImageGenTaskSnapshot | null
+    getStoryboardImageGenTask: (storyboardId: number, scopeKey?: string) => StoryboardImageGenTaskSnapshot | null
     setStoryboardImagePromptGenTask: (
         storyboardId: number,
-        payload: { taskId: number; sceneIdx: number },
+        payload: {taskId: number; sceneIdx: number},
         scopeKey?: string
     ) => void
     clearStoryboardImagePromptGenTask: (storyboardId: number, scopeKey?: string) => void
-    getStoryboardImagePromptGenTask: (
-        storyboardId: number,
-        scopeKey?: string
-    ) => StoryboardImageGenTaskSnapshot | null
+    getStoryboardImagePromptGenTask: (storyboardId: number, scopeKey?: string) => StoryboardImageGenTaskSnapshot | null
     setStoryboardVideoPromptGenTask: (
         storyboardId: number,
         payload: {
@@ -63,10 +57,7 @@ export interface ModalTaskActions {
         scopeKey?: string
     ) => void
     clearStoryboardVideoGenTask: (storyboardId: number, scopeKey?: string) => void
-    getStoryboardVideoGenTask: (
-        storyboardId: number,
-        scopeKey?: string
-    ) => StoryboardVideoGenTaskSnapshot | null
+    getStoryboardVideoGenTask: (storyboardId: number, scopeKey?: string) => StoryboardVideoGenTaskSnapshot | null
     setStoryboardDubbingGenTask: (
         storyboardId: number,
         payload: {
@@ -81,13 +72,10 @@ export interface ModalTaskActions {
         scopeKey?: string
     ) => void
     clearStoryboardDubbingGenTask: (storyboardId: number, scopeKey?: string) => void
-    getStoryboardDubbingGenTask: (
-        storyboardId: number,
-        scopeKey?: string
-    ) => StoryboardDubbingGenTaskSnapshot | null
+    getStoryboardDubbingGenTask: (storyboardId: number, scopeKey?: string) => StoryboardDubbingGenTaskSnapshot | null
     setEpisodeExportFollowTask: (
         scopeKey: string,
-        payload: { episodeEditorId?: number | null; taskId?: number; active?: boolean }
+        payload: {episodeEditorId?: number | null; taskId?: number; active?: boolean}
     ) => void
     clearEpisodeExportFollowTask: (scopeKey?: string) => void
     getEpisodeExportFollowTask: (scopeKey?: string) => {
@@ -121,9 +109,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             const kind = payload.kind ?? prev?.kind
             const imageIdxRaw = payload.imageIdx ?? prev?.imageIdx
             const imageIdx =
-                imageIdxRaw != null && Number.isFinite(Number(imageIdxRaw))
-                    ? Number(imageIdxRaw)
-                    : undefined
+                imageIdxRaw != null && Number.isFinite(Number(imageIdxRaw)) ? Number(imageIdxRaw) : undefined
             get().mergeStep4PlusLiveGenForScopeKey(key, {
                 storyboardImageGenTasksByStoryboardId: {
                     ...(base.storyboardImageGenTasksByStoryboardId || {}),
@@ -151,10 +137,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             })
         },
 
-        getStoryboardImageGenTask(
-            storyboardId: number,
-            scopeKey?: string
-        ): StoryboardImageGenTaskSnapshot | null {
+        getStoryboardImageGenTask(storyboardId: number, scopeKey?: string): StoryboardImageGenTaskSnapshot | null {
             const sid = Number(storyboardId)
             if (!Number.isFinite(sid) || sid <= 0) return null
             const key = scopeKey || get().step3GenVisualScopeKey()
@@ -177,7 +160,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
 
         setStoryboardImagePromptGenTask(
             storyboardId: number,
-            payload: { taskId: number; sceneIdx: number },
+            payload: {taskId: number; sceneIdx: number},
             scopeKey?: string
         ) {
             const sid = Number(storyboardId)
@@ -272,8 +255,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             if (!hit) return null
             const tid = Number(hit.taskId)
             if (!Number.isFinite(tid) || tid <= 0) return null
-            const taskKind =
-                hit.taskKind === 'multi-video-prompt-gen' ? 'multi-video-prompt-gen' : 'video-prompt-gen'
+            const taskKind = hit.taskKind === 'multi-video-prompt-gen' ? 'multi-video-prompt-gen' : 'video-prompt-gen'
             return {
                 taskId: tid,
                 sceneIdx: Number(hit.sceneIdx) || 0,
@@ -328,10 +310,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             })
         },
 
-        getStoryboardVideoGenTask(
-            storyboardId: number,
-            scopeKey?: string
-        ): StoryboardVideoGenTaskSnapshot | null {
+        getStoryboardVideoGenTask(storyboardId: number, scopeKey?: string): StoryboardVideoGenTaskSnapshot | null {
             const sid = Number(storyboardId)
             if (!Number.isFinite(sid) || sid <= 0) return null
             const key = scopeKey || get().step3GenVisualScopeKey()
@@ -347,10 +326,10 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
                     hit.taskKind === 'multi'
                         ? 'multi'
                         : hit.taskKind === 'edge'
-                            ? 'edge'
-                            : hit.taskKind === 'grid'
-                                ? 'grid'
-                                : 'i2v',
+                          ? 'edge'
+                          : hit.taskKind === 'grid'
+                            ? 'grid'
+                            : 'i2v',
                 ...(String(hit.message ?? '').trim() ? {message: String(hit.message).trim()} : {}),
                 ...(String(hit.stepTitle ?? '').trim() ? {stepTitle: String(hit.stepTitle).trim()} : {})
             }
@@ -388,8 +367,8 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             const mergedAudio = hasAudio
                 ? audioRecordId
                 : Number.isFinite(prevAudio) && prevAudio > 0
-                    ? prevAudio
-                    : undefined
+                  ? prevAudio
+                  : undefined
             get().mergeStep4PlusLiveGenForScopeKey(key, {
                 storyboardDubbingGenTasksByStoryboardId: {
                     ...(base.storyboardDubbingGenTasksByStoryboardId || {}),
@@ -418,10 +397,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
             })
         },
 
-        getStoryboardDubbingGenTask(
-            storyboardId: number,
-            scopeKey?: string
-        ): StoryboardDubbingGenTaskSnapshot | null {
+        getStoryboardDubbingGenTask(storyboardId: number, scopeKey?: string): StoryboardDubbingGenTaskSnapshot | null {
             const sid = Number(storyboardId)
             if (!Number.isFinite(sid) || sid <= 0) return null
             const key = scopeKey || get().step3GenVisualScopeKey()
@@ -448,7 +424,7 @@ export function createModalTaskSlice(_set: CreationSet, get: CreationGet): Modal
 
         setEpisodeExportFollowTask(
             scopeKey: string,
-            payload: { episodeEditorId?: number | null; taskId?: number; active?: boolean }
+            payload: {episodeEditorId?: number | null; taskId?: number; active?: boolean}
         ) {
             const key = String(scopeKey || '').trim()
             if (!key || key.startsWith('0:')) return

@@ -37,6 +37,12 @@ export interface NotificationTicket {
 
 export interface NotificationEvent extends Partial<NotificationState> {
     eventId: string
-    eventType: 'STATE_SYNC' | 'NOTIFICATION_PUBLISHED' | 'NOTIFICATION_WITHDRAWN' | 'NOTIFICATION_STATE_CHANGED' | 'HEARTBEAT_ACK' | 'SESSION_CLOSED'
-    message?: { id?: string; nonce?: string } | null
+    eventType:
+        | 'STATE_SYNC'
+        | 'NOTIFICATION_PUBLISHED'
+        | 'NOTIFICATION_WITHDRAWN'
+        | 'NOTIFICATION_STATE_CHANGED'
+        | 'HEARTBEAT_ACK'
+        | 'SESSION_CLOSED'
+    message?: {id?: string; nonce?: string} | null
 }

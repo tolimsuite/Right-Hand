@@ -18,7 +18,7 @@ import {AddNodeMenuLabel} from './add-node-menu-label'
 
 export interface PaneContextMenuProps {
     boundsRef: RefObject<HTMLElement | null>
-    client: { x: number; y: number }
+    client: {x: number; y: number}
     canPaste: boolean
     canUndo: boolean
     saving: boolean
@@ -36,31 +36,31 @@ export interface PaneContextMenuProps {
 }
 
 const MENU_ICON: Record<PaneMenuItemId, React.ReactNode> = {
-    add: <AppstoreAddOutlined/>,
-    paste: <SnippetsOutlined/>,
-    undo: <RollbackOutlined/>,
-    upload: <CloudUploadOutlined/>,
-    save: <SaveOutlined/>
+    add: <AppstoreAddOutlined />,
+    paste: <SnippetsOutlined />,
+    undo: <RollbackOutlined />,
+    upload: <CloudUploadOutlined />,
+    save: <SaveOutlined />
 }
 
 export function PaneContextMenu({
-                                    boundsRef,
-                                    client,
-                                    canPaste,
-                                    canUndo,
-                                    saving,
-                                    sourceKind,
-                                    connectionRole = 'source',
-                                    platform,
-                                    mode = 'full',
-                                    canvasMode = 'free',
-                                    onAdd,
-                                    onPaste,
-                                    onUndo,
-                                    onUpload,
-                                    onSave,
-                                    onClose
-                                }: PaneContextMenuProps) {
+    boundsRef,
+    client,
+    canPaste,
+    canUndo,
+    saving,
+    sourceKind,
+    connectionRole = 'source',
+    platform,
+    mode = 'full',
+    canvasMode = 'free',
+    onAdd,
+    onPaste,
+    onUndo,
+    onUpload,
+    onSave,
+    onClose
+}: PaneContextMenuProps) {
     const translate = useTranslation()
     const [addOpen, setAddOpen] = useState(mode === 'add-only')
     const menuRef = useContextMenuPlacement({boundsRef, client})
@@ -70,9 +70,7 @@ export function PaneContextMenu({
         enabled: addOpen && mode === 'full'
     })
     const allowed = new Set(
-        canvasMode === 'flow'
-            ? ([] as NodeKind[])
-            : allowedConnectionKinds(sourceKind, connectionRole, canvasMode)
+        canvasMode === 'flow' ? ([] as NodeKind[]) : allowedConnectionKinds(sourceKind, connectionRole, canvasMode)
     )
     const entries = PANE_ADD_MENU.filter((item) => allowed.has(item.kind))
     const command = (id: PaneMenuItemId) => {
@@ -93,7 +91,11 @@ export function PaneContextMenu({
             ref={menuRef}
             className={`pane-context-menu${mode === 'add-only' ? ' pane-context-menu--add-only' : ''}`}
             role={mode === 'full' ? 'menu' : 'dialog'}
-            aria-label={mode === 'full' ? translate('components.canvas.chrome.pane.context.menu.84254401') : translate('components.canvas.chrome.pane.context.menu.5bb97f7b')}
+            aria-label={
+                mode === 'full'
+                    ? translate('components.canvas.chrome.pane.context.menu.84254401')
+                    : translate('components.canvas.chrome.pane.context.menu.5bb97f7b')
+            }
         >
             {mode === 'full' ? (
                 <div className="pane-context-menu__root">
@@ -115,18 +117,21 @@ export function PaneContextMenu({
                                 <i>{MENU_ICON[item.id]}</i>
                                 <span>{item.label}</span>
                                 {item.shortcut ? <small>{item.shortcut}</small> : null}
-                                {item.id === 'add' ? <RightOutlined className="pane-context-menu__arrow"/> : null}
+                                {item.id === 'add' ? <RightOutlined className="pane-context-menu__arrow" /> : null}
                             </button>
                         ))}
                 </div>
             ) : null}
 
             {addOpen && canvasMode === 'free' ? (
-                <div ref={flyoutRef} className="pane-context-menu__flyout"
-                     aria-label={translate('components.canvas.chrome.pane.context.menu.1a4335a1')}>
+                <div
+                    ref={flyoutRef}
+                    className="pane-context-menu__flyout"
+                    aria-label={translate('components.canvas.chrome.pane.context.menu.1a4335a1')}
+                >
                     {entries.map(({kind}) => (
                         <button key={kind} type="button" onClick={() => onAdd(kind)}>
-                            <AddNodeMenuLabel kind={kind}/>
+                            <AddNodeMenuLabel kind={kind} />
                         </button>
                     ))}
                 </div>

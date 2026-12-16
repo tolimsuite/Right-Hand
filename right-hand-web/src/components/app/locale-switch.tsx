@@ -24,12 +24,10 @@ export function LocaleSwitch() {
     return (
         <Button
             className={styles.switchButton}
-            icon={<GlobalOutlined/>}
+            icon={<GlobalOutlined />}
             shape="round"
             aria-label={translate('locale.aria.switch')}
-            title={translate(
-                nextLocale === 'zh-CN' ? 'locale.action.switch_to_zh' : 'locale.action.switch_to_en'
-            )}
+            title={translate(nextLocale === 'zh-CN' ? 'locale.action.switch_to_zh' : 'locale.action.switch_to_en')}
             onClick={() => {
                 void switchLocale(nextLocale)
             }}

@@ -96,20 +96,21 @@ export function SelectAssetVoiceTab({open, selectedIds, onSelect}: SelectAssetVo
         <div className="saim-voice-tab">
             {loading ? (
                 <div className="saim-voice-empty">
-                    <Spin size="large"/>
-                    <p className="saim-voice-empty__text">{translate('components.steps.select.asset.voice.tab.9817ab99')}</p>
+                    <Spin size="large" />
+                    <p className="saim-voice-empty__text">
+                        {translate('components.steps.select.asset.voice.tab.9817ab99')}
+                    </p>
                 </div>
             ) : voices.length === 0 ? (
                 <div className="saim-voice-empty">
-                    <p className="saim-voice-empty__text">{translate('components.steps.select.asset.voice.tab.5ac299cf')}</p>
+                    <p className="saim-voice-empty__text">
+                        {translate('components.steps.select.asset.voice.tab.5ac299cf')}
+                    </p>
                 </div>
             ) : (
                 <div className="saim-voice-list">
                     {voices.map((v) => (
-                        <div
-                            key={v.id}
-                            className={`saim-voice-card${selectedIds.has(v.id) ? ' is-selected' : ''}`}
-                        >
+                        <div key={v.id} className={`saim-voice-card${selectedIds.has(v.id) ? ' is-selected' : ''}`}>
                             <div
                                 className={`saim-voice-card__avatar-wrap${playingId === v.id ? ' is-audio-playing' : ''}`}
                                 onClick={(e) => {
@@ -126,20 +127,24 @@ export function SelectAssetVoiceTab({open, selectedIds, onSelect}: SelectAssetVo
                                     revealDirection="fade"
                                     minShimmerMs={280}
                                 />
-                                <div className="saim-voice-card__avatar-mask"/>
+                                <div className="saim-voice-card__avatar-mask" />
                                 {playingId === v.id ? (
                                     <div className="saim-voice-card__play-inner saim-voice-card__pause">
-                    <span className="saim-voice-card__eq" aria-hidden="true">
-                      <span className="saim-eq-bar saim-eq-bar-1"/>
-                      <span className="saim-eq-bar saim-eq-bar-2"/>
-                      <span className="saim-eq-bar saim-eq-bar-3"/>
-                    </span>
+                                        <span className="saim-voice-card__eq" aria-hidden="true">
+                                            <span className="saim-eq-bar saim-eq-bar-1" />
+                                            <span className="saim-eq-bar saim-eq-bar-2" />
+                                            <span className="saim-eq-bar saim-eq-bar-3" />
+                                        </span>
                                     </div>
                                 ) : (
                                     <div className="saim-voice-card__play-inner">
-                                        <img className="saim-voice-card__play-icon" src={iconStartUrl}
-                                             alt={translate('components.steps.select.asset.voice.tab.247eebf1')}
-                                             width={24} height={24}/>
+                                        <img
+                                            className="saim-voice-card__play-icon"
+                                            src={iconStartUrl}
+                                            alt={translate('components.steps.select.asset.voice.tab.247eebf1')}
+                                            width={24}
+                                            height={24}
+                                        />
                                     </div>
                                 )}
                             </div>
@@ -157,7 +162,9 @@ export function SelectAssetVoiceTab({open, selectedIds, onSelect}: SelectAssetVo
                                     handleSelect(v)
                                 }}
                             >
-                                {selectedIds.has(v.id) ? translate('components.steps.select.asset.voice.tab.9490e432') : translate('components.steps.select.asset.voice.tab.2f733448')}
+                                {selectedIds.has(v.id)
+                                    ? translate('components.steps.select.asset.voice.tab.9490e432')
+                                    : translate('components.steps.select.asset.voice.tab.2f733448')}
                             </button>
                         </div>
                     ))}

@@ -10,11 +10,7 @@ export interface NodeRect {
 
 export const NODE_PLACEMENT_GAP = 80
 
-export function nodeRectsOverlap(
-    a: NodeRect,
-    b: NodeRect,
-    gap = NODE_PLACEMENT_GAP
-): boolean {
+export function nodeRectsOverlap(a: NodeRect, b: NodeRect, gap = NODE_PLACEMENT_GAP): boolean {
     return !(
         a.x + a.width + gap <= b.x ||
         b.x + b.width + gap <= a.x ||
@@ -24,10 +20,10 @@ export function nodeRectsOverlap(
 }
 
 export function centerNodeAtPoint(
-    point: { x: number; y: number },
-    size: { width: number; height: number },
+    point: {x: number; y: number},
+    size: {width: number; height: number},
     trailingHeight = 0
-): { x: number; y: number } {
+): {x: number; y: number} {
     return {
         x: point.x - size.width / 2,
         y: point.y - (size.height + trailingHeight) / 2
@@ -35,11 +31,11 @@ export function centerNodeAtPoint(
 }
 
 export function placeNodeWithoutOverlap(
-    desired: { x: number; y: number },
-    size: { width: number; height: number },
+    desired: {x: number; y: number},
+    size: {width: number; height: number},
     occupied: NodeRect[],
     gap = NODE_PLACEMENT_GAP
-): { x: number; y: number } {
+): {x: number; y: number} {
     const candidate = {x: desired.x, y: desired.y, width: size.width, height: size.height}
     if (!occupied.some((rect) => nodeRectsOverlap(candidate, rect, gap))) {
         return {x: desired.x, y: desired.y}
@@ -78,17 +74,17 @@ export function placeNodeWithoutOverlap(
 
 export function placeNodeBeside(
     anchor: NodeRect,
-    size: { width: number; height: number },
+    size: {width: number; height: number},
     occupied: NodeRect[],
     direction: 'left' | 'right' = 'right'
-): { x: number; y: number } {
+): {x: number; y: number} {
     const gap = NODE_PLACEMENT_GAP
     const next = {
         ...size,
         x: direction === 'right' ? anchor.x + anchor.width + gap : anchor.x - gap - size.width,
         y: anchor.y
     }
-    const row = [...occupied].sort((a, b) => direction === 'right' ? a.x - b.x : b.x + b.width - a.x - a.width)
+    const row = [...occupied].sort((a, b) => (direction === 'right' ? a.x - b.x : b.x + b.width - a.x - a.width))
     for (const rect of row) {
         if (nodeRectsOverlap(next, rect, gap)) {
             next.x = direction === 'right' ? rect.x + rect.width + gap : rect.x - size.width - gap
@@ -112,9 +108,7 @@ export function placeNewNodesWithoutOverlap(
     isNew: (node: CanvasNode) => boolean,
     gap = NODE_PLACEMENT_GAP
 ): CanvasNode[] {
-    const occupied: NodeRect[] = nodes
-        .filter((node) => !isNew(node))
-        .map((node) => toNodeRect(node))
+    const occupied: NodeRect[] = nodes.filter((node) => !isNew(node)).map((node) => toNodeRect(node))
     return nodes.map((node) => {
         if (!isNew(node)) return node
         const size = nodeDimensions(node)
@@ -125,10 +119,7 @@ export function placeNewNodesWithoutOverlap(
     })
 }
 
-export function packNodesWithoutOverlap(
-    nodes: CanvasNode[],
-    gap = NODE_PLACEMENT_GAP
-): CanvasNode[] {
+export function packNodesWithoutOverlap(nodes: CanvasNode[], gap = NODE_PLACEMENT_GAP): CanvasNode[] {
     const order = nodes
         .map((node, index) => ({index, x: node.position.x, y: node.position.y, id: node.id}))
         .sort((a, b) => a.x - b.x || a.y - b.y || a.id.localeCompare(b.id))

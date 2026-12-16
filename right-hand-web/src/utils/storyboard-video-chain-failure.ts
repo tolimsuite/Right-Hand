@@ -31,7 +31,9 @@ export function finalizeStoryboardVideoChainFailure(input: {
     targetStoryboardIds: number[]
     message: string
 }): StoryboardVideoPanel[] {
-    const message = String(input.message || '').trim() || translateGlobal('components.supporting.utils.storyboard.video.chain.failure.50aaabb5')
+    const message =
+        String(input.message || '').trim() ||
+        translateGlobal('components.supporting.utils.storyboard.video.chain.failure.50aaabb5')
     const targetIds = new Set(
         input.targetStoryboardIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
     )

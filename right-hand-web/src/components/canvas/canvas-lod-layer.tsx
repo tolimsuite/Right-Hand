@@ -18,7 +18,7 @@ import {useTheme} from '@/styles/antd-style'
 
 export interface CanvasLodLayerHandle {
     draw: (viewport: Viewport, immediate?: boolean) => void
-    connectionTargetAt: (point: XYPosition) => { id: string; x: number; y: number } | null
+    connectionTargetAt: (point: XYPosition) => {id: string; x: number; y: number} | null
 }
 
 interface CanvasLodLayerProps {
@@ -42,18 +42,18 @@ export const CanvasLodLayer = forwardRef<CanvasLodLayerHandle, CanvasLodLayerPro
     ref
 ) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
-    const flowRoot = useOptionsStore(state => state.domNode)
+    const flowRoot = useOptionsStore((state) => state.domNode)
     const renderer = useMemo(() => flowRoot?.querySelector('.react-flow__renderer'), [flowRoot])
     const scopeKey = useUiStore((state) => state.scopeKey)
     const mode = useUiStore((state) => state.canvasMode)
     const {colorBorderSecondary, colorBgContainer, colorError, colorPrimary, colorFillSecondary, colorText} = useTheme()
-    const activeLabel = useLabels((state) => state.scopeKey === scopeKey ? state.active : null)
+    const activeLabel = useLabels((state) => (state.scopeKey === scopeKey ? state.active : null))
     const viewportRef = useRef(viewport)
     const frameRef = useRef<number | null>(null)
     const [marquee, setMarquee] = useState<Marquee | null>(null)
     const scene = useMemo(() => prepareLodScene(nodes, edges, mode === 'free'), [edges, mode, nodes])
     const selection = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds])
-    const surface = useRef<{ width: number; height: number; ratio: number } | null>(null)
+    const surface = useRef<{width: number; height: number; ratio: number} | null>(null)
     const palette = useRef<LodPalette>({
         edge: colorBorderSecondary,
         node: colorBgContainer,
@@ -62,8 +62,7 @@ export const CanvasLodLayer = forwardRef<CanvasLodLayerHandle, CanvasLodLayerPro
         media: colorFillSecondary,
         text: colorText
     })
-    const paint = useRef(() => {
-    })
+    const paint = useRef(() => {})
     useLayoutEffect(() => {
         paint.current = () => {
             const context = canvasRef.current?.getContext('2d')
@@ -89,22 +88,26 @@ export const CanvasLodLayer = forwardRef<CanvasLodLayerHandle, CanvasLodLayerPro
         })
     }, [])
 
-    useImperativeHandle(ref, () => ({
-        draw,
-        connectionTargetAt(point) {
-            const rect = canvasRef.current?.getBoundingClientRect()
-            if (!rect) return null
-            const localPoint = {x: point.x - rect.left, y: point.y - rect.top}
-            const current = viewportRef.current
-            const node = findHitNode(scene.cards, current, localPoint)
-            if (!node) return null
-            return {
-                id: node.id,
-                x: rect.left + current.x + node.position.x * current.zoom,
-                y: rect.top + current.y + (node.position.y + nodeDimensions(node).height / 2) * current.zoom
+    useImperativeHandle(
+        ref,
+        () => ({
+            draw,
+            connectionTargetAt(point) {
+                const rect = canvasRef.current?.getBoundingClientRect()
+                if (!rect) return null
+                const localPoint = {x: point.x - rect.left, y: point.y - rect.top}
+                const current = viewportRef.current
+                const node = findHitNode(scene.cards, current, localPoint)
+                if (!node) return null
+                return {
+                    id: node.id,
+                    x: rect.left + current.x + node.position.x * current.zoom,
+                    y: rect.top + current.y + (node.position.y + nodeDimensions(node).height / 2) * current.zoom
+                }
             }
-        }
-    }), [draw, scene])
+        }),
+        [draw, scene]
+    )
     useLayoutEffect(() => {
         const canvas = canvasRef.current
         if (!canvas) return
@@ -112,7 +115,12 @@ export const CanvasLodLayer = forwardRef<CanvasLodLayerHandle, CanvasLodLayerPro
             const {clientWidth: width, clientHeight: height} = canvas.parentElement ?? canvas
             if (!width || !height) return
             const ratio = Math.min(window.devicePixelRatio || 1, 1.25, 3200 / width, 2400 / height)
-            if (surface.current?.width === width && surface.current.height === height && surface.current.ratio === ratio) return
+            if (
+                surface.current?.width === width &&
+                surface.current.height === height &&
+                surface.current.ratio === ratio
+            )
+                return
             surface.current = {width, height, ratio}
             canvas.width = Math.max(1, Math.round(width * ratio))
             canvas.height = Math.max(1, Math.round(height * ratio))
@@ -191,29 +199,40 @@ export const CanvasLodLayer = forwardRef<CanvasLodLayerHandle, CanvasLodLayerPro
     }
 
     const rect = marquee ? normalizedRect(marquee.start, marquee.current) : null
-    return renderer ? createPortal(
-        <div className={`lod-layer${tool === 'select' ? ' is-interactive' : ''}`} aria-hidden="true"
-             onPointerDown={handlePointerDown}
-             onPointerMove={handlePointerMove}
-             onPointerUp={handlePointerUp}
-             onPointerCancel={() => setMarquee(null)}
-             onDoubleClick={handleDoubleClick}>
-            <canvas ref={canvasRef}/>
-            {rect ? <i className="lod-marquee"
-                       style={{left: rect.left, top: rect.top, width: rect.width, height: rect.height}}/> : null}
-        </div>,
-        renderer
-    ) : null
+    return renderer
+        ? createPortal(
+              <div
+                  className={`lod-layer${tool === 'select' ? ' is-interactive' : ''}`}
+                  aria-hidden="true"
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={() => setMarquee(null)}
+                  onDoubleClick={handleDoubleClick}
+              >
+                  <canvas ref={canvasRef} />
+                  {rect ? (
+                      <i
+                          className="lod-marquee"
+                          style={{left: rect.left, top: rect.top, width: rect.width, height: rect.height}}
+                      />
+                  ) : null}
+              </div>,
+              renderer
+          )
+        : null
 })
 
 function prepareLodScene(nodes: CanvasNode[], edges: FlowEdge[], showLabels: boolean) {
-    const cards = nodes.filter(node => !node.hidden).map(node => ({
-        node,
-        ...nodeDimensions(node),
-        title: (node.data.title.trim() || STUDIO_NODE_META[node.data.kind].label).slice(0, 14),
-        label: showLabels && !node.data.flowBinding ? findLabel(node.data.labelColor) : undefined
-    }))
-    const byId = new Map(cards.map(card => [card.node.id, card]))
+    const cards = nodes
+        .filter((node) => !node.hidden)
+        .map((node) => ({
+            node,
+            ...nodeDimensions(node),
+            title: (node.data.title.trim() || STUDIO_NODE_META[node.data.kind].label).slice(0, 14),
+            label: showLabels && !node.data.flowBinding ? findLabel(node.data.labelColor) : undefined
+        }))
+    const byId = new Map(cards.map((card) => [card.node.id, card]))
     const lines = new Path2D()
     for (const edge of edges) {
         const source = byId.get(edge.source)
@@ -236,7 +255,7 @@ function prepareLodScene(nodes: CanvasNode[], edges: FlowEdge[], showLabels: boo
 
 function paintLod(
     context: CanvasRenderingContext2D,
-    {width, height, ratio}: { width: number; height: number; ratio: number },
+    {width, height, ratio}: {width: number; height: number; ratio: number},
     {cards, lines, frames, failures, media}: ReturnType<typeof prepareLodScene>,
     selected: ReadonlySet<string>,
     viewport: Viewport,
@@ -254,7 +273,7 @@ function paintLod(
     context.fill(frames)
     context.fillStyle = palette.failedNode
     context.fill(failures)
-    if (zoom >= .08) {
+    if (zoom >= 0.08) {
         context.fillStyle = palette.media
         context.fill(media)
     }
@@ -264,7 +283,7 @@ function paintLod(
     const top = -y / zoom
     const right = left + width / zoom
     const bottom = top + height / zoom
-    const showTitles = zoom >= .16
+    const showTitles = zoom >= 0.16
     context.font = `${Math.max(7, Math.min(12, 6 + zoom * 10))}px sans-serif`
     context.textBaseline = 'middle'
     let titles = 0
@@ -273,7 +292,13 @@ function paintLod(
         const position = node.position
         const isSelected = selected.has(node.id)
         if (!showTitles && !label && !isSelected) continue
-        if (position.x > right || position.y > bottom || position.x + card.width < left || position.y + card.height < top) continue
+        if (
+            position.x > right ||
+            position.y > bottom ||
+            position.x + card.width < left ||
+            position.y + card.height < top
+        )
+            continue
         const leftPx = position.x * zoom + x
         const topPx = position.y * zoom + y
         const nodeWidth = card.width * zoom
@@ -319,19 +344,38 @@ function toScreen(point: XYPosition, viewport: Viewport): XYPosition {
     return {x: point.x * viewport.zoom + viewport.x, y: point.y * viewport.zoom + viewport.y}
 }
 
-function findHitNode(cards: ReturnType<typeof prepareLodScene>['cards'], viewport: Viewport, point: XYPosition): CanvasNode | undefined {
+function findHitNode(
+    cards: ReturnType<typeof prepareLodScene>['cards'],
+    viewport: Viewport,
+    point: XYPosition
+): CanvasNode | undefined {
     for (let index = cards.length - 1; index >= 0; index -= 1) {
         const {node, width, height} = cards[index]
         const topLeft = toScreen(node.position, viewport)
-        if (point.x >= topLeft.x && point.y >= topLeft.y && point.x <= topLeft.x + width * viewport.zoom && point.y <= topLeft.y + height * viewport.zoom) return node
+        if (
+            point.x >= topLeft.x &&
+            point.y >= topLeft.y &&
+            point.x <= topLeft.x + width * viewport.zoom &&
+            point.y <= topLeft.y + height * viewport.zoom
+        )
+            return node
     }
 }
 
-function nodesInScreenRect(cards: ReturnType<typeof prepareLodScene>['cards'], viewport: Viewport, start: XYPosition, end: XYPosition): string[] {
+function nodesInScreenRect(
+    cards: ReturnType<typeof prepareLodScene>['cards'],
+    viewport: Viewport,
+    start: XYPosition,
+    end: XYPosition
+): string[] {
     const rect = normalizedRect(start, end)
     return cards.flatMap(({node, width, height}) => {
         const point = toScreen(node.position, viewport)
-        const overlaps = point.x < rect.left + rect.width && point.x + width * viewport.zoom > rect.left && point.y < rect.top + rect.height && point.y + height * viewport.zoom > rect.top
+        const overlaps =
+            point.x < rect.left + rect.width &&
+            point.x + width * viewport.zoom > rect.left &&
+            point.y < rect.top + rect.height &&
+            point.y + height * viewport.zoom > rect.top
         return overlaps ? [node.id] : []
     })
 }

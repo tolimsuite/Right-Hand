@@ -1,7 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import {promptAudioNamePrefix, promptAudioNamePrefixes} from './storyboard-prompt-protocol'
 
-
 export type ReferenceMediaKind = 'image' | 'audio' | 'video'
 export type ReferenceAudioSource = 'voice_sample' | 'upload'
 
@@ -29,9 +28,7 @@ export function isReferenceVideoItem(item: ReferenceMediaItem | null | undefined
     return item?.kind === 'video'
 }
 
-export function collectReferenceVideoRecordIds(
-    items: ReferenceMediaItem[] | null | undefined
-): number[] {
+export function collectReferenceVideoRecordIds(items: ReferenceMediaItem[] | null | undefined): number[] {
     if (!Array.isArray(items) || !items.length) return []
     const ids: number[] = []
     const seen = new Set<number>()
@@ -66,7 +63,8 @@ export function fromOfficialVoice(opts: {
     voiceLibraryId?: number
     durationMs?: number
 }): ReferenceMediaItem {
-    const name = String(opts.name || '').trim() || translateGlobal('components.supporting.utils.reference.media.item.d7571f1e')
+    const name =
+        String(opts.name || '').trim() || translateGlobal('components.supporting.utils.reference.media.item.d7571f1e')
     const avatar = String(opts.avatarUrl || '').trim()
     return {
         kind: 'audio',
@@ -88,7 +86,9 @@ export function fromUploadedReferenceAudio(opts: {
     durationMs?: number | null
     audioFormat?: string | null
 }): ReferenceMediaItem {
-    const name = String(opts.audioName || '').trim() || translateGlobal('components.supporting.utils.reference.media.item.9499869f', {p0: (opts.id) ?? ''})
+    const name =
+        String(opts.audioName || '').trim() ||
+        translateGlobal('components.supporting.utils.reference.media.item.9499869f', {p0: opts.id ?? ''})
     return {
         kind: 'audio',
         name,

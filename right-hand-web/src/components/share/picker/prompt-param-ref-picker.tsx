@@ -17,13 +17,13 @@ export interface PromptParamRefPickerProps {
 }
 
 export function PromptParamRefPicker({
-                                         open,
-                                         options,
-                                         selectedKey,
-                                         anchorRect = null,
-                                         onClose,
-                                         onSelect
-                                     }: PromptParamRefPickerProps) {
+    open,
+    options,
+    selectedKey,
+    anchorRect = null,
+    onClose,
+    onSelect
+}: PromptParamRefPickerProps) {
     const translate = useTranslation()
     if (!open || typeof document === 'undefined') return null
 
@@ -37,7 +37,7 @@ export function PromptParamRefPicker({
 
     return createPortal(
         <>
-            <div className="prompt-param-ref-picker-mask" onClick={onClose}/>
+            <div className="prompt-param-ref-picker-mask" onClick={onClose} />
             <div
                 className="prompt-param-ref-picker"
                 style={panelStyle}
@@ -53,12 +53,15 @@ export function PromptParamRefPicker({
                     >
                         <span className="prompt-param-ref-picker__name">{opt.value}</span>
                         {opt.key === selectedKey ? (
-                            <CheckCircleFilled className="prompt-param-ref-picker__check"/>
+                            <CheckCircleFilled className="prompt-param-ref-picker__check" />
                         ) : null}
                     </button>
                 ))}
-                {!options.length ? <div
-                    className="prompt-param-ref-picker__empty">{translate('components.share.picker.prompt.param.ref.picker.6f8eb721')}</div> : null}
+                {!options.length ? (
+                    <div className="prompt-param-ref-picker__empty">
+                        {translate('components.share.picker.prompt.param.ref.picker.6f8eb721')}
+                    </div>
+                ) : null}
             </div>
         </>,
         document.body

@@ -16,29 +16,24 @@ interface TaskResumeConfirmOptions {
 }
 
 function errorMessage(error: unknown): string {
-    if (!error || typeof error !== 'object') return translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98')
-    const value = error as { msg?: string; message?: string }
-    return String(value.msg || value.message || translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98'))
+    if (!error || typeof error !== 'object')
+        return translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98')
+    const value = error as {msg?: string; message?: string}
+    return String(
+        value.msg || value.message || translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98')
+    )
 }
 
-function confirmContent(
-    content: ReactNode,
-    quote: BillingQuoteVO | null,
-    loading: boolean,
-    error: string
-) {
+function confirmContent(content: ReactNode, quote: BillingQuoteVO | null, loading: boolean, error: string) {
     return (
         <div>
             <div>{content}</div>
-            <BillingQuoteHint quote={quote} loading={loading} error={error} active/>
+            <BillingQuoteHint quote={quote} loading={loading} error={error} active />
         </div>
     )
 }
 
-export function confirmTaskResumeWithBilling(
-    taskId: unknown,
-    options: TaskResumeConfirmOptions
-): Promise<boolean> {
+export function confirmTaskResumeWithBilling(taskId: unknown, options: TaskResumeConfirmOptions): Promise<boolean> {
     const request = buildTaskResumeBillingRequest(taskId)
     if (!request) return Promise.resolve(false)
 
@@ -57,7 +52,8 @@ export function confirmTaskResumeWithBilling(
             title: options.title,
             content: confirmContent(options.content, null, true, ''),
             okText: options.okText ?? translateGlobal('components.supporting.utils.task.resume.billing.b089f1f0'),
-            cancelText: options.cancelText ?? translateGlobal('components.supporting.utils.task.resume.billing.5fe2f31b'),
+            cancelText:
+                options.cancelText ?? translateGlobal('components.supporting.utils.task.resume.billing.5fe2f31b'),
             okButtonProps: {loading: true},
             onOk: () => settle(true),
             onCancel: () => settle(false),

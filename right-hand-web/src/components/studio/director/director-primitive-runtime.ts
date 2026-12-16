@@ -1,7 +1,7 @@
-import {PREVIZ_BOX_SIZE, PREVIZ_CONE_RADIUS, PREVIZ_SPHERE_RADIUS} from "@/utils/previz/scene-units"
-import {DIRECTOR_PROP_HEIGHT} from "@/utils/studio/director-scene-units"
+import {PREVIZ_BOX_SIZE, PREVIZ_CONE_RADIUS, PREVIZ_SPHERE_RADIUS} from '@/utils/previz/scene-units'
+import {DIRECTOR_PROP_HEIGHT} from '@/utils/studio/director-scene-units'
 import * as THREE from 'three'
-import type {DirectorObject} from "@/types"
+import type {DirectorObject} from '@/types'
 import {DIRECTOR_VIEWPORT_GEOMETRY_COLOR} from './director-viewport-theme'
 
 export function buildDirectorProp(object: DirectorObject, selected: boolean): THREE.Group {
@@ -17,19 +17,20 @@ export function buildDirectorProp(object: DirectorObject, selected: boolean): TH
         emissive: selected ? new THREE.Color('#162b38') : new THREE.Color('#000000'),
         emissiveIntensity: selected ? 0.28 : 0
     })
-    const geometry = object.shape === 'sphere'
-        ? new THREE.SphereGeometry(PREVIZ_SPHERE_RADIUS, 32, 16)
-        : object.shape === 'cylinder'
-            ? new THREE.CylinderGeometry(0.45, 0.45, DIRECTOR_PROP_HEIGHT.cylinder, 32)
-            : object.shape === 'torus'
+    const geometry =
+        object.shape === 'sphere'
+            ? new THREE.SphereGeometry(PREVIZ_SPHERE_RADIUS, 32, 16)
+            : object.shape === 'cylinder'
+              ? new THREE.CylinderGeometry(0.45, 0.45, DIRECTOR_PROP_HEIGHT.cylinder, 32)
+              : object.shape === 'torus'
                 ? new THREE.TorusGeometry(0.45, 0.14, 16, 48)
                 : object.shape === 'cone'
-                    ? new THREE.ConeGeometry(PREVIZ_CONE_RADIUS, DIRECTOR_PROP_HEIGHT.cone, 32)
-                    : object.shape === 'pyramid'
-                        ? new THREE.ConeGeometry(0.55, DIRECTOR_PROP_HEIGHT.pyramid, 4)
-                        : object.shape === 'capsule'
-                            ? new THREE.CapsuleGeometry(0.42, 0.75, 8, 16)
-                            : new THREE.BoxGeometry(PREVIZ_BOX_SIZE, PREVIZ_BOX_SIZE, PREVIZ_BOX_SIZE)
+                  ? new THREE.ConeGeometry(PREVIZ_CONE_RADIUS, DIRECTOR_PROP_HEIGHT.cone, 32)
+                  : object.shape === 'pyramid'
+                    ? new THREE.ConeGeometry(0.55, DIRECTOR_PROP_HEIGHT.pyramid, 4)
+                    : object.shape === 'capsule'
+                      ? new THREE.CapsuleGeometry(0.42, 0.75, 8, 16)
+                      : new THREE.BoxGeometry(PREVIZ_BOX_SIZE, PREVIZ_BOX_SIZE, PREVIZ_BOX_SIZE)
     const prop = new THREE.Mesh(geometry, material)
     if (object.shape === 'torus') prop.rotation.x = Math.PI / 2
     prop.castShadow = true

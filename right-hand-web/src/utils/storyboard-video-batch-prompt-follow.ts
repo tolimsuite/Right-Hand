@@ -23,19 +23,17 @@ import type {StoryboardVideoBatchCore} from '@/utils/storyboard-video-batch-foll
 import {createStoryboardVideoBatchSubmitFields} from './storyboard-video-batch-submit-fields'
 import {pickOngoingStoryboardVideoPromptBatchTask} from './storyboard-video-prompt-task-picker'
 
-export type StoryboardVideoBatchPromptFollow = ReturnType<
-    typeof createStoryboardVideoBatchPromptFollow
->
+export type StoryboardVideoBatchPromptFollow = ReturnType<typeof createStoryboardVideoBatchPromptFollow>
 
 export function createStoryboardVideoBatchPromptFollow(
     state: StoryboardVideoBatchState,
     core: StoryboardVideoBatchCore
 ) {
     const {getStore} = core
-    const {
-        buildVideoPromptSubmitFields,
-        buildVideoGenSubmitFields
-    } = createStoryboardVideoBatchSubmitFields(state, core)
+    const {buildVideoPromptSubmitFields, buildVideoGenSubmitFields} = createStoryboardVideoBatchSubmitFields(
+        state,
+        core
+    )
 
     async function trackPromptTaskUntilDone(
         taskId: number,
@@ -54,21 +52,29 @@ export function createStoryboardVideoBatchPromptFollow(
             if (state.stopRequested) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94'
+                    )
                 }
             }
             if (res.type === 'cancelled') {
                 return {
                     ok: false,
-                    message: res.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
+                    message:
+                        res.message ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
                 }
             }
             if (res.type === 'error') {
-                const errMsg = res.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
+                const errMsg =
+                    res.errorMessage ||
+                    translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
                 if (isNavigationOrSuspendBatchMessage(errMsg)) {
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7')
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7'
+                        )
                     }
                 }
                 return {ok: false, message: errMsg}
@@ -81,40 +87,40 @@ export function createStoryboardVideoBatchPromptFollow(
             if (state.stopRequested) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94'
+                    )
                 }
             }
             if (streamGen !== state.resumeFollowGeneration) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7'
+                    )
                 }
             }
             const resolved = await resolveUserTaskTerminalOutcome(taskId)
             if (resolved.kind === 'succeeded') {
-                return resolveStoryboardVideoPromptTerminalResult(
-                    taskId,
-                    'succeeded',
-                    resolved.detail?.resultData
-                )
+                return resolveStoryboardVideoPromptTerminalResult(taskId, 'succeeded', resolved.detail?.resultData)
             }
             if (resolved.kind === 'partial_failed') {
-                return resolveStoryboardVideoPromptTerminalResult(
-                    taskId,
-                    'partial_failed',
-                    resolved.detail?.resultData
-                )
+                return resolveStoryboardVideoPromptTerminalResult(taskId, 'partial_failed', resolved.detail?.resultData)
             }
             if (resolved.kind === 'cancelled') {
                 return {
                     ok: false,
-                    message: resolved.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
+                    message:
+                        resolved.message ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
                 }
             }
             if (resolved.kind === 'failed') {
                 return {
                     ok: false,
-                    message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
+                    message:
+                        resolved.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
                 }
             }
             return {
@@ -126,10 +132,7 @@ export function createStoryboardVideoBatchPromptFollow(
         }
     }
 
-    async function resolveChainChildTaskIdsForPromptTask(
-        taskId: number,
-        seed?: number[]
-    ): Promise<number[]> {
+    async function resolveChainChildTaskIdsForPromptTask(taskId: number, seed?: number[]): Promise<number[]> {
         if (seed?.length) return [...new Set(seed)]
         const fromDetail = extractChainChildTaskIdsFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
         if (fromDetail.length) return fromDetail
@@ -137,29 +140,22 @@ export function createStoryboardVideoBatchPromptFollow(
             const stream = createTaskStream(taskId)
             const raced = await Promise.race([
                 stream.done.then((res) => ({kind: 'sse' as const, res})),
-                new Promise<{ kind: 'timeout' }>((resolve) =>
-                    setTimeout(() => resolve({kind: 'timeout'}), 10000)
-                )
+                new Promise<{kind: 'timeout'}>((resolve) => setTimeout(() => resolve({kind: 'timeout'}), 10000))
             ])
             try {
                 stream.close()
-            } catch {
-            }
-            if (
-                raced.kind === 'sse' &&
-                (raced.res.type === 'complete' || raced.res.type === 'partial_failed')
-            ) {
+            } catch {}
+            if (raced.kind === 'sse' && (raced.res.type === 'complete' || raced.res.type === 'partial_failed')) {
                 return extractChainChildTaskIds(raced.res.data)
             }
-        } catch {
-        }
+        } catch {}
         return []
     }
 
     async function followPromptTaskOwned(
         taskId: number,
         storyboardIds: number[],
-        options?: { progressTotalHint?: number }
+        options?: {progressTotalHint?: number}
     ): Promise<StoryboardVideoPromptFollowResult> {
         state.stopRequested = false
         const routeCtx = core.captureScope()
@@ -182,11 +178,7 @@ export function createStoryboardVideoBatchPromptFollow(
             let outcome: StoryboardVideoPromptFollowResult
             const resolved = await resolveUserTaskTerminalOutcome(taskId)
             if (resolved.kind === 'succeeded') {
-                outcome = resolveStoryboardVideoPromptTerminalResult(
-                    taskId,
-                    'succeeded',
-                    resolved.detail?.resultData
-                )
+                outcome = resolveStoryboardVideoPromptTerminalResult(taskId, 'succeeded', resolved.detail?.resultData)
             } else if (resolved.kind === 'partial_failed') {
                 outcome = resolveStoryboardVideoPromptTerminalResult(
                     taskId,
@@ -196,20 +188,23 @@ export function createStoryboardVideoBatchPromptFollow(
             } else if (resolved.kind === 'cancelled') {
                 outcome = {
                     ok: false,
-                    message: resolved.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
+                    message:
+                        resolved.message ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3')
                 }
             } else if (resolved.kind === 'failed') {
                 outcome = {
                     ok: false,
-                    message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
+                    message:
+                        resolved.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
                 }
             } else {
                 const stream = createTaskStream(taskId)
                 state.promptStreamCloser = () => {
                     try {
                         stream.close()
-                    } catch {
-                    }
+                    } catch {}
                 }
                 const stopWatchProgress = stream.subscribeProgress((p) => {
                     if (!p || !core.matchesScope(routeCtx)) return
@@ -219,17 +214,10 @@ export function createStoryboardVideoBatchPromptFollow(
                 outcome = await trackPromptTaskUntilDone(taskId, stream)
                 stopWatchProgress()
             }
-            if (
-                !outcome.chainFailed &&
-                (outcome.ok || outcome.partial) &&
-                !outcome.chainChildTaskIds?.length
-            ) {
+            if (!outcome.chainFailed && (outcome.ok || outcome.partial) && !outcome.chainChildTaskIds?.length) {
                 outcome = {
                     ...outcome,
-                    chainChildTaskIds: await resolveChainChildTaskIdsForPromptTask(
-                        taskId,
-                        outcome.chainChildTaskIds
-                    )
+                    chainChildTaskIds: await resolveChainChildTaskIdsForPromptTask(taskId, outcome.chainChildTaskIds)
                 }
             }
 
@@ -243,7 +231,9 @@ export function createStoryboardVideoBatchPromptFollow(
                 )
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085'
+                    )
                 }
             }
 
@@ -260,14 +250,13 @@ export function createStoryboardVideoBatchPromptFollow(
     async function followPromptTask(
         taskId: number,
         storyboardIds: number[],
-        options?: { progressTotalHint?: number }
+        options?: {progressTotalHint?: number}
     ): Promise<StoryboardVideoPromptFollowResult> {
         while (state.promptFollowOwner) {
             if (state.promptFollowOwner.taskId === taskId) return state.promptFollowOwner.promise
             try {
                 await state.promptFollowOwner.promise
-            } catch {
-            }
+            } catch {}
         }
 
         const promise = followPromptTaskOwned(taskId, storyboardIds, options)
@@ -326,7 +315,7 @@ export function createStoryboardVideoBatchPromptFollow(
         genDurationSeconds?: number | null
         expectedScope?: CreationLiveGenScopeCtx
         expectedGeneration?: number
-    }): Promise<{ ok: boolean; taskId?: number; message?: string; totalShots?: number }> {
+    }): Promise<{ok: boolean; taskId?: number; message?: string; totalShots?: number}> {
         const submitBody = await buildVideoWithPromptSubmitBody(options)
         if (!submitBody) {
             return {
@@ -353,7 +342,9 @@ export function createStoryboardVideoBatchPromptFollow(
             if (!taskId) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.d8affc76')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.d8affc76'
+                    )
                 }
             }
             if (typeof window !== 'undefined' && !getStore().isGeneratingStoryboardVideo) {
@@ -437,7 +428,9 @@ export function createStoryboardVideoBatchPromptFollow(
         if (!submitOutcome.ok || !submitOutcome.taskId) {
             return {
                 ok: false,
-                message: submitOutcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
+                message:
+                    submitOutcome.message ||
+                    translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
             }
         }
 
@@ -470,12 +463,18 @@ export function createStoryboardVideoBatchPromptFollow(
                 }
             }
             if (outcome.partial && outcome.taskId) {
-                const partialWarning = outcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3')
+                const partialWarning =
+                    outcome.message ||
+                    translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3')
                 const shouldResume = await confirmTaskResumeWithBilling(outcome.taskId, {
                     title: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3'),
                     content: partialWarning,
-                    okText: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b089f1f0'),
-                    cancelText: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b2669337')
+                    okText: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.b089f1f0'
+                    ),
+                    cancelText: translateGlobal(
+                        'components.supporting.utils.storyboard.video.batch.prompt.follow.b2669337'
+                    )
                 })
                 if (shouldResume) {
                     const resumeOutcome = await resumeStoryboardPromptGenerateTask(outcome.taskId, 'video')
@@ -500,7 +499,9 @@ export function createStoryboardVideoBatchPromptFollow(
                 return {
                     ok: false,
                     ...(outcome.chainFailed ? {chainFailed: true} : {}),
-                    message: outcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
+                    message:
+                        outcome.message ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
                 }
             }
         }

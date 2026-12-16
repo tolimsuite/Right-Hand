@@ -8,22 +8,20 @@ export interface MaskSurfaceLayout {
     height: number
 }
 
-export function measureImageEditBoundsInCanvas(
-    canvas: HTMLElement,
-    nodeId: string
-): AgentDockRect | null {
-    const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(nodeId)
-        : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+export function measureImageEditBoundsInCanvas(canvas: HTMLElement, nodeId: string): AgentDockRect | null {
+    const safeId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+            ? CSS.escape(nodeId)
+            : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     const node = canvas.querySelector(`.react-flow__node[data-id="${safeId}"]`)
     if (!(node instanceof HTMLElement)) return null
     const canvasRect = canvas.getBoundingClientRect()
     const visible = nodeVisualElement(node)
-    const elements = [
-        visible,
-        node.querySelector('.image-crop-overlay__frame, .image-expand-overlay__frame')
-    ].filter((item): item is HTMLElement => item instanceof HTMLElement)
-    const rects = elements.map((item) => item.getBoundingClientRect())
+    const elements = [visible, node.querySelector('.image-crop-overlay__frame, .image-expand-overlay__frame')].filter(
+        (item): item is HTMLElement => item instanceof HTMLElement
+    )
+    const rects = elements
+        .map((item) => item.getBoundingClientRect())
         .filter((rect) => rect.width >= 1 && rect.height >= 1)
     if (!rects.length) return null
     const left = Math.min(...rects.map((rect) => rect.left)) - canvasRect.left
@@ -33,13 +31,11 @@ export function measureImageEditBoundsInCanvas(
     return {left, top, right, bottom, width: right - left, height: bottom - top}
 }
 
-export function measureNodePreviewInCanvas(
-    canvas: HTMLElement,
-    nodeId: string
-): AgentDockRect | null {
-    const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(nodeId)
-        : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+export function measureNodePreviewInCanvas(canvas: HTMLElement, nodeId: string): AgentDockRect | null {
+    const safeId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+            ? CSS.escape(nodeId)
+            : nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     const node = canvas.querySelector(`.react-flow__node[data-id="${safeId}"]`)
     if (!(node instanceof HTMLElement)) return null
     const preview = node.querySelector('.image-node-preview, .node-card__preview')
@@ -74,7 +70,7 @@ export function resolveMaskCanvasSize(
     screenWidth: number,
     screenHeight: number,
     maxEdge = 1024
-): { width: number; height: number } {
+): {width: number; height: number} {
     const w = Math.max(1, Math.round(screenWidth))
     const h = Math.max(1, Math.round(screenHeight))
     const scale = maxEdge / Math.max(w, h)
@@ -91,8 +87,10 @@ export function maskLayoutsEqual(
     epsilon = 0.5
 ): boolean {
     if (!a || !b) return false
-    return Math.abs(a.left - b.left) < epsilon
-        && Math.abs(a.top - b.top) < epsilon
-        && Math.abs(a.width - b.width) < epsilon
-        && Math.abs(a.height - b.height) < epsilon
+    return (
+        Math.abs(a.left - b.left) < epsilon &&
+        Math.abs(a.top - b.top) < epsilon &&
+        Math.abs(a.width - b.width) < epsilon &&
+        Math.abs(a.height - b.height) < epsilon
+    )
 }

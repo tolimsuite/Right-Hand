@@ -1,11 +1,13 @@
 import {history} from '@umijs/max'
 import {type AnchorHTMLAttributes, forwardRef, type MouseEvent, type ReactNode} from 'react'
 
-type NextHref = string | {
-    pathname?: string
-    query?: Record<string, string | number | boolean | undefined>
-    hash?: string
-}
+type NextHref =
+    | string
+    | {
+          pathname?: string
+          query?: Record<string, string | number | boolean | undefined>
+          hash?: string
+      }
 
 type NextLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
     href: NextHref
@@ -25,15 +27,10 @@ function hrefToString(href: NextHref) {
     return `${href.pathname ?? ''}${search ? `?${search}` : ''}${href.hash ?? ''}`
 }
 
-const Link = forwardRef<HTMLAnchorElement, NextLinkProps>(function Link({
-                                                                            href,
-                                                                            replace,
-                                                                            prefetch: _prefetch,
-                                                                            scroll: _scroll,
-                                                                            onClick,
-                                                                            target,
-                                                                            ...props
-                                                                        }, ref) {
+const Link = forwardRef<HTMLAnchorElement, NextLinkProps>(function Link(
+    {href, replace, prefetch: _prefetch, scroll: _scroll, onClick, target, ...props},
+    ref
+) {
     const hrefValue = hrefToString(href)
     const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
         onClick?.(event)
@@ -57,7 +54,7 @@ const Link = forwardRef<HTMLAnchorElement, NextLinkProps>(function Link({
             history.push(hrefValue)
         }
     }
-    return <a {...props} ref={ref} href={hrefValue} target={target} onClick={handleClick}/>
+    return <a {...props} ref={ref} href={hrefValue} target={target} onClick={handleClick} />
 })
 
 export default Link

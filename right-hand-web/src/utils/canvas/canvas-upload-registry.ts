@@ -11,14 +11,17 @@ export function createCanvasUploadRegistry<T>() {
             if (completedForFile?.has(key)) return Promise.resolve(completedForFile.get(key) as T)
             const current = pending.get(file)?.get(key)
             if (current) return current
-            const request = Promise.resolve().then(upload).then((resource) => {
-                const results = completed.get(file) || new Map<string, T>()
-                results.set(key, resource)
-                completed.set(file, results)
-                return resource
-            }).finally(() => {
-                pending.get(file)?.delete(key)
-            })
+            const request = Promise.resolve()
+                .then(upload)
+                .then((resource) => {
+                    const results = completed.get(file) || new Map<string, T>()
+                    results.set(key, resource)
+                    completed.set(file, results)
+                    return resource
+                })
+                .finally(() => {
+                    pending.get(file)?.delete(key)
+                })
             const requests = pending.get(file) || new Map<string, Promise<T>>()
             requests.set(key, request)
             pending.set(file, requests)

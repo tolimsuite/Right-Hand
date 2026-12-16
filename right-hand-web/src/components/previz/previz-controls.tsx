@@ -1,53 +1,39 @@
-"use client";
+'use client'
 
 import {useTranslation} from '@/locales'
-import {type ReactNode, useState} from "react";
-import {DownOutlined} from "@ant-design/icons";
-import {CanvasDropdownPopover} from '@/components/canvas/chrome/canvas-dropdown-menu';
-import {CanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip';
+import {type ReactNode, useState} from 'react'
+import {DownOutlined} from '@ant-design/icons'
+import {CanvasDropdownPopover} from '@/components/canvas/chrome/canvas-dropdown-menu'
+import {CanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 
-export function BoxMark({small = false}: { small?: boolean }) {
+export function BoxMark({small = false}: {small?: boolean}) {
     useTranslation()
     return (
-        <svg
-            width={small ? 24 : 42}
-            height={small ? 24 : 42}
-            viewBox="0 0 40 40"
-            fill="none"
-            aria-hidden="true"
-        >
-            <path
-                d="m20 3 15 8.5v17L20 37 5 28.5v-17L20 3Z"
-                stroke="currentColor"
-                strokeWidth="2"
-            />
-            <path
-                d="m5 11.5 15 9 15-9M20 20.5V37M12.5 7.5 28 16"
-                stroke="currentColor"
-                strokeWidth="2"
-            />
+        <svg width={small ? 24 : 42} height={small ? 24 : 42} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path d="m20 3 15 8.5v17L20 37 5 28.5v-17L20 3Z" stroke="currentColor" strokeWidth="2" />
+            <path d="m5 11.5 15 9 15-9M20 20.5V37M12.5 7.5 28 16" stroke="currentColor" strokeWidth="2" />
         </svg>
-    );
+    )
 }
 
 export function Tool({
-                         label,
-                         icon,
-                         onClick,
-                         disabled,
-                         active,
-                         expanded,
-                         controls,
-                         children,
-                     }: {
-    label: string;
-    icon?: ReactNode;
-    onClick?: () => void;
-    disabled?: boolean;
-    active?: boolean;
-    expanded?: boolean;
-    controls?: string;
-    children?: ReactNode;
+    label,
+    icon,
+    onClick,
+    disabled,
+    active,
+    expanded,
+    controls,
+    children
+}: {
+    label: string
+    icon?: ReactNode
+    onClick?: () => void
+    disabled?: boolean
+    active?: boolean
+    expanded?: boolean
+    controls?: string
+    children?: ReactNode
 }) {
     useTranslation()
     return (
@@ -59,33 +45,33 @@ export function Tool({
                 aria-expanded={expanded}
                 aria-controls={controls}
                 disabled={disabled}
-                className={`pv-tool${active ? " is-active" : ""}`}
+                className={`pv-tool${active ? ' is-active' : ''}`}
                 onClick={onClick}
             >
                 {icon}
                 {children}
             </button>
         </CanvasTooltip>
-    );
+    )
 }
 
 export function Choice({
-                           label,
-                           value,
-                           items,
-                           onChange,
-                           disabled = false,
-                           showLabel = false,
-                       }: {
-    label: string;
-    value: string;
-    items: { key: string; label: string; description?: string }[];
-    onChange: (key: string) => void;
-    disabled?: boolean;
-    showLabel?: boolean;
+    label,
+    value,
+    items,
+    onChange,
+    disabled = false,
+    showLabel = false
+}: {
+    label: string
+    value: string
+    items: {key: string; label: string; description?: string}[]
+    onChange: (key: string) => void
+    disabled?: boolean
+    showLabel?: boolean
 }) {
     const translate = useTranslation()
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(false)
     const menu = (
         <CanvasDropdownPopover
             open={open}
@@ -104,32 +90,39 @@ export function Choice({
                     aria-expanded={open}
                     disabled={disabled}
                 >
-          <span>
-            {items.find((i) => i.key === value)?.label ??
-                (value === "add" ? translate('components.previz.previz.controls.fa95136f') : value)}
-          </span>
-                    <DownOutlined/>
+                    <span>
+                        {items.find((i) => i.key === value)?.label ??
+                            (value === 'add' ? translate('components.previz.previz.controls.fa95136f') : value)}
+                    </span>
+                    <DownOutlined />
                 </button>
             }
         />
-    );
-    return showLabel ? <div className="pv-labeled-choice"><span>{label}</span>{menu}</div> : menu;
+    )
+    return showLabel ? (
+        <div className="pv-labeled-choice">
+            <span>{label}</span>
+            {menu}
+        </div>
+    ) : (
+        menu
+    )
 }
 
 export function NumberField({
-                                label,
-                                value,
-                                onChange,
-                                min = -1000,
-                                max = 1000,
-                                step = 0.1,
-                            }: {
-    label: string;
-    value: number;
-    onChange: (n: number) => void;
-    min?: number;
-    max?: number;
-    step?: number;
+    label,
+    value,
+    onChange,
+    min = -1000,
+    max = 1000,
+    step = 0.1
+}: {
+    label: string
+    value: number
+    onChange: (n: number) => void
+    min?: number
+    max?: number
+    step?: number
 }) {
     useTranslation()
     return (
@@ -143,11 +136,11 @@ export function NumberField({
                 max={max}
                 step={step}
                 onChange={(e) => {
-                    if (e.target.value === "") return;
-                    const n = e.target.valueAsNumber;
-                    if (Number.isFinite(n) && n >= min && n <= max) onChange(n);
+                    if (e.target.value === '') return
+                    const n = e.target.valueAsNumber
+                    if (Number.isFinite(n) && n >= min && n <= max) onChange(n)
                 }}
             />
         </label>
-    );
+    )
 }

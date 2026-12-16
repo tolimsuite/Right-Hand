@@ -33,8 +33,8 @@ import {extractDataArray, type ListBurstSlot, runListDedupe, stableRequestKey, u
 import {chunkRpsDeleteIds, mergeRpsDeleteBatchResults} from '@/utils/rps-delete-batch'
 import {normalizeUpdateMainRequest} from '@/utils/rps-update-main-payload'
 
-const rpsListInflight = new Map<string, Promise<{ rows: UserAssetRpsRow[]; total: number }>>()
-const rpsListBurst: ListBurstSlot<{ rows: UserAssetRpsRow[]; total: number }> = {current: null}
+const rpsListInflight = new Map<string, Promise<{rows: UserAssetRpsRow[]; total: number}>>()
+const rpsListBurst: ListBurstSlot<{rows: UserAssetRpsRow[]; total: number}> = {current: null}
 
 const rpsFormListInflight = new Map<string, Promise<UserAssetRpsFormRow[]>>()
 const rpsFormListBurst: ListBurstSlot<UserAssetRpsFormRow[]> = {current: null}
@@ -80,7 +80,7 @@ export function sortUserAssetRpsRows(rows: UserAssetRpsRow[]): UserAssetRpsRow[]
 
 export async function userAssetRpsList(
     body?: UserAssetRpsListRequest
-): Promise<{ rows: UserAssetRpsRow[]; total: number }> {
+): Promise<{rows: UserAssetRpsRow[]; total: number}> {
     const reqBody = body ?? {}
     const key = stableRequestKey(reqBody)
     return runListDedupe(key, rpsListInflight, rpsListBurst, async () => {
@@ -90,9 +90,7 @@ export async function userAssetRpsList(
     })
 }
 
-export async function userAssetRpsFormList(
-    body: UserAssetRpsFormListRequest = {}
-): Promise<UserAssetRpsFormRow[]> {
+export async function userAssetRpsFormList(body: UserAssetRpsFormListRequest = {}): Promise<UserAssetRpsFormRow[]> {
     const key = stableRequestKey(body)
     return runListDedupe(key, rpsFormListInflight, rpsFormListBurst, async () => {
         const res = await request.post<ApiEnvelope<UserAssetRpsFormRow[]>>('/api/user/asset/rps/form/list', body)
@@ -148,7 +146,10 @@ export async function userAssetRpsFormImageList(
 ): Promise<UserAssetRpsFormImageRow[]> {
     const key = stableRequestKey(body)
     return runListDedupe(key, rpsFormImageListInflight, rpsFormImageListBurst, async () => {
-        const res = await request.post<ApiEnvelope<UserAssetRpsFormImageRow[]>>('/api/user/asset/rps/form-image/list', body)
+        const res = await request.post<ApiEnvelope<UserAssetRpsFormImageRow[]>>(
+            '/api/user/asset/rps/form-image/list',
+            body
+        )
         const data = unwrap(res)
         return Array.isArray(data) ? data : []
     })
@@ -190,26 +191,20 @@ export async function userAssetRpsFormImageUpscale(
 export async function userAssetRpsFormUse(
     body: UserAssetRpsFormUseRequest
 ): Promise<UserAssetRpsFormUseBatchData | null> {
-    const res = await request.post<ApiEnvelope<UserAssetRpsFormUseBatchData>>(
-        '/api/user/asset/rps/form/use',
-        body
-    )
+    const res = await request.post<ApiEnvelope<UserAssetRpsFormUseBatchData>>('/api/user/asset/rps/form/use', body)
     return unwrap(res) ?? null
 }
 
 export async function userAssetRpsFormUnuse(
     body: UserAssetRpsFormUnuseRequest
 ): Promise<UserAssetRpsFormUseBatchData | null> {
-    const res = await request.post<ApiEnvelope<UserAssetRpsFormUseBatchData>>(
-        '/api/user/asset/rps/form/unuse',
-        body
-    )
+    const res = await request.post<ApiEnvelope<UserAssetRpsFormUseBatchData>>('/api/user/asset/rps/form/unuse', body)
     return unwrap(res) ?? null
 }
 
 export async function userAssetRpsUpdateMain(
     body: UserAssetRpsUpdateMainRequest,
-    options?: { createSource?: string | null; isManual?: boolean }
+    options?: {createSource?: string | null; isManual?: boolean}
 ): Promise<UserAssetRpsRow> {
     const payload = normalizeUpdateMainRequest(body, options)
     const res = await request.post<ApiEnvelope<UserAssetRpsRow>>('/api/user/asset/rps/update-main', payload)
@@ -221,22 +216,15 @@ export async function userAssetRpsUpdateForm(body: UserAssetRpsUpdateFormRequest
     return unwrap(res)
 }
 
-export async function userAssetRpsDelete(
-    body: UserAssetRpsDeleteRequest
-): Promise<UserAssetRpsDeleteBatchData | null> {
-    const res = await request.post<ApiEnvelope<UserAssetRpsDeleteBatchData>>(
-        '/api/user/asset/rps/delete',
-        body
-    )
+export async function userAssetRpsDelete(body: UserAssetRpsDeleteRequest): Promise<UserAssetRpsDeleteBatchData | null> {
+    const res = await request.post<ApiEnvelope<UserAssetRpsDeleteBatchData>>('/api/user/asset/rps/delete', body)
     return unwrap(res) ?? null
 }
 
-export async function userAssetRpsDeleteBatchByIds(
-    assetIds: number[]
-): Promise<{
+export async function userAssetRpsDeleteBatchByIds(assetIds: number[]): Promise<{
     successIds: number[]
     failCount: number
-    failures: Array<{ id?: number | null; reason?: string }>
+    failures: Array<{id?: number | null; reason?: string}>
 }> {
     const chunks = chunkRpsDeleteIds(assetIds)
     if (!chunks.length) {
@@ -248,8 +236,11 @@ export async function userAssetRpsDeleteBatchByIds(
         try {
             parts.push(await userAssetRpsDelete({ids: chunk}))
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            const reason = String(err?.msg || err?.message || translateGlobal('components.supporting.utils.business.rps.808279a7')).trim() || translateGlobal('components.supporting.utils.business.rps.808279a7')
+            const err = e as {msg?: string; message?: string}
+            const reason =
+                String(
+                    err?.msg || err?.message || translateGlobal('components.supporting.utils.business.rps.808279a7')
+                ).trim() || translateGlobal('components.supporting.utils.business.rps.808279a7')
             parts.push({
                 total: chunk.length,
                 successCount: 0,
@@ -285,14 +276,11 @@ export async function userRoleVoiceBind(body: {
     return unwrap(res)
 }
 
-export async function userRoleVoiceQuery(body: { assetId: number }): Promise<RoleVoiceBindingVO | null> {
-    const res = await request.post<ApiEnvelope<RoleVoiceBindingVO | null>>(
-        '/api/user/asset/rps/voice/query',
-        body
-    )
+export async function userRoleVoiceQuery(body: {assetId: number}): Promise<RoleVoiceBindingVO | null> {
+    const res = await request.post<ApiEnvelope<RoleVoiceBindingVO | null>>('/api/user/asset/rps/voice/query', body)
     return unwrap(res)
 }
 
-export async function userRoleVoiceUnbind(body: { assetId: number }): Promise<void> {
+export async function userRoleVoiceUnbind(body: {assetId: number}): Promise<void> {
     await request.post<ApiEnvelope<unknown>>('/api/user/asset/rps/voice/unbind', body)
 }

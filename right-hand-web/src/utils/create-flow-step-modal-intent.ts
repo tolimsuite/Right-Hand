@@ -1,9 +1,6 @@
 import {skipsStoryboardImageGeneration} from '@/utils/creation-mode-ui-rules'
 
-export type CreateFlowStepModalKind =
-    | 'storyboard-image'
-    | 'storyboard-video'
-    | 'storyboard-dubbing'
+export type CreateFlowStepModalKind = 'storyboard-image' | 'storyboard-video' | 'storyboard-dubbing'
 
 export type CreateFlowStepModalIntent = {
     kind: CreateFlowStepModalKind
@@ -26,9 +23,7 @@ function setIntent(next: CreateFlowStepModalIntent | null): void {
     }
 }
 
-export function subscribeCreateFlowStepModalIntent(
-    listener: CreateFlowStepModalIntentListener
-): () => void {
+export function subscribeCreateFlowStepModalIntent(listener: CreateFlowStepModalIntentListener): () => void {
     listeners.add(listener)
     return () => {
         listeners.delete(listener)
@@ -64,9 +59,7 @@ export function peekCreateFlowStepModalIntent(): CreateFlowStepModalIntent | nul
     return currentIntent
 }
 
-export function consumeCreateFlowStepModalIntent(
-    kind: CreateFlowStepModalKind
-): number | null {
+export function consumeCreateFlowStepModalIntent(kind: CreateFlowStepModalKind): number | null {
     const pending = currentIntent
     if (!pending || pending.kind !== kind) return null
     setIntent(null)

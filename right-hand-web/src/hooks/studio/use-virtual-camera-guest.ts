@@ -22,11 +22,11 @@ import {advanceVirtualCameraLook, type VirtualCameraControl} from '@/utils/studi
 type GuestSocketState = 'idle' | 'joining' | 'connecting' | 'waiting' | 'connected' | 'error' | 'reset'
 
 export function useVirtualCameraGuest({
-                                          sessionId,
-                                          token,
-                                          enabled,
-                                          onThemeChange
-                                      }: {
+    sessionId,
+    token,
+    enabled,
+    onThemeChange
+}: {
     sessionId: string
     token: string
     enabled: boolean
@@ -41,8 +41,8 @@ export function useVirtualCameraGuest({
     const [errorMessage, setErrorMessage] = useState('')
     const [generation, setGeneration] = useState(0)
     const [stream, setStream] = useState<MediaStream | null>(null)
-    const roomRef = useRef<{ key: string; room: DirectorCameraRoom } | null>(null)
-    const joiningRef = useRef<{ key: string; request: Promise<DirectorCameraRoom> } | null>(null)
+    const roomRef = useRef<{key: string; room: DirectorCameraRoom} | null>(null)
+    const joiningRef = useRef<{key: string; request: Promise<DirectorCameraRoom>} | null>(null)
     const socketRef = useRef<DirectorRtcSession | null>(null)
     const controlRef = useRef<Omit<VirtualCameraControl, 'seq' | 't'>>({
         move: {x: 0, y: 0},
@@ -78,7 +78,13 @@ export function useVirtualCameraGuest({
         const previous = lastSendAt.current ?? now
         lastSendAt.current = now
         const turn = turnRef.current
-        if (turn.x || turn.y) controlRef.current.look = advanceVirtualCameraLook(controlRef.current.look, turn, (now - previous) / 1000, turn.sensitivity)
+        if (turn.x || turn.y)
+            controlRef.current.look = advanceVirtualCameraLook(
+                controlRef.current.look,
+                turn,
+                (now - previous) / 1000,
+                turn.sensitivity
+            )
         const control: VirtualCameraControl = {
             ...controlRef.current,
             move: {...controlRef.current.move},
@@ -90,8 +96,7 @@ export function useVirtualCameraGuest({
         controlRef.current.recording = 'idle'
     }, [send])
 
-    const handleMessageRef = useRef<(raw: unknown) => void>(() => {
-    })
+    const handleMessageRef = useRef<(raw: unknown) => void>(() => {})
     handleMessageRef.current = (raw) => {
         const message = parseVirtualCameraMessage(raw)
         if (!message) return
@@ -127,7 +132,10 @@ export function useVirtualCameraGuest({
             } else {
                 setWs('error')
                 setErrorMessage(
-                    message.code === 'FULL' ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.3a427f76') : (message.message ?? translate('components.supporting.hooks.studio.use.virtual.camera.guest.ffde5269'))
+                    message.code === 'FULL'
+                        ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.3a427f76')
+                        : (message.message ??
+                              translate('components.supporting.hooks.studio.use.virtual.camera.guest.ffde5269'))
                 )
             }
         }
@@ -164,12 +172,12 @@ export function useVirtualCameraGuest({
                 })
                 return request
             }
-            const room =
-                previous?.guestGrant
-                    ? {...previous, ...(await directorCameraApi.state(sessionId, previous.guestGrant))}
-                    : await join()
+            const room = previous?.guestGrant
+                ? {...previous, ...(await directorCameraApi.state(sessionId, previous.guestGrant))}
+                : await join()
             if (disposed) return
-            if (!room.guestGrant) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.guest.11b50465'))
+            if (!room.guestGrant)
+                throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.guest.11b50465'))
             roomRef.current = {key, room: {...room, wsTicket: undefined}}
             setErrorMessage(translate('components.supporting.hooks.studio.use.virtual.camera.guest.df180052'))
             joiningRef.current = null
@@ -186,7 +194,12 @@ export function useVirtualCameraGuest({
                     if (disposed) return
                     if (state !== 'connected') stopInput()
                     setWs(state)
-                    setErrorMessage(text ?? (state === 'waiting' ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.2c4ad38a') : ''))
+                    setErrorMessage(
+                        text ??
+                            (state === 'waiting'
+                                ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.2c4ad38a')
+                                : '')
+                    )
                 }
             })
             socketRef.current = peer
@@ -196,7 +209,15 @@ export function useVirtualCameraGuest({
         }
         void start().catch((e) => {
             if (!disposed) {
-                const rescan = e instanceof DirectorCameraError && ['INVALID_PAIRING', 'INVALID_GRANT', 'GUEST_FULL', 'SESSION_EXPIRED', 'SESSION_UNAVAILABLE'].includes(e.code ?? '')
+                const rescan =
+                    e instanceof DirectorCameraError &&
+                    [
+                        'INVALID_PAIRING',
+                        'INVALID_GRANT',
+                        'GUEST_FULL',
+                        'SESSION_EXPIRED',
+                        'SESSION_UNAVAILABLE'
+                    ].includes(e.code ?? '')
                 setWs(rescan ? 'reset' : 'error')
                 setErrorMessage(directorCameraErrorText(e))
             }
@@ -218,9 +239,11 @@ export function useVirtualCameraGuest({
         const timeout = setTimeout(() => {
             socketRef.current?.close()
             setWs('error')
-            setErrorMessage(ws === 'waiting'
-                ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.383f2b27')
-                : translate('components.supporting.hooks.studio.use.virtual.camera.guest.540c0cb0'))
+            setErrorMessage(
+                ws === 'waiting'
+                    ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.383f2b27')
+                    : translate('components.supporting.hooks.studio.use.virtual.camera.guest.540c0cb0')
+            )
         }, 20000)
         return () => clearTimeout(timeout)
     }, [enabled, snapshot, ws])

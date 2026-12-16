@@ -20,18 +20,13 @@ export interface StoryboardModalHeaderTab {
     dubbingConfigured?: boolean
 }
 
-export function pickStoryboardHeaderThumbnailRecord(
-    rows: StoryboardRecordRow[]
-): StoryboardRecordRow | null {
+export function pickStoryboardHeaderThumbnailRecord(rows: StoryboardRecordRow[]): StoryboardRecordRow | null {
     const withUrl = rows.filter((r) => !!String(r?.fileUrl ?? '').trim())
     if (!withUrl.length) return null
     return withUrl.find((r) => isStoryboardRecordSelected(r)) ?? withUrl[0] ?? null
 }
 
-function filterRowsForHeaderType(
-    rows: StoryboardRecordRow[],
-    type: StoryboardRecordListType
-): StoryboardRecordRow[] {
+function filterRowsForHeaderType(rows: StoryboardRecordRow[], type: StoryboardRecordListType): StoryboardRecordRow[] {
     if (type === 'video') {
         return rows.filter((r) => isOriginalStoryboardVideoRecord(r))
     }
@@ -55,7 +50,7 @@ export function buildStoryboardModalHeaderTabs(
     return scenes.map((scene, sceneIndex) => {
         const sid = Number(scene.storyboardId)
         const storyboardId = Number.isFinite(sid) && sid > 0 ? sid : undefined
-        const sceneRows = storyboardId ? byStoryboardId.get(storyboardId) ?? [] : []
+        const sceneRows = storyboardId ? (byStoryboardId.get(storyboardId) ?? []) : []
         const filtered = filterRowsForHeaderType(sceneRows, type)
         const picked = pickStoryboardHeaderThumbnailRecord(filtered)
         const thumbnailFromRecord = String(picked?.fileUrl ?? '').trim()
@@ -69,9 +64,7 @@ export function buildStoryboardModalHeaderTabs(
         }
 
         const thumbnailUrl =
-            type === 'compose'
-                ? thumbnailFromRecord || fallbackThumb
-                : thumbnailFromRecord || fallbackThumb
+            type === 'compose' ? thumbnailFromRecord || fallbackThumb : thumbnailFromRecord || fallbackThumb
 
         return {
             sceneIndex,

@@ -7,13 +7,8 @@ export const NODE_FOCUS_OPTIONS = {
     duration: 320
 } as const
 
-export function resolveNodeFocusBounds(
-    node: CanvasNode,
-    groups: Group[]
-): Rect {
-    const parent = node.parentId
-        ? groups.find((group) => group.id === node.parentId)
-        : undefined
+export function resolveNodeFocusBounds(node: CanvasNode, groups: Group[]): Rect {
+    const parent = node.parentId ? groups.find((group) => group.id === node.parentId) : undefined
     const dimensions = nodeDimensions(node)
     return {
         x: node.position.x + (parent?.position.x ?? 0),
@@ -37,8 +32,8 @@ export function requestNodeToolFocus(nodeId: string) {
 
 export function canvasWorldNodes(nodes: CanvasNode[], groups: Group[]) {
     if (!groups.length) return nodes
-    const positions = new Map(groups.map(group => [group.id, group.position]))
-    return nodes.map(node => {
+    const positions = new Map(groups.map((group) => [group.id, group.position]))
+    return nodes.map((node) => {
         const parent = node.parentId ? positions.get(node.parentId) : undefined
         if (!parent) return node
         return {...node, parentId: undefined, position: {x: node.position.x + parent.x, y: node.position.y + parent.y}}
@@ -48,27 +43,21 @@ export function canvasWorldNodes(nodes: CanvasNode[], groups: Group[]) {
 export function findNodeAtCanvasPosition(
     nodes: CanvasNode[],
     groups: Group[],
-    position: { x: number; y: number }
+    position: {x: number; y: number}
 ): CanvasNode | undefined {
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
         const node = nodes[index]
         const bounds = resolveNodeFocusBounds(node, groups)
         if (
-            position.x >= bounds.x
-            && position.x <= bounds.x + bounds.width
-            && position.y >= bounds.y
-            && position.y <= bounds.y + bounds.height
-        ) return node
+            position.x >= bounds.x &&
+            position.x <= bounds.x + bounds.width &&
+            position.y >= bounds.y &&
+            position.y <= bounds.y + bounds.height
+        )
+            return node
     }
 }
 
-export function focusCanvasNodeInViewport(
-    fitBounds: FitBounds,
-    node: CanvasNode,
-    groups: Group[]
-): Promise<boolean> {
-    return fitBounds(
-        resolveNodeFocusBounds(node, groups),
-        NODE_FOCUS_OPTIONS
-    )
+export function focusCanvasNodeInViewport(fitBounds: FitBounds, node: CanvasNode, groups: Group[]): Promise<boolean> {
+    return fitBounds(resolveNodeFocusBounds(node, groups), NODE_FOCUS_OPTIONS)
 }

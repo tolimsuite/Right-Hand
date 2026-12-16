@@ -27,17 +27,17 @@ export interface VideoPosterThumbProps {
 type Mode = 'pending' | 'image' | 'video-fallback' | 'empty'
 
 export function VideoPosterThumb({
-                                     src = '',
-                                     placeholderSrc = '',
-                                     priority = VIDEO_POSTER_PRIORITY.history,
-                                     imgClass = '',
-                                     videoClass = '',
-                                     wrapperClass = '',
-                                     objectFit = 'cover',
-                                     allowVideoFallback = true,
-                                     fallbackLazy = true,
-                                     fallbackGated = true
-                                 }: VideoPosterThumbProps) {
+    src = '',
+    placeholderSrc = '',
+    priority = VIDEO_POSTER_PRIORITY.history,
+    imgClass = '',
+    videoClass = '',
+    wrapperClass = '',
+    objectFit = 'cover',
+    allowVideoFallback = true,
+    fallbackLazy = true,
+    fallbackGated = true
+}: VideoPosterThumbProps) {
     const [mode, setMode] = useState<Mode>('pending')
     const [posterSrc, setPosterSrc] = useState('')
     const [videoSrc, setVideoSrc] = useState('')
@@ -122,10 +122,7 @@ export function VideoPosterThumb({
 
         showWhilePosterResolving(url)
 
-        const ensurePoster = ensureVideoPosterObjectUrl as (
-            videoUrl: string,
-            priority?: number
-        ) => Promise<string>
+        const ensurePoster = ensureVideoPosterObjectUrl as (videoUrl: string, priority?: number) => Promise<string>
         const objectUrl = await ensurePoster(url, rawPriority)
         if (token !== reqTokenRef.current) return
         if (objectUrl) {
@@ -172,21 +169,16 @@ export function VideoPosterThumb({
                     gated={fallbackGated}
                 />
             ) : placeholder ? (
-                <ShimmerImage
-                    src={placeholder}
-                    imgClass={imgClass}
-                    objectFit={objectFit}
-                    revealDirection="fade"
-                />
+                <ShimmerImage src={placeholder} imgClass={imgClass} objectFit={objectFit} revealDirection="fade" />
             ) : mode === 'empty' ? (
-                <div className="video-poster-thumb__empty absolute inset-0 w-full h-full" aria-hidden="true"/>
+                <div className="video-poster-thumb__empty absolute inset-0 w-full h-full" aria-hidden="true" />
             ) : (
                 <div
                     className="shimmer-image shimmer-image--waiting shimmer-image--reveal-fade video-poster-thumb__pending absolute inset-0 w-full h-full"
                     aria-hidden="true"
                 >
                     <div className="shimmer-image__placeholder">
-                        <div className="shimmer-image__shimmer shimmer-image__shimmer--loop"/>
+                        <div className="shimmer-image__shimmer shimmer-image__shimmer--loop" />
                     </div>
                 </div>
             )}

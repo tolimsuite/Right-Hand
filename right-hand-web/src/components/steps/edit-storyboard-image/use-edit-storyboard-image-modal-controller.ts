@@ -77,24 +77,18 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
     const headerTabsForDisplay: StoryboardModalHeaderTab[] = headerTabs.length
         ? headerTabs
         : props.scenes.map((scene, sceneIndex) => ({
-            sceneIndex,
-            storyboardId: Number.isFinite(Number(scene.storyboardId))
-                ? Number(scene.storyboardId)
-                : undefined,
-            name: scene.name,
-            thumbnailUrl: String(
-                pickStoryboardCoverImage(scene.images)?.url ||
-                pickStoryboardCoverImage(scene.images)?.thumbnail ||
-                ''
-            ).trim(),
-            hasFinalAsset: false
-        }))
+              sceneIndex,
+              storyboardId: Number.isFinite(Number(scene.storyboardId)) ? Number(scene.storyboardId) : undefined,
+              name: scene.name,
+              thumbnailUrl: String(
+                  pickStoryboardCoverImage(scene.images)?.url || pickStoryboardCoverImage(scene.images)?.thumbnail || ''
+              ).trim(),
+              hasFinalAsset: false
+          }))
 
     const currentSceneIndex = useMirrored<number>(props.sceneIndex)
     const currentImageIndex = useMirrored<number>(
-        props.initialImageIndex !== null && props.initialImageIndex !== undefined
-            ? props.initialImageIndex
-            : 0
+        props.initialImageIndex !== null && props.initialImageIndex !== undefined ? props.initialImageIndex : 0
     )
     const leftActiveTab = useMirrored<LeftActiveTab>('generate')
     const showStoryboardScriptModal = useMirrored(false)
@@ -125,8 +119,8 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
     })
     const multiViewModelDropdownExpanded = useMirrored(false)
     const upscaleModelPool = useMirrored<UserModelListItem[]>([])
-    const multiViewSettings = useMirrored<{ model: string }>({model: ''})
-    const nineGridSettings = useMirrored<{ model: string }>({model: ''})
+    const multiViewSettings = useMirrored<{model: string}>({model: ''})
+    const nineGridSettings = useMirrored<{model: string}>({model: ''})
     const nineGridAspectRatio = useMirrored('1:1')
 
     const sceneImages = useMirrored<any[]>([])
@@ -156,7 +150,9 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
     const storyboardPromptProgrammaticSyncDepth = useMirrored(0)
     const isGeneratingPrompt = useMirrored(false)
     const isGeneratingStoryboardImage = useMirrored(false)
-    const storyboardGenerateProgressText = useMirrored(translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.e010c7d7'))
+    const storyboardGenerateProgressText = useMirrored(
+        translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.e010c7d7')
+    )
     const storyboardGenerateTargetKey = useMirrored('')
     const promptGenerateTargetKey = useMirrored('')
 
@@ -194,9 +190,11 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
 
     const upscaleUiPhase = useMirrored<'idle' | 'running' | 'failed'>('idle')
     const upscaleTargetKey = useMirrored('')
-    const upscaleProgressText = useMirrored(translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.0970b0f4'))
+    const upscaleProgressText = useMirrored(
+        translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.0970b0f4')
+    )
     const upscaleFailedMessage = useMirrored('')
-    const upscaleContext = useRef<{ sceneIndex: number; imageIndex: number } | null>(null)
+    const upscaleContext = useRef<{sceneIndex: number; imageIndex: number} | null>(null)
     const canvasOverlayTaskKind = useMirrored<StoryboardCanvasOverlayTaskKind | null>(null)
 
     function scrollActiveSceneTabIntoView() {
@@ -410,7 +408,6 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
         prevScenesLenRef.current = props.scenes.length
         if (!propsRef.current.open) return
         void nextTick(() => sceneTabBarRef.current?.refresh())
-
     }, [props.scenes.length])
 
     const prevMaterialModalOpenRef = useRef(showMaterialFromLibraryModal.value)

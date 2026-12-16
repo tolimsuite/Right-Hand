@@ -70,12 +70,10 @@ function parseUnknownData(raw: unknown): unknown {
     }
 }
 
-export function pickVideoResult(raw: unknown): { videoUrl: string; recordId?: number } {
+export function pickVideoResult(raw: unknown): {videoUrl: string; recordId?: number} {
     const parsed = parseUnknownData(raw)
     if (typeof parsed === 'string') {
-        return /^(?:https?:|blob:|data:video\/|\/)/i.test(parsed)
-            ? {videoUrl: parsed}
-            : {videoUrl: ''}
+        return /^(?:https?:|blob:|data:video\/|\/)/i.test(parsed) ? {videoUrl: parsed} : {videoUrl: ''}
     }
     if (!parsed || typeof parsed !== 'object') return {videoUrl: ''}
     const value = parsed as Record<string, unknown>
@@ -103,9 +101,7 @@ export function pickVideoResult(raw: unknown): { videoUrl: string; recordId?: nu
     return {videoUrl: ''}
 }
 
-export function buildVideoOperationRequest(
-    input: RunVideoOperationInput
-): VideoOperationRequest {
+export function buildVideoOperationRequest(input: RunVideoOperationInput): VideoOperationRequest {
     const creation = useCreationStore.getState()
     const projectId = Number(creation.currentProjectId)
     const episodeId = Number(creation.currentEpisodeId)
@@ -127,33 +123,35 @@ export function buildVideoOperationRequest(
             ...(input.interpolationMode ? {interpolationMode: input.interpolationMode} : {}),
             ...(input.frameRate ? {frameRate: input.frameRate} : {}),
             ...(input.slowMotionFactor ? {slowMotionFactor: input.slowMotionFactor} : {}),
-            ...(input.regions?.length
-                ? {regions: videoSubtitleRequestRegions(input.regions)}
-                : {}),
+            ...(input.regions?.length ? {regions: videoSubtitleRequestRegions(input.regions)} : {}),
             ...(input.clipRange
                 ? {
-                    clipRange: {
-                        startSeconds: input.clipRange.startSeconds,
-                        endSeconds: input.clipRange.endSeconds
-                    }
-                }
+                      clipRange: {
+                          startSeconds: input.clipRange.startSeconds,
+                          endSeconds: input.clipRange.endSeconds
+                      }
+                  }
                 : {}),
             ...(input.prompt?.trim() ? {prompt: input.prompt.trim()} : {}),
-            ...(input.cropRect ? {
-                cropRect: {
-                    x: input.cropRect.x,
-                    y: input.cropRect.y,
-                    width: input.cropRect.w,
-                    height: input.cropRect.h
-                }
-            } : {})
+            ...(input.cropRect
+                ? {
+                      cropRect: {
+                          x: input.cropRect.x,
+                          y: input.cropRect.y,
+                          width: input.cropRect.w,
+                          height: input.cropRect.h
+                      }
+                  }
+                : {})
         }
     }
 }
 
 function safeError(error: unknown, fallback: string): string {
-    const detail = error as { msg?: string; message?: string }
-    const raw = String(detail?.msg || detail?.message || '').replace(/\s+/g, ' ').trim()
+    const detail = error as {msg?: string; message?: string}
+    const raw = String(detail?.msg || detail?.message || '')
+        .replace(/\s+/g, ' ')
+        .trim()
     if (!raw || /authorization|bearer|api[-_ ]?key|secret|token|signature/i.test(raw)) return fallback
     return raw.slice(0, 160)
 }
@@ -177,14 +175,17 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
         if (!operationRunId) return false
         const inputNodeIds = [input.source.id, input.targetNodeId]
         const inputSnapshotHash = createOperationInputHash(scopeKey, inputNodeIds)
-        const live = () => isOperationRunCurrent(scopeKey, operationRunId, [input.targetNodeId]) &&
+        const live = () =>
+            isOperationRunCurrent(scopeKey, operationRunId, [input.targetNodeId]) &&
             isOperationInputCurrent(scopeKey, inputSnapshotHash, inputNodeIds)
         let localTaskId = ''
         try {
             initialStore.updateNodeData(input.targetNodeId, {
                 status: 'generating',
                 errorMessage: undefined,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.5dcc4131', {p0: (input.label) ?? ''})
+                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.5dcc4131', {
+                    p0: input.label ?? ''
+                })
             })
             const submitted = await userVideoOperation(buildVideoOperationRequest(input))
             if (!live()) return false
@@ -192,7 +193,8 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
             const taskId = Number(submitted.taskId)
 
             if (!result.videoUrl) {
-                if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.84c465b1'))
+                if (!Number.isFinite(taskId) || taskId <= 0)
+                    throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.84c465b1'))
                 localTaskId = `video-${taskId}`
                 const task = createTask(`${input.source.data.title} · ${input.label}`, {
                     nodeId: input.targetNodeId,
@@ -225,7 +227,10 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
                     })
                     return true
                 }
-                if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
+                if (
+                    terminal.kind === 'sse' &&
+                    (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')
+                ) {
                     result = pickVideoResult(terminal.event.data)
                 }
                 const detail = result.videoUrl ? null : await fetchUserTaskDetailOnce(taskId)
@@ -234,7 +239,9 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
                 if (!result.videoUrl && isOngoingUserTaskStatus(status)) {
                     useUiStore.getState().updateNodeData(input.targetNodeId, {
                         status: 'generating',
-                        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.b2ec53b7')
+                        resultSummary: translateGlobal(
+                            'components.supporting.hooks.studio.use.video.operation.b2ec53b7'
+                        )
                     })
                     useUiStore.getState().patchTask(localTaskId, {
                         status: 'waiting',
@@ -243,12 +250,20 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
                     return true
                 }
                 if (status === 'FAILED' || status === 'CANCELLED') {
-                    throw new Error(String(detail?.errorMessage || translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', {p0: (input.label) ?? ''})))
+                    throw new Error(
+                        String(
+                            detail?.errorMessage ||
+                                translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', {
+                                    p0: input.label ?? ''
+                                })
+                        )
+                    )
                 }
                 if (!result.videoUrl) result = pickVideoResult(detail?.resultData)
             }
 
-            if (!result.videoUrl) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.946dc9a1'))
+            if (!result.videoUrl)
+                throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.946dc9a1'))
             result.videoUrl = requireSafeMediaUrl(result.videoUrl)
             const store = useUiStore.getState()
             if (!live()) return false
@@ -258,32 +273,47 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
                 mediaUrl: result.videoUrl,
                 operationRunId: undefined,
                 errorMessage: undefined,
-                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', {p0: (input.label) ?? ''}),
+                resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', {
+                    p0: input.label ?? ''
+                }),
                 ...(result.recordId ? {recordId: result.recordId} : {})
             })
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'succeeded',
-                stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.5e7b376a'),
-                progress: 100
-            })
-            message.success(translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', {p0: (input.label) ?? ''}))
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'succeeded',
+                    stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.5e7b376a'),
+                    progress: 100
+                })
+            message.success(
+                translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', {
+                    p0: input.label ?? ''
+                })
+            )
             return true
         } catch (error: unknown) {
             const store = useUiStore.getState()
-            const errorMessage = safeError(error, translateGlobal('components.supporting.hooks.studio.use.video.operation.3355c396', {p0: (input.label) ?? ''}))
+            const errorMessage = safeError(
+                error,
+                translateGlobal('components.supporting.hooks.studio.use.video.operation.3355c396', {
+                    p0: input.label ?? ''
+                })
+            )
             if (live()) {
                 store.updateNodeData(input.targetNodeId, {
                     status: 'failed',
                     errorMessage,
-                    resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', {p0: (input.label) ?? ''})
+                    resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', {
+                        p0: input.label ?? ''
+                    })
                 })
             }
             if (store.scopeKey !== scopeKey) return false
-            if (localTaskId) store.patchTask(localTaskId, {
-                status: 'failed',
-                stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.dff35996'),
-                errorMessage
-            })
+            if (localTaskId)
+                store.patchTask(localTaskId, {
+                    status: 'failed',
+                    stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.dff35996'),
+                    errorMessage
+                })
             openRechargeModalFromInsufficientBalance(errorMessage)
             message.error(errorMessage)
             return false
@@ -304,16 +334,22 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
 export function useVideoOperation() {
     const canvasRuntime = useCanvasProjectRuntime()
     const [busy, setBusy] = useState(false)
-    const run = useCallback(async (input: RunVideoOperationInput) => {
-        if (busy) return false
-        setBusy(true)
-        try {
-            return canvasRuntime
-                ? await runRequestSingleFlight(`${useUiStore.getState().scopeKey}:${input.targetNodeId}:${input.operation}`, () => runCanvasVideoTool(input, canvasRuntime))
-                : await runVideoOperation(input)
-        } finally {
-            setBusy(false)
-        }
-    }, [busy, canvasRuntime])
+    const run = useCallback(
+        async (input: RunVideoOperationInput) => {
+            if (busy) return false
+            setBusy(true)
+            try {
+                return canvasRuntime
+                    ? await runRequestSingleFlight(
+                          `${useUiStore.getState().scopeKey}:${input.targetNodeId}:${input.operation}`,
+                          () => runCanvasVideoTool(input, canvasRuntime)
+                      )
+                    : await runVideoOperation(input)
+            } finally {
+                setBusy(false)
+            }
+        },
+        [busy, canvasRuntime]
+    )
     return {run, busy}
 }

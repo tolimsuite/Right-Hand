@@ -4,7 +4,7 @@ import {useTranslation} from '@/locales'
 import {Button} from 'antd'
 import {CloseOutlined, PlusOutlined, SwapOutlined} from '@ant-design/icons'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import type {BillingQuoteRequest} from '@/types/business-api'
 import {StoryboardGeneratePanel} from '../storyboard-generate-panel'
@@ -37,9 +37,7 @@ export function buildVideoQuoteRequest(ctx: VideoModalCtx): BillingQuoteRequest 
     const common = {
         aspectRatio: ctx.videoAspectRatio.value || undefined,
         durationSeconds:
-            ctx.videoConfigShowDuration() && Number.isFinite(duration) && duration > 0
-                ? duration
-                : undefined,
+            ctx.videoConfigShowDuration() && Number.isFinite(duration) && duration > 0 ? duration : undefined,
         ...buildStoryboardVideoResolutionField(ctx.videoQuality.value),
         count: ctx.videoCount.value,
         generateAudio: ctx.resolveCurrentGenerateAudio()
@@ -130,9 +128,7 @@ export function buildVideoQuoteRequest(ctx: VideoModalCtx): BillingQuoteRequest 
                         storyboardId,
                         ...firstFields,
                         ...lastFields,
-                        ...(audioFields.referenceAudioIds
-                            ? {referenceAudioIds: audioFields.referenceAudioIds}
-                            : {})
+                        ...(audioFields.referenceAudioIds ? {referenceAudioIds: audioFields.referenceAudioIds} : {})
                     }
                 ],
                 ...(modelName ? {modelName} : {}),
@@ -160,23 +156,21 @@ function buildVideoPromptQuoteRequest(ctx: VideoModalCtx): BillingQuoteRequest |
         return null
     }
     const tab = ctx.leftActiveTab.value
-    const modelCode = String(
-        ctx.store().storyboardVideoGenerateSettings.videoPromptModelCode || ''
-    ).trim()
+    const modelCode = String(ctx.store().storyboardVideoGenerateSettings.videoPromptModelCode || '').trim()
     const agentCode = String(
         tab === 'multiParam'
             ? ctx.resolveMultiVideoPromptAgentCode()
             : tab === 'gridVideo'
-                ? ctx.resolveGridVideoPromptAgentCode()
-                : ctx.resolveImageVideoPromptAgentCode()
+              ? ctx.resolveGridVideoPromptAgentCode()
+              : ctx.resolveImageVideoPromptAgentCode()
     ).trim()
     return {
         quoteType:
             tab === 'multiParam'
                 ? 'STORYBOARD_VIDEO_PROMPT'
                 : tab === 'gridVideo'
-                    ? 'STORYBOARD_VIDEO_PROMPT_GRID'
-                    : 'STORYBOARD_VIDEO_PROMPT_IMAGE',
+                  ? 'STORYBOARD_VIDEO_PROMPT_GRID'
+                  : 'STORYBOARD_VIDEO_PROMPT_IMAGE',
         payload: {
             projectId,
             episodeId,
@@ -187,7 +181,7 @@ function buildVideoPromptQuoteRequest(ctx: VideoModalCtx): BillingQuoteRequest |
     }
 }
 
-function ModelConfigBlock({ctx, modelSlot}: { ctx: VideoModalCtx; modelSlot: React.ReactNode }) {
+function ModelConfigBlock({ctx, modelSlot}: {ctx: VideoModalCtx; modelSlot: React.ReactNode}) {
     return (
         <GenerateModelConfigBlock
             aspectRatio={ctx.videoAspectRatio.value}
@@ -223,7 +217,7 @@ function ModelConfigBlock({ctx, modelSlot}: { ctx: VideoModalCtx; modelSlot: Rea
     )
 }
 
-export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
+export function VideoConfigPanel({ctx}: {ctx: VideoModalCtx}) {
     const translate = useTranslation()
     const promptPlaceholder = translate('components.steps.edit.storyboard.video.video.config.panel.676cd106')
     const creationMode = ctx.projectCreationMode()
@@ -246,19 +240,20 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
 
     const suppressSync = ctx.videoPromptProgrammaticSyncDepth.value > 0
     const videoPrompt = (
-        isPrimaryVideoTab ? ctx.imageToVideoPromptPlain()
-            : leftActiveTab === 'multiParam' ? ctx.multiParamPromptPlain()
-                : ctx.edgeVideoPromptPlain()
+        isPrimaryVideoTab
+            ? ctx.imageToVideoPromptPlain()
+            : leftActiveTab === 'multiParam'
+              ? ctx.multiParamPromptPlain()
+              : ctx.edgeVideoPromptPlain()
     ).trim()
-    const validatePrompt = leftActiveTab === 'startEndFrame'
-        ? validateEdgeVideoPromptPlain : validateImageToVideoPromptPlain
+    const validatePrompt =
+        leftActiveTab === 'startEndFrame' ? validateEdgeVideoPromptPlain : validateImageToVideoPromptPlain
     const promptValidation = validatePrompt(videoPrompt, ctx.activeVideoPromptMaxLength(videoPrompt))
     const quoteRequest = promptValidation.ok ? buildVideoQuoteRequest(ctx) : null
     const generationQuote = useBillingQuote(quoteRequest)
-    const generationError = promptValidation.ok
-        ? (quoteRequest ? generationQuote.error : '')
-        : promptValidation.message
-    const generationBlocked = !quoteRequest || !generationQuote.quote || generationQuote.loading || Boolean(generationError)
+    const generationError = promptValidation.ok ? (quoteRequest ? generationQuote.error : '') : promptValidation.message
+    const generationBlocked =
+        !quoteRequest || !generationQuote.quote || generationQuote.loading || Boolean(generationError)
     const promptQuoteRequest = buildVideoPromptQuoteRequest(ctx)
 
     const primaryModelDropdown = isGridVideoTab ? (
@@ -277,9 +272,7 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
             value={ctx.selectedImageToVideoModel()}
             options={ctx.imageToVideoModelOptions()}
             expanded={ctx.imageToVideoModelDropdownExpanded.value}
-            onToggle={() =>
-                ctx.imageToVideoModelDropdownExpanded.set(!ctx.imageToVideoModelDropdownExpanded.get())
-            }
+            onToggle={() => ctx.imageToVideoModelDropdownExpanded.set(!ctx.imageToVideoModelDropdownExpanded.get())}
             onClose={() => ctx.imageToVideoModelDropdownExpanded.set(false)}
             onSelect={ctx.handleSelectImageToVideoModel}
         />
@@ -304,28 +297,40 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                     {hasImage ? (
                         <ShimmerImage
                             src={frame!.url || frame!.thumbnail || ''}
-                            alt={target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.b562915a') : translate('components.steps.edit.storyboard.video.video.config.panel.f38a87a5')}
+                            alt={
+                                target === 'first'
+                                    ? translate('components.steps.edit.storyboard.video.video.config.panel.b562915a')
+                                    : translate('components.steps.edit.storyboard.video.video.config.panel.f38a87a5')
+                            }
                             imgClass="edge-frame-thumb__media"
                             objectFit="cover"
                             revealDirection="fade"
                         />
                     ) : (
                         <div className="edge-frame-placeholder">
-                            <PlusOutlined/>
-                            <span>{target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.81cf5116') : translate('components.steps.edit.storyboard.video.video.config.panel.aa16a400')}</span>
+                            <PlusOutlined />
+                            <span>
+                                {target === 'first'
+                                    ? translate('components.steps.edit.storyboard.video.video.config.panel.81cf5116')
+                                    : translate('components.steps.edit.storyboard.video.video.config.panel.aa16a400')}
+                            </span>
                         </div>
                     )}
                     {hasImage ? (
                         <button
                             type="button"
                             className="edge-frame-remove"
-                            aria-label={target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.1830f8f8') : translate('components.steps.edit.storyboard.video.video.config.panel.1dd7ac5d')}
+                            aria-label={
+                                target === 'first'
+                                    ? translate('components.steps.edit.storyboard.video.video.config.panel.1830f8f8')
+                                    : translate('components.steps.edit.storyboard.video.video.config.panel.1dd7ac5d')
+                            }
                             onClick={(e) => {
                                 e.stopPropagation()
                                 ctx.clearEdgeFrame(target)
                             }}
                         >
-                            <CloseOutlined/>
+                            <CloseOutlined />
                         </button>
                     ) : null}
                 </div>
@@ -342,7 +347,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                         className={`config-tab${leftActiveTab === 'imageToVideo' ? ' active' : ''}`}
                         onClick={() => ctx.leftActiveTab.set('imageToVideo')}
                     >
-                        {translate('components.steps.edit.storyboard.video.video.config.panel.50a2e36d')}</button>
+                        {translate('components.steps.edit.storyboard.video.video.config.panel.50a2e36d')}
+                    </button>
                 ) : null}
                 {showMultiParamTab ? (
                     <button
@@ -350,7 +356,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                         className={`config-tab${leftActiveTab === 'multiParam' ? ' active' : ''}`}
                         onClick={() => ctx.leftActiveTab.set('multiParam')}
                     >
-                        {translate('components.steps.edit.storyboard.video.video.config.panel.d9f98740')}</button>
+                        {translate('components.steps.edit.storyboard.video.video.config.panel.d9f98740')}
+                    </button>
                 ) : null}
                 {showGridVideoTab ? (
                     <button
@@ -358,7 +365,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                         className={`config-tab${leftActiveTab === 'gridVideo' ? ' active' : ''}`}
                         onClick={() => ctx.leftActiveTab.set('gridVideo')}
                     >
-                        {translate('components.steps.edit.storyboard.video.video.config.panel.f907afda')}</button>
+                        {translate('components.steps.edit.storyboard.video.video.config.panel.f907afda')}
+                    </button>
                 ) : null}
                 {showStartEndFrameTab ? (
                     <button
@@ -366,7 +374,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                         className={`config-tab${leftActiveTab === 'startEndFrame' ? ' active' : ''}`}
                         onClick={() => ctx.leftActiveTab.set('startEndFrame')}
                     >
-                        {translate('components.steps.edit.storyboard.video.video.config.panel.e71ee8a0')}</button>
+                        {translate('components.steps.edit.storyboard.video.video.config.panel.e71ee8a0')}
+                    </button>
                 ) : null}
             </div>
 
@@ -431,7 +440,7 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                     onCopyCameraMovementDesc={ctx.copyCameraDesc}
                                     onParamSettingsConfirm={ctx.applyImageToVideoParamSettingsConfirm}
                                 >
-                                    <ModelConfigBlock ctx={ctx} modelSlot={primaryModelDropdown}/>
+                                    <ModelConfigBlock ctx={ctx} modelSlot={primaryModelDropdown} />
                                 </StoryboardGeneratePanel>
                             </div>
                         ) : leftActiveTab === 'multiParam' ? (
@@ -463,7 +472,9 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                     onActiveVideoSettingKeyChange={(v) => ctx.activeMultiParamSettingKey.set(v)}
                                     referenceAudios={ctx.referenceAudios.value}
                                     referenceVideos={ctx.referenceVideos.value}
-                                    referenceImportLabel={translate('components.steps.edit.storyboard.video.video.config.panel.97daf3e0')}
+                                    referenceImportLabel={translate(
+                                        'components.steps.edit.storyboard.video.video.config.panel.97daf3e0'
+                                    )}
                                     imageToVideoNineGridEnabled={ctx.nineGridEnabled.value}
                                     imageToVideoReferenceImages={ctx.referenceImages.value}
                                     imageToVideoSelectedCameraMovement={ctx.selectedCameraMovement.value}
@@ -532,13 +543,15 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                                 <button
                                                     type="button"
                                                     className="edge-frame-swap"
-                                                    aria-label={translate('components.steps.edit.storyboard.video.video.config.panel.a81d22cb')}
+                                                    aria-label={translate(
+                                                        'components.steps.edit.storyboard.video.video.config.panel.a81d22cb'
+                                                    )}
                                                     onClick={(e) => {
                                                         e.stopPropagation()
                                                         ctx.swapEdgeFrames()
                                                     }}
                                                 >
-                                                    <SwapOutlined/>
+                                                    <SwapOutlined />
                                                 </button>
                                             ) : null}
                                             {renderEdgeFrameThumb('last')}
@@ -554,7 +567,9 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                                 options={ctx.edgeVideoModelOptions()}
                                                 expanded={ctx.edgeVideoModelDropdownExpanded.value}
                                                 onToggle={() =>
-                                                    ctx.edgeVideoModelDropdownExpanded.set(!ctx.edgeVideoModelDropdownExpanded.get())
+                                                    ctx.edgeVideoModelDropdownExpanded.set(
+                                                        !ctx.edgeVideoModelDropdownExpanded.get()
+                                                    )
                                                 }
                                                 onClose={() => ctx.edgeVideoModelDropdownExpanded.set(false)}
                                                 onSelect={ctx.handleSelectEdgeVideoModel}
@@ -566,7 +581,11 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                         ) : (
                             <div className="video-left-content">
                                 <div className="tab-placeholder">
-                                    <p>{translate('components.steps.edit.storyboard.video.video.config.panel.fb733abe')}</p>
+                                    <p>
+                                        {translate(
+                                            'components.steps.edit.storyboard.video.video.config.panel.fb733abe'
+                                        )}
+                                    </p>
                                 </div>
                             </div>
                         )}
@@ -578,8 +597,11 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                             <div className="workflow-quote-error" role="status">
                                 {generationError}{' '}
                                 {quoteRequest ? (
-                                    <button type="button"
-                                            onClick={generationQuote.refresh}>{translate('components.steps.edit.storyboard.video.video.config.panel.c36f5b04')}</button>
+                                    <button type="button" onClick={generationQuote.refresh}>
+                                        {translate(
+                                            'components.steps.edit.storyboard.video.video.config.panel.c36f5b04'
+                                        )}
+                                    </button>
                                 ) : null}
                             </div>
                         ) : null}
@@ -587,7 +609,11 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                             quote={generationQuote.quote}
                             loading={generationQuote.loading}
                             active={!generationError}
-                            idleText={quoteRequest ? '' : translate('components.steps.edit.storyboard.video.video.config.panel.b91dbac9')}
+                            idleText={
+                                quoteRequest
+                                    ? ''
+                                    : translate('components.steps.edit.storyboard.video.video.config.panel.b91dbac9')
+                            }
                             className="billing-quote-hint--submit"
                         />
                         {isPrimaryVideoTab ? (
@@ -613,7 +639,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                         : void ctx.handleImageToVideoStartGenerate()
                                 }
                             >
-                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
+                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}
+                            </Button>
                         ) : leftActiveTab === 'multiParam' ? (
                             <Button
                                 type="primary"
@@ -623,7 +650,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                 disabled={generationBlocked || ctx.showMultiParamGenerateLoadingGet()}
                                 onClick={() => void ctx.handleMultiParamStartGenerate()}
                             >
-                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
+                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}
+                            </Button>
                         ) : (
                             <Button
                                 type="primary"
@@ -633,7 +661,8 @@ export function VideoConfigPanel({ctx}: { ctx: VideoModalCtx }) {
                                 disabled={generationBlocked || ctx.showEdgeVideoGenerateLoadingGet()}
                                 onClick={() => void ctx.handleEdgeVideoStartGenerate()}
                             >
-                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
+                                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}
+                            </Button>
                         )}
                     </div>
                 ) : null}

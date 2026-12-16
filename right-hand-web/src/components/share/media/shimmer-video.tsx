@@ -61,394 +61,391 @@ function findScrollRoot(el: HTMLElement): Element | null {
     return null
 }
 
-export const ShimmerVideo = forwardRef<ShimmerVideoHandle, ShimmerVideoProps>(
-    function ShimmerVideo(
-        {
-            src = '',
-            videoClass = '',
-            wrapperClass = '',
-            objectFit = 'cover',
-            muted = true,
-            playsInline = true,
-            preload = 'metadata',
-            lazy = false,
-            gated = true,
-            minShimmerMs = 0,
-            revealDirection = 'fade',
-            revealMs = 780,
-            fastRevealThresholdMs = 120,
-            onClick,
-            onLoad,
-            onError,
-            onEnded,
-            onPause,
-            errorSlot
-        },
-        ref
-    ) {
-        const [revealPhase, setRevealPhaseState] = useState<RevealPhase>('waiting')
-        const [hasError, setHasErrorState] = useState(false)
-        const [inView, setInViewState] = useState(!lazy)
-        const [slotReady, setSlotReadyState] = useState(!gated)
+export const ShimmerVideo = forwardRef<ShimmerVideoHandle, ShimmerVideoProps>(function ShimmerVideo(
+    {
+        src = '',
+        videoClass = '',
+        wrapperClass = '',
+        objectFit = 'cover',
+        muted = true,
+        playsInline = true,
+        preload = 'metadata',
+        lazy = false,
+        gated = true,
+        minShimmerMs = 0,
+        revealDirection = 'fade',
+        revealMs = 780,
+        fastRevealThresholdMs = 120,
+        onClick,
+        onLoad,
+        onError,
+        onEnded,
+        onPause,
+        errorSlot
+    },
+    ref
+) {
+    const [revealPhase, setRevealPhaseState] = useState<RevealPhase>('waiting')
+    const [hasError, setHasErrorState] = useState(false)
+    const [inView, setInViewState] = useState(!lazy)
+    const [slotReady, setSlotReadyState] = useState(!gated)
 
-        const rootRef = useRef<HTMLDivElement | null>(null)
-        const videoElRef = useRef<HTMLVideoElement | null>(null)
-        const revealPhaseRef = useRef<RevealPhase>('waiting')
-        const hasErrorRef = useRef(false)
-        const mediaReadyRef = useRef(false)
-        const loadStartedAtRef = useRef(0)
-        const inViewRef = useRef(!lazy)
-        const slotReadyRef = useRef(!gated)
-        const loadEmittedRef = useRef(false)
-        const observerRef = useRef<IntersectionObserver | null>(null)
-        const releaseSlotRef = useRef<(() => void) | null>(null)
-        const slotTokenRef = useRef(0)
-        const revealTimerRef = useRef<number | null>(null)
-        const revealFallbackTimerRef = useRef<number | null>(null)
-        const cacheSyncFallbackTimerRef = useRef<number | null>(null)
-        const slotHoldTimerRef = useRef<number | null>(null)
+    const rootRef = useRef<HTMLDivElement | null>(null)
+    const videoElRef = useRef<HTMLVideoElement | null>(null)
+    const revealPhaseRef = useRef<RevealPhase>('waiting')
+    const hasErrorRef = useRef(false)
+    const mediaReadyRef = useRef(false)
+    const loadStartedAtRef = useRef(0)
+    const inViewRef = useRef(!lazy)
+    const slotReadyRef = useRef(!gated)
+    const loadEmittedRef = useRef(false)
+    const observerRef = useRef<IntersectionObserver | null>(null)
+    const releaseSlotRef = useRef<(() => void) | null>(null)
+    const slotTokenRef = useRef(0)
+    const revealTimerRef = useRef<number | null>(null)
+    const revealFallbackTimerRef = useRef<number | null>(null)
+    const cacheSyncFallbackTimerRef = useRef<number | null>(null)
+    const slotHoldTimerRef = useRef<number | null>(null)
 
-        const resolvedSrc = String(src || '').trim()
-        const resolvedSrcRef = useRef(resolvedSrc)
-        resolvedSrcRef.current = resolvedSrc
+    const resolvedSrc = String(src || '').trim()
+    const resolvedSrcRef = useRef(resolvedSrc)
+    resolvedSrcRef.current = resolvedSrc
 
-        const canBindSrc = inView && slotReady
-        const shouldMountVideo = !!resolvedSrc && canBindSrc
-        const activeSrc = shouldMountVideo ? resolvedSrc : ''
-        const effectivePreload = canBindSrc ? preload : 'none'
+    const canBindSrc = inView && slotReady
+    const shouldMountVideo = !!resolvedSrc && canBindSrc
+    const activeSrc = shouldMountVideo ? resolvedSrc : ''
+    const effectivePreload = canBindSrc ? preload : 'none'
 
-        useImperativeHandle(
-            ref,
-            () => ({
-                get videoRef() {
-                    return videoElRef.current
-                }
-            }),
-            []
-        )
-
-        function setRevealPhase(phase: RevealPhase) {
-            revealPhaseRef.current = phase
-            setRevealPhaseState(phase)
-        }
-
-        function setHasError(value: boolean) {
-            hasErrorRef.current = value
-            setHasErrorState(value)
-        }
-
-        function setInView(value: boolean) {
-            inViewRef.current = value
-            setInViewState(value)
-        }
-
-        function setSlotReady(value: boolean) {
-            slotReadyRef.current = value
-            setSlotReadyState(value)
-        }
-
-        function clearRevealTimer() {
-            if (revealTimerRef.current != null) {
-                clearTimeout(revealTimerRef.current)
-                revealTimerRef.current = null
+    useImperativeHandle(
+        ref,
+        () => ({
+            get videoRef() {
+                return videoElRef.current
             }
-        }
+        }),
+        []
+    )
 
-        function clearRevealFallbackTimer() {
-            if (revealFallbackTimerRef.current != null) {
-                clearTimeout(revealFallbackTimerRef.current)
-                revealFallbackTimerRef.current = null
+    function setRevealPhase(phase: RevealPhase) {
+        revealPhaseRef.current = phase
+        setRevealPhaseState(phase)
+    }
+
+    function setHasError(value: boolean) {
+        hasErrorRef.current = value
+        setHasErrorState(value)
+    }
+
+    function setInView(value: boolean) {
+        inViewRef.current = value
+        setInViewState(value)
+    }
+
+    function setSlotReady(value: boolean) {
+        slotReadyRef.current = value
+        setSlotReadyState(value)
+    }
+
+    function clearRevealTimer() {
+        if (revealTimerRef.current != null) {
+            clearTimeout(revealTimerRef.current)
+            revealTimerRef.current = null
+        }
+    }
+
+    function clearRevealFallbackTimer() {
+        if (revealFallbackTimerRef.current != null) {
+            clearTimeout(revealFallbackTimerRef.current)
+            revealFallbackTimerRef.current = null
+        }
+    }
+
+    function clearCacheSyncFallbackTimer() {
+        if (cacheSyncFallbackTimerRef.current != null) {
+            clearTimeout(cacheSyncFallbackTimerRef.current)
+            cacheSyncFallbackTimerRef.current = null
+        }
+    }
+
+    function clearRevealTimers() {
+        clearRevealTimer()
+        clearRevealFallbackTimer()
+        clearCacheSyncFallbackTimer()
+    }
+
+    function emitLoadOnce() {
+        if (loadEmittedRef.current) return
+        loadEmittedRef.current = true
+        onLoad?.()
+    }
+
+    function finishImmediately() {
+        clearRevealTimers()
+        setRevealPhase('done')
+        emitLoadOnce()
+    }
+
+    function scheduleRevealFallback() {
+        clearRevealFallbackTimer()
+        revealFallbackTimerRef.current = window.setTimeout(() => {
+            revealFallbackTimerRef.current = null
+            if (revealPhaseRef.current === 'revealing') {
+                setRevealPhase('done')
+                emitLoadOnce()
             }
+        }, revealMs + 120)
+    }
+
+    function startReveal() {
+        if (!mediaReadyRef.current || hasErrorRef.current || revealPhaseRef.current !== 'waiting') return
+        setRevealPhase('revealing')
+        scheduleRevealFallback()
+    }
+
+    function tryReveal() {
+        if (!mediaReadyRef.current || hasErrorRef.current) return
+        const elapsed = Date.now() - loadStartedAtRef.current
+
+        if (elapsed <= fastRevealThresholdMs) {
+            finishImmediately()
+            return
         }
 
-        function clearCacheSyncFallbackTimer() {
-            if (cacheSyncFallbackTimerRef.current != null) {
-                clearTimeout(cacheSyncFallbackTimerRef.current)
-                cacheSyncFallbackTimerRef.current = null
-            }
+        const remain = Math.max(0, minShimmerMs - elapsed)
+        clearRevealTimer()
+        if (remain <= 0) {
+            startReveal()
+            return
         }
+        revealTimerRef.current = window.setTimeout(() => {
+            startReveal()
+            revealTimerRef.current = null
+        }, remain)
+    }
 
-        function clearRevealTimers() {
-            clearRevealTimer()
-            clearRevealFallbackTimer()
-            clearCacheSyncFallbackTimer()
-        }
+    function handleRevealAnimationEnd(event: ReactAnimationEvent<HTMLDivElement>) {
+        if (event.animationName !== REVEAL_ANIM_MAP[revealDirection]) return
+        clearRevealFallbackTimer()
+        setRevealPhase('done')
+        emitLoadOnce()
+    }
 
-        function emitLoadOnce() {
-            if (loadEmittedRef.current) return
-            loadEmittedRef.current = true
-            onLoad?.()
-        }
+    function handleVideoReady() {
+        if (mediaReadyRef.current) return
+        mediaReadyRef.current = true
+        releaseMediaSlot()
+        tryReveal()
+    }
 
-        function finishImmediately() {
-            clearRevealTimers()
-            setRevealPhase('done')
-            emitLoadOnce()
-        }
+    function handleError() {
+        setHasError(true)
+        clearRevealTimers()
+        releaseMediaSlot()
+        onError?.()
+    }
 
-        function scheduleRevealFallback() {
-            clearRevealFallbackTimer()
-            revealFallbackTimerRef.current = window.setTimeout(() => {
-                revealFallbackTimerRef.current = null
-                if (revealPhaseRef.current === 'revealing') {
-                    setRevealPhase('done')
-                    emitLoadOnce()
-                }
-            }, revealMs + 120)
-        }
+    function tryApplyCachedReady(): boolean {
+        const el = videoElRef.current
+        if (!el || el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false
+        mediaReadyRef.current = true
+        releaseMediaSlot()
+        tryReveal()
+        return revealPhaseRef.current !== 'waiting'
+    }
 
-        function startReveal() {
-            if (!mediaReadyRef.current || hasErrorRef.current || revealPhaseRef.current !== 'waiting')
-                return
-            setRevealPhase('revealing')
-            scheduleRevealFallback()
-        }
+    async function syncLoadedFromCache() {
+        if (tryApplyCachedReady()) return
 
-        function tryReveal() {
-            if (!mediaReadyRef.current || hasErrorRef.current) return
-            const elapsed = Date.now() - loadStartedAtRef.current
-
-            if (elapsed <= fastRevealThresholdMs) {
-                finishImmediately()
-                return
-            }
-
-            const remain = Math.max(0, minShimmerMs - elapsed)
-            clearRevealTimer()
-            if (remain <= 0) {
-                startReveal()
-                return
-            }
-            revealTimerRef.current = window.setTimeout(() => {
-                startReveal()
-                revealTimerRef.current = null
-            }, remain)
-        }
-
-        function handleRevealAnimationEnd(event: ReactAnimationEvent<HTMLDivElement>) {
-            if (event.animationName !== REVEAL_ANIM_MAP[revealDirection]) return
-            clearRevealFallbackTimer()
-            setRevealPhase('done')
-            emitLoadOnce()
-        }
-
-        function handleVideoReady() {
-            if (mediaReadyRef.current) return
-            mediaReadyRef.current = true
-            releaseMediaSlot()
-            tryReveal()
-        }
-
-        function handleError() {
-            setHasError(true)
-            clearRevealTimers()
-            releaseMediaSlot()
-            onError?.()
-        }
-
-        function tryApplyCachedReady(): boolean {
-            const el = videoElRef.current
-            if (!el || el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false
-            mediaReadyRef.current = true
-            releaseMediaSlot()
-            tryReveal()
-            return revealPhaseRef.current !== 'waiting'
-        }
-
-        async function syncLoadedFromCache() {
-            if (tryApplyCachedReady()) return
-
-            await new Promise<void>((resolve) => {
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => resolve())
-                })
+        await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => resolve())
             })
-            if (tryApplyCachedReady()) return
+        })
+        if (tryApplyCachedReady()) return
 
-            clearCacheSyncFallbackTimer()
-            cacheSyncFallbackTimerRef.current = window.setTimeout(() => {
-                cacheSyncFallbackTimerRef.current = null
-                tryApplyCachedReady()
-            }, 64)
-        }
+        clearCacheSyncFallbackTimer()
+        cacheSyncFallbackTimerRef.current = window.setTimeout(() => {
+            cacheSyncFallbackTimerRef.current = null
+            tryApplyCachedReady()
+        }, 64)
+    }
 
-        function resetLoadState() {
-            clearRevealTimers()
-            setRevealPhase('waiting')
-            mediaReadyRef.current = false
-            setHasError(false)
-            loadEmittedRef.current = false
-            loadStartedAtRef.current = Date.now()
-        }
+    function resetLoadState() {
+        clearRevealTimers()
+        setRevealPhase('waiting')
+        mediaReadyRef.current = false
+        setHasError(false)
+        loadEmittedRef.current = false
+        loadStartedAtRef.current = Date.now()
+    }
 
-        function disconnectObserver() {
-            if (!observerRef.current) return
-            observerRef.current.disconnect()
-            observerRef.current = null
-        }
+    function disconnectObserver() {
+        if (!observerRef.current) return
+        observerRef.current.disconnect()
+        observerRef.current = null
+    }
 
-        function clearSlotHoldTimer() {
-            if (slotHoldTimerRef.current == null) return
-            clearTimeout(slotHoldTimerRef.current)
+    function clearSlotHoldTimer() {
+        if (slotHoldTimerRef.current == null) return
+        clearTimeout(slotHoldTimerRef.current)
+        slotHoldTimerRef.current = null
+    }
+
+    function scheduleSlotHoldTimeout() {
+        clearSlotHoldTimer()
+        if (!gated) return
+        slotHoldTimerRef.current = window.setTimeout(() => {
             slotHoldTimerRef.current = null
+            releaseMediaSlot()
+        }, SLOT_HOLD_MAX_MS)
+    }
+
+    function releaseMediaSlot() {
+        clearSlotHoldTimer()
+        if (!releaseSlotRef.current) return
+        releaseSlotRef.current()
+        releaseSlotRef.current = null
+    }
+
+    function markInView() {
+        if (inViewRef.current) return
+        setInView(true)
+        disconnectObserver()
+    }
+
+    function setupLazyObserver() {
+        disconnectObserver()
+        if (!lazy || typeof window === 'undefined') {
+            setInView(true)
+            return
+        }
+        const el = rootRef.current
+        if (!el) return
+        if (typeof IntersectionObserver === 'undefined') {
+            setInView(true)
+            return
         }
 
-        function scheduleSlotHoldTimeout() {
-            clearSlotHoldTimer()
-            if (!gated) return
-            slotHoldTimerRef.current = window.setTimeout(() => {
-                slotHoldTimerRef.current = null
-                releaseMediaSlot()
-            }, SLOT_HOLD_MAX_MS)
-        }
+        const root = findScrollRoot(el)
+        observerRef.current = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((entry) => entry.isIntersecting)) return
+                markInView()
+            },
+            {
+                root,
+                rootMargin: root ? '40px 48px' : '80px 40px',
+                threshold: 0.15
+            }
+        )
+        observerRef.current.observe(el)
+    }
 
-        function releaseMediaSlot() {
-            clearSlotHoldTimer()
-            if (!releaseSlotRef.current) return
-            releaseSlotRef.current()
-            releaseSlotRef.current = null
+    async function ensureLoadSlot() {
+        const token = ++slotTokenRef.current
+        releaseMediaSlot()
+        if (!gated) {
+            setSlotReady(true)
+            return
         }
+        setSlotReady(false)
+        const release = await acquireMediaLoadSlot(2)
+        if (token !== slotTokenRef.current) {
+            release()
+            return
+        }
+        releaseSlotRef.current = release
+        setSlotReady(true)
+        scheduleSlotHoldTimeout()
+    }
 
-        function markInView() {
-            if (inViewRef.current) return
+    useEffect(() => {
+        if (!lazy) {
             setInView(true)
             disconnectObserver()
+            return
         }
-
-        function setupLazyObserver() {
+        setInView(false)
+        const raf = requestAnimationFrame(() => setupLazyObserver())
+        return () => {
+            cancelAnimationFrame(raf)
             disconnectObserver()
-            if (!lazy || typeof window === 'undefined') {
-                setInView(true)
-                return
-            }
-            const el = rootRef.current
-            if (!el) return
-            if (typeof IntersectionObserver === 'undefined') {
-                setInView(true)
-                return
-            }
-
-            const root = findScrollRoot(el)
-            observerRef.current = new IntersectionObserver(
-                (entries) => {
-                    if (!entries.some((entry) => entry.isIntersecting)) return
-                    markInView()
-                },
-                {
-                    root,
-                    rootMargin: root ? '40px 48px' : '80px 40px',
-                    threshold: 0.15
-                }
-            )
-            observerRef.current.observe(el)
         }
+    }, [lazy])
 
-        async function ensureLoadSlot() {
-            const token = ++slotTokenRef.current
+    useEffect(() => {
+        resetLoadState()
+        if (!resolvedSrc || !inView) {
             releaseMediaSlot()
-            if (!gated) {
-                setSlotReady(true)
-                return
-            }
-            setSlotReady(false)
-            const release = await acquireMediaLoadSlot(2)
-            if (token !== slotTokenRef.current) {
-                release()
-                return
-            }
-            releaseSlotRef.current = release
-            setSlotReady(true)
-            scheduleSlotHoldTimeout()
+            setSlotReady(!gated)
+            return
         }
+        void (async () => {
+            await ensureLoadSlot()
+            if (!slotReadyRef.current || !resolvedSrcRef.current) return
+            await syncLoadedFromCache()
+        })()
+    }, [resolvedSrc, inView])
 
-        useEffect(() => {
-            if (!lazy) {
-                setInView(true)
-                disconnectObserver()
-                return
-            }
-            setInView(false)
-            const raf = requestAnimationFrame(() => setupLazyObserver())
-            return () => {
-                cancelAnimationFrame(raf)
-                disconnectObserver()
-            }
-        }, [lazy])
+    useEffect(() => {
+        return () => {
+            slotTokenRef.current += 1
+            clearRevealTimers()
+            disconnectObserver()
+            releaseMediaSlot()
+        }
+    }, [])
 
-        useEffect(() => {
-            resetLoadState()
-            if (!resolvedSrc || !inView) {
-                releaseMediaSlot()
-                setSlotReady(!gated)
-                return
-            }
-            void (async () => {
-                await ensureLoadSlot()
-                if (!slotReadyRef.current || !resolvedSrcRef.current) return
-                await syncLoadedFromCache()
-            })()
-        }, [resolvedSrc, inView])
+    const wrapperClassName = [
+        'shimmer-image',
+        'shimmer-video',
+        wrapperClass,
+        `shimmer-image--${revealPhase}`,
+        `shimmer-image--reveal-${revealDirection}`,
+        hasError ? 'shimmer-image--error' : ''
+    ]
+        .filter(Boolean)
+        .join(' ')
 
-        useEffect(() => {
-            return () => {
-                slotTokenRef.current += 1
-                clearRevealTimers()
-                disconnectObserver()
-                releaseMediaSlot()
-            }
-        }, [])
+    const videoClassName = ['shimmer-image__img', videoClass].filter(Boolean).join(' ')
 
-        const wrapperClassName = [
-            'shimmer-image',
-            'shimmer-video',
-            wrapperClass,
-            `shimmer-image--${revealPhase}`,
-            `shimmer-image--reveal-${revealDirection}`,
-            hasError ? 'shimmer-image--error' : ''
-        ]
-            .filter(Boolean)
-            .join(' ')
+    const revealStyle = {'--shimmer-reveal-ms': `${revealMs}ms`} as CSSProperties
 
-        const videoClassName = ['shimmer-image__img', videoClass].filter(Boolean).join(' ')
-
-        const revealStyle = {'--shimmer-reveal-ms': `${revealMs}ms`} as CSSProperties
-
-        return (
-            <div ref={rootRef} className={wrapperClassName} style={revealStyle}>
-                <div className="shimmer-image__reveal" onAnimationEnd={handleRevealAnimationEnd}>
-                    {shouldMountVideo && !hasError ? (
-                        <video
-                            ref={videoElRef}
-                            src={activeSrc}
-                            className={videoClassName}
-                            style={{objectFit, objectPosition: 'center'}}
-                            muted={muted}
-                            playsInline={playsInline}
-                            preload={effectivePreload}
-                            onLoadedData={handleVideoReady}
-                            onCanPlay={handleVideoReady}
-                            onError={handleError}
-                            onClick={onClick}
-                            onEnded={onEnded}
-                            onPause={onPause}
-                        />
-                    ) : null}
-                </div>
-
-                <div
-                    className="shimmer-image__placeholder"
-                    aria-hidden="true"
-                    style={revealPhase === 'waiting' ? undefined : {display: 'none'}}
-                >
-                    <div className="shimmer-image__shimmer shimmer-image__shimmer--loop"/>
-                </div>
-
-                {revealPhase === 'revealing' && revealDirection !== 'fade' ? (
-                    <div className="shimmer-image__scan-line" aria-hidden="true"/>
+    return (
+        <div ref={rootRef} className={wrapperClassName} style={revealStyle}>
+            <div className="shimmer-image__reveal" onAnimationEnd={handleRevealAnimationEnd}>
+                {shouldMountVideo && !hasError ? (
+                    <video
+                        ref={videoElRef}
+                        src={activeSrc}
+                        className={videoClassName}
+                        style={{objectFit, objectPosition: 'center'}}
+                        muted={muted}
+                        playsInline={playsInline}
+                        preload={effectivePreload}
+                        onLoadedData={handleVideoReady}
+                        onCanPlay={handleVideoReady}
+                        onError={handleError}
+                        onClick={onClick}
+                        onEnded={onEnded}
+                        onPause={onPause}
+                    />
                 ) : null}
-
-                {hasError ? errorSlot : null}
             </div>
-        )
-    }
-)
+
+            <div
+                className="shimmer-image__placeholder"
+                aria-hidden="true"
+                style={revealPhase === 'waiting' ? undefined : {display: 'none'}}
+            >
+                <div className="shimmer-image__shimmer shimmer-image__shimmer--loop" />
+            </div>
+
+            {revealPhase === 'revealing' && revealDirection !== 'fade' ? (
+                <div className="shimmer-image__scan-line" aria-hidden="true" />
+            ) : null}
+
+            {hasError ? errorSlot : null}
+        </div>
+    )
+})

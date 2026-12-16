@@ -60,21 +60,18 @@ export const WORKS_PAGE_TAB_SUBMISSION = 'submission' as const
 export const WORKS_PAGE_TAB_CANVAS = 'canvas' as const
 
 export type CreateFlowBackTarget =
-    | { type: 'path'; path: string }
-    | { type: 'route'; path: string; query: Record<string, string | string[] | null | undefined> }
+    | {type: 'path'; path: string}
+    | {type: 'route'; path: string; query: Record<string, string | string[] | null | undefined>}
 
-function isSeriesBackContext(
-    route: { query: Record<string, unknown> },
-    projectType?: string | null
-): boolean {
+function isSeriesBackContext(route: {query: Record<string, unknown>}, projectType?: string | null): boolean {
     if (projectType === 'series') return true
     const qType = String(route.query.projectType ?? '').toLowerCase()
     return qType === 'series' || qType === 'tv'
 }
 
 export function resolveCreateFlowBackTarget(
-    route: { path: string; query: Record<string, unknown> },
-    options?: { projectType?: string | null }
+    route: {path: string; query: Record<string, unknown>},
+    options?: {projectType?: string | null}
 ): CreateFlowBackTarget {
     const from = String(route.query.from ?? '')
     if (from === CREATE_FLOW_FROM_WORKS || from === CREATE_FLOW_FROM_PANEL_WORKS) {
@@ -90,19 +87,14 @@ export function resolveCreateFlowBackTarget(
     return {type: 'path', path: '/'}
 }
 
-export function withCreateFlowFromQuery(
-    query: Record<string, string>,
-    embedded: boolean
-): Record<string, string> {
+export function withCreateFlowFromQuery(query: Record<string, string>, embedded: boolean): Record<string, string> {
     return {
         ...query,
         from: embedded ? CREATE_FLOW_FROM_PANEL_WORKS : CREATE_FLOW_FROM_WORKS
     }
 }
 
-export function isCreateFlowEmbeddedLibraryPanel(
-    query: Record<string, unknown>
-): boolean {
+export function isCreateFlowEmbeddedLibraryPanel(query: Record<string, unknown>): boolean {
     const panel = String(query.panel ?? '').toLowerCase()
     return panel === 'works' || panel === 'assets'
 }

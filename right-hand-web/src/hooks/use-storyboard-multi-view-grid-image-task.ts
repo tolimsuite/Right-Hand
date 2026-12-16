@@ -7,7 +7,7 @@ import {
     waitUserTaskSseTerminal
 } from '@/hooks/use-task-sse-follow'
 import type {TaskStreamResult} from '@/hooks/use-task-stream'
-import type {UserStoryboardGenerateMultiViewGridImageRequest,} from '@/types/business-api'
+import type {UserStoryboardGenerateMultiViewGridImageRequest} from '@/types/business-api'
 import {handleSseErrorRecharge, openRechargeModalFromInsufficientBalance} from '@/utils/api'
 import {userStoryboardGenerateMultiViewGridImage} from '@/utils/business-api'
 import {isBenignTaskSseDisconnectMessage} from '@/utils/task-sse-silent-disconnect'
@@ -19,12 +19,11 @@ function parseResultFromRecord(o: Record<string, unknown>): {
     const u = o?.imageUrl
     const imageUrl = typeof u === 'string' && u.trim() ? u.trim() : null
     const ridRaw = o?.recordId ?? o?.genRecordId ?? o?.imageId ?? o?.id
-    const recordId =
-        ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
+    const recordId = ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
     return {imageUrl, recordId}
 }
 
-function parseResultData(raw: unknown): { imageUrl: string | null; recordId: number | null } {
+function parseResultData(raw: unknown): {imageUrl: string | null; recordId: number | null} {
     if (raw == null) return {imageUrl: null, recordId: null}
     if (typeof raw === 'object' && !Array.isArray(raw)) {
         return parseResultFromRecord(raw as Record<string, unknown>)
@@ -39,8 +38,7 @@ function parseResultData(raw: unknown): { imageUrl: string | null; recordId: num
 }
 
 export type StoryboardMultiViewGridImageTaskResult =
-    | { ok: true; imageUrl: string; recordId: number | null }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    {ok: true; imageUrl: string; recordId: number | null} | {ok: false; errorMessage: string; deferred?: boolean}
 
 export async function runStoryboardMultiViewGridImageTask(payload: {
     storyboardId: number
@@ -49,26 +47,32 @@ export async function runStoryboardMultiViewGridImageTask(payload: {
     modelCode: string
     aspectRatio?: string
     notifyGlobalTasks?: boolean
-    onSubmitted?: (info: { taskId: number }) => void
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onSubmitted?: (info: {taskId: number}) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<StoryboardMultiViewGridImageTaskResult> {
     const {storyboardId, imageUrl, angles, modelCode, aspectRatio, onProgress, onSubmitted} = payload
     const trimmedAngles = angles.map((a) => String(a || '').trim()).filter(Boolean)
     if (trimmedAngles.length !== 1 && trimmedAngles.length !== 9) {
         return {
             ok: false,
-            errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9bab7720')
+            errorMessage: translateGlobal(
+                'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9bab7720'
+            )
         }
     }
     if (trimmedAngles.length !== angles.length) {
         return {
             ok: false,
-            errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.f7d8ac40')
+            errorMessage: translateGlobal(
+                'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.f7d8ac40'
+            )
         }
     }
 
     const isNineGrid = trimmedAngles.length === 9
-    const taskLabel = isNineGrid ? translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.033303a1') : translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.681dbb1a')
+    const taskLabel = isNineGrid
+        ? translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.033303a1')
+        : translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.681dbb1a')
     const timeoutMs = TASK_SSE_TIMEOUT_MS
 
     let taskId: number
@@ -85,13 +89,21 @@ export async function runStoryboardMultiViewGridImageTask(payload: {
         if (!Number.isFinite(taskId) || taskId <= 0) {
             return {
                 ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.74aebc4d')
+                errorMessage: translateGlobal(
+                    'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.74aebc4d'
+                )
             }
         }
         onSubmitted?.({taskId})
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.4815509a', {p0: (taskLabel) ?? ''}))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.4815509a', {
+                    p0: taskLabel ?? ''
+                })
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -127,19 +139,28 @@ function resultFromTaskDetail(
         if (hit) return hit
         return {
             ok: false,
-            errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2725359e')
+            errorMessage: translateGlobal(
+                'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2725359e'
+            )
         }
     }
     if (st === 'CANCELLED') {
         return {
             ok: false,
-            errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3')
+            errorMessage: translateGlobal(
+                'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3'
+            )
         }
     }
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', {p0: (taskLabel) ?? ''}))
+            errorMessage: String(
+                d.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', {
+                        p0: taskLabel ?? ''
+                    })
+            )
         }
     }
     return null
@@ -149,7 +170,7 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
     taskId: number
     taskLabel: string
     timeoutMs: number
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<StoryboardMultiViewGridImageTaskResult> {
     const {taskId, taskLabel, timeoutMs, onProgress} = payload
 
@@ -165,7 +186,10 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
             if (recovered) return recovered
             return {
                 ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.5dac0ef6', {p0: (taskLabel) ?? ''})
+                errorMessage: translateGlobal(
+                    'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.5dac0ef6',
+                    {p0: taskLabel ?? ''}
+                )
             }
         }
 
@@ -183,7 +207,11 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', {p0: (taskLabel) ?? ''})
+            const msg =
+                r.errorMessage ||
+                translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', {
+                    p0: taskLabel ?? ''
+                })
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -194,16 +222,26 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3')
+                errorMessage:
+                    r.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3')
             }
         }
 
         return {
             ok: false,
-            errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9ac85893', {p0: (taskLabel) ?? ''})
+            errorMessage: translateGlobal(
+                'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9ac85893',
+                {p0: taskLabel ?? ''}
+            )
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2687bdd8', {p0: (taskLabel) ?? ''}))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2687bdd8', {
+                    p0: taskLabel ?? ''
+                })
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

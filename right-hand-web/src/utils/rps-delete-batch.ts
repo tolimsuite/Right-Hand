@@ -1,6 +1,6 @@
 export const RPS_DELETE_BATCH_MAX = 50
 
-export type RpsDeleteBatchFailure = { id?: number | null; reason?: string }
+export type RpsDeleteBatchFailure = {id?: number | null; reason?: string}
 
 export type RpsDeleteBatchPart = {
     total?: number
@@ -29,9 +29,7 @@ export function chunkRpsDeleteIds(ids: number[], max = RPS_DELETE_BATCH_MAX): nu
     return chunks
 }
 
-export function mergeRpsDeleteBatchResults(
-    parts: Array<RpsDeleteBatchPart | null | undefined>
-): RpsDeleteBatchSummary {
+export function mergeRpsDeleteBatchResults(parts: Array<RpsDeleteBatchPart | null | undefined>): RpsDeleteBatchSummary {
     const successIds: number[] = []
     const failures: RpsDeleteBatchFailure[] = []
     let failCount = 0

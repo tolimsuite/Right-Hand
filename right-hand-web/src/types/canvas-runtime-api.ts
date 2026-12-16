@@ -63,12 +63,12 @@ export interface CanvasRuntimeRun {
     nodeObjectId?: string | null
     status: CanvasRuntimeStatus
     inputPreview?: Record<string, unknown> | null
-    resultPreview?: { textContent?: string | null; resultUrl?: string | null } | null
+    resultPreview?: {textContent?: string | null; resultUrl?: string | null} | null
     errorMessage?: string | null
     errorDetails?: CanvasRuntimeErrorDetails | null
     actualCost?: number | null
     task?: UserGenerationTask | null
-    steps?: Array<{ stepIndex?: number; stepKind?: string; status?: string; taskId?: CanvasId | null }>
+    steps?: Array<{stepIndex?: number; stepKind?: string; status?: string; taskId?: CanvasId | null}>
 }
 
 export interface CanvasRuntimeInvokeRequest {
@@ -80,7 +80,7 @@ export interface CanvasRuntimeInvokeRequest {
     capabilityCode: string
     projectId?: CanvasId
     workspaceId?: CanvasId
-    canvasNode?: { objectId: string; expectedVersion: number; editSessionId: string; lockToken: string }
+    canvasNode?: {objectId: string; expectedVersion: number; editSessionId: string; lockToken: string}
     references?: UserGenerationReference[]
     nodeReferences?: UserGenerationNodeReference[]
     size?: string

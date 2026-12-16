@@ -5,9 +5,14 @@ import {isCanvasTaskTerminal} from './canvas-task-state'
 import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export function isUnrecoverableCanvasTaskQueryError(error: unknown): boolean {
-    const detail = error && typeof error === 'object' ? error as {
-        code?: unknown; status?: unknown; response?: { status?: unknown }
-    } : null
+    const detail =
+        error && typeof error === 'object'
+            ? (error as {
+                  code?: unknown
+                  status?: unknown
+                  response?: {status?: unknown}
+              })
+            : null
     const code = Number(detail?.response?.status ?? detail?.status ?? detail?.code)
     if ([401, 403, 404].includes(code)) return true
     return matchesLocalizedPattern(apiErrorMessage(error), 'components.utils.match.canvas_task.unrecoverable', 'i')
@@ -36,8 +41,7 @@ type RunObserver = {
     onHint: () => void
 }
 
-class TaskIdentityMismatchError extends Error {
-}
+class TaskIdentityMismatchError extends Error {}
 
 type TrackerOptions = {
     inputVersion?: (nodeId: string) => number | undefined
@@ -48,9 +52,9 @@ type TrackerOptions = {
     onUnavailable?: (taskId: string, nodeId: string) => void
     onQueryStopped?: (taskId: string, nodeId: string, error: unknown) => void
 } & (
-    { workspaceId: () => string; queryActive: (workspaceId: string) => Promise<CanvasActiveTasks> }
-    | { workspaceId?: never; queryActive?: never }
-    )
+    | {workspaceId: () => string; queryActive: (workspaceId: string) => Promise<CanvasActiveTasks>}
+    | {workspaceId?: never; queryActive?: never}
+)
 
 export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
     const entries = new Map<string, TaskEntry>()
@@ -66,15 +70,18 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
         !closed && entries.get(taskId) === entry && currentWorkspaceId() === entry.workspaceId
 
     const matches = (taskId: string, entry: TaskEntry, task: CanvasTaskProjection) =>
-        task.taskId != null && String(task.taskId) === taskId
-        && (options.queryActive
-            ? task.objectId != null && String(task.objectId) === entry.nodeId
-            && task.inputObjectVersion != null
-            && (entry.inputVersion == null || Number(task.inputObjectVersion) === entry.inputVersion)
-            : (task.objectId == null || String(task.objectId) === entry.nodeId)
-            && (task.inputObjectVersion == null || entry.inputVersion == null
-                || Number(task.inputObjectVersion) === entry.inputVersion))
-        && (task.workspaceId == null || String(task.workspaceId) === entry.workspaceId)
+        task.taskId != null &&
+        String(task.taskId) === taskId &&
+        (options.queryActive
+            ? task.objectId != null &&
+              String(task.objectId) === entry.nodeId &&
+              task.inputObjectVersion != null &&
+              (entry.inputVersion == null || Number(task.inputObjectVersion) === entry.inputVersion)
+            : (task.objectId == null || String(task.objectId) === entry.nodeId) &&
+              (task.inputObjectVersion == null ||
+                  entry.inputVersion == null ||
+                  Number(task.inputObjectVersion) === entry.inputVersion)) &&
+        (task.workspaceId == null || String(task.workspaceId) === entry.workspaceId)
 
     const schedule = (taskId: string, entry: TaskEntry, delay: number) => {
         if (!valid(taskId, entry)) return
@@ -85,25 +92,39 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
     const check = async (taskId: string, entry: TaskEntry) => {
         if (!valid(taskId, entry)) return
         if (entry.checking) {
-            entry.wakePending = true;
+            entry.wakePending = true
             return
         }
         entry.timer = null
         entry.checking = true
         try {
             const scopedProjection = entry.terminalTask != null
-            const task = entry.terminalTask ?? await options.query(entry.workspaceId, taskId)
+            const task = entry.terminalTask ?? (await options.query(entry.workspaceId, taskId))
             if (!valid(taskId, entry)) return
-            if ((options.queryActive && !scopedProjection && task.workspaceId == null)
-                || !matches(taskId, entry, task)) {
-                throw new TaskIdentityMismatchError(translateGlobal('components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908'))
+            if (
+                (options.queryActive && !scopedProjection && task.workspaceId == null) ||
+                !matches(taskId, entry, task)
+            ) {
+                throw new TaskIdentityMismatchError(
+                    translateGlobal('components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908')
+                )
             }
             if (entry.inputVersion == null && task.inputObjectVersion != null) {
                 entry.inputVersion = Number(task.inputObjectVersion)
             }
             entry.unavailable = false
             const status = String(task.status || '').toUpperCase()
-            const state = JSON.stringify([status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode, task.eta, task.executionPhase, task.queueWaitReason, task.queuePosition, task.errorMessage])
+            const state = JSON.stringify([
+                status,
+                task.progress,
+                task.eta?.displayProgress,
+                task.eta?.waitReasonCode,
+                task.eta,
+                task.executionPhase,
+                task.queueWaitReason,
+                task.queuePosition,
+                task.errorMessage
+            ])
             if (isCanvasTaskTerminal(status)) {
                 if (!entry.terminalTask) entry.terminalAttempts = 0
                 entry.terminalTask = task
@@ -116,7 +137,8 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             }
             if (entry.terminalSignalled) {
                 entry.terminalAttempts += 1
-                if (entry.terminalAttempts < 6) schedule(taskId, entry, Math.min(15000, 1000 * 2 ** entry.terminalAttempts))
+                if (entry.terminalAttempts < 6)
+                    schedule(taskId, entry, Math.min(15000, 1000 * 2 ** entry.terminalAttempts))
                 else entry.terminalSignalled = false
                 return
             }
@@ -126,8 +148,10 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             }
         } catch (error) {
             if (valid(taskId, entry)) {
-                if (!entry.terminalTask && (error instanceof TaskIdentityMismatchError
-                    || isUnrecoverableCanvasTaskQueryError(error))) {
+                if (
+                    !entry.terminalTask &&
+                    (error instanceof TaskIdentityMismatchError || isUnrecoverableCanvasTaskQueryError(error))
+                ) {
                     entries.delete(taskId)
                     entry.resolve(null)
                     options.onQueryStopped?.(taskId, entry.nodeId, error)
@@ -167,10 +191,13 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             }
             return
         }
-        sweepTimer = setTimeout(() => {
-            sweepTimer = null
-            void refresh()
-        }, delay ?? (realtimeConnected ? 45000 : 10000))
+        sweepTimer = setTimeout(
+            () => {
+                sweepTimer = null
+                void refresh()
+            },
+            delay ?? (realtimeConnected ? 45000 : 10000)
+        )
     }
 
     const refresh = (): Promise<void> => {
@@ -186,10 +213,10 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
         activeRequest = (async () => {
             try {
                 const active = await queryActive(workspaceId)
-                if (closed || currentWorkspaceId() !== workspaceId
-                    || String(active.workspaceId) !== workspaceId) return
-                const byTask = new Map(active.items.filter((task) => task.taskId != null)
-                    .map((task) => [String(task.taskId), task]))
+                if (closed || currentWorkspaceId() !== workspaceId || String(active.workspaceId) !== workspaceId) return
+                const byTask = new Map(
+                    active.items.filter((task) => task.taskId != null).map((task) => [String(task.taskId), task])
+                )
                 for (const [taskId, entry] of entries) {
                     if (!valid(taskId, entry) || entry.terminalTask || entry.terminalSignalled) continue
                     const task = byTask.get(taskId)
@@ -199,11 +226,24 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
                     if (task && !matches(taskId, entry, task)) {
                         entries.delete(taskId)
                         entry.resolve(null)
-                        options.onQueryStopped?.(taskId, entry.nodeId,
-                            new TaskIdentityMismatchError(translateGlobal('components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908')))
+                        options.onQueryStopped?.(
+                            taskId,
+                            entry.nodeId,
+                            new TaskIdentityMismatchError(
+                                translateGlobal(
+                                    'components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908'
+                                )
+                            )
+                        )
                     } else if (task) {
-                        const state = JSON.stringify([task.status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode,
-                            task.queuePosition, task.errorMessage])
+                        const state = JSON.stringify([
+                            task.status,
+                            task.progress,
+                            task.eta?.displayProgress,
+                            task.eta?.waitReasonCode,
+                            task.queuePosition,
+                            task.errorMessage
+                        ])
                         if (state !== entry.lastState) {
                             entry.lastState = state
                             entry.unavailable = false
@@ -215,8 +255,11 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
                         }
                     } else schedule(taskId, entry, 0)
                 }
-                const activeRuns = new Map(active.items.filter((item) => item.sourceType === 'RUNTIME_RUN' && item.runId != null)
-                    .map((item) => [String(item.runId), item]))
+                const activeRuns = new Map(
+                    active.items
+                        .filter((item) => item.sourceType === 'RUNTIME_RUN' && item.runId != null)
+                        .map((item) => [String(item.runId), item])
+                )
                 for (const [runId, observers] of runObservers) {
                     const run = activeRuns.get(runId)
                     for (const observer of observers) {
@@ -225,12 +268,16 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
                         if (run && observer.inputVersion == null && run.inputObjectVersion != null) {
                             observer.inputVersion = Number(run.inputObjectVersion)
                         }
-                        if (run && observer.inputVersion != null && run.inputObjectVersion != null
-                            && Number(run.inputObjectVersion) !== observer.inputVersion) continue
+                        if (
+                            run &&
+                            observer.inputVersion != null &&
+                            run.inputObjectVersion != null &&
+                            Number(run.inputObjectVersion) !== observer.inputVersion
+                        )
+                            continue
                         try {
                             observer.onHint()
-                        } catch {
-                        }
+                        } catch {}
                     }
                 }
             } catch (error) {
@@ -277,7 +324,12 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
     }
 
     return {
-        follow(taskId: string, nodeId: string, initial?: CanvasTaskProjection, streamActive = false): Promise<CanvasTaskProjection | null> {
+        follow(
+            taskId: string,
+            nodeId: string,
+            initial?: CanvasTaskProjection,
+            streamActive = false
+        ): Promise<CanvasTaskProjection | null> {
             const existing = entries.get(taskId)
             if (existing) return existing.nodeId === nodeId ? existing.promise : Promise.resolve(null)
             const workspaceId = currentWorkspaceId()
@@ -287,9 +339,19 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
                 resolve = done
             })
             const entry: TaskEntry = {
-                workspaceId, nodeId, inputVersion: initial?.inputObjectVersion ?? options.inputVersion?.(nodeId),
-                terminalSignalled: false, timer: null, checking: false, wakePending: false,
-                unavailable: false, lastState: '', terminalTask: null, terminalAttempts: 0, resolve, promise
+                workspaceId,
+                nodeId,
+                inputVersion: initial?.inputObjectVersion ?? options.inputVersion?.(nodeId),
+                terminalSignalled: false,
+                timer: null,
+                checking: false,
+                wakePending: false,
+                unavailable: false,
+                lastState: '',
+                terminalTask: null,
+                terminalAttempts: 0,
+                resolve,
+                promise
             }
             entries.set(taskId, entry)
             if (initial) {
@@ -319,11 +381,15 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
         acceptEvent(event: Record<string, unknown>) {
             const taskId = String(event.taskId || '')
             const entry = entries.get(taskId)
-            if (!entry || !valid(taskId, entry)
-                || String(event.workspaceId || '') !== entry.workspaceId
-                || String(event.objectId || '') !== entry.nodeId
-                || entry.inputVersion == null
-                || Number(event.inputObjectVersion) !== entry.inputVersion) return false
+            if (
+                !entry ||
+                !valid(taskId, entry) ||
+                String(event.workspaceId || '') !== entry.workspaceId ||
+                String(event.objectId || '') !== entry.nodeId ||
+                entry.inputVersion == null ||
+                Number(event.inputObjectVersion) !== entry.inputVersion
+            )
+                return false
             if (String(event.type) === 'TASK_TERMINAL') {
                 entry.terminalSignalled = true
                 wake(taskId)
@@ -334,7 +400,10 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             const workspaceId = currentWorkspaceId()
             if (closed || !workspaceId) return () => undefined
             const observer: RunObserver = {
-                workspaceId, nodeId, inputVersion: options.inputVersion?.(nodeId), onHint
+                workspaceId,
+                nodeId,
+                inputVersion: options.inputVersion?.(nodeId),
+                onHint
             }
             const observers = runObservers.get(runId) ?? new Set<RunObserver>()
             observers.add(observer)
@@ -352,15 +421,17 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             if (!observers) return false
             let accepted = false
             for (const observer of observers) {
-                if (observer.workspaceId !== currentWorkspaceId()
-                    || String(event.workspaceId || '') !== observer.workspaceId
-                    || String(event.objectId || '') !== observer.nodeId
-                    || observer.inputVersion == null
-                    || Number(event.inputObjectVersion) !== observer.inputVersion) continue
+                if (
+                    observer.workspaceId !== currentWorkspaceId() ||
+                    String(event.workspaceId || '') !== observer.workspaceId ||
+                    String(event.objectId || '') !== observer.nodeId ||
+                    observer.inputVersion == null ||
+                    Number(event.inputObjectVersion) !== observer.inputVersion
+                )
+                    continue
                 try {
                     observer.onHint()
-                } catch {
-                }
+                } catch {}
                 accepted = true
             }
             return accepted

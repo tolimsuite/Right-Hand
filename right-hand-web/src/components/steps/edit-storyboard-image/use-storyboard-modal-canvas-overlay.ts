@@ -35,7 +35,7 @@ export interface StoryboardModalCanvasOverlayApi {
         imgIdx: number,
         taskKind: StoryboardCanvasOverlayTaskKind,
         progressText: string,
-        opts?: { persistSession?: boolean }
+        opts?: {persistSession?: boolean}
     ) => void
     endCanvasTaskOverlay: (clearSession?: boolean) => void
     isToolbarLoadingForTaskKind: (taskKind: StoryboardCanvasOverlayTaskKind) => boolean
@@ -77,19 +77,13 @@ export interface StoryboardModalCanvasOverlayApi {
         imageUrl?: string
         imageTitle?: string
     }) => Promise<number | null>
-    handleUpscaleModelSelect: (payload: {
-        modelCode: string
-        resolution: string
-        imageIndex: number
-    }) => Promise<void>
+    handleUpscaleModelSelect: (payload: {modelCode: string; resolution: string; imageIndex: number}) => Promise<void>
     handleMultiAngle: (imageIndex: number) => void
     handleMultiAngleGenerate: (payload: MultiAngleGeneratePayload) => Promise<void>
     handleModifyImage: (imageIndex: number) => void
 }
 
-export function useStoryboardModalCanvasOverlay(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalCanvasOverlayApi {
+export function useStoryboardModalCanvasOverlay(ctx: EditStoryboardImageModalCtx): StoryboardModalCanvasOverlayApi {
     const translate = useTranslation()
 
     function beginCanvasTaskOverlay(
@@ -97,11 +91,9 @@ export function useStoryboardModalCanvasOverlay(
         imgIdx: number,
         taskKind: StoryboardCanvasOverlayTaskKind,
         progressText: string,
-        opts?: { persistSession?: boolean }
+        opts?: {persistSession?: boolean}
     ) {
-        ctx.upscaleTargetKey.set(
-            buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, taskKind))
-        )
+        ctx.upscaleTargetKey.set(buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, taskKind)))
         ctx.upscaleUiPhase.set('running')
         ctx.upscaleProgressText.set(progressText)
         ctx.canvasOverlayTaskKind.set(taskKind)
@@ -118,12 +110,12 @@ export function useStoryboardModalCanvasOverlay(
             taskKind === 'dialogue'
                 ? 'dialogue'
                 : taskKind === 'upscale'
-                    ? 'upscale'
-                    : taskKind === 'ninegrid'
-                        ? 'ninegrid'
-                        : taskKind === 'multiangle'
-                            ? 'multiangle'
-                            : 'generate'
+                  ? 'upscale'
+                  : taskKind === 'ninegrid'
+                    ? 'ninegrid'
+                    : taskKind === 'multiangle'
+                      ? 'multiangle'
+                      : 'generate'
         persistModalImageGenSession(storyboardId, sceneIdx, ctx.store().step3GenVisualScopeKey(), {
             tab: sessionTab,
             imageIdx: imgIdx
@@ -133,7 +125,9 @@ export function useStoryboardModalCanvasOverlay(
     function endCanvasTaskOverlay(clearSession = true) {
         ctx.upscaleUiPhase.set('idle')
         ctx.upscaleTargetKey.set('')
-        ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4'))
+        ctx.upscaleProgressText.set(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4')
+        )
         ctx.canvasOverlayTaskKind.set(null)
         if (clearSession) {
             clearModalImageGenSession(ctx.storyboardImageModalSessionScope())
@@ -185,7 +179,9 @@ export function useStoryboardModalCanvasOverlay(
         ctx.upscaleUiPhase.set('idle')
         ctx.upscaleTargetKey.set('')
         ctx.upscaleFailedMessage.set('')
-        ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4'))
+        ctx.upscaleProgressText.set(
+            translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4')
+        )
         ctx.upscaleContext.current = null
         ctx.canvasOverlayTaskKind.set(null)
     }
@@ -225,24 +221,30 @@ export function useStoryboardModalCanvasOverlay(
     function canvasOverlayDefaultProgressText(
         taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
     ): string {
-        if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4')
-        if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.1771cce8')
+        if (taskKind === 'upscale')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4')
+        if (taskKind === 'ninegrid')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.1771cce8')
         return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be0c3b60')
     }
 
     function canvasOverlaySuccessMessage(
         taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
     ): string {
-        if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.f610555b')
-        if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.232e7f24')
+        if (taskKind === 'upscale')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.f610555b')
+        if (taskKind === 'ninegrid')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.232e7f24')
         return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.5cc78dde')
     }
 
     function canvasOverlayFailureMessage(
         taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
     ): string {
-        if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be14e1d4')
-        if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.43040847')
+        if (taskKind === 'upscale')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be14e1d4')
+        if (taskKind === 'ninegrid')
+            return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.43040847')
         return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.822a47a6')
     }
 
@@ -263,23 +265,17 @@ export function useStoryboardModalCanvasOverlay(
         const taskScope = captureCreationLiveGenScope()
         const taskSessionScope = modalGenSessionScopeFromScopeKey(taskScope.scopeKey)
 
-        beginCanvasTaskOverlay(
-            sceneIdx,
-            imageIdx,
-            taskKind,
-            canvasOverlayDefaultProgressText(taskKind),
-            {
-                persistSession: false
-            }
-        )
+        beginCanvasTaskOverlay(sceneIdx, imageIdx, taskKind, canvasOverlayDefaultProgressText(taskKind), {
+            persistSession: false
+        })
         ctx.upscaleContext.current = {sceneIndex: sceneIdx, imageIndex: imageIdx}
         activeCanvasOverlayFollowStoryboardIds.add(storyboardId)
 
-        const onProgress = (p: { percent?: number; stepTitle?: string; message?: string }) => {
+        const onProgress = (p: {percent?: number; stepTitle?: string; message?: string}) => {
             ctx.upscaleProgressText.set(
                 formatTaskSseJoinedLiveText(p, '') ||
-                (typeof p.percent === 'number' ? `${Math.round(p.percent)}%` : '') ||
-                canvasOverlayDefaultProgressText(taskKind)
+                    (typeof p.percent === 'number' ? `${Math.round(p.percent)}%` : '') ||
+                    canvasOverlayDefaultProgressText(taskKind)
             )
             const task = ctx.getModalImageGenTask(storyboardId)
             if (task?.taskId) {
@@ -309,7 +305,14 @@ export function useStoryboardModalCanvasOverlay(
                     onProgress
                 })
             } else {
-                const taskLabel = taskKind === 'ninegrid' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.681dbb1a')
+                const taskLabel =
+                    taskKind === 'ninegrid'
+                        ? translate(
+                              'components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1'
+                          )
+                        : translate(
+                              'components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.681dbb1a'
+                          )
                 result = await followStoryboardMultiViewGridImageTask({
                     taskId: opts.resumeTaskId,
                     taskLabel,
@@ -413,17 +416,13 @@ export function useStoryboardModalCanvasOverlay(
         })
     }
 
-    const {
-        handleUpscaleModelSelect,
-        handleMultiAngle,
-        handleMultiAngleGenerate,
-        handleModifyImage
-    } = createStoryboardModalCanvasActions(ctx, {
-        beginCanvasTaskOverlay,
-        endCanvasTaskOverlay,
-        clearUpscaleOverlay,
-        clearModalCanvasOverlayLoadingUi
-    })
+    const {handleUpscaleModelSelect, handleMultiAngle, handleMultiAngleGenerate, handleModifyImage} =
+        createStoryboardModalCanvasActions(ctx, {
+            beginCanvasTaskOverlay,
+            endCanvasTaskOverlay,
+            clearUpscaleOverlay,
+            clearModalCanvasOverlayLoadingUi
+        })
     return {
         beginCanvasTaskOverlay,
         endCanvasTaskOverlay,

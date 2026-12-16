@@ -8,11 +8,13 @@ import {canvasCreatorList, canvasRuntimeGroups, canvasRuntimeMembers} from '@/ut
 import {buildCanvasSkillItems, type CanvasOwnSkill, type CanvasSkillItem} from '@/utils/studio/canvas-skill-catalog'
 import {canvasAssistantTransport} from '@/utils/canvas/canvas-assistant-transport'
 
-async function allPages<T>(read: (pageNum: number) => Promise<{
-    data?: T[];
-    items?: T[];
-    total: number
-}>): Promise<T[]> {
+async function allPages<T>(
+    read: (pageNum: number) => Promise<{
+        data?: T[]
+        items?: T[]
+        total: number
+    }>
+): Promise<T[]> {
     const result: T[] = []
     for (let page = 1; page <= 20; page += 1) {
         const response = await read(page)
@@ -27,14 +29,16 @@ export function useCanvasSkillCatalog() {
     const translate = useTranslation()
     const {identity, actorId} = useCanvasAssistantIdentity()
     const [catalog, setCatalog] = useState<{
-        identity: string;
-        loading: boolean;
-        error: string;
-        groups: CanvasRuntimeGroup[];
+        identity: string
+        loading: boolean
+        error: string
+        groups: CanvasRuntimeGroup[]
         items: CanvasSkillItem[]
     } | null>(null)
-    const [favoriteState, setFavoriteState] = useState<{ key: string; values: string[] }>({key: '', values: []})
-    const storageKey = actorId ? `right_hand:canvas:skill_favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}` : ''
+    const [favoriteState, setFavoriteState] = useState<{key: string; values: string[]}>({key: '', values: []})
+    const storageKey = actorId
+        ? `right_hand:canvas:skill_favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}`
+        : ''
     const generation = useRef(0)
 
     useEffect(() => {
@@ -54,7 +58,7 @@ export function useCanvasSkillCatalog() {
         const token = ++generation.current
         if (!actorId) return
         const current = () => token === generation.current && identity === canvasAssistantTransport.identityKey()
-        setCatalog(previous => ({
+        setCatalog((previous) => ({
             identity,
             loading: true,
             error: '',
@@ -64,13 +68,20 @@ export function useCanvasSkillCatalog() {
         try {
             const [nextGroups, nextMine] = await Promise.all([
                 allPages<CanvasRuntimeGroup>((pageNum) => canvasRuntimeGroups({pageNum, pageSize: 100})),
-                allPages<CanvasOwnSkill>((pageNum) => canvasCreatorList<CanvasOwnSkill>('skill', {
-                    pageNum,
-                    pageSize: 100
-                }))
+                allPages<CanvasOwnSkill>((pageNum) =>
+                    canvasCreatorList<CanvasOwnSkill>('skill', {
+                        pageNum,
+                        pageSize: 100
+                    })
+                )
             ])
-            const groupMembers = await Promise.all(nextGroups.map((group) => allPages<CanvasRuntimeMember>((pageNum) =>
-                canvasRuntimeMembers({groupCode: group.groupCode, pageNum, pageSize: 100}))))
+            const groupMembers = await Promise.all(
+                nextGroups.map((group) =>
+                    allPages<CanvasRuntimeMember>((pageNum) =>
+                        canvasRuntimeMembers({groupCode: group.groupCode, pageNum, pageSize: 100})
+                    )
+                )
+            )
             if (!current()) return
             setCatalog({
                 identity,
@@ -80,35 +91,41 @@ export function useCanvasSkillCatalog() {
                 items: buildCanvasSkillItems({groups: nextGroups, members: groupMembers.flat(), mine: nextMine})
             })
         } catch (cause) {
-            if (current()) setCatalog(previous => ({
-                identity,
-                loading: false,
-                error: cause instanceof Error ? cause.message : translate('components.supporting.hooks.studio.use.canvas.skill.catalog.40f69250'),
-                groups: previous?.identity === identity ? previous.groups : [],
-                items: previous?.identity === identity ? previous.items : []
-            }))
+            if (current())
+                setCatalog((previous) => ({
+                    identity,
+                    loading: false,
+                    error:
+                        cause instanceof Error
+                            ? cause.message
+                            : translate('components.supporting.hooks.studio.use.canvas.skill.catalog.40f69250'),
+                    groups: previous?.identity === identity ? previous.groups : [],
+                    items: previous?.identity === identity ? previous.items : []
+                }))
         }
     }, [identity, actorId, translate])
 
     useEffect(() => {
-        void reload();
+        void reload()
         return () => {
             generation.current++
         }
     }, [reload])
 
-    const toggleFavorite = useCallback((code: string) => {
-        if (!storageKey || !code) return
-        setFavoriteState((current) => {
-            const values = current.key === storageKey ? current.values : []
-            const next = values.includes(code) ? values.filter((item) => item !== code) : [...values, code]
-            try {
-                localStorage.setItem(storageKey, JSON.stringify(next))
-            } catch {
-            }
-            return {key: storageKey, values: next}
-        })
-    }, [storageKey])
+    const toggleFavorite = useCallback(
+        (code: string) => {
+            if (!storageKey || !code) return
+            setFavoriteState((current) => {
+                const values = current.key === storageKey ? current.values : []
+                const next = values.includes(code) ? values.filter((item) => item !== code) : [...values, code]
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(next))
+                } catch {}
+                return {key: storageKey, values: next}
+            })
+        },
+        [storageKey]
+    )
 
     const current = actorId && catalog?.identity === identity ? catalog : null
     return {

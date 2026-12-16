@@ -3,18 +3,15 @@ import type {StoryboardRecordRow} from '@/types/business-api'
 export function isPendingStoryboardRecord(r: StoryboardRecordRow): boolean {
     const url = String(r.fileUrl ?? '').trim()
     if (url) return false
-    const st = String(r.status ?? '').trim().toUpperCase()
+    const st = String(r.status ?? '')
+        .trim()
+        .toUpperCase()
     if (!st) return false
     if (st === 'SUCCEEDED' || st === '1' || st === 'FAILED' || st === '2' || st === 'CANCELLED') {
         return false
     }
     return (
-        st === 'PENDING' ||
-        st === 'PROCESSING' ||
-        st === 'QUEUED' ||
-        st === 'RUNNING' ||
-        st === 'WAITING' ||
-        st === '0'
+        st === 'PENDING' || st === 'PROCESSING' || st === 'QUEUED' || st === 'RUNNING' || st === 'WAITING' || st === '0'
     )
 }
 

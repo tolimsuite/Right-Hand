@@ -12,11 +12,7 @@ export interface ImageResult {
     imageId?: number
 }
 
-export function applyImageResults(
-    targetId: string,
-    items: ImageResult[],
-    summary: string
-): boolean {
+export function applyImageResults(targetId: string, items: ImageResult[], summary: string): boolean {
     let results = items
         .filter(
             (item, index, all) =>
@@ -30,9 +26,7 @@ export function applyImageResults(
     if (state.canvasMode !== 'free') results = results.slice(-1)
     const target = state.nodes.find((node) => node.id === targetId)
     if (!target) return false
-    const sourceId = state.edges.find(
-        (edge) => edge.target === targetId && edge.data?.kind === 'reference'
-    )?.source
+    const sourceId = state.edges.find((edge) => edge.target === targetId && edge.data?.kind === 'reference')?.source
     let nodes = [...state.nodes]
     const edges = [...state.edges]
     const occupied = nodes.map(toNodeRect)

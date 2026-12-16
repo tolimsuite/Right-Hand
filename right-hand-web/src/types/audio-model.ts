@@ -61,7 +61,7 @@ export interface AudioCapabilityOption {
 }
 
 export interface AudioFileReference {
-    field: string;
-    resourceId: string;
+    field: string
+    resourceId: string
     referenceId?: string
 }

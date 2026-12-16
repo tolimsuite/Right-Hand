@@ -13,18 +13,18 @@ export interface StoryboardModalTabThumbnailProps {
 }
 
 export function StoryboardModalTabThumbnail({
-                                                generating = false,
-                                                coverImageUrl = '',
-                                                videoUrl = '',
-                                                isActive = false
-                                            }: StoryboardModalTabThumbnailProps) {
+    generating = false,
+    coverImageUrl = '',
+    videoUrl = '',
+    isActive = false
+}: StoryboardModalTabThumbnailProps) {
     const cover = String(coverImageUrl || '').trim()
     const video = String(videoUrl || '').trim()
 
     if (generating) {
         return (
             <div className="thumbnail-loading-wrap">
-                <LoadingOutlined spin className="thumbnail-loading-icon"/>
+                <LoadingOutlined spin className="thumbnail-loading-icon" />
             </div>
         )
     }
@@ -32,7 +32,7 @@ export function StoryboardModalTabThumbnail({
     if (cover) {
         return (
             <div className="thumbnail-video-wrap">
-                <img src={cover} alt="" className="thumbnail-video" draggable={false}/>
+                <img src={cover} alt="" className="thumbnail-video" draggable={false} />
             </div>
         )
     }
@@ -56,7 +56,7 @@ export function StoryboardModalTabThumbnail({
 
     return (
         <div className="thumbnail-placeholder">
-            <VideoCameraOutlined/>
+            <VideoCameraOutlined />
         </div>
     )
 }
@@ -65,7 +65,7 @@ export function resolveStoryboardModalTabMedia(input: {
     tabThumbnailUrl?: string
     coverImageUrl?: string
     videoUrl?: string
-}): { coverImageUrl: string; videoUrl: string } {
+}): {coverImageUrl: string; videoUrl: string} {
     const tabThumb = String(input.tabThumbnailUrl || '').trim()
     const coverFromScene = String(input.coverImageUrl || '').trim()
     const videoFromScene = String(input.videoUrl || '').trim()

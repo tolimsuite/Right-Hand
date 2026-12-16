@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {Canvas, useFrame, useThree} from '@react-three/fiber'
 import * as THREE from 'three'
 import {resolveDirectorPanoramaLoadUrl} from '@/components/studio/director/director-panorama'
-import {fetchMediaBlob, resolveMediaPlaybackUrl} from "@/utils/media-fetch"
+import {fetchMediaBlob, resolveMediaPlaybackUrl} from '@/utils/media-fetch'
 import type {LightingBeamRole, StudioLightingDirection} from './lighting-scene-math'
 import {
     azimuthDistance,
@@ -140,21 +140,24 @@ const GLOW_FRAGMENT = `
 `
 
 function FrostedShell({
-                          poseRef,
-                          lightColor,
-                          lit
-                      }: {
-    poseRef: React.MutableRefObject<{ azimuth: number; elevation: number }>
+    poseRef,
+    lightColor,
+    lit
+}: {
+    poseRef: React.MutableRefObject<{azimuth: number; elevation: number}>
     lightColor: THREE.Color
     lit: number
 }) {
-    const uniforms = useMemo(() => ({
-        uInner: {value: new THREE.Color('#3a4458')},
-        uEdge: {value: new THREE.Color('#a6aebc')},
-        uLightDir: {value: new THREE.Vector3(0, 0, 1)},
-        uLightColor: {value: lightColor.clone()},
-        uLit: {value: lit}
-    }), [])
+    const uniforms = useMemo(
+        () => ({
+            uInner: {value: new THREE.Color('#3a4458')},
+            uEdge: {value: new THREE.Color('#a6aebc')},
+            uLightDir: {value: new THREE.Vector3(0, 0, 1)},
+            uLightColor: {value: lightColor.clone()},
+            uLit: {value: lit}
+        }),
+        []
+    )
 
     useFrame(() => {
         const pose = poseRef.current
@@ -166,7 +169,7 @@ function FrostedShell({
 
     return (
         <mesh renderOrder={4}>
-            <sphereGeometry args={[SPHERE_RADIUS, 96, 96]}/>
+            <sphereGeometry args={[SPHERE_RADIUS, 96, 96]} />
             <shaderMaterial
                 transparent
                 depthWrite={false}
@@ -180,13 +183,13 @@ function FrostedShell({
 }
 
 function LightCone({
-                       role,
-                       color,
-                       strength,
-                       strengthRef,
-                       renderOrder = 22,
-                       depthTest = true
-                   }: {
+    role,
+    color,
+    strength,
+    strengthRef,
+    renderOrder = 22,
+    depthTest = true
+}: {
     role: LightingBeamRole
     color: THREE.Color
     strength?: number
@@ -199,16 +202,18 @@ function LightCone({
     const tipRadius = optic.tipRadius
     const baseRadius = optic.baseRadius
     const meshRef = useRef<THREE.Mesh>(null)
-    const uniforms = useMemo(() => ({
-        uColor: {value: color.clone()},
-        uStrength: {value: strength ?? 0}
-    }), [])
+    const uniforms = useMemo(
+        () => ({
+            uColor: {value: color.clone()},
+            uStrength: {value: strength ?? 0}
+        }),
+        []
+    )
 
     useEffect(() => {
         const mesh = meshRef.current
         if (!mesh) return
-        mesh.raycast = () => {
-        }
+        mesh.raycast = () => {}
         return () => {
             mesh.raycast = THREE.Mesh.prototype.raycast
         }
@@ -227,7 +232,7 @@ function LightCone({
             position={[0, 0, length / 2 + 0.03]}
             rotation={[Math.PI / 2, 0, 0]}
         >
-            <cylinderGeometry args={[baseRadius, tipRadius, length, 48, 1, true]}/>
+            <cylinderGeometry args={[baseRadius, tipRadius, length, 48, 1, true]} />
             <shaderMaterial
                 transparent
                 depthWrite={false}
@@ -242,35 +247,19 @@ function LightCone({
     )
 }
 
-function FlashlightHead({size}: { size: number }) {
+function FlashlightHead({size}: {size: number}) {
     return (
         <group>
-            <mesh
-                position={[0, 0, -0.055]}
-                rotation={[Math.PI / 2, 0, 0]}
-                renderOrder={88}
-            >
-                <cylinderGeometry args={[size * 0.48, size * 0.58, 0.09, 20]}/>
-                <meshStandardMaterial
-                    color="#0a0c10"
-                    metalness={0.72}
-                    roughness={0.28}
-                />
+            <mesh position={[0, 0, -0.055]} rotation={[Math.PI / 2, 0, 0]} renderOrder={88}>
+                <cylinderGeometry args={[size * 0.48, size * 0.58, 0.09, 20]} />
+                <meshStandardMaterial color="#0a0c10" metalness={0.72} roughness={0.28} />
             </mesh>
-            <mesh
-                position={[0, 0, -0.01]}
-                rotation={[Math.PI / 2, 0, 0]}
-                renderOrder={89}
-            >
-                <cylinderGeometry args={[size * 1.02, size * 0.9, 0.04, 28]}/>
-                <meshStandardMaterial
-                    color="#14171e"
-                    metalness={0.68}
-                    roughness={0.32}
-                />
+            <mesh position={[0, 0, -0.01]} rotation={[Math.PI / 2, 0, 0]} renderOrder={89}>
+                <cylinderGeometry args={[size * 1.02, size * 0.9, 0.04, 28]} />
+                <meshStandardMaterial color="#14171e" metalness={0.68} roughness={0.32} />
             </mesh>
             <mesh position={[0, 0, 0.012]} renderOrder={80}>
-                <circleGeometry args={[size, 32]}/>
+                <circleGeometry args={[size, 32]} />
                 <meshBasicMaterial
                     color="#08090c"
                     transparent
@@ -281,7 +270,7 @@ function FlashlightHead({size}: { size: number }) {
                 />
             </mesh>
             <mesh position={[0, 0, 0.03]} renderOrder={81}>
-                <circleGeometry args={[size * 0.7, 28]}/>
+                <circleGeometry args={[size * 0.7, 28]} />
                 <meshBasicMaterial
                     color="#10131a"
                     transparent
@@ -292,12 +281,8 @@ function FlashlightHead({size}: { size: number }) {
                 />
             </mesh>
             <mesh position={[0, 0, 0.038]} renderOrder={82}>
-                <sphereGeometry args={[size * 0.22, 16, 12]}/>
-                <meshStandardMaterial
-                    color="#0e1016"
-                    metalness={0.8}
-                    roughness={0.22}
-                />
+                <sphereGeometry args={[size * 0.22, 16, 12]} />
+                <meshStandardMaterial color="#0e1016" metalness={0.8} roughness={0.22} />
             </mesh>
         </group>
     )
@@ -326,22 +311,26 @@ function updateFlashlightPose(
         return
     }
     const t = Math.min(1, delta * 4.2)
-    pose.azimuth = azimuthDistance(pose.azimuth, target.azimuth) < 0.4
-        ? target.azimuth : lerpAngle(pose.azimuth, target.azimuth, t)
-    pose.elevation = Math.abs(pose.elevation - target.elevation) < 0.4
-        ? target.elevation : pose.elevation + (target.elevation - pose.elevation) * t
+    pose.azimuth =
+        azimuthDistance(pose.azimuth, target.azimuth) < 0.4
+            ? target.azimuth
+            : lerpAngle(pose.azimuth, target.azimuth, t)
+    pose.elevation =
+        Math.abs(pose.elevation - target.elevation) < 0.4
+            ? target.elevation
+            : pose.elevation + (target.elevation - pose.elevation) * t
 }
 
 function RimFlashlightController({
-                                     enabled,
-                                     azimuth,
-                                     elevation,
-                                     brightness,
-                                     temperature,
-                                     poseRef,
-                                     groupRef,
-                                     preview
-                                 }: FlashlightProps & { enabled: boolean }) {
+    enabled,
+    azimuth,
+    elevation,
+    brightness,
+    temperature,
+    poseRef,
+    groupRef,
+    preview
+}: FlashlightProps & {enabled: boolean}) {
     const spotRef = useRef<THREE.SpotLight>(null)
     const appearRef = useRef(0)
     const beamColor = useMemo(() => new THREE.Color(kelvinToColor(temperature)), [temperature])
@@ -375,7 +364,7 @@ function RimFlashlightController({
 
     return (
         <>
-            <primitive object={lightTarget} position={[0, 0, 0]}/>
+            <primitive object={lightTarget} position={[0, 0, 0]} />
             <group ref={groupRef}>
                 <spotLight
                     ref={spotRef}
@@ -386,10 +375,13 @@ function RimFlashlightController({
                     penumbra={0.86}
                     decay={1.35}
                 />
-                <RimContactGlow color={beamColor} strength={beamStrength(brightness, 'rim')}
-                                size={LIGHTING_BEAM_OPTIC.rim.glowSize}/>
-                <LightCone role="rim" color={beamColor} strength={beamStrength(brightness, 'rim')} renderOrder={26}/>
-                <FlashlightHead size={0.105}/>
+                <RimContactGlow
+                    color={beamColor}
+                    strength={beamStrength(brightness, 'rim')}
+                    size={LIGHTING_BEAM_OPTIC.rim.glowSize}
+                />
+                <LightCone role="rim" color={beamColor} strength={beamStrength(brightness, 'rim')} renderOrder={26} />
+                <FlashlightHead size={0.105} />
             </group>
         </>
     )
@@ -397,12 +389,7 @@ function RimFlashlightController({
 
 const GUIDE_BEAM_SIGMA_DEG = 6.5
 
-function paintGuideVertex(
-    tmp: THREE.Vector3,
-    lightDir: THREE.Vector3,
-    tint: THREE.Color,
-    fade: number
-) {
+function paintGuideVertex(tmp: THREE.Vector3, lightDir: THREE.Vector3, tint: THREE.Color, fade: number) {
     const ang = Math.acos(Math.max(-1, Math.min(1, tmp.dot(lightDir)))) * (180 / Math.PI)
     const brush = Math.exp(-(ang * ang) / (2 * GUIDE_BEAM_SIGMA_DEG * GUIDE_BEAM_SIGMA_DEG))
     if (brush < 0.06) return null
@@ -415,12 +402,12 @@ function paintGuideVertex(
 }
 
 function SphereGuides({
-                          visible,
-                          poseRef,
-                          tintColor
-                      }: {
+    visible,
+    poseRef,
+    tintColor
+}: {
     visible: boolean
-    poseRef: React.MutableRefObject<{ azimuth: number; elevation: number }>
+    poseRef: React.MutableRefObject<{azimuth: number; elevation: number}>
     tintColor: THREE.Color
 }) {
     const rootRef = useRef<THREE.Group>(null)
@@ -548,7 +535,7 @@ function SphereGuides({
             let bestScore = Number.POSITIVE_INFINITY
             for (const child of nodesRef.current.children) {
                 const mesh = child as THREE.Mesh
-                const seat = mesh.userData.seat as { azimuth: number; elevation: number } | undefined
+                const seat = mesh.userData.seat as {azimuth: number; elevation: number} | undefined
                 if (!seat) continue
                 tmp.copy(mesh.position).normalize()
                 const lit = paintGuideVertex(tmp, lightDir, tintColor, fade)
@@ -571,20 +558,20 @@ function SphereGuides({
 
     return (
         <group ref={rootRef}>
-            <group ref={gridRef}/>
-            <group ref={nodesRef}/>
+            <group ref={gridRef} />
+            <group ref={nodesRef} />
         </group>
     )
 }
 
 function SeatedCrossGlow({
-                             visible,
-                             poseRef,
-                             role,
-                             tintColor
-                         }: {
+    visible,
+    poseRef,
+    role,
+    tintColor
+}: {
     visible: boolean
-    poseRef: React.MutableRefObject<{ azimuth: number; elevation: number }>
+    poseRef: React.MutableRefObject<{azimuth: number; elevation: number}>
     role: LightingBeamRole
     tintColor: THREE.Color
 }) {
@@ -669,12 +656,7 @@ function SeatedCrossGlow({
                 tmp.set(pts[i][0], pts[i][1], pts[i][2]).normalize()
                 const falloff = arm * hole * fade * 0.68 * 1.55
                 pos.setXYZ(i, pts[i][0], pts[i][1], pts[i][2])
-                col.setXYZ(
-                    i,
-                    falloff * (0.58 + tr * 0.25),
-                    falloff * (0.6 + tg * 0.24),
-                    falloff * (0.64 + tb * 0.22)
-                )
+                col.setXYZ(i, falloff * (0.58 + tr * 0.25), falloff * (0.6 + tg * 0.24), falloff * (0.64 + tb * 0.22))
             }
             pos.needsUpdate = true
             col.needsUpdate = true
@@ -695,7 +677,7 @@ function SeatedCrossGlow({
     return (
         <group ref={rootRef}>
             <mesh ref={seatNodeRef} renderOrder={21} visible>
-                <sphereGeometry args={[role === 'rim' ? 0.028 : 0.038, 12, 12]}/>
+                <sphereGeometry args={[role === 'rim' ? 0.028 : 0.038, 12, 12]} />
                 <meshBasicMaterial
                     color="#d8e2f4"
                     transparent
@@ -710,12 +692,12 @@ function SeatedCrossGlow({
 }
 
 function RimContactGlow({
-                            color,
-                            strength,
-                            strengthRef,
-                            depthTest = true,
-                            size = LIGHTING_BEAM_OPTIC.key.glowSize
-                        }: {
+    color,
+    strength,
+    strengthRef,
+    depthTest = true,
+    size = LIGHTING_BEAM_OPTIC.key.glowSize
+}: {
     color: THREE.Color
     strength?: number
     strengthRef?: React.MutableRefObject<number>
@@ -723,16 +705,18 @@ function RimContactGlow({
     size?: number
 }) {
     const glowRef = useRef<THREE.Mesh>(null)
-    const uniforms = useMemo(() => ({
-        uColor: {value: color.clone()},
-        uStrength: {value: 0.12}
-    }), [])
+    const uniforms = useMemo(
+        () => ({
+            uColor: {value: color.clone()},
+            uStrength: {value: 0.12}
+        }),
+        []
+    )
 
     useEffect(() => {
         const mesh = glowRef.current
         if (!mesh) return
-        mesh.raycast = () => {
-        }
+        mesh.raycast = () => {}
         return () => {
             mesh.raycast = THREE.Mesh.prototype.raycast
         }
@@ -748,7 +732,7 @@ function RimContactGlow({
 
     return (
         <mesh ref={glowRef} renderOrder={9} position={[0, 0, rimZ]}>
-            <planeGeometry args={[size, size]}/>
+            <planeGeometry args={[size, size]} />
             <shaderMaterial
                 transparent
                 depthWrite={false}
@@ -764,11 +748,11 @@ function RimContactGlow({
 }
 
 function SceneSubject({
-                          viewMode,
-                          imageUrl,
-                          brightness,
-                          onImageReady
-                      }: {
+    viewMode,
+    imageUrl,
+    brightness,
+    onImageReady
+}: {
     viewMode: LightingViewMode
     imageUrl: string
     brightness: number
@@ -779,17 +763,19 @@ function SceneSubject({
 
     return (
         <group rotation={[rotX, rotY, 0]}>
-            {imageUrl ? <CenterImage url={imageUrl} brightness={brightness} onReady={onImageReady}/> : (
+            {imageUrl ? (
+                <CenterImage url={imageUrl} brightness={brightness} onReady={onImageReady} />
+            ) : (
                 <mesh>
-                    <planeGeometry args={[CENTER_PLANE_SIZE, CENTER_PLANE_SIZE]}/>
-                    <meshStandardMaterial color="#141820" roughness={0.9} metalness={0}/>
+                    <planeGeometry args={[CENTER_PLANE_SIZE, CENTER_PLANE_SIZE]} />
+                    <meshStandardMaterial color="#141820" roughness={0.9} metalness={0} />
                 </mesh>
             )}
         </group>
     )
 }
 
-function CenterImage({url, brightness, onReady}: { url: string; brightness: number; onReady?: () => void }) {
+function CenterImage({url, brightness, onReady}: {url: string; brightness: number; onReady?: () => void}) {
     const [texture, setTexture] = useState<THREE.Texture | null>(null)
     const [aspect, setAspect] = useState(1)
     const emissiveBoost = 0.12 + (brightness / 100) * 0.7
@@ -828,7 +814,7 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
             loaded.anisotropy = 4
             loaded.needsUpdate = true
             current = loaded
-            const image = loaded.image as HTMLImageElement | ImageBitmap | { width?: number; height?: number }
+            const image = loaded.image as HTMLImageElement | ImageBitmap | {width?: number; height?: number}
             const width = 'naturalWidth' in image ? image.naturalWidth : image.width
             const height = 'naturalHeight' in image ? image.naturalHeight : image.height
             if (width && height) setAspect(width / height)
@@ -842,19 +828,16 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
             })
 
         const run = async () => {
-            const candidates = Array.from(new Set([
-                resolveMediaPlaybackUrl(url),
-                url,
-                resolveDirectorPanoramaLoadUrl(url)
-            ].filter(Boolean)))
+            const candidates = Array.from(
+                new Set([resolveMediaPlaybackUrl(url), url, resolveDirectorPanoramaLoadUrl(url)].filter(Boolean))
+            )
 
             for (const href of candidates) {
                 if (disposed) return
                 try {
                     apply(await loadFromHref(href))
                     return
-                } catch {
-                }
+                } catch {}
             }
 
             try {
@@ -865,8 +848,7 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
                     apply(await loadFromHref(objectUrl))
                     return
                 }
-            } catch {
-            }
+            } catch {}
 
             if (!disposed) {
                 notifyReady()
@@ -889,8 +871,8 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
     if (!texture) {
         return (
             <mesh>
-                <planeGeometry args={[max, max]}/>
-                <meshStandardMaterial color="#141820" roughness={0.9} metalness={0}/>
+                <planeGeometry args={[max, max]} />
+                <meshStandardMaterial color="#141820" roughness={0.9} metalness={0} />
             </mesh>
         )
     }
@@ -898,7 +880,7 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
     return (
         <group renderOrder={12}>
             <mesh position={[0, 0, 0]} renderOrder={14}>
-                <planeGeometry args={[width, height]}/>
+                <planeGeometry args={[width, height]} />
                 <meshStandardMaterial
                     map={texture}
                     emissiveMap={texture}
@@ -917,14 +899,14 @@ function CenterImage({url, brightness, onReady}: { url: string; brightness: numb
 }
 
 function FlashlightController({
-                                  azimuth,
-                                  elevation,
-                                  brightness,
-                                  temperature,
-                                  poseRef,
-                                  groupRef,
-                                  preview
-                              }: FlashlightProps) {
+    azimuth,
+    elevation,
+    brightness,
+    temperature,
+    poseRef,
+    groupRef,
+    preview
+}: FlashlightProps) {
     const spotRef = useRef<THREE.SpotLight>(null)
     const beamColor = useMemo(() => new THREE.Color(kelvinToColor(temperature)), [temperature])
     const strength = beamStrength(brightness, 'key')
@@ -952,7 +934,7 @@ function FlashlightController({
 
     return (
         <>
-            <primitive object={lightTarget} position={[0, 0, 0]}/>
+            <primitive object={lightTarget} position={[0, 0, 0]} />
             <group ref={groupRef}>
                 <spotLight
                     ref={spotRef}
@@ -963,15 +945,15 @@ function FlashlightController({
                     penumbra={0.86}
                     decay={1.25}
                 />
-                <RimContactGlow color={beamColor} strength={strength} size={LIGHTING_BEAM_OPTIC.key.glowSize}/>
-                <LightCone role="key" color={beamColor} strength={strength}/>
-                <FlashlightHead size={0.115}/>
+                <RimContactGlow color={beamColor} strength={strength} size={LIGHTING_BEAM_OPTIC.key.glowSize} />
+                <LightCone role="key" color={beamColor} strength={strength} />
+                <FlashlightHead size={0.115} />
             </group>
         </>
     )
 }
 
-function IntroRig({children, rigRef: ref}: { children: React.ReactNode; rigRef: React.RefObject<THREE.Group | null> }) {
+function IntroRig({children, rigRef: ref}: {children: React.ReactNode; rigRef: React.RefObject<THREE.Group | null>}) {
     const progress = useRef(0)
     const started = useRef(false)
 
@@ -1029,23 +1011,18 @@ function LightingStage(props: LightingSceneProps) {
 
     return (
         <>
-            <color attach="background" args={['#222222']}/>
-            <ambientLight intensity={0.62} color="#3a4558"/>
-            <hemisphereLight args={['#5a6780', '#0c0e14', 0.52]}/>
-            <directionalLight position={[2.2, 3, 4]} intensity={0.32} color="#d8deea"/>
+            <color attach="background" args={['#222222']} />
+            <ambientLight intensity={0.62} color="#3a4558" />
+            <hemisphereLight args={['#5a6780', '#0c0e14', 0.52]} />
+            <directionalLight position={[2.2, 3, 4]} intensity={0.32} color="#d8deea" />
             <IntroRig rigRef={rigRef}>
-                <FrostedShell poseRef={poseRef} lightColor={beamColor} lit={lit}/>
+                <FrostedShell poseRef={poseRef} lightColor={beamColor} lit={lit} />
                 <SphereGuides
                     visible={draggingRole !== null}
                     poseRef={draggingRole === 'rim' ? rimPoseRef : poseRef}
                     tintColor={beamColor}
                 />
-                <SeatedCrossGlow
-                    visible={draggingRole === null}
-                    poseRef={poseRef}
-                    role="key"
-                    tintColor={beamColor}
-                />
+                <SeatedCrossGlow visible={draggingRole === null} poseRef={poseRef} role="key" tintColor={beamColor} />
                 <SeatedCrossGlow
                     visible={Boolean(rimLight) && draggingRole === null}
                     poseRef={rimPoseRef}
@@ -1090,8 +1067,8 @@ function LightingStage(props: LightingSceneProps) {
                 onLightMove={onLightMove}
                 onRimMove={onRimMove}
             />
-            <SceneCamera viewMode={viewMode}/>
-            <SceneReadyGate imageUrl={imageUrl} imageReady={imageReady} onReady={onReady}/>
+            <SceneCamera viewMode={viewMode} />
+            <SceneReadyGate imageUrl={imageUrl} imageReady={imageReady} onReady={onReady} />
         </>
     )
 }
@@ -1101,7 +1078,7 @@ const VIEW_CAMERA = {
     front: {position: new THREE.Vector3(0, 0, 7.55), fov: 36}
 } as const
 
-function SceneCamera({viewMode}: { viewMode: LightingViewMode }) {
+function SceneCamera({viewMode}: {viewMode: LightingViewMode}) {
     const {camera} = useThree()
     const fromPos = useRef(new THREE.Vector3())
     const toPos = useRef(VIEW_CAMERA.perspective.position.clone())
@@ -1137,10 +1114,10 @@ function SceneCamera({viewMode}: { viewMode: LightingViewMode }) {
 }
 
 function SceneReadyGate({
-                            imageUrl,
-                            imageReady,
-                            onReady
-                        }: {
+    imageUrl,
+    imageReady,
+    onReady
+}: {
     imageUrl: string
     imageReady: boolean
     onReady?: () => void

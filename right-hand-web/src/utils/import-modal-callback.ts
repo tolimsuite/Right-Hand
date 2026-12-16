@@ -1,6 +1,4 @@
-export type ImportModalCallback<T> = (
-    payload: T
-) => void | boolean | Promise<void | boolean>
+export type ImportModalCallback<T> = (payload: T) => void | boolean | Promise<void | boolean>
 
 export interface ImportModalCallbackResult {
     accepted: boolean

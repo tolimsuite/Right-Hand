@@ -1,6 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import type {CreationStep} from '@/types/creation'
-import {CREATION_FLOW_STEP_TITLE_MAP} from '@/utils/create-flow-step-meta';
+import {CREATION_FLOW_STEP_TITLE_MAP} from '@/utils/create-flow-step-meta'
 
 type LabeledCategoryRow = {
     key: string
@@ -9,11 +9,7 @@ type LabeledCategoryRow = {
     apiType: string
 }
 
-function createMaterialCategoryRow(
-    key: string,
-    labelKey: string,
-    apiType: string
-): LabeledCategoryRow {
+function createMaterialCategoryRow(key: string, labelKey: string, apiType: string): LabeledCategoryRow {
     return {
         key,
         get label() {
@@ -26,12 +22,20 @@ function createMaterialCategoryRow(
 
 export const MATERIAL_CATEGORY_ROWS: LabeledCategoryRow[] = [
     createMaterialCategoryRow('scene', 'components.supporting.import_asset.label.scene_library', 'reference_scene'),
-    createMaterialCategoryRow('character', 'components.supporting.import_asset.label.character_library', 'reference_character'),
+    createMaterialCategoryRow(
+        'character',
+        'components.supporting.import_asset.label.character_library',
+        'reference_character'
+    ),
     createMaterialCategoryRow('prop', 'components.supporting.import_asset.label.prop_library', 'reference_prop'),
     createMaterialCategoryRow('file', 'components.supporting.import_asset.label.file_library', 'file'),
     createMaterialCategoryRow('pose', 'components.supporting.import_asset.label.pose_library', 'pose'),
     createMaterialCategoryRow('effect', 'components.supporting.import_asset.label.effect_library', 'effect'),
-    createMaterialCategoryRow('expression', 'components.supporting.import_asset.label.expression_library', 'expression'),
+    createMaterialCategoryRow(
+        'expression',
+        'components.supporting.import_asset.label.expression_library',
+        'expression'
+    ),
     createMaterialCategoryRow('draft', 'components.supporting.import_asset.label.draft_library', 'file'),
     createMaterialCategoryRow('misc', 'components.supporting.import_asset.label.misc_library', 'file'),
     createMaterialCategoryRow('style', 'components.supporting.import_asset.label.style_library', 'style')
@@ -58,10 +62,18 @@ export const DOCUMENT_STRUCTURE: DocumentStructureRow[] = [
     createFlowDocumentRow('global-setting'),
     createFlowDocumentRow('story-script'),
     createMaterialCategoryRow('scene-setting', 'components.supporting.import_asset.label.scene_setting', 'scene'),
-    createMaterialCategoryRow('character-setting', 'components.supporting.import_asset.label.character_setting', 'character'),
+    createMaterialCategoryRow(
+        'character-setting',
+        'components.supporting.import_asset.label.character_setting',
+        'character'
+    ),
     createMaterialCategoryRow('prop-setting', 'components.supporting.import_asset.label.prop_setting', 'prop'),
     createMaterialCategoryRow('scene-image', 'components.supporting.import_asset.label.scene_image', 'scene'),
-    createMaterialCategoryRow('character-image', 'components.supporting.import_asset.label.character_image', 'character'),
+    createMaterialCategoryRow(
+        'character-image',
+        'components.supporting.import_asset.label.character_image',
+        'character'
+    ),
     createMaterialCategoryRow('prop-image', 'components.supporting.import_asset.label.prop_image', 'prop'),
     createFlowDocumentRow('storyboard-script'),
     createMaterialCategoryRow('storyboard-image', 'components.supporting.import_asset.label.storyboard_image', 'file'),

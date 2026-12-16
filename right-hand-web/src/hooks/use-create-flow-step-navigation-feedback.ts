@@ -17,22 +17,25 @@ export function useCreateFlowStepNavigationFeedback(routePath: string) {
         timerRef.current = null
     }, [])
 
-    const beginStepNavigation = useCallback((step: CreationStep) => {
-        if (routePathToCreationStep(routePath) === step) return
-        clearTimer()
-        setPendingStep(step)
-        timerRef.current = setTimeout(() => {
-            timerRef.current = null
-            setPendingStep(null)
-        }, NAVIGATION_FEEDBACK_TIMEOUT_MS)
-    }, [clearTimer, routePath])
+    const beginStepNavigation = useCallback(
+        (step: CreationStep) => {
+            if (routePathToCreationStep(routePath) === step) return
+            clearTimer()
+            setPendingStep(step)
+            timerRef.current = setTimeout(() => {
+                timerRef.current = null
+                setPendingStep(null)
+            }, NAVIGATION_FEEDBACK_TIMEOUT_MS)
+        },
+        [clearTimer, routePath]
+    )
 
     useEffect(() => {
         if (pendingStep !== currentStep) return
         clearTimer()
         const completedStep = pendingStep
         const clearPendingTimer = setTimeout(() => {
-            setPendingStep((value) => value === completedStep ? null : value)
+            setPendingStep((value) => (value === completedStep ? null : value))
         }, 0)
         return () => clearTimeout(clearPendingTimer)
     }, [clearTimer, currentStep, pendingStep])

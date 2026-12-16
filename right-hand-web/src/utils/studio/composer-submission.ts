@@ -116,20 +116,20 @@ export function buildRpsImageSubmission(input: {
 
 type StoryboardVideoSubmission =
     | {
-    kind: 'grid'
-    body: StoryboardVideoGridGenerateRequest
-    billingRequest: BillingQuoteRequest
-}
+          kind: 'grid'
+          body: StoryboardVideoGridGenerateRequest
+          billingRequest: BillingQuoteRequest
+      }
     | {
-    kind: 'image'
-    body: StoryboardVideoImageGenerateRequest
-    billingRequest: BillingQuoteRequest
-}
+          kind: 'image'
+          body: StoryboardVideoImageGenerateRequest
+          billingRequest: BillingQuoteRequest
+      }
     | {
-    kind: 'multi'
-    body: StoryboardVideoGenerateRequest
-    billingRequest: BillingQuoteRequest
-}
+          kind: 'multi'
+          body: StoryboardVideoGenerateRequest
+          billingRequest: BillingQuoteRequest
+      }
 
 export function buildStoryboardVideoSubmission(input: {
     node: CanvasNode
@@ -143,16 +143,15 @@ export function buildStoryboardVideoSubmission(input: {
     const options = input.node.data.generationOptions ?? {}
     const capability = parseModelCapability(input.model)
     const recommendedDurationSeconds = readRecommendedDurationSeconds(input.node.data)
-    const selectedDuration = recommendedDurationSeconds == null
-        ? options.duration
-        : resolveVideoDurationOption({
-            recommendedDurationSeconds,
-            durationOptions: capability.durationOptions,
-            defaultDurationSeconds: capability.defaultDurationSeconds
-        })
-    const durationSeconds = capability.supportsDuration
-        ? positiveDuration(selectedDuration)
-        : undefined
+    const selectedDuration =
+        recommendedDurationSeconds == null
+            ? options.duration
+            : resolveVideoDurationOption({
+                  recommendedDurationSeconds,
+                  durationOptions: capability.durationOptions,
+                  defaultDurationSeconds: capability.defaultDurationSeconds
+              })
+    const durationSeconds = capability.supportsDuration ? positiveDuration(selectedDuration) : undefined
     const common: StoryboardVideoGenerateRequest = {
         storyboardIds: [input.storyboardId],
         videoPrompt: input.prompt,

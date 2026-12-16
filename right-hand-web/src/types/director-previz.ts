@@ -15,7 +15,7 @@ export interface DirectorActorMeta {
 }
 
 export type DirectorActorAction =
-    'stand'
+    | 'stand'
     | 'walk'
     | 'run'
     | 'crouch'
@@ -51,7 +51,7 @@ export type DirectorActorAction =
     | 'imported'
 
 export interface DirectorActionFrame {
-    time: number;
+    time: number
     pose: Record<string, number>
 }
 
@@ -120,7 +120,7 @@ export interface DirectorPathClip {
     start: number
     end: number
     waypoints: DirectorPathWaypoint[]
-    penAnchors?: Array<{ p: DirectorTransformTuple; hIn?: DirectorTransformTuple; hOut?: DirectorTransformTuple }>
+    penAnchors?: Array<{p: DirectorTransformTuple; hIn?: DirectorTransformTuple; hOut?: DirectorTransformTuple}>
     follow?: DirectorFollowConstraint
     grounded?: boolean
     source?: 'draw' | 'preset' | 'virtual-camera'
@@ -148,9 +148,9 @@ export interface DirectorSpaceGenResult {
     scenePackageMediaId: string
     scenePackageUrl: string
     format: 'glb'
-    parts: Array<{ meshPath: string; partName: string; locked?: boolean }>
+    parts: Array<{meshPath: string; partName: string; locked?: boolean}>
     suggestedCamera?: DirectorCamera
-    bounds?: { min: DirectorTransformTuple; max: DirectorTransformTuple }
+    bounds?: {min: DirectorTransformTuple; max: DirectorTransformTuple}
     truncated?: boolean
     demoSample?: boolean
 }
@@ -175,7 +175,7 @@ export interface DirectorSpaceGenJob {
     applyError?: string
     applyWarning?: string
     connectionError?: string
-    submission?: { key: string; clientQuoteAmount: number; imageMediaIds: string[] }
+    submission?: {key: string; clientQuoteAmount: number; imageMediaIds: string[]}
     stage?: 'submit' | 'analyze' | 'build' | 'check' | 'refine' | 'finalize'
     progress?: number
     errorMessage?: string

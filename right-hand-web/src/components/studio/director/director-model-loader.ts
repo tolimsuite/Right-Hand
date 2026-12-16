@@ -4,9 +4,9 @@ import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js'
 import {OBJLoader} from 'three/examples/jsm/loaders/OBJLoader.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {clone as cloneSkeleton} from 'three/examples/jsm/utils/SkeletonUtils.js'
-import type {DirectorModelAsset, DirectorModelAssetKind, DirectorModelFormat, DirectorObject} from "@/types"
-import {createId as studioId} from "@/utils/studio/graph"
-import {isDirectorBuiltinModelUrl} from "@/utils/studio/director-model-catalog"
+import type {DirectorModelAsset, DirectorModelAssetKind, DirectorModelFormat, DirectorObject} from '@/types'
+import {createId as studioId} from '@/utils/studio/graph'
+import {isDirectorBuiltinModelUrl} from '@/utils/studio/director-model-catalog'
 import {disposeDirectorObjectTree} from './director-runtime-resources'
 import {loadCanvasModelBundle} from '@/utils/canvas/canvas-model-bundle'
 import {DIRECTOR_MANNEQUIN_ASSET_ID} from '@/assets/director/mannequin'
@@ -26,7 +26,8 @@ export function validateDirectorModelFile(file: Pick<File, 'name' | 'size'>): Di
         throw new Error(translateGlobal('components.studio.director.director.model.loader.27b36336'))
     }
     if (file.size <= 0) throw new Error(translateGlobal('components.studio.director.director.model.loader.f8b983da'))
-    if (file.size > MAX_DIRECTOR_MODEL_FILE_BYTES) throw new Error(translateGlobal('components.studio.director.director.model.loader.5f073b41'))
+    if (file.size > MAX_DIRECTOR_MODEL_FILE_BYTES)
+        throw new Error(translateGlobal('components.studio.director.director.model.loader.5f073b41'))
     return extension
 }
 
@@ -49,13 +50,19 @@ export function createDirectorModelAsset(
     }
 }
 
-export async function validateDirectorModelContents(file: Pick<File, 'name' | 'size' | 'arrayBuffer' | 'text'>): Promise<void> {
+export async function validateDirectorModelContents(
+    file: Pick<File, 'name' | 'size' | 'arrayBuffer' | 'text'>
+): Promise<void> {
     const format = validateDirectorModelFile(file)
     let source: THREE.Object3D
     try {
         source = await parseDirectorModel(format, await file.arrayBuffer())
     } catch (error) {
-        throw new Error(error instanceof DirectorGlbError ? error.message : translateGlobal('components.studio.director.director.model.loader.e00c007a'))
+        throw new Error(
+            error instanceof DirectorGlbError
+                ? error.message
+                : translateGlobal('components.studio.director.director.model.loader.e00c007a')
+        )
     }
     let hasGeometry = false
     source.traverse((child) => {
@@ -69,8 +76,7 @@ export class DirectorModelRuntimeCache {
     private readonly sources = new Map<string, Promise<THREE.Object3D>>()
     private disposed = false
 
-    constructor(private readonly sourceLoader: DirectorModelSourceLoader = loadModelSource) {
-    }
+    constructor(private readonly sourceLoader: DirectorModelSourceLoader = loadModelSource) {}
 
     async load(asset: DirectorModelAsset, actor?: DirectorObject): Promise<THREE.Group> {
         if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.model.loader.762aebd9'))
@@ -85,9 +91,14 @@ export class DirectorModelRuntimeCache {
         }
         const source = await sourcePromise
         if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.model.loader.762aebd9'))
-        if (this.sources.get(cacheKey) !== sourcePromise) throw new Error(translateGlobal('components.studio.director.director.model.loader.53c177f1'))
-        if (actor && asset.id === DIRECTOR_MANNEQUIN_ASSET_ID && asset.source === 'builtin') return createDirectorMannequinInstance(source, actor, false)
-        return normalizeImportedModel(cloneModelSource(source), asset.source === 'builtin' || asset.source === 'library')
+        if (this.sources.get(cacheKey) !== sourcePromise)
+            throw new Error(translateGlobal('components.studio.director.director.model.loader.53c177f1'))
+        if (actor && asset.id === DIRECTOR_MANNEQUIN_ASSET_ID && asset.source === 'builtin')
+            return createDirectorMannequinInstance(source, actor, false)
+        return normalizeImportedModel(
+            cloneModelSource(source),
+            asset.source === 'builtin' || asset.source === 'library'
+        )
     }
 
     retainOnly(assets: readonly DirectorModelAsset[]): void {
@@ -117,7 +128,11 @@ async function loadModelSource(asset: DirectorModelAsset): Promise<THREE.Object3
     try {
         source = await parseDirectorModel(asset.format, toArrayBuffer(bytes))
     } catch (error) {
-        throw new Error(error instanceof DirectorGlbError ? error.message : translateGlobal('components.studio.director.director.model.loader.eb7ba10b'))
+        throw new Error(
+            error instanceof DirectorGlbError
+                ? error.message
+                : translateGlobal('components.studio.director.director.model.loader.eb7ba10b')
+        )
     }
     if (!hasModelGeometry(source)) {
         disposeModelObject(source)
@@ -148,7 +163,10 @@ export async function downloadDirectorModelBytes(
     } catch {
         throw new Error(translateGlobal('components.studio.director.director.model.loader.b25f79bb'))
     }
-    if (!response.ok) throw new Error(translateGlobal('components.studio.director.director.model.loader.918cf027', {p0: (response.status) ?? ''}))
+    if (!response.ok)
+        throw new Error(
+            translateGlobal('components.studio.director.director.model.loader.918cf027', {p0: response.status ?? ''})
+        )
     if (response.url) assertRemoteModelUrl(response.url)
     const declaredLength = Number(response.headers.get('content-length'))
     if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
@@ -156,7 +174,8 @@ export async function downloadDirectorModelBytes(
     }
     if (!response.body) {
         const bytes = new Uint8Array(await response.arrayBuffer())
-        if (bytes.byteLength > maximumBytes) throw new Error(translateGlobal('components.studio.director.director.model.loader.3e11271b'))
+        if (bytes.byteLength > maximumBytes)
+            throw new Error(translateGlobal('components.studio.director.director.model.loader.3e11271b'))
         return bytes
     }
     const reader = response.body.getReader()
@@ -243,8 +262,7 @@ function normalizeImportedModel(source: THREE.Object3D, preserveScale = false): 
     return root
 }
 
-class DirectorGlbError extends Error {
-}
+class DirectorGlbError extends Error {}
 
 async function parseDirectorModel(format: DirectorModelFormat, bytes: ArrayBuffer): Promise<THREE.Object3D> {
     if (format === 'fbx') return new FBXLoader().parse(bytes, '')
@@ -252,33 +270,50 @@ async function parseDirectorModel(format: DirectorModelFormat, bytes: ArrayBuffe
     if (format !== 'glb') throw new Error(translateGlobal('components.studio.director.director.model.loader.050ecc9e'))
     inspectDirectorGlb(bytes)
     const manager = new THREE.LoadingManager()
-    manager.setURLModifier(url => {
-        if (!/^(blob:|data:)/i.test(url)) throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.eaa68582'))
+    manager.setURLModifier((url) => {
+        if (!/^(blob:|data:)/i.test(url))
+            throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.eaa68582'))
         return url
     })
     return (await new GLTFLoader(manager).parseAsync(bytes, '')).scene
 }
 
 export function inspectDirectorGlb(bytes: ArrayBuffer): void {
-    if (bytes.byteLength < 20) throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.7f36dd35'))
+    if (bytes.byteLength < 20)
+        throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.7f36dd35'))
     const view = new DataView(bytes)
     const jsonLength = view.getUint32(12, true)
-    if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2
-        || view.getUint32(8, true) !== bytes.byteLength || view.getUint32(16, true) !== 0x4e4f534a
-        || jsonLength < 4 || jsonLength % 4 !== 0 || 20 + jsonLength > bytes.byteLength) {
+    if (
+        view.getUint32(0, true) !== 0x46546c67 ||
+        view.getUint32(4, true) !== 2 ||
+        view.getUint32(8, true) !== bytes.byteLength ||
+        view.getUint32(16, true) !== 0x4e4f534a ||
+        jsonLength < 4 ||
+        jsonLength % 4 !== 0 ||
+        20 + jsonLength > bytes.byteLength
+    ) {
         throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.7f36dd35'))
     }
     const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength))) as {
-        asset?: { version?: string };
-        buffers?: Array<{ uri?: string }>;
-        images?: Array<{ uri?: string }>;
+        asset?: {version?: string}
+        buffers?: Array<{uri?: string}>
+        images?: Array<{uri?: string}>
         extensionsRequired?: string[]
     }
-    if (json.asset?.version !== '2.0') throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.39e49ac3'))
-    if ([...(json.buffers ?? []), ...(json.images ?? [])].some(resource => resource.uri && !/^data:/i.test(resource.uri))) {
+    if (json.asset?.version !== '2.0')
+        throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.39e49ac3'))
+    if (
+        [...(json.buffers ?? []), ...(json.images ?? [])].some(
+            (resource) => resource.uri && !/^data:/i.test(resource.uri)
+        )
+    ) {
         throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.eaa68582'))
     }
-    if (json.extensionsRequired?.some(extension => ['KHR_draco_mesh_compression', 'KHR_texture_basisu', 'EXT_meshopt_compression'].includes(extension))) {
+    if (
+        json.extensionsRequired?.some((extension) =>
+            ['KHR_draco_mesh_compression', 'KHR_texture_basisu', 'EXT_meshopt_compression'].includes(extension)
+        )
+    ) {
         throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.5c9125b2'))
     }
 }

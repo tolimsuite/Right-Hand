@@ -1,7 +1,7 @@
 export type SeriesMode = 'UPDATE_EXISTING' | 'APPEND_NEW'
 export type SeriesCapabilityRequest =
-    | { sessionId: string; mode: 'UPDATE_EXISTING'; items: { artifactId: string; episodeId: string }[] }
-    | { sessionId: string; mode: 'APPEND_NEW'; artifactId: string; episodeKeyword?: string }
+    | {sessionId: string; mode: 'UPDATE_EXISTING'; items: {artifactId: string; episodeId: string}[]}
+    | {sessionId: string; mode: 'APPEND_NEW'; artifactId: string; episodeKeyword?: string}
 
 export interface SeriesCapabilityItem {
     itemIndex: number
@@ -41,12 +41,18 @@ interface SeriesCommitBase {
     clientRequestId: string
 }
 
-export type SeriesCommit = SeriesCommitBase & (
-    | {
-    mode: 'UPDATE_EXISTING';
-    items: { artifactId: string; artifactContentHash: string; episodeId: string; expectedTargetRevision: string }[]
-}
-    | { mode: 'APPEND_NEW'; artifactId: string; artifactContentHash: string; splitCapabilitySnapshot: string }
+export type SeriesCommit = SeriesCommitBase &
+    (
+        | {
+              mode: 'UPDATE_EXISTING'
+              items: {
+                  artifactId: string
+                  artifactContentHash: string
+                  episodeId: string
+                  expectedTargetRevision: string
+              }[]
+          }
+        | {mode: 'APPEND_NEW'; artifactId: string; artifactContentHash: string; splitCapabilitySnapshot: string}
     )
 
 export interface SeriesReceiptItem {
@@ -98,11 +104,11 @@ export interface PendingSeriesAdoption {
 export interface AssistantSeriesEditorAdapter {
     projectId: string
     episodes: (page: number) => Promise<{
-        items: { episodeId: string; episodeNo: number; title: string }[];
+        items: {episodeId: string; episodeNo: number; title: string}[]
         nextPage: number | null
     }>
     prepare: (request: SeriesCapabilityRequest) => Promise<{
-        assertUnchanged: () => void;
+        assertUnchanged: () => void
         targetRevisions: Record<string, string>
     }>
     applied: (receipt: SeriesReceipt) => Promise<string | void>

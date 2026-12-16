@@ -37,7 +37,7 @@ const VIEWPORT_MARGIN = 16
 
 export function placeCenteredNodeComposer(
     viewport: AgentDockRect,
-    size: { width: number; height: number } = {width: 920, height: 760}
+    size: {width: number; height: number} = {width: 920, height: 760}
 ): AgentDockPosition {
     const maxWidth = Math.max(1, viewport.width - VIEWPORT_MARGIN * 2)
     const maxHeight = Math.max(1, viewport.height - VIEWPORT_MARGIN * 2)
@@ -55,7 +55,7 @@ export function placeCenteredNodeComposer(
 export function resolveNodeAgentDockSize(
     measured: Pick<AgentDockRect, 'width' | 'height'>,
     mode: NodeAgentDockMode = 'composer'
-): { width: number; height: number } {
+): {width: number; height: number} {
     if (mode === 'emotion') return {width: 600, height: Math.max(measured.height, 410)}
     if (mode === 'videoDepth') return {width: 350, height: Math.max(measured.height, 176)}
     if (mode === 'audio') return {width: 440, height: Math.max(measured.height, 56)}
@@ -86,16 +86,12 @@ export function resolveNodeAgentDockSize(
 export function placeNodeAgentDock(
     selection: AgentDockRect,
     viewport: AgentDockRect,
-    size: { width: number; height: number }
+    size: {width: number; height: number}
 ): AgentDockPosition {
     const width = Math.min(size.width, Math.max(1, viewport.width - VIEWPORT_MARGIN * 2))
     const height = size.height
     const centeredLeft = selection.left + selection.width / 2 - width / 2
-    const left = clamp(
-        centeredLeft,
-        viewport.left + VIEWPORT_MARGIN,
-        viewport.right - width - VIEWPORT_MARGIN
-    )
+    const left = clamp(centeredLeft, viewport.left + VIEWPORT_MARGIN, viewport.right - width - VIEWPORT_MARGIN)
     const top = selection.bottom + NODE_AGENT_DOCK_GAP_PX
 
     return {left, top, width, height, placement: 'bottom'}
@@ -104,8 +100,8 @@ export function placeNodeAgentDock(
 export function placeNodeCreationDock(
     selection: AgentDockRect,
     viewport: AgentDockRect,
-    size: { width: number; height: number },
-    options: { expanded?: boolean; constrainAvailableHeight?: boolean } = {}
+    size: {width: number; height: number},
+    options: {expanded?: boolean; constrainAvailableHeight?: boolean} = {}
 ): NodeAgentExpandedPosition {
     const height = options.expanded ? Math.max(size.height, 430) : Math.max(1, size.height)
     const position = placeNodeAgentDock(selection, viewport, {...size, height})
@@ -125,7 +121,7 @@ export function nodeDockRevealOffset(selection: AgentDockRect, viewport: AgentDo
 export function placeExpandedNodeAgentDock(
     selection: AgentDockRect,
     viewport: AgentDockRect,
-    measured: { width: number; height: number }
+    measured: {width: number; height: number}
 ): NodeAgentExpandedPosition {
     const base = placeNodeAgentDock(selection, viewport, measured)
     const below = viewport.bottom - base.top - VIEWPORT_MARGIN
@@ -134,7 +130,7 @@ export function placeExpandedNodeAgentDock(
         return {...base, availableHeight: Math.max(140, below)}
     }
     const availableHeight = Math.max(140, above)
-    const desiredHeight = Math.min(640, Math.max(measured.height, 430), viewport.height * .72, availableHeight)
+    const desiredHeight = Math.min(640, Math.max(measured.height, 430), viewport.height * 0.72, availableHeight)
     return {
         ...base,
         top: selection.top - NODE_AGENT_DOCK_GAP_PX - desiredHeight,
@@ -162,7 +158,7 @@ export function resolveNodeAgentDockViewportLayout(
 export function placeVisibleNodeAgentDock(
     selection: AgentDockRect,
     viewport: AgentDockRect,
-    size: { width: number; height: number },
+    size: {width: number; height: number},
     reservedAbove?: AgentDockRect | null
 ): NodeAgentExpandedPosition {
     const marginX = Math.min(VIEWPORT_MARGIN, Math.max(0, (viewport.width - 1) / 2))
@@ -173,18 +169,35 @@ export function placeVisibleNodeAgentDock(
     const minTop = viewport.top + marginY
     const maxBottom = viewport.bottom - marginY
     const belowTop = selection.bottom + NODE_AGENT_DOCK_GAP_PX
-    const aboveBottom = Math.min(selection.top - NODE_AGENT_DOCK_GAP_PX,
-        reservedAbove ? reservedAbove.top - NODE_AGENT_DOCK_GAP_PX : Number.POSITIVE_INFINITY)
+    const aboveBottom = Math.min(
+        selection.top - NODE_AGENT_DOCK_GAP_PX,
+        reservedAbove ? reservedAbove.top - NODE_AGENT_DOCK_GAP_PX : Number.POSITIVE_INFINITY
+    )
     const below = Math.max(0, maxBottom - belowTop)
     const above = Math.max(0, aboveBottom - minTop)
-    const placement: AgentDockPlacement = below >= height ? 'bottom' : above >= height ? 'top' : below >= above ? 'bottom' : 'top'
+    const placement: AgentDockPlacement =
+        below >= height ? 'bottom' : above >= height ? 'top' : below >= above ? 'bottom' : 'top'
     const available = placement === 'bottom' ? below : above
     const visibleHeight = available >= 140 ? Math.min(height, available) : height
-    const top = clamp(placement === 'bottom' ? belowTop : aboveBottom - visibleHeight, minTop, maxBottom - visibleHeight)
+    const top = clamp(
+        placement === 'bottom' ? belowTop : aboveBottom - visibleHeight,
+        minTop,
+        maxBottom - visibleHeight
+    )
     return {
-        left: clamp(selection.left + selection.width / 2 - width / 2, viewport.left + marginX, viewport.right - width - marginX),
-        top, width, height: visibleHeight, placement,
-        availableHeight: Math.min(viewportHeight, Math.max(visibleHeight, placement === 'top' && top + height <= aboveBottom ? above : maxBottom - top))
+        left: clamp(
+            selection.left + selection.width / 2 - width / 2,
+            viewport.left + marginX,
+            viewport.right - width - marginX
+        ),
+        top,
+        width,
+        height: visibleHeight,
+        placement,
+        availableHeight: Math.min(
+            viewportHeight,
+            Math.max(visibleHeight, placement === 'top' && top + height <= aboveBottom ? above : maxBottom - top)
+        )
     }
 }
 
@@ -193,18 +206,10 @@ export function rectsOverlap(
     b: Pick<AgentDockRect, 'left' | 'top' | 'right' | 'bottom'>,
     gap = 0
 ): boolean {
-    return !(
-        a.right + gap <= b.left ||
-        b.right + gap <= a.left ||
-        a.bottom + gap <= b.top ||
-        b.bottom + gap <= a.top
-    )
+    return !(a.right + gap <= b.left || b.right + gap <= a.left || a.bottom + gap <= b.top || b.bottom + gap <= a.top)
 }
 
-export function measureNodesInCanvas(
-    canvas: HTMLElement,
-    nodeIds: string[]
-): AgentDockRect | null {
+export function measureNodesInCanvas(canvas: HTMLElement, nodeIds: string[]): AgentDockRect | null {
     if (!nodeIds.length) return null
     const canvasRect = canvas.getBoundingClientRect()
     let left = Number.POSITIVE_INFINITY
@@ -213,9 +218,10 @@ export function measureNodesInCanvas(
     let bottom = Number.NEGATIVE_INFINITY
     let found = false
     for (const id of nodeIds) {
-        const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-            ? CSS.escape(id)
-            : id.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+        const safeId =
+            typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                ? CSS.escape(id)
+                : id.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
         const element = canvas.querySelector(`.react-flow__node[data-id="${safeId}"]`)
         if (!(element instanceof HTMLElement)) continue
         const rect = nodeVisualRect(element)

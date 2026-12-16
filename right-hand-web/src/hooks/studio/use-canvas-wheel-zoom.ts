@@ -20,9 +20,7 @@ type WheelZoomOptions = {
     onCancel: () => void
 }
 
-export function wheelZoomAt(
-    viewport: Viewport, x: number, y: number, delta: number
-): Viewport {
+export function wheelZoomAt(viewport: Viewport, x: number, y: number, delta: number): Viewport {
     const zoom = Math.max(CANVAS_MIN_ZOOM, Math.min(CANVAS_MAX_ZOOM, viewport.zoom * 2 ** delta))
     if (zoom === viewport.zoom) return viewport
     const scale = zoom / viewport.zoom
@@ -30,22 +28,22 @@ export function wheelZoomAt(
 }
 
 export function useCanvasWheelZoom({
-                                       canvas,
-                                       enabled,
-                                       getViewport,
-                                       setViewport,
-                                       canStart,
-                                       onIntent,
-                                       onStart,
-                                       onPreview,
-                                       onCommit,
-                                       onCancel
-                                   }: WheelZoomOptions) {
+    canvas,
+    enabled,
+    getViewport,
+    setViewport,
+    canStart,
+    onIntent,
+    onStart,
+    onPreview,
+    onCommit,
+    onCancel
+}: WheelZoomOptions) {
     useEffect(() => {
         const root = canvas.current
         if (!enabled || !root) return
         const sensitivity = /Mac/i.test(navigator.platform) ? 10 : 1
-        let gesture: { rect: DOMRect; viewport: Viewport } | null = null
+        let gesture: {rect: DOMRect; viewport: Viewport} | null = null
         let frame: number | undefined
         let settle: number | undefined
         let revision = 0
@@ -65,7 +63,10 @@ export function useCanvasWheelZoom({
             frame = undefined
             if (!gesture || !presentation) return
             const {x, y, zoom} = gesture.viewport
-            presentation.style.setProperty('--wheel-transform', 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + zoom + ')')
+            presentation.style.setProperty(
+                '--wheel-transform',
+                'translate3d(' + x + 'px,' + y + 'px,0) scale(' + zoom + ')'
+            )
             onPreview(gesture.viewport)
         }
 
@@ -104,12 +105,20 @@ export function useCanvasWheelZoom({
             const viewport = gesture?.viewport ?? getViewport()
             const rect = gesture?.rect ?? renderer.getBoundingClientRect()
             const rate = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 0.05 : event.deltaMode ? 1 : 0.002
-            const next = wheelZoomAt(viewport, event.clientX - rect.left, event.clientY - rect.top, -event.deltaY * rate * sensitivity)
+            const next = wheelZoomAt(
+                viewport,
+                event.clientX - rect.left,
+                event.clientY - rect.top,
+                -event.deltaY * rate * sensitivity
+            )
             if (next !== viewport) {
                 if (!gesture) {
                     revision++
                     presentation = layer
-                    presentation.style.setProperty('--wheel-transform', 'translate3d(' + viewport.x + 'px,' + viewport.y + 'px,0) scale(' + viewport.zoom + ')')
+                    presentation.style.setProperty(
+                        '--wheel-transform',
+                        'translate3d(' + viewport.x + 'px,' + viewport.y + 'px,0) scale(' + viewport.zoom + ')'
+                    )
                     root.classList.add('is-wheel-zooming')
                     onStart()
                 }

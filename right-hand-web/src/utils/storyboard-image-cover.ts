@@ -2,7 +2,7 @@ import {translate as translateGlobal} from '@/locales'
 
 export function isStoryboardImageSelected(img: {
     isSelected?: boolean
-    _serverRow?: { isSelected?: number | null }
+    _serverRow?: {isSelected?: number | null}
 }): boolean {
     return img?.isSelected === true || img?._serverRow?.isSelected === 1
 }
@@ -12,10 +12,15 @@ export function pickStoryboardCoverImage(images: any[] | null | undefined): any 
     return images.find((im) => isStoryboardImageSelected(im)) ?? null
 }
 
-export function resolveStoryboardPanelCoverImage(panel: {
-    images?: any[] | null
-    finalImageUrl?: string | null
-} | null | undefined): any | null {
+export function resolveStoryboardPanelCoverImage(
+    panel:
+        | {
+              images?: any[] | null
+              finalImageUrl?: string | null
+          }
+        | null
+        | undefined
+): any | null {
     const fromImages = pickStoryboardCoverImage(panel?.images)
     if (fromImages?.url || fromImages?.thumbnail) return fromImages
     const url = (panel?.finalImageUrl ?? '').trim()

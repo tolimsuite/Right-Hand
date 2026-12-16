@@ -1,17 +1,10 @@
 export type StudioAgentPanelMode = 'docked' | 'floating'
 export type StudioAgentPanelEdge =
-    | 'left'
-    | 'right'
-    | 'top'
-    | 'bottom'
-    | 'top-left'
-    | 'top-right'
-    | 'bottom-left'
-    | 'bottom-right'
-export type StudioAgentPanelViewport = { width: number; height: number }
-export type StudioAgentPanelRect = { x: number; y: number; width: number; height: number }
-export type StudioAgentPanelBounds = StudioAgentPanelViewport & { left: number; top: number }
-export type StudioAgentVisualViewport = StudioAgentPanelViewport & { offsetLeft?: number; offsetTop?: number }
+    'left' | 'right' | 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+export type StudioAgentPanelViewport = {width: number; height: number}
+export type StudioAgentPanelRect = {x: number; y: number; width: number; height: number}
+export type StudioAgentPanelBounds = StudioAgentPanelViewport & {left: number; top: number}
+export type StudioAgentVisualViewport = StudioAgentPanelViewport & {offsetLeft?: number; offsetTop?: number}
 
 export interface StudioAgentPanelLayout {
     mode: StudioAgentPanelMode
@@ -44,8 +37,14 @@ export function visibleStudioAgentPanelViewport(
     const viewportWidth = visualViewport.width
     const viewportHeight = visualViewport.height
     return {
-        width: Math.max(1, Math.min(bounds.width, viewportWidth - Math.max(0, bounds.left - (visualViewport.offsetLeft ?? 0)))),
-        height: Math.max(1, Math.min(bounds.height, viewportHeight - Math.max(0, bounds.top - (visualViewport.offsetTop ?? 0))))
+        width: Math.max(
+            1,
+            Math.min(bounds.width, viewportWidth - Math.max(0, bounds.left - (visualViewport.offsetLeft ?? 0)))
+        ),
+        height: Math.max(
+            1,
+            Math.min(bounds.height, viewportHeight - Math.max(0, bounds.top - (visualViewport.offsetTop ?? 0)))
+        )
     }
 }
 
@@ -86,14 +85,20 @@ export function clampStudioAgentFloatingRect(
 }
 
 export function defaultStudioAgentFloatingRect(viewport: StudioAgentPanelViewport): StudioAgentPanelRect {
-    const width = Math.min(STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH, Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2))
+    const width = Math.min(
+        STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH,
+        Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2)
+    )
     const height = Math.min(720, Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2))
-    return clampStudioAgentFloatingRect({
-        x: viewport.width - width - 24,
-        y: 24,
-        width,
-        height
-    }, viewport)
+    return clampStudioAgentFloatingRect(
+        {
+            x: viewport.width - width - 24,
+            y: 24,
+            width,
+            height
+        },
+        viewport
+    )
 }
 
 export function moveStudioAgentFloatingRect(
@@ -177,12 +182,15 @@ export function readStudioAgentPanelLayout(
                 finite(parsed.dockedWidth, STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH),
                 viewport.width
             ),
-            floatingRect: clampStudioAgentFloatingRect({
-                x: finite(candidate?.x, fallbackRect.x),
-                y: finite(candidate?.y, fallbackRect.y),
-                width: finite(candidate?.width, fallbackRect.width),
-                height: finite(candidate?.height, fallbackRect.height)
-            }, viewport)
+            floatingRect: clampStudioAgentFloatingRect(
+                {
+                    x: finite(candidate?.x, fallbackRect.x),
+                    y: finite(candidate?.y, fallbackRect.y),
+                    width: finite(candidate?.width, fallbackRect.width),
+                    height: finite(candidate?.height, fallbackRect.height)
+                },
+                viewport
+            )
         }
     } catch {
         return {
@@ -199,6 +207,5 @@ export function writeStudioAgentPanelLayout(
 ) {
     try {
         storage?.setItem(STUDIO_AGENT_PANEL_STORAGE_KEY, JSON.stringify(layout))
-    } catch {
-    }
+    } catch {}
 }

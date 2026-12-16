@@ -25,23 +25,26 @@ export function MediaPreview({kind, mediaKind, mediaUrl, title, videoRef, onIntr
                 <button
                     type="button"
                     className="node-card__preview node-card__preview--video-poster nodrag"
-                    aria-label={translate('components.canvas.node.media.preview.d5a81ca7', {p0: (title) ?? ''})}
+                    aria-label={translate('components.canvas.node.media.preview.d5a81ca7', {p0: title ?? ''})}
                     onClick={(event) => {
                         event.stopPropagation()
                         openImagePreviewModal({
                             url: mediaUrl,
-                            title: translate('components.canvas.node.media.preview.922c1895', {p0: (title) ?? ''})
+                            title: translate('components.canvas.node.media.preview.922c1895', {p0: title ?? ''})
                         })
                     }}
                 >
                     <img
                         src={mediaUrl}
-                        alt={translate('components.canvas.node.media.preview.1cc56feb', {p0: (title) ?? ''})}
+                        alt={translate('components.canvas.node.media.preview.1cc56feb', {p0: title ?? ''})}
                         draggable={false}
-                        onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
+                        onLoad={(event) =>
+                            onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
+                        }
                     />
-                    <span
-                        className="node-card__video-placeholder"><PlayCircleOutlined/> {translate('components.canvas.node.media.preview.b9496cca')}</span>
+                    <span className="node-card__video-placeholder">
+                        <PlayCircleOutlined /> {translate('components.canvas.node.media.preview.b9496cca')}
+                    </span>
                 </button>
             )
         }
@@ -54,14 +57,17 @@ export function MediaPreview({kind, mediaKind, mediaUrl, title, videoRef, onIntr
                     controls
                     preload="metadata"
                     playsInline
-                    aria-label={translate('components.canvas.node.media.preview.1539864c', {p0: (title) ?? ''})}
-                    onLoadedMetadata={(event) => onIntrinsicSize?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
+                    aria-label={translate('components.canvas.node.media.preview.1539864c', {p0: title ?? ''})}
+                    onLoadedMetadata={(event) =>
+                        onIntrinsicSize?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)
+                    }
                     onDoubleClick={(event) => {
                         event.stopPropagation()
                         openVideoPreviewModal({url: playbackUrl, title})
                     }}
                 >
-                    {translate('components.canvas.node.media.preview.f14a595b')}</video>
+                    {translate('components.canvas.node.media.preview.f14a595b')}
+                </video>
             </div>
         )
     }
@@ -70,7 +76,7 @@ export function MediaPreview({kind, mediaKind, mediaUrl, title, videoRef, onIntr
             <button
                 type="button"
                 className="node-card__preview nodrag"
-                aria-label={translate('components.canvas.node.media.preview.eea751ea', {p0: (title) ?? ''})}
+                aria-label={translate('components.canvas.node.media.preview.eea751ea', {p0: title ?? ''})}
                 onClick={(event) => {
                     event.stopPropagation()
                     openImagePreviewModal({url: mediaUrl, title})
@@ -79,17 +85,21 @@ export function MediaPreview({kind, mediaKind, mediaUrl, title, videoRef, onIntr
                 <img
                     data-source-image="true"
                     src={mediaUrl}
-                    alt={translate('components.canvas.node.media.preview.9fcebed8', {p0: (title) ?? ''})}
+                    alt={translate('components.canvas.node.media.preview.9fcebed8', {p0: title ?? ''})}
                     draggable={false}
-                    onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
+                    onLoad={(event) =>
+                        onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
+                    }
                 />
             </button>
         )
     }
     if (mediaKind === 'audio') {
-        return <div className="node-card__audio nodrag nowheel">
-            <audio controls src={resolveMediaPlaybackUrl(mediaUrl)}/>
-        </div>
+        return (
+            <div className="node-card__audio nodrag nowheel">
+                <audio controls src={resolveMediaPlaybackUrl(mediaUrl)} />
+            </div>
+        )
     }
     return null
 }

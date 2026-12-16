@@ -85,10 +85,7 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
         if (gen !== ctx.initVideoModelGen.current) return
 
         if (showStoryboardImageToVideoTab(creationMode)) {
-            const imageToVideoPool = modelsFromListByFuncGroups(
-                modelGroups,
-                AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_IMAGE
-            )
+            const imageToVideoPool = modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_IMAGE)
             if (imageToVideoPool.length > 0) {
                 imageToVideoList.setRawModelList(imageToVideoPool)
                 imageToVideoList.setModelList(imageToVideoPool.map(mapVideoModelOption))
@@ -119,10 +116,7 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
         }
 
         if (showStoryboardGridVideoTab(creationMode)) {
-            const gridPool = modelsFromListByFuncGroups(
-                modelGroups,
-                AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_GRID
-            )
+            const gridPool = modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_GRID)
             if (gridPool.length > 0) {
                 gridList.setRawModelList(gridPool)
                 gridList.setModelList(gridPool.map(mapVideoModelOption))
@@ -152,35 +146,41 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
         }
 
         if (showStoryboardMultiParamVideoTab(creationMode)) {
-            replaceRefValue(ctx.cachedMultiParamAgentModelCodes, [
-                resolveAgentModelCodeInGroup(
-                    agentGroups,
-                    STORYBOARD_VIDEO_AGENT_BIZ_CATEGORY,
-                    multiPromptAgentCode
-                ),
-                resolveAgentModelCodeInGroup(
-                    agentGroups,
-                    STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY,
-                    multiPromptAgentCode
-                )
-            ].filter(Boolean))
+            replaceRefValue(
+                ctx.cachedMultiParamAgentModelCodes,
+                [
+                    resolveAgentModelCodeInGroup(
+                        agentGroups,
+                        STORYBOARD_VIDEO_AGENT_BIZ_CATEGORY,
+                        multiPromptAgentCode
+                    ),
+                    resolveAgentModelCodeInGroup(
+                        agentGroups,
+                        STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY,
+                        multiPromptAgentCode
+                    )
+                ].filter(Boolean)
+            )
         } else {
             replaceRefValue(ctx.cachedMultiParamAgentModelCodes, [])
         }
 
         if (showStoryboardGridVideoTab(creationMode)) {
-            replaceRefValue(ctx.cachedGridVideoAgentModelCodes, [
-                resolveAgentModelCodeInGroup(
-                    agentGroups,
-                    STORYBOARD_VIDEO_GRID_AGENT_BIZ_CATEGORY,
-                    gridPromptAgentCode
-                ),
-                resolveAgentModelCodeInGroup(
-                    agentGroups,
-                    STORYBOARD_VIDEO_PROMPT_GRID_AGENT_BIZ_CATEGORY,
-                    gridPromptAgentCode
-                )
-            ].filter(Boolean))
+            replaceRefValue(
+                ctx.cachedGridVideoAgentModelCodes,
+                [
+                    resolveAgentModelCodeInGroup(
+                        agentGroups,
+                        STORYBOARD_VIDEO_GRID_AGENT_BIZ_CATEGORY,
+                        gridPromptAgentCode
+                    ),
+                    resolveAgentModelCodeInGroup(
+                        agentGroups,
+                        STORYBOARD_VIDEO_PROMPT_GRID_AGENT_BIZ_CATEGORY,
+                        gridPromptAgentCode
+                    )
+                ].filter(Boolean)
+            )
         } else {
             replaceRefValue(ctx.cachedGridVideoAgentModelCodes, [])
         }
@@ -228,11 +228,7 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
         videoRawModelList,
         activeVideoRawModel,
         activeVideoPromptMaxLength: (prompt) =>
-            resolveModelPromptCharacterLimit(
-                activeVideoRawModel(),
-                prompt,
-                EDIT_ASSET_PROMPT_MAX_CHARS
-            ),
+            resolveModelPromptCharacterLimit(activeVideoRawModel(), prompt, EDIT_ASSET_PROMPT_MAX_CHARS),
         handleSelectImageToVideoModel,
         handleSelectMultiParamVideoModel,
         handleSelectEdgeVideoModel,

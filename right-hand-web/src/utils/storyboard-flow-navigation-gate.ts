@@ -38,7 +38,5 @@ export function applyStoryboardFlowStepStatusGate(
     blocked: boolean
 ): StoryboardFlowStepVisualStatus[] {
     if (!blocked) return statuses
-    return statuses.map((status, index) =>
-        isStoryboardFlowSuccessorStep(index) ? 'disabled' : status
-    )
+    return statuses.map((status, index) => (isStoryboardFlowSuccessorStep(index) ? 'disabled' : status))
 }

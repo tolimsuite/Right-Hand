@@ -11,7 +11,7 @@ function knownErrorText(text: string): string {
 }
 
 function asRecord(value: unknown): ApiErrorRecord | null {
-    return value !== null && typeof value === 'object' ? value as ApiErrorRecord : null
+    return value !== null && typeof value === 'object' ? (value as ApiErrorRecord) : null
 }
 
 function nonEmptyText(value: unknown): string {
@@ -29,7 +29,7 @@ function payloadMessage(value: unknown): string {
     const known = knownErrorText(text)
     if (known) return known
     const hasHan = HAN_TEXT.test(text)
-    return i18n.locale === 'zh-CN' ? (hasHan ? text : '') : (hasHan ? '' : text)
+    return i18n.locale === 'zh-CN' ? (hasHan ? text : '') : hasHan ? '' : text
 }
 
 export function apiErrorMessage(error: unknown, fallback?: string): string {
@@ -44,8 +44,7 @@ export function apiErrorMessage(error: unknown, fallback?: string): string {
 
     const response = asRecord(detail.response)
     const responseData = asRecord(response?.data)
-    const responseMessage =
-        payloadMessage(responseData?.msg) || payloadMessage(responseData?.message)
+    const responseMessage = payloadMessage(responseData?.msg) || payloadMessage(responseData?.message)
     if (responseMessage) return responseMessage
 
     return localizedErrorText(detail.message) || safeFallback
@@ -65,7 +64,15 @@ export class ApiBusinessError extends Error {
         this.msg = message
 
         for (const [key, value] of Object.entries(payload)) {
-            if (key === 'name' || key === 'message' || key === 'stack' || key === 'payload' || key === 'code' || key === 'msg') continue
+            if (
+                key === 'name' ||
+                key === 'message' ||
+                key === 'stack' ||
+                key === 'payload' ||
+                key === 'code' ||
+                key === 'msg'
+            )
+                continue
             Object.defineProperty(this, key, {
                 configurable: true,
                 enumerable: true,

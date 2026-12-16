@@ -87,17 +87,12 @@ export async function wechatBindQrcode(): Promise<WechatQrcodeData> {
     return unwrap(res)
 }
 
-export async function wechatBindCheck(
-    sceneStr: string
-): Promise<ApiEnvelope<WechatBindCheckData>> {
+export async function wechatBindCheck(sceneStr: string): Promise<ApiEnvelope<WechatBindCheckData>> {
     return request.get<ApiEnvelope<WechatBindCheckData>>('/auth/wechat/bind/check', {sceneStr})
 }
 
 export async function accountSecurity(): Promise<AccountSecurityData> {
-    const res = await request.post<ApiEnvelope<AccountSecurityData>>(
-        '/api/user/account/security',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<AccountSecurityData>>('/api/user/account/security', {})
     return unwrap(res)
 }
 
@@ -122,28 +117,17 @@ export async function accountRebind(body: AccountRebindRequest): Promise<void> {
 }
 
 export async function accountLogoutOthers(): Promise<number> {
-    const res = await request.post<ApiEnvelope<number>>(
-        '/api/user/account/session/logout-others',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<number>>('/api/user/account/session/logout-others', {})
     return Number(unwrap(res)) || 0
 }
 
 export async function accountLogoutAll(): Promise<number> {
-    const res = await request.post<ApiEnvelope<number>>(
-        '/api/user/account/session/logout-all',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<number>>('/api/user/account/session/logout-all', {})
     return Number(unwrap(res)) || 0
 }
 
-export async function accountLoginHistory(
-    body: AccountLoginHistoryRequest
-): Promise<AccountLoginHistoryData> {
-    const res = await request.post<ApiEnvelope<AccountLoginHistoryData>>(
-        '/api/user/account/login-history',
-        body
-    )
+export async function accountLoginHistory(body: AccountLoginHistoryRequest): Promise<AccountLoginHistoryData> {
+    const res = await request.post<ApiEnvelope<AccountLoginHistoryData>>('/api/user/account/login-history', body)
     return unwrap(res)
 }
 
@@ -161,8 +145,12 @@ export async function realAuthStatus(): Promise<RealAuthStatusData> {
     return unwrap(res)
 }
 
-let userProfileInflight: { scope: string; promise: Promise<ApiEnvelope<UserInfoFromApi>> } | null = null
-const userProfileScope = () => JSON.stringify([resolveClientApiUrl('/api/user/profile'), typeof window === 'undefined' ? '' : window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || ''])
+let userProfileInflight: {scope: string; promise: Promise<ApiEnvelope<UserInfoFromApi>>} | null = null
+const userProfileScope = () =>
+    JSON.stringify([
+        resolveClientApiUrl('/api/user/profile'),
+        typeof window === 'undefined' ? '' : window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || ''
+    ])
 
 export function userProfileResponse(): Promise<ApiEnvelope<UserInfoFromApi>> {
     if (typeof window === 'undefined') return request.post<ApiEnvelope<UserInfoFromApi>>('/api/user/profile', {})
@@ -171,7 +159,8 @@ export function userProfileResponse(): Promise<ApiEnvelope<UserInfoFromApi>> {
     const promise = request
         .post<ApiEnvelope<UserInfoFromApi>>('/api/user/profile', {})
         .then((res) => {
-            if (scope !== userProfileScope()) throw new Error(translateGlobal('components.supporting.utils.business.auth.eb3bd313'))
+            if (scope !== userProfileScope())
+                throw new Error(translateGlobal('components.supporting.utils.business.auth.eb3bd313'))
             return res
         })
         .finally(() => {
@@ -204,26 +193,17 @@ export function userBalance(): Promise<UserBalanceFromApi> {
 }
 
 export async function wechatNotifyPreference(): Promise<WechatNotifyPreferenceData> {
-    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>(
-        '/api/user/wechat-notify/preference',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>('/api/user/wechat-notify/preference', {})
     return unwrap(res)
 }
 
 export async function wechatNotifyEnable(): Promise<WechatNotifyPreferenceData> {
-    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>(
-        '/api/user/wechat-notify/enable',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>('/api/user/wechat-notify/enable', {})
     return unwrap(res)
 }
 
 export async function wechatNotifyDisable(): Promise<WechatNotifyPreferenceData> {
-    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>(
-        '/api/user/wechat-notify/disable',
-        {}
-    )
+    const res = await request.post<ApiEnvelope<WechatNotifyPreferenceData>>('/api/user/wechat-notify/disable', {})
     return unwrap(res)
 }
 
@@ -237,23 +217,15 @@ export async function userInviteInfo(): Promise<InviteInfoVO> {
     return unwrap(res)
 }
 
-export async function userInviteUsers(
-    body: InviteUsersRequest = {}
-): Promise<{ data: InvitedUserVO[]; total: number }> {
-    const res = await request.post<ApiListEnvelopeData<InvitedUserVO>>(
-        '/api/user/invite/users',
-        body
-    )
+export async function userInviteUsers(body: InviteUsersRequest = {}): Promise<{data: InvitedUserVO[]; total: number}> {
+    const res = await request.post<ApiListEnvelopeData<InvitedUserVO>>('/api/user/invite/users', body)
     return {data: Array.isArray(res.data) ? res.data : [], total: Number(res.total) || 0}
 }
 
 export async function userInviteRebates(
     body: InviteRebatesRequest = {}
-): Promise<{ data: InviteRebateItemVO[]; total: number }> {
-    const res = await request.post<ApiListEnvelopeData<InviteRebateItemVO>>(
-        '/api/user/invite/rebates',
-        body
-    )
+): Promise<{data: InviteRebateItemVO[]; total: number}> {
+    const res = await request.post<ApiListEnvelopeData<InviteRebateItemVO>>('/api/user/invite/rebates', body)
     return {data: Array.isArray(res.data) ? res.data : [], total: Number(res.total) || 0}
 }
 

@@ -1,21 +1,21 @@
-import {fileURLToPath} from 'node:url';
-import {defineConfig} from 'vitest/config';
+import {fileURLToPath} from 'node:url'
+import {defineConfig} from 'vitest/config'
 
 export default defineConfig({
     resolve: {
         alias: [
             {
                 find: /^~\//,
-                replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/`,
+                replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/`
             },
             {
                 find: /^@\//,
-                replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/`,
-            },
-        ],
+                replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/`
+            }
+        ]
     },
     test: {
         environment: 'jsdom',
-        include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
-    },
-});
+        include: ['src/**/*.test.ts', 'src/**/*.test.tsx']
+    }
+})

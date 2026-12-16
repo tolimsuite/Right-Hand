@@ -21,17 +21,17 @@ function rpsAssetNodes(nodes: StudioCanvasNode[]): StudioCanvasNode[] {
 }
 
 function storyboardScriptNodes(nodes: StudioCanvasNode[]): StudioCanvasNode[] {
-    return boundNodes(nodes).filter((node) =>
-        node.data.kind === 'storyboard_script'
-        && node.data.flowBinding?.entityType === 'storyboard'
-        && !isStudioFlowStoryboardStillNode(node.data)
+    return boundNodes(nodes).filter(
+        (node) =>
+            node.data.kind === 'storyboard_script' &&
+            node.data.flowBinding?.entityType === 'storyboard' &&
+            !isStudioFlowStoryboardStillNode(node.data)
     )
 }
 
 function storyboardVideoNodes(nodes: StudioCanvasNode[]): StudioCanvasNode[] {
-    return boundNodes(nodes).filter((node) =>
-        node.data.kind === 'video'
-        && node.data.flowBinding?.step === 'storyboard-video'
+    return boundNodes(nodes).filter(
+        (node) => node.data.kind === 'video' && node.data.flowBinding?.step === 'storyboard-video'
     )
 }
 
@@ -61,9 +61,7 @@ export function isStudioFlowAutoPipelineStageComplete(
     if (stage === 'form-text') {
         const assets = rpsAssetNodes(nodes)
         if (!assets.length) return false
-        return assets.every((node) =>
-            (node.data.flowAssetForms?.length ?? 0) > 0 || hasMedia(node)
-        )
+        return assets.every((node) => (node.data.flowAssetForms?.length ?? 0) > 0 || hasMedia(node))
     }
 
     if (stage === 'form-image') {
@@ -75,9 +73,7 @@ export function isStudioFlowAutoPipelineStageComplete(
     if (stage === 'storyboard-script') {
         const scripts = storyboardScriptNodes(nodes)
         if (!scripts.length) return false
-        return scripts.every((node) =>
-            hasText(node.data.prompt) || hasText(node.data.resultSummary)
-        )
+        return scripts.every((node) => hasText(node.data.prompt) || hasText(node.data.resultSummary))
     }
 
     if (stage === 'storyboard-image') {

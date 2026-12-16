@@ -1,15 +1,15 @@
 import type {ReactNode} from 'react'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {StudioIconGlyph, type StudioIconName} from './studio-icon-glyph'
 
 export type StudioChromeIconName = StudioIconName
 
 export function StudioChromeIcon({
-                                     name,
-                                     fallback,
-                                     className,
-                                     size = 16
-                                 }: {
+    name,
+    fallback,
+    className,
+    size = 16
+}: {
     name: StudioChromeIconName
     fallback: ReactNode
     className?: string
@@ -17,5 +17,5 @@ export function StudioChromeIcon({
 }) {
     const mode = useStudioUiStore((state) => state.canvasMode)
     if (mode !== 'free') return fallback
-    return <StudioIconGlyph name={name} width={size} height={size} className={className}/>
+    return <StudioIconGlyph name={name} width={size} height={size} className={className} />
 }

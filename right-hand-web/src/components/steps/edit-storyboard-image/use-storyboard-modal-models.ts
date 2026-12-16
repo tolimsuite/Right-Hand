@@ -69,9 +69,7 @@ const fallbackModelOptions: ModelOption[] = [
     }
 ]
 
-function mapStoryboardModalModelItem(
-    item: Parameters<typeof mapUserModelListItemToModelOption>[0]
-): ModelOption {
+function mapStoryboardModalModelItem(item: Parameters<typeof mapUserModelListItemToModelOption>[0]): ModelOption {
     return mapUserModelListItemToModelOption(item, {iconBg: 'var(--ant-blue-5)'})
 }
 
@@ -89,11 +87,11 @@ export interface StoryboardModalModelsApi {
     multiViewSelectedModel: () => ModelOption
     nineGridSelectedModel: () => ModelOption
     aspectRatioSelectOptions: SelectOption<string>[]
-    updateImageDimensions: (patch: { aspectRatio?: string; quality?: string }) => void
+    updateImageDimensions: (patch: {aspectRatio?: string; quality?: string}) => void
     countSelectOptions: SelectOption<number>[]
     qualitySelectOptions: SelectOption<string>[]
     dialogueAspectRatioSelectOptions: SelectOption<string>[]
-    updateDialogueDimensions: (patch: { aspectRatio?: string; quality?: string }) => void
+    updateDialogueDimensions: (patch: {aspectRatio?: string; quality?: string}) => void
     dialogueCountSelectOptions: SelectOption<number>[]
     dialogueQualitySelectOptions: SelectOption<string>[]
     handleSelectModel: (model: ModelOption) => void
@@ -105,9 +103,7 @@ export interface StoryboardModalModelsApi {
     initImageModelOptions: () => Promise<void>
 }
 
-export function useStoryboardModalModels(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalModelsApi {
+export function useStoryboardModalModels(ctx: EditStoryboardImageModalCtx): StoryboardModalModelsApi {
     const translate = useTranslation()
     const localizeOption = (option: ModelOption): ModelOption => {
         if (!option.name.startsWith('components.')) return option
@@ -134,40 +130,39 @@ export function useStoryboardModalModels(
         fallback: fallbackModelOptions,
         mapItem: mapStoryboardModalModelItem,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.1d1c14e9'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.1d1c14e9')
+            )
         }
     })
 
-    const selectedModel = () =>
-        resolveSelectedModelOption(getModelOptions(), ctx.generationSettings.get().model)
+    const selectedModel = () => resolveSelectedModelOption(getModelOptions(), ctx.generationSettings.get().model)
 
     const selectedRawModel = (): UserModelListItem | null =>
         findModelByReference(getRawModelList(), ctx.generationSettings.get().model)
 
-    const {
-        aspectRatioSelectOptions,
-        countSelectOptions,
-        qualitySelectOptions,
-        syncSettingsToModel
-    } = useModelGenerateSettings({
-        getSelectedModel: selectedModel,
-        getRawModelList,
-        getGenerationSettings: () => ({
-            aspectRatio: ctx.generationSettings.get().aspectRatio,
-            count: ctx.generationSettings.get().count,
-            quality: ctx.generationSettings.get().quality
-        }),
-        setGenerationSettings: (v) => {
-            ctx.generationSettings.set({
-                ...ctx.generationSettings.get(),
-                aspectRatio: v.aspectRatio,
-                count: v.count,
-                quality: v.quality
-            })
-        },
-        include3k: true
-    })
+    const {aspectRatioSelectOptions, countSelectOptions, qualitySelectOptions, syncSettingsToModel} =
+        useModelGenerateSettings({
+            getSelectedModel: selectedModel,
+            getRawModelList,
+            getGenerationSettings: () => ({
+                aspectRatio: ctx.generationSettings.get().aspectRatio,
+                count: ctx.generationSettings.get().count,
+                quality: ctx.generationSettings.get().quality
+            }),
+            setGenerationSettings: (v) => {
+                ctx.generationSettings.set({
+                    ...ctx.generationSettings.get(),
+                    aspectRatio: v.aspectRatio,
+                    count: v.count,
+                    quality: v.quality
+                })
+            },
+            include3k: true
+        })
 
     const handleSelectModel = (model: ModelOption) => {
         ctx.generationSettings.set({...ctx.generationSettings.get(), model: model.id})
@@ -188,8 +183,12 @@ export function useStoryboardModalModels(
         fallback: fallbackModelOptions,
         mapItem: mapStoryboardModalModelItem,
         onError: (e) => {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.0d176fc5'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.0d176fc5')
+            )
         }
     })
 
@@ -256,10 +255,7 @@ export function useStoryboardModalModels(
         syncSettingsToModel()
     }
 
-    function applyStoryboardDialogueModelDefault(
-        options: ModelOption[],
-        agentDefaultCodes: string[]
-    ) {
+    function applyStoryboardDialogueModelDefault(options: ModelOption[], agentDefaultCodes: string[]) {
         if (!options.length) return
         ctx.dialogueSettings.set({
             ...ctx.dialogueSettings.get(),
@@ -276,10 +272,7 @@ export function useStoryboardModalModels(
         if (!String(ctx.generationSettings.get().model || '').trim() && getModelOptions().length) {
             applyStoryboardImageModelDefault(getModelOptions(), codes)
         }
-        if (
-            !String(ctx.dialogueSettings.get().model || '').trim() &&
-            getDialogueModelOptions().length
-        ) {
+        if (!String(ctx.dialogueSettings.get().model || '').trim() && getDialogueModelOptions().length) {
             applyStoryboardDialogueModelDefault(getDialogueModelOptions(), codes)
         }
     }
@@ -289,15 +282,10 @@ export function useStoryboardModalModels(
         clearAgentDefaultModelCache()
         const creationStore = ctx.store()
         const storyboardImageAgentCode = String(
-            creationStore.storyboardStylistGenerateSettings?.agentId ||
-            creationStore.storyboardStylistAgent?.id ||
-            ''
+            creationStore.storyboardStylistGenerateSettings?.agentId || creationStore.storyboardStylistAgent?.id || ''
         ).trim()
 
-        const storyboardImageFuncCodes = [
-            AI_MODEL_FUNC_CODE.STORYBOARD_IMAGE,
-            ...STORYBOARD_IMAGE_FUNC_CODE_FALLBACKS
-        ]
+        const storyboardImageFuncCodes = [AI_MODEL_FUNC_CODE.STORYBOARD_IMAGE, ...STORYBOARD_IMAGE_FUNC_CODE_FALLBACKS]
         const funcCodes = uniqueTrimmedCodes([
             ...storyboardImageFuncCodes,
             AI_MODEL_FUNC_CODE.IMAGE_EDIT,
@@ -334,27 +322,18 @@ export function useStoryboardModalModels(
         setDialogueRawModelList(dialogueList)
         setDialogueModelOptions(dialogueList.map(mapStoryboardModalModelItem))
 
-        const multiViewList = modelsFromListByFuncGroups(
-            modelGroups,
-            AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW
-        )
+        const multiViewList = modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW)
         setMultiViewModelOptions(multiViewList.map(mapStoryboardModalModelItem))
 
         const nineGridList = pickFirstNonEmptyModelPool(modelGroups, IMAGE_MULTI_GRID_FUNC_CODE_FALLBACKS)
         setNineGridModelOptions(nineGridList.map(mapStoryboardModalModelItem))
 
-        ctx.upscaleModelPool.set(
-            modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.IMAGE_UPSCALE)
-        )
+        ctx.upscaleModelPool.set(modelsFromListByFuncGroups(modelGroups, AI_MODEL_FUNC_CODE.IMAGE_UPSCALE))
 
         const imageAgentDefault =
             agentCodes[
-                getAgentDefaultModelCacheKey(
-                    STORYBOARD_IMAGE_AGENT_BIZ_CATEGORY,
-                    storyboardImageAgentCode,
-                    listScope
-                )
-                ] || ''
+                getAgentDefaultModelCacheKey(STORYBOARD_IMAGE_AGENT_BIZ_CATEGORY, storyboardImageAgentCode, listScope)
+            ] || ''
         const promptAgentDefault =
             agentCodes[
                 getAgentDefaultModelCacheKey(
@@ -362,34 +341,22 @@ export function useStoryboardModalModels(
                     storyboardImageAgentCode,
                     listScope
                 )
-                ] || ''
+            ] || ''
 
         replaceRefValue(
             ctx.cachedStoryboardImageAgentModelCodes,
             [imageAgentDefault, promptAgentDefault].filter(Boolean)
         )
 
-        applyStoryboardImageModelDefault(
-            getModelOptions(),
-            ctx.cachedStoryboardImageAgentModelCodes.current
-        )
-        applyStoryboardDialogueModelDefault(
-            getDialogueModelOptions(),
-            ctx.cachedStoryboardImageAgentModelCodes.current
-        )
+        applyStoryboardImageModelDefault(getModelOptions(), ctx.cachedStoryboardImageAgentModelCodes.current)
+        applyStoryboardDialogueModelDefault(getDialogueModelOptions(), ctx.cachedStoryboardImageAgentModelCodes.current)
 
         const mvFirst = getMultiViewModelOptions()[0]
-        if (
-            mvFirst &&
-            !getMultiViewModelOptions().some((m) => m.id === ctx.multiViewSettings.get().model)
-        ) {
+        if (mvFirst && !getMultiViewModelOptions().some((m) => m.id === ctx.multiViewSettings.get().model)) {
             ctx.multiViewSettings.set({...ctx.multiViewSettings.get(), model: mvFirst.id})
         }
         const ngFirst = getNineGridModelOptions()[0]
-        if (
-            ngFirst &&
-            !getNineGridModelOptions().some((m) => m.id === ctx.nineGridSettings.get().model)
-        ) {
+        if (ngFirst && !getNineGridModelOptions().some((m) => m.id === ctx.nineGridSettings.get().model)) {
             ctx.nineGridSettings.set({...ctx.nineGridSettings.get(), model: ngFirst.id})
         }
     }
@@ -436,7 +403,6 @@ export function useStoryboardModalModels(
             return
         }
         reapplyRef.current()
-
     }, [modelOptions])
     const dialogueModelOptionsMountedRef = useRef(false)
     useEffect(() => {
@@ -445,7 +411,6 @@ export function useStoryboardModalModels(
             return
         }
         reapplyRef.current()
-
     }, [dialogueModelOptions])
 
     void rawModelList

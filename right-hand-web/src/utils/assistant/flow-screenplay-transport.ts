@@ -15,14 +15,18 @@ export const flowScreenplayTransport: AssistantTransport = {
         const development = process.env.NODE_ENV === 'development'
         const useDevBridge = development && !['0', 'false'].includes(process.env.STUDIO_DEV_WS_PROXY ?? '')
         const backend = development ? process.env.STUDIO_DEV_PROXY_TARGET : undefined
-        if (development && !useDevBridge && !backend) throw new Error(translateGlobal('components.supporting.utils.assistant.flow.screenplay.transport.7b1fc3ca'))
-        const url = useDevBridge ? new URL(path, page)
-            : backend ? new URL(path, backend) : new URL(resolveClientApiUrl(path), page)
+        if (development && !useDevBridge && !backend)
+            throw new Error(translateGlobal('components.supporting.utils.assistant.flow.screenplay.transport.7b1fc3ca'))
+        const url = useDevBridge
+            ? new URL(path, page)
+            : backend
+              ? new URL(path, backend)
+              : new URL(resolveClientApiUrl(path), page)
         if (useDevBridge) url.port = process.env.STUDIO_DEV_WS_PROXY_PORT || '3015'
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
             throw new Error(translateGlobal('components.supporting.utils.assistant.flow.screenplay.transport.1a0a2b3d'))
         }
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
         return url.toString()
-    },
+    }
 }

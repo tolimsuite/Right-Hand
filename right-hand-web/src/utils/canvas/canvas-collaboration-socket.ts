@@ -14,7 +14,7 @@ export const CANVAS_COLLABORATION_MAX_RECONNECT_ATTEMPTS = 4
 
 export function canvasCollaborationReconnectDelay(attempt: number): number {
     const safeAttempt = Math.max(0, Math.min(Math.floor(attempt), 4))
-    return Math.min(30_000, 2_000 * (2 ** safeAttempt))
+    return Math.min(30_000, 2_000 * 2 ** safeAttempt)
 }
 
 export function canvasCollaborationShouldAutoReconnect(hadConnected: boolean, attempt: number): boolean {
@@ -38,12 +38,10 @@ function developmentWsProxyPort(env: CanvasCollaborationSocketEnv, nodeEnv: stri
     return port
 }
 
-export function canvasCollaborationWebsocketUrl(
-    websocketPath: string,
-    env: CanvasCollaborationSocketEnv = {}
-): string {
+export function canvasCollaborationWebsocketUrl(websocketPath: string, env: CanvasCollaborationSocketEnv = {}): string {
     const raw = String(websocketPath || '').trim()
-    if (!raw) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.collaboration.socket.fe7e4c89'))
+    if (!raw)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.collaboration.socket.fe7e4c89'))
     if (/^wss?:\/\//i.test(raw)) return raw
     if (/^https?:\/\//i.test(raw)) {
         const absolute = new URL(raw)

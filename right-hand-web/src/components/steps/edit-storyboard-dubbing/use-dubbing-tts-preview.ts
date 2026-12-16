@@ -21,17 +21,16 @@ async function resolveVoiceModelForPreview(
     voiceLibraryId: number,
     voiceModelId: number,
     timbreCode: string
-): Promise<{ modelId: number; timbreCode?: string }> {
+): Promise<{modelId: number; timbreCode?: string}> {
     let modelId = voiceModelId > 0 ? voiceModelId : 0
     let resolvedTimbreCode = timbreCode.trim() || undefined
     if (modelId <= 0 && voiceLibraryId > 0) {
         const {userVoiceLibraryList} = await import('@/utils/business-api')
         const res = await userVoiceLibraryList({pageNum: 1, pageSize: 200})
-        const hit = res.data.find((row: { id?: number }) => Number(row?.id) === voiceLibraryId)
-        modelId = Number((hit as { modelId?: number } | undefined)?.modelId)
+        const hit = res.data.find((row: {id?: number}) => Number(row?.id) === voiceLibraryId)
+        modelId = Number((hit as {modelId?: number} | undefined)?.modelId)
         resolvedTimbreCode =
-            String((hit as { voiceCode?: string } | undefined)?.voiceCode || '').trim() ||
-            resolvedTimbreCode
+            String((hit as {voiceCode?: string} | undefined)?.voiceCode || '').trim() || resolvedTimbreCode
     }
     if (!Number.isFinite(modelId) || modelId <= 0) {
         throw new Error(translateGlobal('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.381a22f9'))
@@ -39,10 +38,7 @@ async function resolveVoiceModelForPreview(
     return {modelId, timbreCode: resolvedTimbreCode}
 }
 
-export function useDubbingTtsPreview(
-    ctx: DubbingModalCtx,
-    options: { voicePreviewEstimatedMaxChars: number }
-) {
+export function useDubbingTtsPreview(ctx: DubbingModalCtx, options: {voicePreviewEstimatedMaxChars: number}) {
     const translate = useTranslation()
     const loadingByPanelKey = useMirrored<Record<string, boolean>>({})
     const playingByPanelKey = useMirrored<Record<string, boolean>>({})
@@ -102,7 +98,11 @@ export function useDubbingTtsPreview(
         }
         const previewMaxChars = optionsRef.current.voicePreviewEstimatedMaxChars
         if (plain.length > previewMaxChars) {
-            message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.1ceb0130', {p0: (previewMaxChars) ?? ''}))
+            message.warning(
+                translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.1ceb0130', {
+                    p0: previewMaxChars ?? ''
+                })
+            )
             return
         }
         const lid = S.draftVoiceLibraryId.get()
@@ -135,7 +135,8 @@ export function useDubbingTtsPreview(
                 timbreCode: resolvedTimbreCode
             })
             const playUrl = resolveVoicePreviewPlayUrl(preview)
-            if (!playUrl) throw new Error(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.bc2bfa4e'))
+            if (!playUrl)
+                throw new Error(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.bc2bfa4e'))
 
             let sec: number
             const durationMs = Number(preview.durationMs)
@@ -151,8 +152,12 @@ export function useDubbingTtsPreview(
             }
             await playTtsPreviewUrl(panelKey, playUrl, sec)
         } catch (e: unknown) {
-            const err = e as { message?: string; msg?: string }
-            message.error(err?.message || err?.msg || translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.abb43c17'))
+            const err = e as {message?: string; msg?: string}
+            message.error(
+                err?.message ||
+                    err?.msg ||
+                    translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.abb43c17')
+            )
         } finally {
             const next = {...loadingByPanelKey.get()}
             delete next[panelKey]

@@ -9,9 +9,16 @@ import type {
 } from '@/types/notification'
 
 export function compareNotificationVersion(next: string, current: string): 'newer' | 'equal' | 'older' | 'conflict' {
-    if (typeof next !== 'string' || next.length > 64 || !/^\d+:\d+$/.test(next) || current && !/^\d+:\d+$/.test(current)) return 'conflict'
+    if (
+        typeof next !== 'string' ||
+        next.length > 64 ||
+        !/^\d+:\d+$/.test(next) ||
+        (current && !/^\d+:\d+$/.test(current))
+    )
+        return 'conflict'
     if (!current) return 'newer'
-    const [a, b] = next.split(':').map(BigInt), [x, y] = current.split(':').map(BigInt)
+    const [a, b] = next.split(':').map(BigInt),
+        [x, y] = current.split(':').map(BigInt)
     if (a === x && b === y) return 'equal'
     return a >= x && b >= y ? 'newer' : a <= x && b <= y ? 'older' : 'conflict'
 }
@@ -26,37 +33,53 @@ export interface StudioNotificationApi {
 }
 
 export interface StudioNotificationView {
-    open: boolean;
-    unreadCount: number;
-    stateVersion: string;
-    rows: StudioNotification[];
+    open: boolean
+    unreadCount: number
+    stateVersion: string
+    rows: StudioNotification[]
     total: number
-    pageNum: number;
-    pageSize: number;
-    unreadOnly: boolean;
-    loading: boolean;
+    pageNum: number
+    pageSize: number
+    unreadOnly: boolean
+    loading: boolean
     error: string
-    selectedId: string;
-    detail: StudioNotificationDetail | null;
-    detailLoading: boolean;
+    selectedId: string
+    detail: StudioNotificationDetail | null
+    detailLoading: boolean
     detailError: string
-    readAllBusy: boolean;
-    updated: boolean;
+    readAllBusy: boolean
+    updated: boolean
     connection: 'connecting' | 'online' | 'offline'
 }
 
 const initialView = (): StudioNotificationView => ({
-    open: false, unreadCount: 0, stateVersion: '', rows: [], total: 0,
-    pageNum: 0, pageSize: 20, unreadOnly: false, loading: false, error: '', selectedId: '', detail: null,
-    detailLoading: false, detailError: '', readAllBusy: false, updated: false, connection: 'connecting'
+    open: false,
+    unreadCount: 0,
+    stateVersion: '',
+    rows: [],
+    total: 0,
+    pageNum: 0,
+    pageSize: 20,
+    unreadOnly: false,
+    loading: false,
+    error: '',
+    selectedId: '',
+    detail: null,
+    detailLoading: false,
+    detailError: '',
+    readAllBusy: false,
+    updated: false,
+    connection: 'connecting'
 })
 
 function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : translateGlobal('components.utils.studio.notification.client.a1864f59')
+    return error instanceof Error
+        ? error.message
+        : translateGlobal('components.utils.studio.notification.client.a1864f59')
 }
 
 function forbidden(error: unknown): boolean {
-    return [401, 403].includes(Number((error as { status?: unknown })?.status))
+    return [401, 403].includes(Number((error as {status?: unknown})?.status))
 }
 
 const LIST_REVISION_RETRY_DELAYS = [250, 750, 1500]
@@ -65,7 +88,7 @@ export class StudioNotificationClient {
     private view = initialView()
     private listeners = new Set<() => void>()
     private inflight = new Map<string, Promise<unknown>>()
-    private cache = new Map<string, { at: number; value: unknown }>()
+    private cache = new Map<string, {at: number; value: unknown}>()
     private events = new Set<string>()
     private active = false
     private socket: WebSocket | null = null
@@ -83,12 +106,14 @@ export class StudioNotificationClient {
     private listGeneration = 0
     private retryPage = 1
 
-    constructor(private api: StudioNotificationApi, private current: () => boolean,
-                private socketFactory: (ticket: NotificationTicket) => WebSocket) {
-    }
+    constructor(
+        private api: StudioNotificationApi,
+        private current: () => boolean,
+        private socketFactory: (ticket: NotificationTicket) => WebSocket
+    ) {}
 
     subscribe = (listener: () => void) => {
-        this.listeners.add(listener);
+        this.listeners.add(listener)
         return () => {
             this.listeners.delete(listener)
         }
@@ -97,10 +122,10 @@ export class StudioNotificationClient {
 
     refreshState = async (force = true) => {
         try {
-            const state = await this.request('unread', this.api.unread, force);
+            const state = await this.request('unread', this.api.unread, force)
             if (this.adopt(state, false)) this.scheduleList()
         } catch (error) {
-            if (forbidden(error)) this.disconnect();
+            if (forbidden(error)) this.disconnect()
             throw error
         }
     }
@@ -108,7 +133,7 @@ export class StudioNotificationClient {
     start = () => {
         if (this.active) return
         this.active = true
-        this.scheduleState();
+        this.scheduleState()
         void this.connect()
         this.correction = setInterval(() => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') this.scheduleState()
@@ -116,13 +141,13 @@ export class StudioNotificationClient {
     }
 
     stop = () => {
-        this.active = false;
-        this.selection += 1;
+        this.active = false
+        this.selection += 1
         this.listGeneration += 1
-        this.disconnect();
-        clearInterval(this.correction);
+        this.disconnect()
+        clearInterval(this.correction)
         this.resetListRefresh()
-        this.cache.clear();
+        this.cache.clear()
         this.events.clear()
     }
 
@@ -169,7 +194,8 @@ export class StudioNotificationClient {
         try {
             const detail = await this.request(`detail:${id}`, () => this.api.detail(id), true)
             if (selection !== this.selection || !this.view.open) return
-            if (detail.id !== id) throw new Error(translateGlobal('components.utils.studio.notification.client.60c39d95'))
+            if (detail.id !== id)
+                throw new Error(translateGlobal('components.utils.studio.notification.client.60c39d95'))
             this.patch({detail, detailLoading: false})
         } catch (error) {
             if (selection === this.selection) this.patch({detailError: errorText(error), detailLoading: false})
@@ -177,14 +203,15 @@ export class StudioNotificationClient {
     }
 
     markDisplayed = async (id: string) => {
-        if (!this.view.open || this.view.selectedId !== id || this.view.detail?.id !== id || this.view.detail.isRead) return
+        if (!this.view.open || this.view.selectedId !== id || this.view.detail?.id !== id || this.view.detail.isRead)
+            return
         try {
             const before = this.view.stateVersion
             const state = await this.request(`read:${id}`, () => this.api.read(id), true, false)
-            this.adopt(state);
+            this.adopt(state)
             this.cache.clear()
             this.patch({
-                rows: this.view.rows.map(row => row.id === id ? {...row, isRead: true} : row),
+                rows: this.view.rows.map((row) => (row.id === id ? {...row, isRead: true} : row)),
                 ...(this.view.detail?.id === id ? {detail: {...this.view.detail, isRead: true}} : {})
             })
             if (before.split(':')[0] !== state.stateVersion.split(':')[0]) this.scheduleList()
@@ -199,11 +226,15 @@ export class StudioNotificationClient {
         this.patch({readAllBusy: true, error: ''})
         try {
             const state = await this.request('read-all', this.api.readAll, true, false)
-            this.adopt(state);
+            this.adopt(state)
             this.cache.clear()
             if (this.view.open) await this.loadList(1, this.view.unreadOnly, true)
         } catch (error) {
-            this.patch({error: translateGlobal('components.utils.studio.notification.client.fc410494', {p0: (errorText(error)) ?? ''})})
+            this.patch({
+                error: translateGlobal('components.utils.studio.notification.client.fc410494', {
+                    p0: errorText(error) ?? ''
+                })
+            })
             this.scheduleState()
         } finally {
             this.patch({readAllBusy: false})
@@ -215,29 +246,31 @@ export class StudioNotificationClient {
         this.lastFrame = Date.now()
         if (event.eventType === 'HEARTBEAT_ACK') return
         if (event.eventType === 'SESSION_CLOSED') {
-            this.disconnect();
+            this.disconnect()
             return
         }
         if (this.events.has(event.eventId)) return
         this.events.add(event.eventId)
         if (this.events.size > 256) this.events.delete(this.events.values().next().value!)
         if (event.eventType === 'STATE_SYNC') {
-            this.attempts = 0;
+            this.attempts = 0
             this.patch({connection: 'online'})
         }
-        const changed = event.stateVersion && event.unreadCount != null
-            ? this.adopt({stateVersion: event.stateVersion, unreadCount: event.unreadCount}) : false
+        const changed =
+            event.stateVersion && event.unreadCount != null
+                ? this.adopt({stateVersion: event.stateVersion, unreadCount: event.unreadCount})
+                : false
         if (event.eventType === 'NOTIFICATION_WITHDRAWN' && event.message?.id) {
             const id = event.message.id
             if (id === this.view.selectedId) this.clearSelection()
-            this.patch({rows: this.view.rows.filter(row => row.id !== id)})
+            this.patch({rows: this.view.rows.filter((row) => row.id !== id)})
         }
         if (changed) this.scheduleList()
     }
 
     retry = () => {
-        this.attempts = 0;
-        this.scheduleState();
+        this.attempts = 0
+        this.scheduleState()
         void this.connect()
     }
 
@@ -247,8 +280,8 @@ export class StudioNotificationClient {
 
     private patch(patch: Partial<StudioNotificationView>) {
         if (!this.alive()) return
-        this.view = {...this.view, ...patch};
-        this.listeners.forEach(listener => listener())
+        this.view = {...this.view, ...patch}
+        this.listeners.forEach((listener) => listener())
     }
 
     private request<T>(key: string, run: () => Promise<T>, force = false, cache = true): Promise<T> {
@@ -256,19 +289,24 @@ export class StudioNotificationClient {
         if (pending) return pending as Promise<T>
         const saved = this.cache.get(key)
         if (!force && cache && saved && Date.now() - saved.at < 500) return Promise.resolve(saved.value as T)
-        const promise = Promise.resolve().then(() => {
-            if (!this.alive()) throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
-            return run()
-        }).then(value => {
-            if (!this.alive()) throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
-            if (cache) {
-                this.cache.set(key, {at: Date.now(), value})
-                while (this.cache.size > 48) this.cache.delete(this.cache.keys().next().value!)
-            }
-            return value
-        }).finally(() => {
-            if (this.inflight.get(key) === promise) this.inflight.delete(key)
-        })
+        const promise = Promise.resolve()
+            .then(() => {
+                if (!this.alive())
+                    throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
+                return run()
+            })
+            .then((value) => {
+                if (!this.alive())
+                    throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
+                if (cache) {
+                    this.cache.set(key, {at: Date.now(), value})
+                    while (this.cache.size > 48) this.cache.delete(this.cache.keys().next().value!)
+                }
+                return value
+            })
+            .finally(() => {
+                if (this.inflight.get(key) === promise) this.inflight.delete(key)
+            })
         this.inflight.set(key, promise)
         return promise
     }
@@ -276,7 +314,7 @@ export class StudioNotificationClient {
     private adopt(state: NotificationState, resync = true) {
         const order = compareNotificationVersion(state.stateVersion, this.view.stateVersion)
         if (order === 'conflict') {
-            if (resync) this.scheduleState();
+            if (resync) this.scheduleState()
             return false
         }
         if (order === 'older' || !Number.isSafeInteger(state.unreadCount) || state.unreadCount < 0) return false
@@ -297,7 +335,9 @@ export class StudioNotificationClient {
         }
         this.retryPage = page
         this.patch({
-            unreadOnly, loading: true, error: '',
+            unreadOnly,
+            loading: true,
+            error: '',
             ...(queryChanged ? {rows: [], total: 0, pageNum: 0} : {})
         })
         const isCurrent = () => generation === this.listGeneration && this.view.open
@@ -328,7 +368,7 @@ export class StudioNotificationClient {
                 this.listedVersion = data.stateVersion
                 this.staleListRetries = 0
                 this.refreshPending = false
-                const rows = new Map((page === 1 ? [] : this.view.rows).map(row => [row.id, row]))
+                const rows = new Map((page === 1 ? [] : this.view.rows).map((row) => [row.id, row]))
                 for (const row of data.data) rows.set(row.id, row)
                 this.patch({
                     rows: Array.from(rows.values()),
@@ -365,12 +405,15 @@ export class StudioNotificationClient {
         if (!this.view.open || this.refreshTimer) return
         this.refreshTimer = setTimeout(() => {
             this.refreshTimer = undefined
-            if (this.listedVersion && ['newer', 'equal'].includes(compareNotificationVersion(this.listedVersion, this.view.stateVersion))) {
+            if (
+                this.listedVersion &&
+                ['newer', 'equal'].includes(compareNotificationVersion(this.listedVersion, this.view.stateVersion))
+            ) {
                 this.patch({updated: false})
                 return
             }
             if (this.view.loading) {
-                this.refreshPending = true;
+                this.refreshPending = true
                 return
             }
             if (this.view.open) void this.loadList(1, this.view.unreadOnly, true)
@@ -378,13 +421,13 @@ export class StudioNotificationClient {
     }
 
     private disconnect() {
-        clearInterval(this.heartbeat);
+        clearInterval(this.heartbeat)
         clearTimeout(this.reconnect)
         this.reconnect = undefined
-        const socket = this.socket;
+        const socket = this.socket
         this.socket = null
         if (socket) {
-            socket.onclose = null;
+            socket.onclose = null
             socket.close()
         }
         this.patch({connection: 'offline'})
@@ -392,18 +435,19 @@ export class StudioNotificationClient {
 
     private async connect() {
         if (!this.alive() || this.socket || this.opening) return
-        this.opening = true;
+        this.opening = true
         this.patch({connection: 'connecting'})
-        let base = 1000, max = 30000
+        let base = 1000,
+            max = 30000
         try {
             const ticket = await this.request('ticket', () => this.api.ticket(this.view.stateVersion), true, false)
             if (!this.alive()) return
-            base = Math.max(1000, ticket.reconnectBaseMillis);
+            base = Math.max(1000, ticket.reconnectBaseMillis)
             max = Math.max(base, Math.min(60_000, ticket.reconnectMaxMillis))
-            const socket = this.socketFactory(ticket);
-            this.socket = socket;
+            const socket = this.socketFactory(ticket)
+            this.socket = socket
             this.lastFrame = Date.now()
-            socket.onmessage = message => {
+            socket.onmessage = (message) => {
                 if (this.socket !== socket || !this.alive()) return
                 try {
                     this.acceptEvent(JSON.parse(String(message.data)) as NotificationEvent)
@@ -413,25 +457,32 @@ export class StudioNotificationClient {
             }
             socket.onopen = () => {
                 if (this.socket !== socket) return
-                this.heartbeat = setInterval(() => {
-                    if (Date.now() - this.lastFrame > Math.max(10, ticket.idleTimeoutSeconds) * 1000) {
-                        socket.close();
-                        return
-                    }
-                    if (socket.readyState === 1) socket.send(JSON.stringify({
-                        eventType: 'HEARTBEAT',
-                        nonce: String(Date.now())
-                    }))
-                }, Math.max(1, ticket.heartbeatSeconds) * 1000)
+                this.heartbeat = setInterval(
+                    () => {
+                        if (Date.now() - this.lastFrame > Math.max(10, ticket.idleTimeoutSeconds) * 1000) {
+                            socket.close()
+                            return
+                        }
+                        if (socket.readyState === 1)
+                            socket.send(
+                                JSON.stringify({
+                                    eventType: 'HEARTBEAT',
+                                    nonce: String(Date.now())
+                                })
+                            )
+                    },
+                    Math.max(1, ticket.heartbeatSeconds) * 1000
+                )
             }
             socket.onclose = () => {
                 if (this.socket !== socket) return
-                this.socket = null;
-                clearInterval(this.heartbeat);
+                this.socket = null
+                clearInterval(this.heartbeat)
                 this.queueReconnect(base, max)
             }
         } catch (error) {
-            if (forbidden(error)) this.disconnect(); else this.queueReconnect(base, max)
+            if (forbidden(error)) this.disconnect()
+            else this.queueReconnect(base, max)
         } finally {
             this.opening = false
         }
@@ -442,7 +493,7 @@ export class StudioNotificationClient {
         if (!this.alive() || this.attempts >= 5 || this.reconnect) return
         const wait = Math.min(max, base * 2 ** this.attempts++) * (0.8 + Math.random() * 0.4)
         this.reconnect = setTimeout(() => {
-            this.reconnect = undefined;
+            this.reconnect = undefined
             void this.connect()
         }, wait)
     }

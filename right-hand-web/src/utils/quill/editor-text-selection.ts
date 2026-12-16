@@ -36,10 +36,7 @@ export function createEditorTextSelection(
     length: number
 ): EditorTextSelection | null {
     const normalizedIndex = Math.max(0, Math.min(Math.trunc(index), documentText.length))
-    const normalizedLength = Math.max(
-        0,
-        Math.min(Math.trunc(length), documentText.length - normalizedIndex)
-    )
+    const normalizedLength = Math.max(0, Math.min(Math.trunc(length), documentText.length - normalizedIndex))
     if (normalizedLength <= 0) return null
 
     const text = documentText.slice(normalizedIndex, normalizedIndex + normalizedLength)
@@ -49,9 +46,8 @@ export function createEditorTextSelection(
     const startColumn = normalizedIndex - before.lastIndexOf('\n')
     const selectedLines = text.split('\n')
     const endLine = startLine + selectedLines.length - 1
-    const endColumn = selectedLines.length === 1
-        ? startColumn + text.length
-        : selectedLines[selectedLines.length - 1].length + 1
+    const endColumn =
+        selectedLines.length === 1 ? startColumn + text.length : selectedLines[selectedLines.length - 1].length + 1
 
     return {
         index: normalizedIndex,
@@ -72,11 +68,13 @@ export function createEditorTextSelection(
 export function formatEditorSelectionLocation(selection: EditorTextSelection): string {
     const lineLabel =
         selection.startLine === selection.endLine
-            ? translateGlobal('components.supporting.utils.quill.editor.text.selection.34e461ee', {p0: (selection.startLine) ?? ''})
+            ? translateGlobal('components.supporting.utils.quill.editor.text.selection.34e461ee', {
+                  p0: selection.startLine ?? ''
+              })
             : translateGlobal('components.supporting.utils.quill.editor.text.selection.b8aa32e8', {
-                p0: (selection.startLine) ?? '',
-                p1: (selection.endLine) ?? ''
-            })
+                  p0: selection.startLine ?? '',
+                  p1: selection.endLine ?? ''
+              })
     return translateGlobal('components.supporting.utils.quill.editor.text.selection.b0aa55da', {
         p0: lineLabel,
         p1: selection.index + 1,

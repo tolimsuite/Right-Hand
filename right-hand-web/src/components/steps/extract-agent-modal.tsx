@@ -11,8 +11,8 @@ import {Button, message, Modal, Tooltip} from 'antd'
 import {ThunderboltOutlined} from '@ant-design/icons'
 import ModalTitleWatermark from '@/components/modal-title-watermark'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {BillingQuoteConfirm} from "@/components/share/billing/billing-quote-confirm"
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteConfirm} from '@/components/share/billing/billing-quote-confirm'
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import AgentPickerModal from './agent-picker-modal'
 import type {ExtractAgentOption, ExtractAgents} from '@/stores/canvas/creation'
@@ -43,7 +43,7 @@ export type ExtractModalScope = 'all' | 'scene' | 'character' | 'prop'
 
 type AgentKind = 'scene' | 'character' | 'prop'
 
-const columnConfig: { kind: AgentKind; label: string }[] = [
+const columnConfig: {kind: AgentKind; label: string}[] = [
     {kind: 'scene', label: 'components.steps.extract.agent.modal.69e94e8b'},
     {kind: 'character', label: 'components.steps.extract.agent.modal.30e39823'},
     {kind: 'prop', label: 'components.steps.extract.agent.modal.5587ec7c'}
@@ -80,39 +80,41 @@ function kindLabel(kind: AgentKind, translate: ReturnType<typeof useTranslation>
 }
 
 export function ExtractAgentModal({
-                                      open,
-                                      agents,
-                                      modelCodes,
-                                      scope = 'all',
-                                      actionMode = 'start',
-                                      onOpenChange,
-                                      onAgentsChange,
-                                      onModelCodesChange,
-                                      onStart
-                                  }: Props) {
+    open,
+    agents,
+    modelCodes,
+    scope = 'all',
+    actionMode = 'start',
+    onOpenChange,
+    onAgentsChange,
+    onModelCodesChange,
+    onStart
+}: Props) {
     const translate = useTranslation()
     const currentProjectId = useCreationStore((state) => state.currentProjectId)
     const currentEpisodeId = useCreationStore((state) => state.currentEpisodeId)
-    const visibleColumns = (scope === 'all' ? columnConfig : columnConfig.filter((c) => c.kind === scope)).map((column) => ({
-        ...column,
-        label: translate(column.label)
-    }))
+    const visibleColumns = (scope === 'all' ? columnConfig : columnConfig.filter((c) => c.kind === scope)).map(
+        (column) => ({
+            ...column,
+            label: translate(column.label)
+        })
+    )
 
     const extractModalTitle =
         scope === 'scene'
             ? translate('components.steps.extract.agent.modal.69e94e8b')
             : scope === 'character'
-                ? translate('components.steps.extract.agent.modal.30e39823')
-                : scope === 'prop'
-                    ? translate('components.steps.extract.agent.modal.5587ec7c')
-                    : translate('components.steps.extract.agent.modal.5b753336')
+              ? translate('components.steps.extract.agent.modal.30e39823')
+              : scope === 'prop'
+                ? translate('components.steps.extract.agent.modal.5587ec7c')
+                : translate('components.steps.extract.agent.modal.5b753336')
 
     const extractColumnsClass =
         visibleColumns.length === 1
             ? 'extract-columns--1'
             : visibleColumns.length === 2
-                ? 'extract-columns--2'
-                : 'extract-columns--3'
+              ? 'extract-columns--2'
+              : 'extract-columns--3'
 
     const extractModalWidth = scope === 'all' ? 1100 : 420
 
@@ -230,11 +232,7 @@ export function ExtractAgentModal({
         }
     }
 
-    function applyGenConfigForKind(
-        kind: AgentKind,
-        cfg: ProjectGenConfigVO | null,
-        autoPickDefault: boolean
-    ) {
+    function applyGenConfigForKind(kind: AgentKind, cfg: ProjectGenConfigVO | null, autoPickDefault: boolean) {
         const agentList = cfg ? agentOptionsFromGenConfigVo(cfg) : []
         agentsByKindRef.current[kind] = agentList
         modelsByKindRef.current[kind] = Array.isArray(cfg?.availableModels) ? cfg.availableModels : []
@@ -246,11 +244,11 @@ export function ExtractAgentModal({
                 localAgentsRef.current[kind] = matched
                     ? {...matched}
                     : {
-                        id: agentCode,
-                        name: agentCode,
-                        thumbnail: String(cfg?.agentIconUrl || '').trim(),
-                        desc: ''
-                    }
+                          id: agentCode,
+                          name: agentCode,
+                          thumbnail: String(cfg?.agentIconUrl || '').trim(),
+                          desc: ''
+                      }
             } else {
                 const first = pickFirstAgentOption(agentList)
                 if (first) {
@@ -266,7 +264,7 @@ export function ExtractAgentModal({
         applySelectionForKind(kind, agentList, false)
     }
 
-    async function loadGenConfigForKinds(kinds: AgentKind[], options?: { autoPickDefault?: boolean }) {
+    async function loadGenConfigForKinds(kinds: AgentKind[], options?: {autoPickDefault?: boolean}) {
         if (!kinds.length) return
         const projectId = Number(useCreationStore.getState().currentProjectId)
         if (!Number.isFinite(projectId) || projectId <= 0) {
@@ -281,8 +279,7 @@ export function ExtractAgentModal({
             const list = await fetchProjectGenConfigList(projectId, {force: true})
             for (const kind of kinds) {
                 const sceneCode = EXTRACT_PARALLEL_AGENT_BIZ_CATEGORY[kind]
-                const cfg =
-                    list.find((row) => resolveProjectGenConfigSceneCode(row) === sceneCode) ?? null
+                const cfg = list.find((row) => resolveProjectGenConfigSceneCode(row) === sceneCode) ?? null
                 applyGenConfigForKind(kind, cfg, options?.autoPickDefault ?? false)
             }
             onAgentsChange?.({
@@ -297,7 +294,7 @@ export function ExtractAgentModal({
             })
             setGenConfigReady(true)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
+            const err = e as {msg?: string; message?: string}
             message.error(err?.msg || err?.message || translate('components.steps.extract.agent.modal.26af1bfa'))
             for (const kind of kinds) {
                 agentsByKindRef.current[kind] = []
@@ -320,13 +317,15 @@ export function ExtractAgentModal({
             await loadGenConfigForKinds([kind])
         }
         if (!agentsByKindRef.current[kind].length) {
-            message.warning(translate('components.steps.extract.agent.modal.38dad694', {p0: (kindLabel(kind, translate)) ?? ''}))
+            message.warning(
+                translate('components.steps.extract.agent.modal.38dad694', {p0: kindLabel(kind, translate) ?? ''})
+            )
             return
         }
         setPickerOpen(true)
     }
 
-    const handlePicked = (payload: { agent?: ExtractAgentOption; modelCode?: string }) => {
+    const handlePicked = (payload: {agent?: ExtractAgentOption; modelCode?: string}) => {
         if (payload.agent) {
             localAgentsRef.current[pickerKindRef.current] = {...payload.agent}
         }
@@ -372,9 +371,9 @@ export function ExtractAgentModal({
         })
         return submitBody
             ? {
-                quoteType: 'ASSET_EXTRACT' as const,
-                payload: {...submitBody}
-            }
+                  quoteType: 'ASSET_EXTRACT' as const,
+                  payload: {...submitBody}
+              }
             : null
     }
     const [continueQuoteRequest, setContinueQuoteRequest] = useState<BillingQuoteRequest | null>(null)
@@ -434,14 +433,10 @@ export function ExtractAgentModal({
             cancelled = true
         }
     }, [actionMode, continueQuoteKey, genConfigReady, open, reextractQuoteKey])
-    const activeContinueQuoteRequest =
-        continueQuoteResolvedKey === continueQuoteKey ? continueQuoteRequest : null
-    const activeReextractQuoteRequest =
-        reextractQuoteResolvedKey === reextractQuoteKey ? reextractQuoteRequest : null
+    const activeContinueQuoteRequest = continueQuoteResolvedKey === continueQuoteKey ? continueQuoteRequest : null
+    const activeReextractQuoteRequest = reextractQuoteResolvedKey === reextractQuoteKey ? reextractQuoteRequest : null
     const continueQuote = useBillingQuote(activeContinueQuoteRequest)
-    const reextractQuote = useBillingQuote(
-        actionMode === 'continueOrReextract' ? activeReextractQuoteRequest : null
-    )
+    const reextractQuote = useBillingQuote(actionMode === 'continueOrReextract' ? activeReextractQuoteRequest : null)
     const extractPendingPayloadRef = useRef<{
         agents: ExtractAgents
         modelCodes: ExtractModelCodes
@@ -485,7 +480,7 @@ export function ExtractAgentModal({
         for (const col of visibleColumns) {
             const a = localAgentsRef.current[col.kind]
             if (!a?.id?.trim()) {
-                message.warning(translate('components.steps.extract.agent.modal.b0773f44', {p0: (col.label) ?? ''}))
+                message.warning(translate('components.steps.extract.agent.modal.b0773f44', {p0: col.label ?? ''}))
                 return
             }
         }
@@ -535,9 +530,7 @@ export function ExtractAgentModal({
             userPickedModelByKindRef.current = resetManualPick
             setManualModelPickByKind(resetManualPick)
             void loadGenConfigForKinds(
-                scope === 'all'
-                    ? (['scene', 'character', 'prop'] as AgentKind[])
-                    : ([scope] as AgentKind[]),
+                scope === 'all' ? (['scene', 'character', 'prop'] as AgentKind[]) : ([scope] as AgentKind[]),
                 {autoPickDefault: true}
             )
         }
@@ -562,7 +555,7 @@ export function ExtractAgentModal({
                 className="extract-agent-modal"
                 wrapClassName={extractWrapClassName}
                 onCancel={handleCancel}
-                title={<ModalTitleWatermark title={extractModalTitle} watermark="EXTRACT"/>}
+                title={<ModalTitleWatermark title={extractModalTitle} watermark="EXTRACT" />}
             >
                 <div className="extract-body">
                     {isExtracting ? (
@@ -605,8 +598,8 @@ export function ExtractAgentModal({
                                                 void openPicker(col.kind)
                                             }}
                                         >
-                      <img src={subtractIconUrl} alt=""/>
-                    </span>
+                                            <img src={subtractIconUrl} alt="" />
+                                        </span>
                                     </div>
                                     <div className="extract-col__box">
                                         <button
@@ -622,7 +615,13 @@ export function ExtractAgentModal({
                                                     {localAgents[col.kind].thumbnail ? (
                                                         <ShimmerImage
                                                             src={localAgents[col.kind].thumbnail}
-                                                            alt={localAgents[col.kind].name || translate('components.steps.extract.agent.modal.45f4b94d', {p0: col.label})}
+                                                            alt={
+                                                                localAgents[col.kind].name ||
+                                                                translate(
+                                                                    'components.steps.extract.agent.modal.45f4b94d',
+                                                                    {p0: col.label}
+                                                                )
+                                                            }
                                                             imgClass="extract-col__img"
                                                             wrapperClass="extract-col__img-shimmer"
                                                             objectFit="cover"
@@ -631,19 +630,24 @@ export function ExtractAgentModal({
                                                         />
                                                     ) : (
                                                         <div className="extract-col__img-placeholder">
-                                                            <ThunderboltOutlined/>
+                                                            <ThunderboltOutlined />
                                                         </div>
                                                     )}
                                                 </div>
                                                 <figcaption className="extract-col__caption">
                                                     <div className="extract-col__name">
-                                                        {localAgents[col.kind].name || translate('components.steps.extract.agent.modal.19bac36a')}
+                                                        {localAgents[col.kind].name ||
+                                                            translate('components.steps.extract.agent.modal.19bac36a')}
                                                     </div>
                                                     <p className="extract-col__desc">
                                                         {localAgents[col.kind].desc ||
                                                             (localAgents[col.kind].name
-                                                                ? translate('components.steps.extract.agent.modal.d85f0c79')
-                                                                : translate('components.steps.extract.agent.modal.3077fc44'))}
+                                                                ? translate(
+                                                                      'components.steps.extract.agent.modal.d85f0c79'
+                                                                  )
+                                                                : translate(
+                                                                      'components.steps.extract.agent.modal.3077fc44'
+                                                                  ))}
                                                     </p>
                                                 </figcaption>
                                             </figure>
@@ -661,7 +665,9 @@ export function ExtractAgentModal({
                         loading={continueQuote.loading}
                         error={continueQuote.error}
                         active={open && genConfigReady}
-                        idleText={activeContinueQuoteRequest ? '' : translate('components.steps.extract.agent.modal.29541231')}
+                        idleText={
+                            activeContinueQuoteRequest ? '' : translate('components.steps.extract.agent.modal.29541231')
+                        }
                         className="billing-quote-hint--submit"
                     />
                     {actionMode === 'continueOrReextract' ? (
@@ -670,13 +676,18 @@ export function ExtractAgentModal({
                             loading={reextractQuote.loading}
                             error={reextractQuote.error}
                             active={open && genConfigReady}
-                            idleText={activeReextractQuoteRequest ? '' : translate('components.steps.extract.agent.modal.29541231')}
+                            idleText={
+                                activeReextractQuoteRequest
+                                    ? ''
+                                    : translate('components.steps.extract.agent.modal.29541231')
+                            }
                             className="billing-quote-hint--submit"
                         />
                     ) : null}
                     <Button className="extract-btn-cancel" size="large" onClick={handleCancel}>
-                        <div
-                            className="text-gradient">{translate('components.steps.extract.agent.modal.000894d0')}</div>
+                        <div className="text-gradient">
+                            {translate('components.steps.extract.agent.modal.000894d0')}
+                        </div>
                     </Button>
                     {actionMode === 'continueOrReextract' ? (
                         <>
@@ -693,24 +704,26 @@ export function ExtractAgentModal({
                                     data-onboarding="extract-agent-start"
                                     disabled={isExtracting || !genConfigReady}
                                 >
-                                    {translate('components.steps.extract.agent.modal.cc4206a2')}</Button>
+                                    {translate('components.steps.extract.agent.modal.cc4206a2')}
+                                </Button>
                             </BillingQuoteConfirm>
                             <Tooltip title={translate('components.steps.extract.agent.modal.5941706f')}>
-                <span className="extract-btn-reextract-wrap">
-                  <BillingQuoteConfirm
-                      disabled={isExtracting || !genConfigReady}
-                      resolveRequest={() => resolveExtractBillingRequest(true)}
-                      onConfirm={() => handleStart(true)}
-                      title={translate('components.steps.extract.agent.modal.90cbea65')}
-                  >
-                    <Button
-                        size="large"
-                        className="extract-btn-reextract"
-                        disabled={isExtracting || !genConfigReady}
-                    >
-                      {translate('components.steps.extract.agent.modal.ad7e232f')}</Button>
-                  </BillingQuoteConfirm>
-                </span>
+                                <span className="extract-btn-reextract-wrap">
+                                    <BillingQuoteConfirm
+                                        disabled={isExtracting || !genConfigReady}
+                                        resolveRequest={() => resolveExtractBillingRequest(true)}
+                                        onConfirm={() => handleStart(true)}
+                                        title={translate('components.steps.extract.agent.modal.90cbea65')}
+                                    >
+                                        <Button
+                                            size="large"
+                                            className="extract-btn-reextract"
+                                            disabled={isExtracting || !genConfigReady}
+                                        >
+                                            {translate('components.steps.extract.agent.modal.ad7e232f')}
+                                        </Button>
+                                    </BillingQuoteConfirm>
+                                </span>
                             </Tooltip>
                         </>
                     ) : (
@@ -727,7 +740,8 @@ export function ExtractAgentModal({
                                 data-onboarding="extract-agent-start"
                                 disabled={isExtracting || !genConfigReady}
                             >
-                                {translate('components.steps.extract.agent.modal.21b74798')}</Button>
+                                {translate('components.steps.extract.agent.modal.21b74798')}
+                            </Button>
                         </BillingQuoteConfirm>
                     )}
                 </div>

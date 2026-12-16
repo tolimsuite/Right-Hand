@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useTranslation} from '@/locales'
 import {DownOutlined, ThunderboltOutlined} from '@ant-design/icons'
 import {Button, Input} from 'antd'
@@ -12,15 +11,9 @@ import {htmlPlainTextLength} from '@/utils/html-plain'
 import './storyboard-left-panel-styles'
 
 type SideSettingKey =
-    | 'composition'
-    | 'shotSize'
-    | 'cameraAngle'
-    | 'focalLength'
-    | 'colorTone'
-    | 'lighting'
-    | 'technique'
+    'composition' | 'shotSize' | 'cameraAngle' | 'focalLength' | 'colorTone' | 'lighting' | 'technique'
 
-type PromptSelection = { key: string; value: string } | null
+type PromptSelection = {key: string; value: string} | null
 
 export function StoryboardLeftPanel() {
     const translate = useTranslation()
@@ -62,7 +55,7 @@ export function StoryboardLeftPanel() {
 
     function migrate(
         cur: PromptSelection,
-        opts: { key: string; value: string; image?: string }[],
+        opts: {key: string; value: string; image?: string}[],
         type: string,
         set: (v: PromptSelection) => void
     ) {
@@ -99,7 +92,7 @@ export function StoryboardLeftPanel() {
         placeholder: string
         panelTitle: string
         value: PromptSelection
-        options: { key: string; value: string; image?: string }[]
+        options: {key: string; value: string; image?: string}[]
         set: (v: PromptSelection) => void
     }> = [
         {
@@ -157,19 +150,22 @@ export function StoryboardLeftPanel() {
                     className={`sb-left-tab${activeTab === 'generate' ? ' active' : ''}`}
                     onClick={() => setActiveTab('generate')}
                 >
-                    {translate('components.steps.storyboard.left.panel.d445acb5')}</button>
+                    {translate('components.steps.storyboard.left.panel.d445acb5')}
+                </button>
                 <button
                     type="button"
                     className={`sb-left-tab${activeTab === 'dialogue' ? ' active' : ''}`}
                     onClick={() => setActiveTab('dialogue')}
                 >
-                    {translate('components.steps.storyboard.left.panel.e0aa7452')}</button>
+                    {translate('components.steps.storyboard.left.panel.e0aa7452')}
+                </button>
                 <button
                     type="button"
                     className={`sb-left-tab${activeTab === 'grid' ? ' active' : ''}`}
                     onClick={() => setActiveTab('grid')}
                 >
-                    {translate('components.steps.storyboard.left.panel.033303a1')}</button>
+                    {translate('components.steps.storyboard.left.panel.033303a1')}
+                </button>
             </div>
 
             <div className="sb-left-section">
@@ -178,71 +174,79 @@ export function StoryboardLeftPanel() {
                         <span className="sb-badge">{translate('components.steps.storyboard.left.panel.6671c9b5')}</span>
                         <span className="sb-name">{translate('components.steps.storyboard.left.panel.e62776b1')}</span>
                     </div>
-                    <Button
-                        size="small"
-                        type="primary"
-                        className="sb-generate-prompt"
-                        icon={<ThunderboltOutlined/>}
-                    >
-                        {translate('components.steps.storyboard.left.panel.e35725a2')}</Button>
+                    <Button size="small" type="primary" className="sb-generate-prompt" icon={<ThunderboltOutlined />}>
+                        {translate('components.steps.storyboard.left.panel.e35725a2')}
+                    </Button>
                 </div>
 
                 <div className="sb-left-grid">
                     <div className="sb-left-grid-col sb-left-grid-col-labels">
-                        <div
-                            className="sb-left-label">{translate('components.steps.storyboard.left.panel.9b3f6f21')}</div>
-                        <div
-                            className="sb-left-label">{translate('components.steps.storyboard.left.panel.f07d3c17')}</div>
-                        <div
-                            className="sb-left-label">{translate('components.steps.storyboard.left.panel.fc405cb4')}</div>
-                        <div
-                            className="sb-left-label">{translate('components.steps.storyboard.left.panel.aa90484c')}</div>
+                        <div className="sb-left-label">
+                            {translate('components.steps.storyboard.left.panel.9b3f6f21')}
+                        </div>
+                        <div className="sb-left-label">
+                            {translate('components.steps.storyboard.left.panel.f07d3c17')}
+                        </div>
+                        <div className="sb-left-label">
+                            {translate('components.steps.storyboard.left.panel.fc405cb4')}
+                        </div>
+                        <div className="sb-left-label">
+                            {translate('components.steps.storyboard.left.panel.aa90484c')}
+                        </div>
                     </div>
 
                     <div className="sb-left-grid-col">
                         <button type="button" className="sb-import-card">
                             <div className="sb-import-icon">+</div>
-                            <div
-                                className="sb-import-text">{translate('components.steps.storyboard.left.panel.f0b8b843')}</div>
+                            <div className="sb-import-text">
+                                {translate('components.steps.storyboard.left.panel.f0b8b843')}
+                            </div>
                         </button>
                         <button type="button" className="sb-import-card">
                             <div className="sb-import-icon">+</div>
-                            <div
-                                className="sb-import-text">{translate('components.steps.storyboard.left.panel.32869c19')}</div>
+                            <div className="sb-import-text">
+                                {translate('components.steps.storyboard.left.panel.32869c19')}
+                            </div>
                         </button>
                         <button type="button" className="sb-import-card">
                             <div className="sb-import-icon">+</div>
-                            <div
-                                className="sb-import-text">{translate('components.steps.storyboard.left.panel.f88568e2')}</div>
+                            <div className="sb-import-text">
+                                {translate('components.steps.storyboard.left.panel.f88568e2')}
+                            </div>
                         </button>
                         <div className="sb-other-row">
                             <button type="button" className="sb-other-card">
                                 <div className="sb-import-icon">+</div>
-                                <div
-                                    className="sb-import-text">{translate('components.steps.storyboard.left.panel.01e7b4cc')}</div>
+                                <div className="sb-import-text">
+                                    {translate('components.steps.storyboard.left.panel.01e7b4cc')}
+                                </div>
                             </button>
                             <button type="button" className="sb-other-card">
                                 <div className="sb-import-icon">+</div>
-                                <div
-                                    className="sb-import-text">{translate('components.steps.storyboard.left.panel.e02bd0d9')}</div>
+                                <div className="sb-import-text">
+                                    {translate('components.steps.storyboard.left.panel.e02bd0d9')}
+                                </div>
                             </button>
                             <button type="button" className="sb-other-card">
                                 <div className="sb-import-icon">+</div>
-                                <div
-                                    className="sb-import-text">{translate('components.steps.storyboard.left.panel.4b674b2c')}</div>
+                                <div className="sb-import-text">
+                                    {translate('components.steps.storyboard.left.panel.4b674b2c')}
+                                </div>
                             </button>
                             <button type="button" className="sb-other-card">
                                 <div className="sb-import-icon">+</div>
-                                <div
-                                    className="sb-import-text">{translate('components.steps.storyboard.left.panel.52c4de1c')}</div>
+                                <div className="sb-import-text">
+                                    {translate('components.steps.storyboard.left.panel.52c4de1c')}
+                                </div>
                             </button>
                         </div>
                     </div>
 
                     <div className="sb-left-grid-col sb-left-side sb-left-side--dict">
                         <div className="sb-select">
-                            <div
-                                className="sb-select-label">{translate('components.steps.storyboard.left.panel.60b805c4')}</div>
+                            <div className="sb-select-label">
+                                {translate('components.steps.storyboard.left.panel.60b805c4')}
+                            </div>
                             <SettingSelectField
                                 modelValue={selectedComposition}
                                 options={compositionOptions}
@@ -261,15 +265,18 @@ export function StoryboardLeftPanel() {
                             />
                             <div className="sb-select-actions">
                                 <Button size="small" type="text" onClick={copyCompositionDesc}>
-                                    {translate('components.steps.storyboard.left.panel.16fafb4f')}</Button>
+                                    {translate('components.steps.storyboard.left.panel.16fafb4f')}
+                                </Button>
                                 <Button size="small" type="text" danger onClick={() => setCompositionDesc('')}>
-                                    {translate('components.steps.storyboard.left.panel.274c0925')}</Button>
+                                    {translate('components.steps.storyboard.left.panel.274c0925')}
+                                </Button>
                             </div>
                         </div>
 
                         <div className="sb-select">
-                            <div
-                                className="sb-select-label">{translate('components.steps.storyboard.left.panel.d56da378')}</div>
+                            <div className="sb-select-label">
+                                {translate('components.steps.storyboard.left.panel.d56da378')}
+                            </div>
                             <SettingSelectField
                                 modelValue={selectedShotSize}
                                 options={shotSizeOptions}
@@ -283,28 +290,28 @@ export function StoryboardLeftPanel() {
 
                         {settingsExpanded
                             ? dictSelects.map((item) => (
-                                <div className="sb-select" key={item.key}>
-                                    <div className="sb-select-label">{item.label}</div>
-                                    <SettingSelectField
-                                        modelValue={item.value}
-                                        options={item.options}
-                                        placeholder={item.placeholder}
-                                        panelTitle={item.panelTitle}
-                                        open={activeSettingKey === item.key}
-                                        onOpenChange={(v: boolean) => setActiveSettingKey(v ? item.key : null)}
-                                        onModelValueChange={(v) => item.set(v)}
-                                    />
-                                </div>
-                            ))
+                                  <div className="sb-select" key={item.key}>
+                                      <div className="sb-select-label">{item.label}</div>
+                                      <SettingSelectField
+                                          modelValue={item.value}
+                                          options={item.options}
+                                          placeholder={item.placeholder}
+                                          panelTitle={item.panelTitle}
+                                          open={activeSettingKey === item.key}
+                                          onOpenChange={(v: boolean) => setActiveSettingKey(v ? item.key : null)}
+                                          onModelValueChange={(v) => item.set(v)}
+                                      />
+                                  </div>
+                              ))
                             : null}
 
-                        <button
-                            type="button"
-                            className="sb-expand"
-                            onClick={() => setSettingsExpanded((v) => !v)}
-                        >
-                            <span>{settingsExpanded ? translate('components.steps.storyboard.left.panel.ca6af83f') : translate('components.steps.storyboard.left.panel.33193a16')}</span>
-                            <DownOutlined className={settingsExpanded ? 'sb-expand-icon--open' : ''}/>
+                        <button type="button" className="sb-expand" onClick={() => setSettingsExpanded((v) => !v)}>
+                            <span>
+                                {settingsExpanded
+                                    ? translate('components.steps.storyboard.left.panel.ca6af83f')
+                                    : translate('components.steps.storyboard.left.panel.33193a16')}
+                            </span>
+                            <DownOutlined className={settingsExpanded ? 'sb-expand-icon--open' : ''} />
                         </button>
                     </div>
                 </div>
@@ -328,7 +335,8 @@ export function StoryboardLeftPanel() {
                         <div className="sb-pill">3k</div>
                     </div>
                     <Button type="primary" block className="sb-generate-btn">
-                        {translate('components.steps.storyboard.left.panel.e32e0c2c')}</Button>
+                        {translate('components.steps.storyboard.left.panel.e32e0c2c')}
+                    </Button>
                 </div>
             </div>
         </div>

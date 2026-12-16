@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import type {DirectorCamera, DirectorLensSpec, DirectorSceneData, DirectorViewMode} from "@/types"
+import type {DirectorCamera, DirectorLensSpec, DirectorSceneData, DirectorViewMode} from '@/types'
 import {
     applyDirectorCameraRigTransform,
     getDirectorCameraHitArea,
-    getDirectorCameraWireframeLines,
+    getDirectorCameraWireframeLines
 } from './director-camera-geometry'
-import {resolveDirectorCameraVisualPartColor, resolveDirectorCameraVisualProfile,} from './director-camera-visual'
+import {resolveDirectorCameraVisualPartColor, resolveDirectorCameraVisualProfile} from './director-camera-visual'
 import {createDirectorCameraSolidModel, updateDirectorCameraSolidModel} from './director-camera-model'
 import {disposeDirectorObjectTree} from './director-runtime-resources'
 import {listDirectorCameraEntities, resolveDirectorCameraLens} from './director-camera-state'
@@ -19,13 +19,9 @@ export function buildDirectorCameraHelpers(
     disposeDirectorObjectTree(root)
     root.clear()
     if (viewMode !== 'director') return
-    listDirectorCameraEntities(scene).forEach((item) => root.add(buildCameraRig(
-        item.id,
-        item.camera,
-        item.lens,
-        selectedId === item.id,
-        item.locked,
-    )))
+    listDirectorCameraEntities(scene).forEach((item) =>
+        root.add(buildCameraRig(item.id, item.camera, item.lens, selectedId === item.id, item.locked))
+    )
 }
 
 export function previewDirectorCameraRig(
@@ -34,7 +30,7 @@ export function previewDirectorCameraRig(
     cameraId: string,
     camera: DirectorCamera,
     lens?: DirectorLensSpec,
-    selectedId: string | null = cameraId,
+    selectedId: string | null = cameraId
 ): THREE.Object3D | null {
     const current = root.children.find((child) => child.userData.cameraId === cameraId)
     if (!current) return null
@@ -43,8 +39,9 @@ export function previewDirectorCameraRig(
     const structureSignature = directorCameraRigStructureSignature(profile.lens)
     const geometrySignature = directorCameraRigGeometrySignature(camera, profile.lens)
     if (current.userData.structureSignature === structureSignature) {
-        const geometryReady = current.userData.geometrySignature === geometrySignature
-            || updateCameraRigGeometry(current, camera, profile)
+        const geometryReady =
+            current.userData.geometrySignature === geometrySignature ||
+            updateCameraRigGeometry(current, camera, profile)
         if (geometryReady) {
             applyDirectorCameraRigTransform(current, camera)
             current.userData.visualSignature = directorCameraRigVisualSignature(camera, profile.lens)
@@ -59,7 +56,7 @@ export function previewDirectorCameraRig(
         camera,
         previewLens,
         selectedId === cameraId,
-        current.userData.locked === true,
+        current.userData.locked === true
     )
     root.remove(current)
     disposeDirectorObjectTree(current)
@@ -100,7 +97,7 @@ function buildCameraRig(
     camera: DirectorCamera,
     lens: DirectorLensSpec,
     selected: boolean,
-    locked: boolean,
+    locked: boolean
 ): THREE.Group {
     const group = new THREE.Group()
     const profile = resolveDirectorCameraVisualProfile(lens)
@@ -122,7 +119,7 @@ function buildCameraRig(
                 color: resolveDirectorCameraVisualPartColor(profile, wire.part),
                 opacity: resolvePartOpacity(wire.part, selected),
                 transparent: true,
-                depthTest: false,
+                depthTest: false
             })
         )
         line.name = `${id}-${wire.part}-${index}`
@@ -152,7 +149,7 @@ function buildCameraRig(
 function updateCameraRigGeometry(
     rig: THREE.Object3D,
     camera: DirectorCamera,
-    profile: ReturnType<typeof resolveDirectorCameraVisualProfile>,
+    profile: ReturnType<typeof resolveDirectorCameraVisualProfile>
 ): boolean {
     const wires = getDirectorCameraWireframeLines(camera, profile.lens)
     const lines = new Map<number, THREE.Line>()
@@ -200,7 +197,7 @@ function directorCameraRigVisualSignature(camera: DirectorCamera, lens: Director
         lens.lensType,
         Number(lens.focalLengthMm.toFixed(3)),
         Number((lens.apertureF ?? 0).toFixed(3)),
-        lens.bodyName,
+        lens.bodyName
     ].join('|')
 }
 
@@ -208,7 +205,7 @@ function directorCameraRigGeometrySignature(camera: DirectorCamera, lens: Direct
     return [
         Number(camera.fov.toFixed(4)),
         Number(lens.focalLengthMm.toFixed(3)),
-        Number((lens.apertureF ?? 0).toFixed(3)),
+        Number((lens.apertureF ?? 0).toFixed(3))
     ].join('|')
 }
 

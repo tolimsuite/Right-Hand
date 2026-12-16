@@ -21,10 +21,10 @@ type AssetBase<T extends AssetKind> = {
     updatedAt: string
 }
 
-export type TextAsset = AssetBase<'text'> & { data: { content: string } }
+export type TextAsset = AssetBase<'text'> & {data: {content: string}}
 
 export type ImageAsset = AssetBase<'image'> & {
-    data: { dataUrl: string; storageKey?: string; width: number; height: number; bytes: number; mimeType: string }
+    data: {dataUrl: string; storageKey?: string; width: number; height: number; bytes: number; mimeType: string}
 }
 
 export type VideoAsset = AssetBase<'video'> & {
@@ -41,11 +41,11 @@ export type VideoAsset = AssetBase<'video'> & {
 }
 
 export type AudioAsset = AssetBase<'audio'> & {
-    data: { url: string; storageKey?: string; durationMs?: number; bytes: number; mimeType: string }
+    data: {url: string; storageKey?: string; durationMs?: number; bytes: number; mimeType: string}
 }
 
 export type ModelAsset = AssetBase<'model'> & {
-    data: { url: string; storageKey?: string; bytes: number; mimeType: string; fileName: string }
+    data: {url: string; storageKey?: string; bytes: number; mimeType: string; fileName: string}
 }
 
 export type EntityAsset = AssetBase<'entity'> & {
@@ -95,52 +95,59 @@ export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
     },
     get other() {
         return translateGlobal('components.utils.studio.local-asset-library.aa90484c')
-    },
+    }
 }
 
 export const ASSET_CATEGORY_OPTIONS = ASSET_CATEGORIES.map((value) => ({
     value,
     get label() {
         return ASSET_CATEGORY_LABELS[value]
-    },
+    }
 }))
 
-export const LOCAL_ASSET_KIND_OPTIONS: Array<{ value: AssetKind | 'all'; label: string }> = [
+export const LOCAL_ASSET_KIND_OPTIONS: Array<{value: AssetKind | 'all'; label: string}> = [
     {
-        value: 'all', get label() {
+        value: 'all',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.a163379e')
         }
     },
     {
-        value: 'text', get label() {
+        value: 'text',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.2a405997')
         }
     },
     {
-        value: 'image', get label() {
+        value: 'image',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.1f7ddfb7')
         }
     },
     {
-        value: 'video', get label() {
+        value: 'video',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.f0387568')
         }
     },
     {
-        value: 'audio', get label() {
+        value: 'audio',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.4ff8df03')
         }
     },
     {
-        value: 'model', get label() {
+        value: 'model',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.17775bee')
         }
     },
     {
-        value: 'entity', get label() {
+        value: 'entity',
+        get label() {
             return translateGlobal('components.utils.studio.local-asset-library.9f84498e')
         }
-    },
+    }
 ]
 
 export const LOCAL_ASSET_KIND_LABELS: Record<AssetKind, string> = {
@@ -161,7 +168,7 @@ export const LOCAL_ASSET_KIND_LABELS: Record<AssetKind, string> = {
     },
     get entity() {
         return translateGlobal('components.utils.studio.local-asset-library.9f84498e')
-    },
+    }
 }
 
 const KINDS: readonly AssetKind[] = ['text', 'image', 'video', 'audio', 'model', 'entity']
@@ -188,7 +195,7 @@ function numberOf(value: unknown): number {
 }
 
 function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
-    const data = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+    const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
     if (kind === 'text') return {content: textOf(data.content)}
     if (kind === 'image') {
         return {
@@ -197,7 +204,7 @@ function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
             width: numberOf(data.width),
             height: numberOf(data.height),
             bytes: numberOf(data.bytes),
-            mimeType: textOf(data.mimeType) || 'image/*',
+            mimeType: textOf(data.mimeType) || 'image/*'
         }
     }
     if (kind === 'video') {
@@ -210,7 +217,7 @@ function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
             ...(durationMs > 0 ? {durationMs} : {}),
             ...(typeof data.hasAudio === 'boolean' ? {hasAudio: data.hasAudio} : {}),
             bytes: numberOf(data.bytes),
-            mimeType: textOf(data.mimeType) || 'video/*',
+            mimeType: textOf(data.mimeType) || 'video/*'
         }
     }
     if (kind === 'audio') {
@@ -220,7 +227,7 @@ function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
             ...(typeof data.storageKey === 'string' ? {storageKey: data.storageKey} : {}),
             ...(durationMs > 0 ? {durationMs} : {}),
             bytes: numberOf(data.bytes),
-            mimeType: textOf(data.mimeType) || 'audio/*',
+            mimeType: textOf(data.mimeType) || 'audio/*'
         }
     }
     if (kind === 'model') {
@@ -229,10 +236,11 @@ function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
             ...(typeof data.storageKey === 'string' ? {storageKey: data.storageKey} : {}),
             bytes: numberOf(data.bytes),
             mimeType: textOf(data.mimeType) || 'application/octet-stream',
-            fileName: textOf(data.fileName),
+            fileName: textOf(data.fileName)
         }
     }
-    const definition = data.definition && typeof data.definition === 'object' ? data.definition as Record<string, unknown> : {}
+    const definition =
+        data.definition && typeof data.definition === 'object' ? (data.definition as Record<string, unknown>) : {}
     return {
         definition,
         ...(numberOf(data.version) > 0 ? {version: numberOf(data.version)} : {}),
@@ -240,7 +248,7 @@ function normalizeData(kind: AssetKind, raw: unknown): Asset['data'] {
         ...(typeof data.voiceName === 'string' ? {voiceName: data.voiceName} : {}),
         ...(typeof data.voiceSampleStorageKey === 'string' ? {voiceSampleStorageKey: data.voiceSampleStorageKey} : {}),
         ...(typeof data.visualStatus === 'string' ? {visualStatus: data.visualStatus} : {}),
-        ...(typeof data.voiceStatus === 'string' ? {voiceStatus: data.voiceStatus} : {}),
+        ...(typeof data.voiceStatus === 'string' ? {voiceStatus: data.voiceStatus} : {})
     }
 }
 
@@ -253,7 +261,7 @@ function legacyData(kind: AssetKind, raw: Record<string, unknown>): unknown {
             width: numberOf(raw.width),
             height: numberOf(raw.height),
             bytes: numberOf(raw.bytes),
-            mimeType: textOf(raw.mimeType) || 'image/*',
+            mimeType: textOf(raw.mimeType) || 'image/*'
         }
     }
     if (kind === 'video') {
@@ -263,7 +271,7 @@ function legacyData(kind: AssetKind, raw: Record<string, unknown>): unknown {
             height: numberOf(raw.height),
             ...(numberOf(raw.durationMs) > 0 ? {durationMs: numberOf(raw.durationMs)} : {}),
             bytes: numberOf(raw.bytes),
-            mimeType: textOf(raw.mimeType) || 'video/*',
+            mimeType: textOf(raw.mimeType) || 'video/*'
         }
     }
     if (kind === 'audio') {
@@ -271,14 +279,14 @@ function legacyData(kind: AssetKind, raw: Record<string, unknown>): unknown {
             url: textOf(raw.mediaUrl),
             ...(numberOf(raw.durationMs) > 0 ? {durationMs: numberOf(raw.durationMs)} : {}),
             bytes: numberOf(raw.bytes),
-            mimeType: textOf(raw.mimeType) || 'audio/*',
+            mimeType: textOf(raw.mimeType) || 'audio/*'
         }
     }
     return {
         url: textOf(raw.mediaUrl),
         bytes: numberOf(raw.bytes),
         mimeType: textOf(raw.mimeType) || 'application/octet-stream',
-        fileName: textOf(raw.fileName),
+        fileName: textOf(raw.fileName)
     }
 }
 
@@ -289,25 +297,29 @@ function normalizeAsset(value: unknown): Asset | null {
     if (!isKind(raw.kind)) return null
     if (typeof raw.title !== 'string' || !raw.title.trim()) return null
     const rawStatus = raw.status
-    const status: AssetStatus = rawStatus === 'archived'
-        ? 'archived'
-        : typeof rawStatus === 'string' && (STATUSES as readonly string[]).includes(rawStatus)
-            ? rawStatus as AssetStatus
-            : 'confirmed'
+    const status: AssetStatus =
+        rawStatus === 'archived'
+            ? 'archived'
+            : typeof rawStatus === 'string' && (STATUSES as readonly string[]).includes(rawStatus)
+              ? (rawStatus as AssetStatus)
+              : 'confirmed'
     const base = {
         id: raw.id,
         title: raw.title.trim(),
         coverUrl: textOf(raw.coverUrl),
-        tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0) : [],
+        tags: Array.isArray(raw.tags)
+            ? raw.tags.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0)
+            : [],
         ...(typeof raw.folderId === 'string' && raw.folderId.trim() ? {folderId: raw.folderId} : {}),
         category: isCategory(raw.category) ? raw.category : 'material',
         status,
-        source: typeof raw.source === 'string' && raw.source.trim()
-            ? raw.source.trim()
-            : translateGlobal('components.utils.studio.local-asset-library.1a84034b'),
+        source:
+            typeof raw.source === 'string' && raw.source.trim()
+                ? raw.source.trim()
+                : translateGlobal('components.utils.studio.local-asset-library.1a84034b'),
         ...(typeof raw.note === 'string' ? {note: raw.note} : {}),
         createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString(),
-        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date(0).toISOString(),
+        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date(0).toISOString()
     }
     const rawData = raw.data && typeof raw.data === 'object' ? raw.data : legacyData(raw.kind, raw)
     const data = normalizeData(raw.kind, rawData)
@@ -322,7 +334,7 @@ function normalizeFolder(value: unknown): LocalAssetFolder | null {
     return {
         id: raw.id,
         name: raw.name.trim(),
-        createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString(),
+        createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString()
     }
 }
 
@@ -334,15 +346,15 @@ export function readLocalAssetLibrary(storage: Storage): LocalAssetLibrary {
         if (!parsed || parsed.version !== 1) return createEmptyLocalAssetLibrary()
         const assets = Array.isArray(parsed.assets)
             ? parsed.assets.flatMap((item) => {
-                const asset = normalizeAsset(item)
-                return asset ? [asset] : []
-            })
+                  const asset = normalizeAsset(item)
+                  return asset ? [asset] : []
+              })
             : []
         const folders = Array.isArray(parsed.folders)
             ? parsed.folders.flatMap((item) => {
-                const folder = normalizeFolder(item)
-                return folder ? [folder] : []
-            })
+                  const folder = normalizeFolder(item)
+                  return folder ? [folder] : []
+              })
             : []
         return {version: 1, assets, folders}
     } catch {
@@ -359,15 +371,16 @@ export function writeLocalAssetLibrary(storage: Storage, library: LocalAssetLibr
 }
 
 export function localAssetSearchText(asset: Asset): string {
-    const body = asset.kind === 'text'
-        ? asset.data.content
-        : asset.kind === 'entity'
-            ? JSON.stringify(asset.data.definition)
-            : asset.kind === 'image'
+    const body =
+        asset.kind === 'text'
+            ? asset.data.content
+            : asset.kind === 'entity'
+              ? JSON.stringify(asset.data.definition)
+              : asset.kind === 'image'
                 ? asset.data.mimeType
                 : asset.kind === 'model'
-                    ? `${asset.data.fileName} ${asset.data.mimeType}`
-                    : asset.data.mimeType
+                  ? `${asset.data.fileName} ${asset.data.mimeType}`
+                  : asset.data.mimeType
     return [
         asset.title,
         body,
@@ -375,8 +388,10 @@ export function localAssetSearchText(asset: Asset): string {
         asset.source ?? '',
         ASSET_CATEGORY_LABELS[asset.category ?? 'material'],
         LOCAL_ASSET_KIND_LABELS[asset.kind],
-        asset.tags.join(' '),
-    ].join(' ').toLowerCase()
+        asset.tags.join(' ')
+    ]
+        .join(' ')
+        .toLowerCase()
 }
 
 export function formatLocalAssetBytes(bytes: number): string {
@@ -387,9 +402,10 @@ export function formatLocalAssetBytes(bytes: number): string {
 }
 
 export function createLocalAssetId(prefix: string): string {
-    const value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    const value =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     return `${prefix}-${value}`
 }
 
@@ -401,7 +417,8 @@ export function formatLocalAssetTime(value: string): string {
 
 export function assetMediaUrl(asset: Asset): string {
     if (asset.kind === 'image') return asset.data.dataUrl || asset.coverUrl
-    if (asset.kind === 'video' || asset.kind === 'audio' || asset.kind === 'model') return asset.data.url || asset.coverUrl
+    if (asset.kind === 'video' || asset.kind === 'audio' || asset.kind === 'model')
+        return asset.data.url || asset.coverUrl
     return asset.coverUrl
 }
 

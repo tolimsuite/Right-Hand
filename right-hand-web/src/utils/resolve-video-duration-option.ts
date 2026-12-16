@@ -1,6 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
 
-
 export interface ResolveVideoDurationOptionInput {
     recommendedDurationSeconds?: number | null
     durationOptions?: number[] | null
@@ -14,16 +13,14 @@ function toPositiveInt(raw: unknown): number | null {
 }
 
 export function readRecommendedDurationSeconds(
-    row: { recommendedDurationSeconds?: number | null } | null | undefined
+    row: {recommendedDurationSeconds?: number | null} | null | undefined
 ): number | null {
     return toPositiveInt(row?.recommendedDurationSeconds)
 }
 
 function normalizeDurationOptions(raw?: number[] | null): number[] {
     if (!Array.isArray(raw) || !raw.length) return []
-    const list = raw
-        .map((n) => toPositiveInt(n))
-        .filter((n): n is number => n != null)
+    const list = raw.map((n) => toPositiveInt(n)).filter((n): n is number => n != null)
     return [...new Set(list)].sort((a, b) => a - b)
 }
 
@@ -55,6 +52,9 @@ export function buildRecommendedDurationTipText(
     const recommended = toPositiveInt(recommendedSeconds)
     if (recommended == null) return ''
     const selected = toPositiveInt(selectedSeconds)
-    if (selected != null && selected === recommended) return translateGlobal('components.supporting.utils.resolve.video.duration.option.03c707be')
-    return translateGlobal('components.supporting.utils.resolve.video.duration.option.070cac1a', {p0: (recommended) ?? ''})
+    if (selected != null && selected === recommended)
+        return translateGlobal('components.supporting.utils.resolve.video.duration.option.03c707be')
+    return translateGlobal('components.supporting.utils.resolve.video.duration.option.070cac1a', {
+        p0: recommended ?? ''
+    })
 }

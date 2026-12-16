@@ -43,9 +43,7 @@ export function persistStoryboardDubbingModalGenSession(
         const composeBatchId = String(extra?.composeBatchId ?? prev?.composeBatchId ?? '').trim()
         const audioRecordIdRaw = extra?.audioRecordId ?? prev?.audioRecordId
         const audioRecordId =
-            audioRecordIdRaw != null &&
-            Number.isFinite(Number(audioRecordIdRaw)) &&
-            Number(audioRecordIdRaw) > 0
+            audioRecordIdRaw != null && Number.isFinite(Number(audioRecordIdRaw)) && Number(audioRecordIdRaw) > 0
                 ? Number(audioRecordIdRaw)
                 : undefined
         const lipSync = extra?.lipSync != null ? Boolean(extra.lipSync) : prev?.lipSync
@@ -63,8 +61,7 @@ export function persistStoryboardDubbingModalGenSession(
             resolvedScope
         )
         removeScopedSessionItem(STORYBOARD_DUBBING_MODAL_DISMISSED_KEY, resolvedScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearStoryboardDubbingModalGenSession(sessionScope?: ModalGenSessionScope | null) {
@@ -77,19 +74,12 @@ export function markStoryboardDubbingModalUserDismissed(
 ) {
     if (!(typeof window !== 'undefined')) return
     try {
-        writeScopedSessionItem(
-            STORYBOARD_DUBBING_MODAL_DISMISSED_KEY,
-            String(storyboardId),
-            sessionScope
-        )
+        writeScopedSessionItem(STORYBOARD_DUBBING_MODAL_DISMISSED_KEY, String(storyboardId), sessionScope)
         removeScopedSessionItem(STORYBOARD_DUBBING_MODAL_GEN_SESSION_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
-export function clearStoryboardDubbingModalUserDismissed(
-    sessionScope?: ModalGenSessionScope | null
-) {
+export function clearStoryboardDubbingModalUserDismissed(sessionScope?: ModalGenSessionScope | null) {
     removeScopedSessionItem(STORYBOARD_DUBBING_MODAL_DISMISSED_KEY, sessionScope)
 }
 
@@ -99,10 +89,7 @@ export function isStoryboardDubbingModalUserDismissed(
 ): boolean {
     if (!(typeof window !== 'undefined')) return false
     try {
-        return (
-            readScopedSessionItem(STORYBOARD_DUBBING_MODAL_DISMISSED_KEY, sessionScope) ===
-            String(storyboardId)
-        )
+        return readScopedSessionItem(STORYBOARD_DUBBING_MODAL_DISMISSED_KEY, sessionScope) === String(storyboardId)
     } catch {
         return false
     }
@@ -122,15 +109,11 @@ export function readStoryboardDubbingModalGenSession(
         if (!Number.isFinite(sceneIdx) || sceneIdx < 0) return null
         const composeBatchId = String(o.composeBatchId || '').trim()
         const audioRecordId =
-            o.audioRecordId != null &&
-            Number.isFinite(Number(o.audioRecordId)) &&
-            Number(o.audioRecordId) > 0
+            o.audioRecordId != null && Number.isFinite(Number(o.audioRecordId)) && Number(o.audioRecordId) > 0
                 ? Number(o.audioRecordId)
                 : undefined
         const taskId =
-            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0
-                ? Number(o.taskId)
-                : undefined
+            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0 ? Number(o.taskId) : undefined
         return {
             storyboardId,
             sceneIdx,

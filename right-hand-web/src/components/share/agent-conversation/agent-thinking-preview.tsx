@@ -15,13 +15,13 @@ export interface AgentThinkingPreviewProps {
 }
 
 export function AgentThinkingPreview({
-                                         reasoning = '',
-                                         steps,
-                                         live,
-                                         startedAt,
-                                         completedAt,
-                                         className = ''
-                                     }: AgentThinkingPreviewProps) {
+    reasoning = '',
+    steps,
+    live,
+    startedAt,
+    completedAt,
+    className = ''
+}: AgentThinkingPreviewProps) {
     return (
         <AgentThinkingProcess
             reasoning={reasoning}

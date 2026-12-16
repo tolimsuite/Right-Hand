@@ -1,1 +1,1 @@
-export {StudioFlowComposerRouter} from './composer/studio-flow-composer-router';
+export {StudioFlowComposerRouter} from './composer/studio-flow-composer-router'

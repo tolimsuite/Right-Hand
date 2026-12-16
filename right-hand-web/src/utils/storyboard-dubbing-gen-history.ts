@@ -21,10 +21,16 @@ export function mapComposeRecordToDubbingGenItem(
     return {
         id: Number.isFinite(recordId) && recordId > 0 ? `compose-${recordId}` : `compose-${url}`,
         url,
-        title: resolveStoryboardRecordDisplayName(row) || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.2d995a41'),
+        title:
+            resolveStoryboardRecordDisplayName(row) ||
+            translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.2d995a41'),
         dialogue: String(panel?.dialogue ?? '').trim(),
-        voiceName: String(panel?.dubbingVoiceName ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.65abf5eb'),
-        emotion: String(panel?.dubbingEmotion ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.a18f2e95')
+        voiceName:
+            String(panel?.dubbingVoiceName ?? '').trim() ||
+            translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.65abf5eb'),
+        emotion:
+            String(panel?.dubbingEmotion ?? '').trim() ||
+            translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.a18f2e95')
     }
 }
 
@@ -33,9 +39,7 @@ export function mergeComposeRecordsIntoDubbingGenHistory(
     rows: StoryboardRecordRow[],
     panel?: DubbingPanel | null
 ): DubbingGenHistoryItem[] {
-    const composeRows = rows.filter(
-        (r) => isComposeStoryboardVideoRecord(r) && String(r.fileUrl ?? '').trim()
-    )
+    const composeRows = rows.filter((r) => isComposeStoryboardVideoRecord(r) && String(r.fileUrl ?? '').trim())
     if (!composeRows.length) return existing
 
     const merged = [...existing]
@@ -54,9 +58,12 @@ export function mergeComposeRecordsIntoDubbingGenHistory(
                 id: String(prev.id).startsWith('compose-') ? prev.id : item.id,
                 title: item.title || prev.title,
                 dialogue: prev.dialogue || item.dialogue,
-                voiceName: prev.voiceName && prev.voiceName !== translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.65abf5eb')
-                    ? prev.voiceName
-                    : item.voiceName,
+                voiceName:
+                    prev.voiceName &&
+                    prev.voiceName !==
+                        translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.65abf5eb')
+                        ? prev.voiceName
+                        : item.voiceName,
                 emotion: prev.emotion || item.emotion
             }
             continue
@@ -84,10 +91,7 @@ export function mergeComposeRecordsIntoDubbingGenHistory(
     })
 }
 
-export function isSameDubbingGenHistory(
-    a: DubbingGenHistoryItem[],
-    b: DubbingGenHistoryItem[]
-): boolean {
+export function isSameDubbingGenHistory(a: DubbingGenHistoryItem[], b: DubbingGenHistoryItem[]): boolean {
     if (a.length !== b.length) return false
     return a.every((item, i) => item.id === b[i]?.id && item.url === b[i]?.url)
 }

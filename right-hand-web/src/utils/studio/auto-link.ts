@@ -13,10 +13,7 @@ function isDefaultAutoLinkTitle(title: string): boolean {
     return title === STUDIO_NODE_META.image.label || title === STUDIO_NODE_META.video.label
 }
 
-export function isStudioAutoLinkEnabled(
-    options: { autoLink?: boolean } | undefined,
-    defaultEnabled = true
-): boolean {
+export function isStudioAutoLinkEnabled(options: {autoLink?: boolean} | undefined, defaultEnabled = true): boolean {
     return options?.autoLink ?? defaultEnabled
 }
 
@@ -36,7 +33,7 @@ export type StudioAutoLinkApplyInput = {
     prompt: string
     targetNodeId: string
     targetKind: 'image' | 'video'
-    targetCenter: { x: number; y: number }
+    targetCenter: {x: number; y: number}
     candidates: StudioAutoLinkCandidate[]
     reserveImageOrdinals?: boolean
     existingRefIds?: ReadonlySet<string>
@@ -46,7 +43,7 @@ export type StudioAutoLinkApplyInput = {
 
 export type StudioAutoLinkApplyResult = {
     prompt: string
-    insertions?: Array<{ start: number; end: number; offset: number; growth: number; nodeId: string }>
+    insertions?: Array<{start: number; end: number; offset: number; growth: number; nodeId: string}>
     refs: Array<{
         id: string
         kind: 'node'
@@ -68,32 +65,27 @@ type HitRange = {
     previewUrl?: string
 }
 
-function nodeSize(node: StudioCanvasNode): { width: number; height: number } {
+function nodeSize(node: StudioCanvasNode): {width: number; height: number} {
     return {
         width: node.measured?.width ?? node.width ?? 280,
         height: node.measured?.height ?? node.height ?? 196
     }
 }
 
-function centerOf(c: { x: number; y: number; width: number; height: number }) {
+function centerOf(c: {x: number; y: number; width: number; height: number}) {
     return {x: c.x + c.width / 2, y: c.y + c.height / 2}
 }
 
-function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
+function distance(a: {x: number; y: number}, b: {x: number; y: number}) {
     return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-function rangesOverlap(
-    a: { start: number; end: number },
-    b: { start: number; end: number }
-) {
+function rangesOverlap(a: {start: number; end: number}, b: {start: number; end: number}) {
     return a.start < b.end && b.start < a.end
 }
 
-export function findStudioAutoLinkProtectedRanges(
-    prompt: string
-): Array<{ start: number; end: number }> {
-    const ranges: Array<{ start: number; end: number }> = []
+export function findStudioAutoLinkProtectedRanges(prompt: string): Array<{start: number; end: number}> {
+    const ranges: Array<{start: number; end: number}> = []
     for (let i = 0; i < prompt.length; i += 1) {
         if (prompt[i] !== '@') continue
         let end = i + 1
@@ -110,7 +102,7 @@ export function findStudioAutoLinkProtectedRanges(
 
 function resolveUniqueCandidates(
     candidates: StudioAutoLinkCandidate[],
-    targetCenter: { x: number; y: number }
+    targetCenter: {x: number; y: number}
 ): StudioAutoLinkCandidate[] {
     const byTitle = new Map<string, StudioAutoLinkCandidate[]>()
     for (const c of candidates) {
@@ -146,19 +138,21 @@ function toRef(hit: HitRange): StudioAutoLinkApplyResult['refs'][number] {
     }
 }
 
-export function applyStudioAutoLink(
-    input: StudioAutoLinkApplyInput
-): StudioAutoLinkApplyResult {
-    const unique = resolveUniqueCandidates(input.candidates, input.targetCenter).filter(candidate => {
+export function applyStudioAutoLink(input: StudioAutoLinkApplyInput): StudioAutoLinkApplyResult {
+    const unique = resolveUniqueCandidates(input.candidates, input.targetCenter).filter((candidate) => {
         const source = 'node:' + candidate.nodeId
-        return !input.existingRefIds?.has(source) && !input.existingSourceKeys?.has(source)
-            && !input.explicitTitles?.has(candidate.title)
+        return (
+            !input.existingRefIds?.has(source) &&
+            !input.existingSourceKeys?.has(source) &&
+            !input.explicitTitles?.has(candidate.title)
+        )
     })
     if (!unique.length) return {prompt: input.prompt, refs: [], changed: false}
     const protectedRanges = findStudioAutoLinkProtectedRanges(input.prompt)
     for (const range of protectedRanges) {
         for (const {title} of input.candidates) {
-            if (input.prompt.startsWith(title, range.start + 1)) range.end = Math.max(range.end, range.start + 1 + title.length)
+            if (input.prompt.startsWith(title, range.start + 1))
+                range.end = Math.max(range.end, range.start + 1 + title.length)
         }
     }
     if (input.reserveImageOrdinals) protectedRanges.push(...findStudioImageOrdinals(input.prompt))
@@ -173,8 +167,8 @@ export function applyStudioAutoLink(
             if (start < 0) break
             const end = start + title.length
             const range = {start, end}
-            const blocked = protectedRanges.some((p) => rangesOverlap(range, p))
-                || taken.some((t) => rangesOverlap(range, t))
+            const blocked =
+                protectedRanges.some((p) => rangesOverlap(range, p)) || taken.some((t) => rangesOverlap(range, t))
             if (!blocked) {
                 taken.push({
                     start,

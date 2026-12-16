@@ -1,14 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
 
 export type StudioFlowPipelineStageId =
-    | 'p0-create'
-    | 'p1-config'
-    | 'p2-script'
-    | 'p3-rps'
-    | 'p4-rps-image'
-    | 'p5-storyboard'
-    | 'p6-video'
-    | 'p7-delivery'
+    'p0-create' | 'p1-config' | 'p2-script' | 'p3-rps' | 'p4-rps-image' | 'p5-storyboard' | 'p6-video' | 'p7-delivery'
 
 export type StudioFlowPipelinePhase = 'running' | 'await-confirm' | 'paused' | 'completed'
 
@@ -103,10 +96,7 @@ export function studioFlowPipelineStorageKey(projectId: number, episodeId: numbe
     return `studio-flow-pipeline:${projectId}:${episodeId}`
 }
 
-export function readStudioFlowPipelineState(
-    projectId: number,
-    episodeId: number
-): StudioFlowPipelineState | null {
+export function readStudioFlowPipelineState(projectId: number, episodeId: number): StudioFlowPipelineState | null {
     if (typeof window === 'undefined') return null
     const raw = window.localStorage.getItem(studioFlowPipelineStorageKey(projectId, episodeId))
     if (!raw) return null
@@ -121,24 +111,16 @@ export function readStudioFlowPipelineState(
 
 export function writeStudioFlowPipelineState(state: StudioFlowPipelineState): void {
     if (typeof window === 'undefined') return
-    window.localStorage.setItem(
-        studioFlowPipelineStorageKey(state.projectId, state.episodeId),
-        JSON.stringify(state)
-    )
+    window.localStorage.setItem(studioFlowPipelineStorageKey(state.projectId, state.episodeId), JSON.stringify(state))
 }
 
-export function nextStudioFlowPipelineStage(
-    stageId: StudioFlowPipelineStageId
-): StudioFlowPipelineStageId | null {
+export function nextStudioFlowPipelineStage(stageId: StudioFlowPipelineStageId): StudioFlowPipelineStageId | null {
     const index = STUDIO_FLOW_PIPELINE_STAGES.findIndex((stage) => stage.id === stageId)
     if (index < 0 || index >= STUDIO_FLOW_PIPELINE_STAGES.length - 1) return null
     return STUDIO_FLOW_PIPELINE_STAGES[index + 1]?.id ?? null
 }
 
-export function createStudioFlowPipelineState(
-    projectId: number,
-    episodeId: number
-): StudioFlowPipelineState {
+export function createStudioFlowPipelineState(projectId: number, episodeId: number): StudioFlowPipelineState {
     return {
         projectId,
         episodeId,

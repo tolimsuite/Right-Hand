@@ -5,7 +5,6 @@ import {
     isTaskBackgroundRunningMessage
 } from '@/utils/task-sse-silent-disconnect'
 
-
 export function shouldDropImageBatchRestoreBecauseFollowing(following: boolean): boolean {
     return Boolean(following)
 }
@@ -25,18 +24,12 @@ function positiveIds(ids: number[]): number[] {
     return ids.filter((id) => Number.isFinite(id) && id > 0)
 }
 
-export function resolveImageBatchLoadingTargetIds(
-    targets: number[],
-    storyboardIds: number[]
-): number[] {
+export function resolveImageBatchLoadingTargetIds(targets: number[], storyboardIds: number[]): number[] {
     const explicit = positiveIds(targets)
     return explicit.length ? explicit : positiveIds(storyboardIds)
 }
 
-export function shouldClearNonTargetImageBatchPanelStatus(
-    explicitTargets: number[],
-    storyboardId: number
-): boolean {
+export function shouldClearNonTargetImageBatchPanelStatus(explicitTargets: number[], storyboardId: number): boolean {
     const explicit = positiveIds(explicitTargets)
     return explicit.length > 0 && !explicit.includes(storyboardId)
 }
@@ -91,8 +84,14 @@ export function shouldKeepVideoBatchLoadingAfterFollowMessage(message: unknown):
         isNavigationOrSuspendBatchMessage(message) ||
         isTaskBackgroundRunningMessage(message) ||
         isContextSwitchKeepAliveMessage(message) ||
-        includesLocalizedText(text, 'components.supporting.utils.storyboard.image.batch.restore.gate.video_task_not_ready') ||
-        includesLocalizedText(text, 'components.supporting.utils.storyboard.image.batch.restore.gate.storyboard_not_saved')
+        includesLocalizedText(
+            text,
+            'components.supporting.utils.storyboard.image.batch.restore.gate.video_task_not_ready'
+        ) ||
+        includesLocalizedText(
+            text,
+            'components.supporting.utils.storyboard.image.batch.restore.gate.storyboard_not_saved'
+        )
     )
 }
 

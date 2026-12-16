@@ -10,18 +10,18 @@ export const PROJECT_CONFIG_ASSETS_STYLE_LOCK_HINT_KEY =
 export type ProjectConfigLockReason = 'storyboard' | 'assets'
 
 export function hasLocalSceneCharacterPropAssets(
-    sceneCharacter?: { scenes?: unknown[]; characters?: unknown[]; props?: unknown[] } | null
+    sceneCharacter?: {scenes?: unknown[]; characters?: unknown[]; props?: unknown[]} | null
 ): boolean {
     if (!sceneCharacter) return false
     return (
-        (sceneCharacter.scenes?.length ?? 0) > 0
-        || (sceneCharacter.characters?.length ?? 0) > 0
-        || (sceneCharacter.props?.length ?? 0) > 0
+        (sceneCharacter.scenes?.length ?? 0) > 0 ||
+        (sceneCharacter.characters?.length ?? 0) > 0 ||
+        (sceneCharacter.props?.length ?? 0) > 0
     )
 }
 
 export function hasStudioFlowSceneCharacterPropNodes(
-    nodes: Array<Pick<StudioCanvasNode, 'data'> | { data?: StudioCanvasNode['data'] }>
+    nodes: Array<Pick<StudioCanvasNode, 'data'> | {data?: StudioCanvasNode['data']}>
 ): boolean {
     return nodes.some((node) => {
         const binding = node.data?.flowBinding
@@ -31,14 +31,11 @@ export function hasStudioFlowSceneCharacterPropNodes(
     })
 }
 
-function rpsListHasRows(result: { total?: number; rows?: unknown[] } | null | undefined): boolean {
+function rpsListHasRows(result: {total?: number; rows?: unknown[]} | null | undefined): boolean {
     return Number(result?.total) > 0 || (Array.isArray(result?.rows) && result.rows.length > 0)
 }
 
-export async function hasRemoteSceneCharacterPropAssets(
-    projectId: number,
-    episodeId: number
-): Promise<boolean> {
+export async function hasRemoteSceneCharacterPropAssets(projectId: number, episodeId: number): Promise<boolean> {
     if (!projectId) return false
     try {
         const [scenes, characters, props] = await Promise.all([
@@ -54,8 +51,8 @@ export async function hasRemoteSceneCharacterPropAssets(
 
 export function hasImmediateProjectConfigAssetLock(options?: {
     styleLocked?: boolean
-    sceneCharacter?: { scenes?: unknown[]; characters?: unknown[]; props?: unknown[] } | null
-    nodes?: Array<Pick<StudioCanvasNode, 'data'> | { data?: StudioCanvasNode['data'] }>
+    sceneCharacter?: {scenes?: unknown[]; characters?: unknown[]; props?: unknown[]} | null
+    nodes?: Array<Pick<StudioCanvasNode, 'data'> | {data?: StudioCanvasNode['data']}>
 }): boolean {
     if (options?.styleLocked) return true
     if (hasLocalSceneCharacterPropAssets(options?.sceneCharacter)) return true
@@ -68,8 +65,8 @@ export async function hasProjectSceneCharacterPropAssets(
     episodeId: number,
     options?: {
         styleLocked?: boolean
-        sceneCharacter?: { scenes?: unknown[]; characters?: unknown[]; props?: unknown[] } | null
-        nodes?: Array<Pick<StudioCanvasNode, 'data'> | { data?: StudioCanvasNode['data'] }>
+        sceneCharacter?: {scenes?: unknown[]; characters?: unknown[]; props?: unknown[]} | null
+        nodes?: Array<Pick<StudioCanvasNode, 'data'> | {data?: StudioCanvasNode['data']}>
     }
 ): Promise<boolean> {
     if (hasImmediateProjectConfigAssetLock(options)) return true

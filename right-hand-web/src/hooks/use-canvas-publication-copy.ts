@@ -5,7 +5,7 @@ import type {CanvasCopyJob} from '@/types/canvas-api'
 import {
     canvasPublicationCopy,
     canvasPublicationCopyAction,
-    canvasPublicationCopyStatus,
+    canvasPublicationCopyStatus
 } from '@/utils/canvas/canvas-publication-api'
 import {canvasOperationId} from '@/utils/canvas/canvas-id'
 import {apiErrorMessage} from '@/utils/api-error'
@@ -37,8 +37,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
         let saved = ''
         try {
             saved = localStorage.getItem(storageKey) || ''
-        } catch {
-        }
+        } catch {}
         key.current = saved || key.current
         if (!token || !userId || !key.current)
             return () => {
@@ -59,10 +58,14 @@ export function useCanvasPublicationCopy(publicationId: string) {
                 }
             } catch (e) {
                 if (!cancelled && version === actionVersion.current)
-                    setError(apiErrorMessage(e, translate('components.supporting.hooks.use.canvas.publication.copy.0524d42e')))
+                    setError(
+                        apiErrorMessage(
+                            e,
+                            translate('components.supporting.hooks.use.canvas.publication.copy.0524d42e')
+                        )
+                    )
             }
-            if (!cancelled)
-                timer = setTimeout(() => void poll(), document.hidden ? 5000 : 1500)
+            if (!cancelled) timer = setTimeout(() => void poll(), document.hidden ? 5000 : 1500)
         }
 
         void poll()
@@ -84,8 +87,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
             key.current = canvasOperationId('publication-copy')
             try {
                 localStorage.setItem(storageKey, key.current)
-            } catch {
-            }
+            } catch {}
         }
         try {
             const next =
@@ -96,7 +98,9 @@ export function useCanvasPublicationCopy(publicationId: string) {
             setJob(next)
         } catch (e) {
             if (active.current && expectedIdentity === identity.current)
-                setError(apiErrorMessage(e, translate('components.supporting.hooks.use.canvas.publication.copy.26d0bc87')))
+                setError(
+                    apiErrorMessage(e, translate('components.supporting.hooks.use.canvas.publication.copy.26d0bc87'))
+                )
         } finally {
             request.current = false
             if (active.current && expectedIdentity === identity.current) {
@@ -112,6 +116,6 @@ export function useCanvasPublicationCopy(publicationId: string) {
         busy,
         start: () => act('start'),
         cancel: () => act('cancel'),
-        retry: () => act('retry'),
+        retry: () => act('retry')
     }
 }

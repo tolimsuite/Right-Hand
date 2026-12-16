@@ -13,9 +13,7 @@ let listenerAttached = false
 function isInteractiveTarget(target: EventTarget | null): boolean {
     if (!(target instanceof Element)) return false
     return Boolean(
-        target.closest(
-            'input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="slider"]'
-        )
+        target.closest('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="slider"]')
     )
 }
 
@@ -60,10 +58,7 @@ function promoteEntry(entry: PlaybackShortcutEntry) {
     activeEntries.push(entry)
 }
 
-export function useVideoPlaybackSpaceShortcut(
-    enabled: boolean,
-    toggle: () => void | Promise<void>
-) {
+export function useVideoPlaybackSpaceShortcut(enabled: boolean, toggle: () => void | Promise<void>) {
     const entryRef = useRef<PlaybackShortcutEntry | null>(null)
     if (!entryRef.current) {
         entryRef.current = {enabled: false, toggle}

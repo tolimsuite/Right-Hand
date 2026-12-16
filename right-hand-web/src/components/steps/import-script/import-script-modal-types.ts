@@ -25,11 +25,7 @@ export function isVideoAsset(asset: Record<string, unknown> | null | undefined):
     return videoExtension.test(url) || videoExtension.test(name) || mime.startsWith('video/')
 }
 
-export function categoryToSelection(
-    category: AssetCenterCategoryTreeVO,
-    projectId: number,
-    episodeId: number
-) {
+export function categoryToSelection(category: AssetCenterCategoryTreeVO, projectId: number, episodeId: number) {
     const code = category.categoryCode || ''
     return {
         key: code,

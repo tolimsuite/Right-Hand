@@ -42,16 +42,46 @@ import {composerRefNodeId} from '@/utils/studio/composer-refs'
 import {removeComposerRefs} from '@/utils/studio/connection-reference'
 
 const FORBIDDEN_KEYS = new Set([
-    'taskid', 'remotetaskid', 'taskstatus', 'resulturl', 'outputurl', 'mediaurl',
-    'billing', 'balance', 'userid', 'ownerid', 'memberrole', 'permissions',
-    'locktoken', 'operationrunid', 'audiorunid', 'storyboardprompttaskid',
-    'storyboardpromptstatus', 'errormessage', 'createdat', 'updatedat',
-    'modelcostcredits', 'modelisfree', 'status', 'progress', 'selectedresult', 'currentresult'
+    'taskid',
+    'remotetaskid',
+    'taskstatus',
+    'resulturl',
+    'outputurl',
+    'mediaurl',
+    'billing',
+    'balance',
+    'userid',
+    'ownerid',
+    'memberrole',
+    'permissions',
+    'locktoken',
+    'operationrunid',
+    'audiorunid',
+    'storyboardprompttaskid',
+    'storyboardpromptstatus',
+    'errormessage',
+    'createdat',
+    'updatedat',
+    'modelcostcredits',
+    'modelisfree',
+    'status',
+    'progress',
+    'selectedresult',
+    'currentresult'
 ])
 
 const NODE_KINDS = new Set<NodeKind>([
-    'image', 'video', 'frame_breakdown', 'smart_edit', 'text', 'storyboard_script', 'director', 'style_library',
-    'official_asset', 'voice', 'note'
+    'image',
+    'video',
+    'frame_breakdown',
+    'smart_edit',
+    'text',
+    'storyboard_script',
+    'director',
+    'style_library',
+    'official_asset',
+    'voice',
+    'note'
 ])
 
 export type CanvasSerializedObject = {
@@ -60,7 +90,7 @@ export type CanvasSerializedObject = {
     payload: Record<string, unknown>
 }
 
-export type CanvasDeferredNodePosition = { x: number; y: number }
+export type CanvasDeferredNodePosition = {x: number; y: number}
 
 export function preserveCanvasTransientNodes(
     authoritative: WorkspaceData,
@@ -73,9 +103,12 @@ export function preserveCanvasTransientNodes(
     const pendingIds = new Set(pending.map((node) => node.id))
     for (const node of pending) existing.add(node.id)
     const edgeIds = new Set(authoritative.edges.map((edge) => edge.id))
-    const pendingEdges = local.edges.filter((edge) =>
-        (pendingIds.has(edge.source) || pendingIds.has(edge.target))
-        && existing.has(edge.source) && existing.has(edge.target) && !edgeIds.has(edge.id)
+    const pendingEdges = local.edges.filter(
+        (edge) =>
+            (pendingIds.has(edge.source) || pendingIds.has(edge.target)) &&
+            existing.has(edge.source) &&
+            existing.has(edge.target) &&
+            !edgeIds.has(edge.id)
     )
     return {
         ...authoritative,
@@ -168,9 +201,7 @@ export function applyCanvasDeferredNodePositions(
 }
 
 function record(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value)
-        ? value as Record<string, unknown>
-        : {}
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
 function finite(value: unknown, fallback: number): number {
@@ -180,15 +211,19 @@ function finite(value: unknown, fallback: number): number {
 
 export function sanitizeCanvasClientValue(value: unknown): unknown {
     if (Array.isArray(value)) {
-        return value
-            .map(sanitizeCanvasClientValue)
-            .filter((item) => item !== undefined)
+        return value.map(sanitizeCanvasClientValue).filter((item) => item !== undefined)
     }
     if (value && typeof value === 'object') {
         const result: Record<string, unknown> = {}
         for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
             const normalized = key.toLowerCase()
-            if (FORBIDDEN_KEYS.has(normalized) || normalized.endsWith('taskid') || normalized.endsWith('url') || normalized.endsWith('urls')) continue
+            if (
+                FORBIDDEN_KEYS.has(normalized) ||
+                normalized.endsWith('taskid') ||
+                normalized.endsWith('url') ||
+                normalized.endsWith('urls')
+            )
+                continue
             const safeChild = sanitizeCanvasClientValue(child)
             if (safeChild !== undefined) result[key] = safeChild
         }
@@ -204,14 +239,27 @@ export function sanitizeCanvasClientValue(value: unknown): unknown {
 
 function resourceIdsFromNode(data: NodeData): string[] {
     const ids = [
-        ...(data.kind === 'smart_edit' ? data.canvasPrimaryResourceId ? [data.canvasPrimaryResourceId] : [] : Array.isArray(data.canvasResourceIds) ? data.canvasResourceIds : []),
-        ...(data.smartEdit ? smartEditMediaClips(data.smartEdit.timeline).flatMap((clip) => clip.sourceResourceId ? [clip.sourceResourceId] : []) : []),
+        ...(data.kind === 'smart_edit'
+            ? data.canvasPrimaryResourceId
+                ? [data.canvasPrimaryResourceId]
+                : []
+            : Array.isArray(data.canvasResourceIds)
+              ? data.canvasResourceIds
+              : []),
+        ...(data.smartEdit
+            ? smartEditMediaClips(data.smartEdit.timeline).flatMap((clip) =>
+                  clip.sourceResourceId ? [clip.sourceResourceId] : []
+              )
+            : []),
         ...(data.gridStoryboard?.cells || []).map((cell) => cell.resourceId).filter((id): id is string => Boolean(id)),
         ...(data.layerSeparation?.backgroundResourceId ? [data.layerSeparation.backgroundResourceId] : []),
-        ...(data.layerSeparation?.layers || []).map((layer) => layer.resourceId).filter((id): id is string => Boolean(id))
+        ...(data.layerSeparation?.layers || [])
+            .map((layer) => layer.resourceId)
+            .filter((id): id is string => Boolean(id))
     ]
     const unique = [...new Set(ids.map(String).filter((id) => /^\d+$/.test(id) && id !== '0'))]
-    if (data.kind === 'smart_edit' && unique.length > 25) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.55f80a56'))
+    if (data.kind === 'smart_edit' && unique.length > 25)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.55f80a56'))
     return unique.slice(0, 25)
 }
 
@@ -233,7 +281,7 @@ function restoreSmartEdit(value: unknown, resources: Map<string, CanvasResource>
     return {...base, timeline}
 }
 
-function nodeSize(node: CanvasNode): { width: number; height: number } {
+function nodeSize(node: CanvasNode): {width: number; height: number} {
     const fallback = NODE_DEFAULT_DIMENSIONS[node.data.kind]
     return {
         width: finite(node.data.displayWidth ?? node.width, fallback.width),
@@ -242,33 +290,43 @@ function nodeSize(node: CanvasNode): { width: number; height: number } {
 }
 
 function serializedNodeData(data: NodeData, nodeId: string) {
-    const imageToolOptions = data.imageToolOptions?.sourceNodeId === nodeId
-        ? undefined
-        : data.imageToolOptions
+    const imageToolOptions = data.imageToolOptions?.sourceNodeId === nodeId ? undefined : data.imageToolOptions
     const persistedData = {
-        ...data, canvasResourceIds: resourceIdsFromNode(data),
+        ...data,
+        canvasResourceIds: resourceIdsFromNode(data),
         ...(data.kind === 'text' ? {documentContent: data.documentContent || ''} : {}),
-        imageToolOptions, canvasCurrentTaskId: undefined,
-        canvasCurrentResultId: undefined, canvasLatestTaskStatus: undefined,
-        ...(data.kind === 'voice' ? {
-            canvasAudioSelectionVersion: undefined,
-            audioDurationSeconds: undefined, mediaKind: undefined
-        } : {})
+        imageToolOptions,
+        canvasCurrentTaskId: undefined,
+        canvasCurrentResultId: undefined,
+        canvasLatestTaskStatus: undefined,
+        ...(data.kind === 'voice'
+            ? {
+                  canvasAudioSelectionVersion: undefined,
+                  audioDurationSeconds: undefined,
+                  mediaKind: undefined
+              }
+            : {})
     }
     if (!data.smartEdit) return record(sanitizeCanvasClientValue(persistedData))
     const timeline = {...data.smartEdit.timeline}
-    for (const lane of ['videoClips', 'overlayClips', 'audioClips'] as const) Object.assign(timeline, {
-        [lane]: timeline[lane].map((clip) => ({
-            ...clip,
-            invalid: undefined
-        }))
-    })
-    return record(sanitizeCanvasClientValue({
-        ...persistedData, smartEdit: {
-            ...data.smartEdit,
-            timelineInitialized: data.smartEdit.timelineInitialized === true, timeline, jobId: undefined
-        }
-    }))
+    for (const lane of ['videoClips', 'overlayClips', 'audioClips'] as const)
+        Object.assign(timeline, {
+            [lane]: timeline[lane].map((clip) => ({
+                ...clip,
+                invalid: undefined
+            }))
+        })
+    return record(
+        sanitizeCanvasClientValue({
+            ...persistedData,
+            smartEdit: {
+                ...data.smartEdit,
+                timelineInitialized: data.smartEdit.timelineInitialized === true,
+                timeline,
+                jobId: undefined
+            }
+        })
+    )
 }
 
 export function serializeCanvasWorkspace(workspace: WorkspaceData): CanvasSerializedObject[] {
@@ -279,11 +337,17 @@ export function serializeCanvasWorkspace(workspace: WorkspaceData): CanvasSerial
         objectType: 'NODE',
         payload: {
             nodeType: String(node.data.kind || 'note').toUpperCase(),
-            title: node.data.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3'),
+            title:
+                node.data.title ||
+                translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3'),
             position: {x: finite(node.position.x, 0), y: finite(node.position.y, 0)},
             size: nodeSize(node),
             prompt: node.data.prompt || '',
-            ...(['text', 'voice'].includes(node.data.kind) && node.data.documentContent ? {textContent: node.data.documentContent} : node.data.kind === 'text' ? {textContent: ''} : {}),
+            ...(['text', 'voice'].includes(node.data.kind) && node.data.documentContent
+                ? {textContent: node.data.documentContent}
+                : node.data.kind === 'text'
+                  ? {textContent: ''}
+                  : {}),
             ...(node.data.negativePrompt ? {negativePrompt: node.data.negativePrompt} : {}),
             parameters: record(sanitizeCanvasClientValue(record(node.data.generationOptions))),
             resourceIds: resourceIdsFromNode(node.data),
@@ -327,7 +391,7 @@ export function serializeCanvasWorkspace(workspace: WorkspaceData): CanvasSerial
     return [...nodes, ...edges, ...groups]
 }
 
-export function serializeCanvasPersonalView(viewport: { x: number; y: number; zoom: number }) {
+export function serializeCanvasPersonalView(viewport: {x: number; y: number; zoom: number}) {
     return {
         x: finite(viewport.x, 0),
         y: finite(viewport.y, 0),
@@ -352,25 +416,33 @@ function taskStatus(value: unknown): TaskStatus {
 
 function hydrateTasks(tasks: CanvasTaskProjection[], nodes: CanvasNode[]): Task[] {
     const nodeKinds = new Map(nodes.map((node) => [node.id, node.data.kind]))
-    return tasks.filter((task) => (task.taskId != null || task.operationId) && task.objectId != null).map((task) => ({
-        id: task.taskId != null ? String(task.taskId) : `canvas-pending:${String(task.operationId)}`,
-        nodeId: String(task.objectId),
-        targetNodeIds: [String(task.objectId)],
-        title: nodeKinds.get(String(task.objectId)) === 'voice' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.dc5a75bc')
-            : task.mediaType === 'TEXT' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.988a3632') : task.mediaType === 'VIDEO' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.e8651a35') : translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.6e18e986'),
-        stage: canvasTaskState(task).stage,
-        progress: canvasTaskProgress(task) ?? 0,
-        canvasProgress: canvasTaskProgress(task),
-        canvasVideoFinishEta: canvasVideoFinishEta(task),
-        canvasAwaitingVerification: canvasTaskAwaitingVerification(task),
-        status: taskStatus(task.status),
-        ...(task.taskId != null ? {canvasTaskId: String(task.taskId)} : {}),
-        ...(task.operationId ? {canvasOperationId: task.operationId} : {}),
-        canCancel: task.canCancel,
-        errorMessage: task.errorMessage || undefined,
-        createdAt: task.createTime || task.updateTime || new Date(0).toISOString(),
-        updatedAt: task.updateTime || task.createTime || new Date(0).toISOString()
-    }))
+    return tasks
+        .filter((task) => (task.taskId != null || task.operationId) && task.objectId != null)
+        .map((task) => ({
+            id: task.taskId != null ? String(task.taskId) : `canvas-pending:${String(task.operationId)}`,
+            nodeId: String(task.objectId),
+            targetNodeIds: [String(task.objectId)],
+            title:
+                nodeKinds.get(String(task.objectId)) === 'voice'
+                    ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.dc5a75bc')
+                    : task.mediaType === 'TEXT'
+                      ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.988a3632')
+                      : task.mediaType === 'VIDEO'
+                        ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.e8651a35')
+                        : translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.6e18e986'),
+            stage: canvasTaskState(task).stage,
+            progress: canvasTaskProgress(task) ?? 0,
+            canvasProgress: canvasTaskProgress(task),
+            canvasVideoFinishEta: canvasVideoFinishEta(task),
+            canvasAwaitingVerification: canvasTaskAwaitingVerification(task),
+            status: taskStatus(task.status),
+            ...(task.taskId != null ? {canvasTaskId: String(task.taskId)} : {}),
+            ...(task.operationId ? {canvasOperationId: task.operationId} : {}),
+            canCancel: task.canCancel,
+            errorMessage: task.errorMessage || undefined,
+            createdAt: task.createTime || task.updateTime || new Date(0).toISOString(),
+            updatedAt: task.updateTime || task.createTime || new Date(0).toISOString()
+        }))
 }
 
 export function mergeCanvasTaskProjections(
@@ -387,9 +459,13 @@ export function mergeCanvasTaskProjections(
         if (task.objectId == null) withoutObject.push(task)
         else {
             const latest = byObject.get(String(task.objectId))
-            if (latest && isCanvasTaskTerminal(latest.status)
-                && ((task.taskId != null && String(latest.taskId) === String(task.taskId))
-                    || (task.operationId && task.operationId === latest.operationId))) continue
+            if (
+                latest &&
+                isCanvasTaskTerminal(latest.status) &&
+                ((task.taskId != null && String(latest.taskId) === String(task.taskId)) ||
+                    (task.operationId && task.operationId === latest.operationId))
+            )
+                continue
             byObject.set(String(task.objectId), task)
         }
     }
@@ -412,15 +488,20 @@ export function hydrateCanvasWorkspace(input: {
     const empty = createEmptyWorkspace(input.scopeKey, 'free')
     const resources = new Map((input.resources || []).map((item) => [String(item.resourceId), item]))
     const currentResults = new Map((input.currentResults || []).map((item) => [String(item.objectId), item]))
-    const taskByObject = new Map((input.tasks || [])
-        .filter((item) => item.objectId != null)
-        .map((item) => [String(item.objectId), item]))
-    const runtimeTaskByObject = new Map((input.tasks || [])
-        .filter((item) => item.objectId != null
-            && (input.runtimeTaskIds == null
-                || (item.taskId != null && input.runtimeTaskIds.has(String(item.taskId)))
-                || (item.operationId != null && input.runtimeTaskIds.has(`operation:${String(item.operationId)}`))))
-        .map((item) => [String(item.objectId), item]))
+    const taskByObject = new Map(
+        (input.tasks || []).filter((item) => item.objectId != null).map((item) => [String(item.objectId), item])
+    )
+    const runtimeTaskByObject = new Map(
+        (input.tasks || [])
+            .filter(
+                (item) =>
+                    item.objectId != null &&
+                    (input.runtimeTaskIds == null ||
+                        (item.taskId != null && input.runtimeTaskIds.has(String(item.taskId))) ||
+                        (item.operationId != null && input.runtimeTaskIds.has(`operation:${String(item.operationId)}`)))
+            )
+            .map((item) => [String(item.objectId), item])
+    )
     const nodes: CanvasNode[] = []
     const edges: FlowEdge[] = []
     const groups: Group[] = []
@@ -437,107 +518,179 @@ export function hydrateCanvasWorkspace(input: {
             const latestTask = taskByObject.get(String(object.objectId))
             const runtimeTask = runtimeTaskByObject.get(String(object.objectId))
             const locallyReserved = input.reservedNodeIds?.has(String(object.objectId)) === true
-            const awaitingCurrentResult = runtimeTask?.taskId != null
-                && input.pendingResultTaskIds?.has(String(runtimeTask.taskId)) === true
-                && needsCanvasTerminalResult(runtimeTask, current, object.objectVersion)
+            const awaitingCurrentResult =
+                runtimeTask?.taskId != null &&
+                input.pendingResultTaskIds?.has(String(runtimeTask.taskId)) === true &&
+                needsCanvasTerminalResult(runtimeTask, current, object.objectVersion)
             const kind = nodeKind(stored.kind || content.nodeType)
-            const expectedMediaType = kind === 'video' || kind === 'frame_breakdown' || kind === 'smart_edit' ? 'VIDEO' : kind === 'voice' ? 'AUDIO' : kind === 'image' || kind === 'official_asset' || kind === 'style_library' ? 'IMAGE' : null
+            const expectedMediaType =
+                kind === 'video' || kind === 'frame_breakdown' || kind === 'smart_edit'
+                    ? 'VIDEO'
+                    : kind === 'voice'
+                      ? 'AUDIO'
+                      : kind === 'image' || kind === 'official_asset' || kind === 'style_library'
+                        ? 'IMAGE'
+                        : null
             const currentProjection = projectCanvasCurrentResult(current, resources, expectedMediaType)
             const persistedResourceIds = Array.isArray(content.resourceIds) ? content.resourceIds.map(String) : []
-            const resourceIds = [...new Set([
-                ...(currentProjection?.resourceId ? [currentProjection.resourceId] : []),
-                ...persistedResourceIds
-            ])]
-            const primaryResourceId = currentProjection?.resourceId
-                || (stored.canvasPrimaryResourceId == null ? '' : String(stored.canvasPrimaryResourceId))
-            const audioInputIds = new Set(kind === 'voice' && Array.isArray(record(content.parameters).audioResourceIds)
-                ? (record(content.parameters).audioResourceIds as unknown[]).map(String) : [])
+            const resourceIds = [
+                ...new Set([
+                    ...(currentProjection?.resourceId ? [currentProjection.resourceId] : []),
+                    ...persistedResourceIds
+                ])
+            ]
+            const primaryResourceId =
+                currentProjection?.resourceId ||
+                (stored.canvasPrimaryResourceId == null ? '' : String(stored.canvasPrimaryResourceId))
+            const audioInputIds = new Set(
+                kind === 'voice' && Array.isArray(record(content.parameters).audioResourceIds)
+                    ? (record(content.parameters).audioResourceIds as unknown[]).map(String)
+                    : []
+            )
             const firstResource = resourceIds
-                .filter(id => !audioInputIds.has(id) || id === currentProjection?.resourceId)
+                .filter((id) => !audioInputIds.has(id) || id === currentProjection?.resourceId)
                 .map((id) => resources.get(id))
-                .find((item) => item && (!expectedMediaType || item.mediaType === expectedMediaType) && (!primaryResourceId || String(item.resourceId) === primaryResourceId))
+                .find(
+                    (item) =>
+                        item &&
+                        (!expectedMediaType || item.mediaType === expectedMediaType) &&
+                        (!primaryResourceId || String(item.resourceId) === primaryResourceId)
+                )
             const audioTextVersion = Number(stored.audioTextSelectionVersion)
-            const audioTextCurrent = kind === 'voice' && !!content.textContent && Number.isSafeInteger(audioTextVersion) && audioTextVersion >= 0
-                && Number(current?.selectionVersion ?? 0) <= Number(stored.audioTextSelectionVersion ?? 0)
-            const mediaUrl = audioTextCurrent ? undefined : currentProjection?.mediaUrl || (stored.imagePurpose === 'grid_storyboard' || (kind === 'smart_edit' && !primaryResourceId) ? undefined : firstResource?.displayUrl || firstResource?.resourceUrl) || undefined
+            const audioTextCurrent =
+                kind === 'voice' &&
+                !!content.textContent &&
+                Number.isSafeInteger(audioTextVersion) &&
+                audioTextVersion >= 0 &&
+                Number(current?.selectionVersion ?? 0) <= Number(stored.audioTextSelectionVersion ?? 0)
+            const mediaUrl = audioTextCurrent
+                ? undefined
+                : currentProjection?.mediaUrl ||
+                  (stored.imagePurpose === 'grid_storyboard' || (kind === 'smart_edit' && !primaryResourceId)
+                      ? undefined
+                      : firstResource?.displayUrl || firstResource?.resourceUrl) ||
+                  undefined
             const smartEdit = kind === 'smart_edit' ? restoreSmartEdit(stored.smartEdit, resources) : undefined
             const storedGrid = record(stored.gridStoryboard)
             const gridStoryboard = Array.isArray(storedGrid.cells)
                 ? {
-                    ...storedGrid,
-                    cells: storedGrid.cells.map((value) => {
-                        const cell = record(value)
-                        const resourceId = cell.resourceId == null ? '' : String(cell.resourceId)
-                        const resource = resources.get(resourceId)
-                        return resource ? {...cell, mediaUrl: canvasResourceDisplayUrl(resource)} : cell
-                    })
-                }
+                      ...storedGrid,
+                      cells: storedGrid.cells.map((value) => {
+                          const cell = record(value)
+                          const resourceId = cell.resourceId == null ? '' : String(cell.resourceId)
+                          const resource = resources.get(resourceId)
+                          return resource ? {...cell, mediaUrl: canvasResourceDisplayUrl(resource)} : cell
+                      })
+                  }
                 : undefined
             const storedLayers = record(stored.layerSeparation)
             const layerSeparation = Array.isArray(storedLayers.layers)
                 ? {
-                    ...storedLayers,
-                    backgroundUrl: storedLayers.backgroundResourceId == null
-                        ? ''
-                        : (resources.get(String(storedLayers.backgroundResourceId)) ? canvasResourceDisplayUrl(resources.get(String(storedLayers.backgroundResourceId))!) : ''),
-                    layers: storedLayers.layers.map((value) => {
-                        const layer = record(value)
-                        const resourceId = layer.resourceId == null ? '' : String(layer.resourceId)
-                        const resource = resources.get(resourceId)
-                        return {...layer, mediaUrl: resource ? canvasResourceDisplayUrl(resource) : ''}
-                    })
-                }
+                      ...storedLayers,
+                      backgroundUrl:
+                          storedLayers.backgroundResourceId == null
+                              ? ''
+                              : resources.get(String(storedLayers.backgroundResourceId))
+                                ? canvasResourceDisplayUrl(resources.get(String(storedLayers.backgroundResourceId))!)
+                                : '',
+                      layers: storedLayers.layers.map((value) => {
+                          const layer = record(value)
+                          const resourceId = layer.resourceId == null ? '' : String(layer.resourceId)
+                          const resource = resources.get(resourceId)
+                          return {...layer, mediaUrl: resource ? canvasResourceDisplayUrl(resource) : ''}
+                      })
+                  }
                 : undefined
             const now = object.updateTime || new Date(0).toISOString()
             const composerRefs = Array.isArray(stored.composerRefs)
                 ? stored.composerRefs.map((value) => {
-                    const ref = record(value)
-                    const resource = ref.assetId == null ? undefined : resources.get(String(ref.assetId))
-                    return resource ? {...ref, previewUrl: canvasResourceDisplayUrl(resource)} : ref
-                })
+                      const ref = record(value)
+                      const resource = ref.assetId == null ? undefined : resources.get(String(ref.assetId))
+                      return resource ? {...ref, previewUrl: canvasResourceDisplayUrl(resource)} : ref
+                  })
                 : undefined
             const data: NodeData = {
                 ...stored,
                 ...(smartEdit ? {smartEdit} : {}),
                 ...(gridStoryboard ? {gridStoryboard: gridStoryboard as unknown as NodeData['gridStoryboard']} : {}),
-                ...(layerSeparation ? {layerSeparation: layerSeparation as unknown as NodeData['layerSeparation']} : {}),
+                ...(layerSeparation
+                    ? {layerSeparation: layerSeparation as unknown as NodeData['layerSeparation']}
+                    : {}),
                 ...(composerRefs ? {composerRefs: composerRefs as unknown as NodeData['composerRefs']} : {}),
                 kind,
-                ...((kind === 'image' || kind === 'video') && !currentProjection && !latestTask
-                && !!primaryResourceId && firstResource?.sourceType === 'UPLOAD'
-                    ? {composerHidden: true} : {}),
-                ...(kind === 'voice' ? {
-                    mediaKind: 'audio' as const,
-                    canvasAudioSelectionVersion: Number(current?.selectionVersion ?? 0)
-                } : {}),
-                title: String(content.title || stored.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3')),
+                ...((kind === 'image' || kind === 'video') &&
+                !currentProjection &&
+                !latestTask &&
+                !!primaryResourceId &&
+                firstResource?.sourceType === 'UPLOAD'
+                    ? {composerHidden: true}
+                    : {}),
+                ...(kind === 'voice'
+                    ? {
+                          mediaKind: 'audio' as const,
+                          canvasAudioSelectionVersion: Number(current?.selectionVersion ?? 0)
+                      }
+                    : {}),
+                title: String(
+                    content.title ||
+                        stored.title ||
+                        translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3')
+                ),
                 prompt: String(content.prompt ?? stored.prompt ?? ''),
-                ...(kind === 'text' ? {documentContent: String(content.textContent ?? stored.documentContent ?? '')} : kind === 'voice' ? {documentContent: audioTextCurrent ? String(content.textContent ?? '') : undefined} : {}),
+                ...(kind === 'text'
+                    ? {documentContent: String(content.textContent ?? stored.documentContent ?? '')}
+                    : kind === 'voice'
+                      ? {documentContent: audioTextCurrent ? String(content.textContent ?? '') : undefined}
+                      : {}),
                 negativePrompt: content.negativePrompt == null ? undefined : String(content.negativePrompt),
-                status: awaitingCurrentResult ? 'generating' : runtimeTask && !isCanvasTaskTerminal(runtimeTask.status)
-                    ? canvasTaskState(runtimeTask).nodeStatus
-                    : locallyReserved ? 'queued'
+                status: awaitingCurrentResult
+                    ? 'generating'
+                    : runtimeTask && !isCanvasTaskTerminal(runtimeTask.status)
+                      ? canvasTaskState(runtimeTask).nodeStatus
+                      : locallyReserved
+                        ? 'queued'
                         : latestTask && !mediaUrl && ['CANCELLED', 'CANCELED'].includes(latestTask.status.toUpperCase())
-                            ? 'empty'
-                            : latestTask && !mediaUrl && latestTask.status.toUpperCase() === 'FAILED'
-                                ? 'failed'
-                                : kind === 'smart_edit' && stored.status === 'failed' ? 'failed' : (mediaUrl || smartEdit?.timeline.videoClips.length || smartEdit?.timeline.texts.length || gridStoryboard?.cells.some((cell) => Boolean(record(cell).mediaUrl)) || content.textContent || stored.documentContent) ? 'success' : 'empty',
+                          ? 'empty'
+                          : latestTask && !mediaUrl && latestTask.status.toUpperCase() === 'FAILED'
+                            ? 'failed'
+                            : kind === 'smart_edit' && stored.status === 'failed'
+                              ? 'failed'
+                              : mediaUrl ||
+                                  smartEdit?.timeline.videoClips.length ||
+                                  smartEdit?.timeline.texts.length ||
+                                  gridStoryboard?.cells.some((cell) => Boolean(record(cell).mediaUrl)) ||
+                                  content.textContent ||
+                                  stored.documentContent
+                                ? 'success'
+                                : 'empty',
                 ...(awaitingCurrentResult
-                    ? {errorMessage: translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.a5fbd1af')}
+                    ? {
+                          errorMessage: translateGlobal(
+                              'components.supporting.utils.canvas.canvas.workspace.adapter.a5fbd1af'
+                          )
+                      }
                     : !mediaUrl && (latestTask?.errorMessage || latestTask?.userMessage)
-                        ? {errorMessage: latestTask.userMessage || latestTask.errorMessage || undefined}
-                        : {}),
+                      ? {errorMessage: latestTask.userMessage || latestTask.errorMessage || undefined}
+                      : {}),
                 canvasLatestTaskStatus: latestTask?.status ? latestTask.status.toUpperCase() : undefined,
                 createdAt: now,
                 updatedAt: now,
                 canvasResourceIds: resourceIds,
                 ...(primaryResourceId ? {canvasPrimaryResourceId: primaryResourceId} : {}),
-                ...((currentProjection?.result.taskId || runtimeTask?.taskId) ? {canvasCurrentTaskId: String(currentProjection?.result.taskId || runtimeTask?.taskId)} : {}),
-                ...(currentProjection?.result.resultId ? {canvasCurrentResultId: String(currentProjection.result.resultId)} : {}),
-                ...(mediaUrl ? {
-                    mediaUrl,
-                    ...(kind === 'official_asset' || kind === 'style_library' ? {mediaKind: 'image' as const} : {})
-                } : {})
+                ...(currentProjection?.result.taskId || runtimeTask?.taskId
+                    ? {canvasCurrentTaskId: String(currentProjection?.result.taskId || runtimeTask?.taskId)}
+                    : {}),
+                ...(currentProjection?.result.resultId
+                    ? {canvasCurrentResultId: String(currentProjection.result.resultId)}
+                    : {}),
+                ...(mediaUrl
+                    ? {
+                          mediaUrl,
+                          ...(kind === 'official_asset' || kind === 'style_library'
+                              ? {mediaKind: 'image' as const}
+                              : {})
+                      }
+                    : {})
             }
             nodes.push({
                 id: String(object.objectId),
@@ -554,7 +707,7 @@ export function hydrateCanvasWorkspace(input: {
         if (object.objectType === 'EDGE') {
             const stored = record(metadata.studioData)
             const kind = ['sequence', 'reference', 'flow'].includes(String(stored.kind))
-                ? String(stored.kind) as 'sequence' | 'reference' | 'flow'
+                ? (String(stored.kind) as 'sequence' | 'reference' | 'flow')
                 : 'reference'
             edges.push({
                 id: String(object.objectId),
@@ -574,7 +727,10 @@ export function hydrateCanvasWorkspace(input: {
             const style = record(content.style)
             groups.push({
                 id: String(object.objectId),
-                title: String(content.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.a0fd9032')),
+                title: String(
+                    content.title ||
+                        translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.a0fd9032')
+                ),
                 position: {x: finite(position.x, 0), y: finite(position.y, 0)},
                 width: finite(size.width, 640),
                 height: finite(size.height, 420),
@@ -590,10 +746,11 @@ export function hydrateCanvasWorkspace(input: {
     const nodeById = new Map(nodes.map((node) => [node.id, node]))
     const hydratedNodes = nodes.map((node) => {
         if (!node.data.composerRefs?.length) return node
-        const data = removeComposerRefs(node.data, ref => {
-            const nodeId = composerRefNodeId(ref)
-            return Boolean(nodeId && !nodeById.has(nodeId))
-        }) ?? node.data
+        const data =
+            removeComposerRefs(node.data, (ref) => {
+                const nodeId = composerRefNodeId(ref)
+                return Boolean(nodeId && !nodeById.has(nodeId))
+            }) ?? node.data
         const composerRefs = data.composerRefs?.map((ref) => {
             const nodeId = composerRefNodeId(ref)
             if (!nodeId) return ref
@@ -612,7 +769,9 @@ export function hydrateCanvasWorkspace(input: {
     })
     return {
         ...empty,
-        title: input.projectName || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.f54f751b'),
+        title:
+            input.projectName ||
+            translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.f54f751b'),
         nodes: seedLegacySmartEditDismissals(invalidateMissingSmartEditSources(hydratedNodes), edges),
         edges,
         groups,

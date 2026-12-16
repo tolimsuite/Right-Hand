@@ -11,7 +11,7 @@ import ModelSelectDropdown from './model-select-dropdown'
 import {EDIT_ASSET_PROMPT_MAX_CHARS} from '@/utils/html-plain'
 
 type DialogueSourceType = 'storyboard' | 'asset'
-type DialogueSourceImage = { url: string; title?: string }
+type DialogueSourceImage = {url: string; title?: string}
 
 export interface DialogueDrawPanelProps {
     sourceType: DialogueSourceType
@@ -39,29 +39,29 @@ export interface DialogueDrawPanelProps {
 }
 
 export function DialogueDrawPanel({
-                                      sourceType,
-                                      sourceImages,
-                                      instructionHtml,
-                                      modelValue,
-                                      modelOptions,
-                                      modelExpanded,
-                                      aspectRatio,
-                                      count,
-                                      quality,
-                                      aspectRatioOptions,
-                                      countOptions,
-                                      qualityOptions,
-                                      promptMaxLength = EDIT_ASSET_PROMPT_MAX_CHARS,
-                                      maxSourceCount = 4,
-                                      onRemoveSourceImage,
-                                      onOpenSourcePicker,
-                                      onInstructionHtmlChange,
-                                      onModelExpandedChange,
-                                      onSelectModel,
-                                      onAspectRatioChange,
-                                      onCountChange,
-                                      onQualityChange
-                                  }: DialogueDrawPanelProps) {
+    sourceType,
+    sourceImages,
+    instructionHtml,
+    modelValue,
+    modelOptions,
+    modelExpanded,
+    aspectRatio,
+    count,
+    quality,
+    aspectRatioOptions,
+    countOptions,
+    qualityOptions,
+    promptMaxLength = EDIT_ASSET_PROMPT_MAX_CHARS,
+    maxSourceCount = 4,
+    onRemoveSourceImage,
+    onOpenSourcePicker,
+    onInstructionHtmlChange,
+    onModelExpandedChange,
+    onSelectModel,
+    onAspectRatioChange,
+    onCountChange,
+    onQualityChange
+}: DialogueDrawPanelProps) {
     const translate = useTranslation()
     return (
         <div className="dialogue-draw-panel create-modal-tab-panel" data-source-type={sourceType}>
@@ -71,7 +71,11 @@ export function DialogueDrawPanel({
                     showAdder={sourceImages.length < maxSourceCount}
                     showAdderText={!sourceImages.length}
                     adderText={translate('components.steps.dialogue.draw.panel.3a7b7e08')}
-                    emptyHint={maxSourceCount === 1 && !sourceImages.length ? translate('components.steps.dialogue.draw.panel.2f8cd674') : ''}
+                    emptyHint={
+                        maxSourceCount === 1 && !sourceImages.length
+                            ? translate('components.steps.dialogue.draw.panel.2f8cd674')
+                            : ''
+                    }
                     onRemove={(index) => onRemoveSourceImage(index)}
                     onOpenAdder={() => onOpenSourcePicker()}
                 />

@@ -1,6 +1,5 @@
 'use client'
 
-
 import type {ExtractModalAutoOpenContext} from '@/hooks/use-create-flow-extract-agents'
 import {useCreationStore} from '@/stores/canvas/creation'
 import type {RouteLikeLocation} from '@/types/route-like'
@@ -14,10 +13,7 @@ export interface Box<T> {
 
 export type FlowStepStatusValue = 'completed' | 'active' | 'pending'
 
-export type RouteLikeQuery = Record<
-    string,
-    string | string[] | (string | null)[] | null | undefined
->
+export type RouteLikeQuery = Record<string, string | string[] | (string | null)[] | null | undefined>
 
 export interface RouteStepsCtx {
     steps: CreationFlowStepMeta[]
@@ -42,9 +38,9 @@ export interface RouteStepsCtx {
 
     getRoute(): RouteLikeLocation
 
-    replace(loc: { path: string; query?: RouteLikeQuery }): Promise<boolean>
+    replace(loc: {path: string; query?: RouteLikeQuery}): Promise<boolean>
 
-    push(loc: { path: string; query?: RouteLikeQuery }): Promise<void>
+    push(loc: {path: string; query?: RouteLikeQuery}): Promise<void>
 
     back(): void
 
@@ -65,22 +61,15 @@ export function getFlowStepIndex(ctx: RouteStepsCtx): number {
 }
 
 export function parseRouteEpisodeId(ctx: RouteStepsCtx): number | null {
-    return resolveFlowEpisodeIdFromRoute(
-        ctx.getRoute(),
-        useCreationStore.getState().currentProjectType
-    )
+    return resolveFlowEpisodeIdFromRoute(ctx.getRoute(), useCreationStore.getState().currentProjectType)
 }
 
-export function getStepRequestParams(
-    ctx: RouteStepsCtx
-): { projectId: number; episodeId?: number } | null {
+export function getStepRequestParams(ctx: RouteStepsCtx): {projectId: number; episodeId?: number} | null {
     const route = ctx.getRoute()
     const store = useCreationStore.getState()
     const routeProjectIdRaw = Number(route.query.projectId ?? route.query.id ?? route.query.workId)
-    const routeProjectId =
-        Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
-    const storePid =
-        store.currentProjectId != null && store.currentProjectId > 0 ? store.currentProjectId : null
+    const routeProjectId = Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
+    const storePid = store.currentProjectId != null && store.currentProjectId > 0 ? store.currentProjectId : null
     const projectId = storePid ?? routeProjectId
     if (!projectId) return null
 
@@ -97,11 +86,7 @@ export function getProjectContextSig(ctx: RouteStepsCtx): string {
     return p ? `${p.projectId}:${p.episodeId ?? 'na'}` : ''
 }
 
-export function isStepStatusFetchCurrent(
-    ctx: RouteStepsCtx,
-    gen: number,
-    contextSig: string
-): boolean {
+export function isStepStatusFetchCurrent(ctx: RouteStepsCtx, gen: number, contextSig: string): boolean {
     const path = ctx.getRoute().path
     return (
         gen === ctx.stepStatusLoadGeneration.value &&

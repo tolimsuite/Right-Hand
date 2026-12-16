@@ -26,9 +26,7 @@ export function resolveActiveFlowProjectId(
 
 export function isProjectMissingApiError(err: unknown): boolean {
     const msg = String(
-        (err as { msg?: string; message?: string })?.msg ??
-        (err as { message?: string })?.message ??
-        ''
+        (err as {msg?: string; message?: string})?.msg ?? (err as {message?: string})?.message ?? ''
     ).trim()
     if (!msg) return false
     return (
@@ -65,11 +63,7 @@ export function buildOpenProjectFlowQuery(
         projectId: String(projectId),
         id: String(projectId)
     }
-    if (
-        options.projectType === 'series' &&
-        options.episodeId != null &&
-        Number(options.episodeId) > 0
-    ) {
+    if (options.projectType === 'series' && options.episodeId != null && Number(options.episodeId) > 0) {
         base.episodeId = String(options.episodeId)
     }
     return withCreateFlowFromQuery(base, options.embedded)
@@ -121,7 +115,7 @@ export function buildFlowStepRequestParams(options: {
     projectType: UserProjectType | null | undefined
     storeEpisodeId: number | null | undefined
     routeEpisodeId: number | null
-}): { projectId: number; episodeId?: number } | null {
+}): {projectId: number; episodeId?: number} | null {
     const {projectId, projectType, storeEpisodeId, routeEpisodeId} = options
     if (projectType === 'movie') {
         return {projectId, episodeId: 0}
@@ -131,8 +125,8 @@ export function buildFlowStepRequestParams(options: {
             storeEpisodeId != null && storeEpisodeId > 0
                 ? storeEpisodeId
                 : routeEpisodeId != null && routeEpisodeId > 0
-                    ? routeEpisodeId
-                    : null
+                  ? routeEpisodeId
+                  : null
         if (e == null) return null
         return {projectId, episodeId: e}
     }
@@ -141,13 +135,7 @@ export function buildFlowStepRequestParams(options: {
     return {projectId}
 }
 
-const FLOW_PROJECT_QUERY_KEYS = new Set([
-    'projectId',
-    'id',
-    'workId',
-    'episodeId',
-    'stepInitAdvance'
-])
+const FLOW_PROJECT_QUERY_KEYS = new Set(['projectId', 'id', 'workId', 'episodeId', 'stepInitAdvance'])
 
 export async function clearStaleCreateFlowProjectContext(options: {
     router: RouteLikeNavigator

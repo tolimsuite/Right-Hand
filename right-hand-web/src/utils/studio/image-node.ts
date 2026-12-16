@@ -13,9 +13,7 @@ export function isStoryboardImageNode(data: NodeData): boolean {
 }
 
 export function needsStoryboardImage(data: NodeData): boolean {
-    return data.kind === 'storyboard_script'
-        && data.imagePurpose === 'storyboard'
-        && !data.mediaUrl?.trim()
+    return data.kind === 'storyboard_script' && data.imagePurpose === 'storyboard' && !data.mediaUrl?.trim()
 }
 
 export function isVideoContentNode(data: NodeData): boolean {
@@ -31,16 +29,20 @@ export function isVideoHdConfigNode(data: NodeData): boolean {
 }
 
 export function isVideoOperationResultNode(data: NodeData): boolean {
-    return data.kind === 'video' && [
-        'subtitle_removal',
-        'trim',
-        'crop',
-        'depth_capture',
-        'audio_separation',
-        'vocal_extraction',
-        'background_audio_extraction',
-        'subject_edit'
-    ].includes(data.videoPurpose || '') && !data.mediaUrl?.trim()
+    return (
+        data.kind === 'video' &&
+        [
+            'subtitle_removal',
+            'trim',
+            'crop',
+            'depth_capture',
+            'audio_separation',
+            'vocal_extraction',
+            'background_audio_extraction',
+            'subject_edit'
+        ].includes(data.videoPurpose || '') &&
+        !data.mediaUrl?.trim()
+    )
 }
 
 export function isMediaDerivationNode(data: NodeData): boolean {
@@ -48,9 +50,7 @@ export function isMediaDerivationNode(data: NodeData): boolean {
 }
 
 export function isVideoClipDraftNode(data: NodeData): boolean {
-    return data.kind === 'video'
-        && data.videoPurpose === 'continuation'
-        && !data.mediaUrl?.trim()
+    return data.kind === 'video' && data.videoPurpose === 'continuation' && !data.mediaUrl?.trim()
 }
 
 export function isDirectorPreviewNode(data: NodeData): boolean {
@@ -58,16 +58,16 @@ export function isDirectorPreviewNode(data: NodeData): boolean {
 }
 
 export function isGridStoryboardNode(data: NodeData): boolean {
-    return data.kind === 'image'
-        && data.imagePurpose === 'grid_storyboard'
-        && Boolean(data.gridStoryboard)
+    return data.kind === 'image' && data.imagePurpose === 'grid_storyboard' && Boolean(data.gridStoryboard)
 }
 
 export function isMediaFillNode(data: NodeData): boolean {
-    return (isImageContentNode(data) && !isGridStoryboardNode(data))
-        || isStoryboardImageNode(data)
-        || isVideoContentNode(data)
-        || isDirectorPreviewNode(data)
+    return (
+        (isImageContentNode(data) && !isGridStoryboardNode(data)) ||
+        isStoryboardImageNode(data) ||
+        isVideoContentNode(data) ||
+        isDirectorPreviewNode(data)
+    )
 }
 
 export function isImagePendingNode(data: NodeData): boolean {
@@ -83,10 +83,12 @@ export function isImageHdConfigNode(data: NodeData): boolean {
 }
 
 export function isImageMattingPendingNode(data: NodeData): boolean {
-    return data.kind === 'image'
-        && data.imagePurpose === 'matting'
-        && !data.mediaUrl?.trim()
-        && (data.status === 'queued' || data.status === 'generating' || data.status === 'empty')
+    return (
+        data.kind === 'image' &&
+        data.imagePurpose === 'matting' &&
+        !data.mediaUrl?.trim() &&
+        (data.status === 'queued' || data.status === 'generating' || data.status === 'empty')
+    )
 }
 
 export function isEmptyPlaceholderNode(input: {
@@ -112,9 +114,10 @@ export function isEmptyPlaceholderNode(input: {
     if (data.imagePurpose === 'matting' && data.status === 'failed' && !data.mediaUrl) return false
     if (data.kind === 'text' && textContent.trim()) return false
     if (
-        (data.mediaKind === 'image' || data.mediaKind === 'video' || data.mediaKind === 'audio')
-        && data.mediaUrl?.trim()
-    ) return false
+        (data.mediaKind === 'image' || data.mediaKind === 'video' || data.mediaKind === 'audio') &&
+        data.mediaUrl?.trim()
+    )
+        return false
     return true
 }
 

@@ -8,8 +8,8 @@ import {createPortal} from 'react-dom'
 import {useCreateEditorPortalStyle} from '@/components/share/viewport/create-editor-viewport'
 import {readCreateEditorElementScale} from '@/utils/create-editor-viewport'
 import {CheckCircleFilled, DownOutlined, UpOutlined} from '@ant-design/icons'
-import {ModelFreeBadge} from "@/components/share/billing/model-free-badge"
-import {ModelBillingRules} from "@/components/share/billing/model-billing-rules"
+import {ModelFreeBadge} from '@/components/share/billing/model-free-badge'
+import {ModelBillingRules} from '@/components/share/billing/model-billing-rules'
 import {shouldShowModelFreeBadge} from '@/utils/model-free-status'
 import type {ModelOption} from '@/types/model-agent-options'
 import {resolveSelectedModelOption} from '@/utils/extract-agent-model-selection'
@@ -206,7 +206,6 @@ export function ModelSelectDropdown({value: suppliedValue, options, expanded, on
             window.removeEventListener('scroll', onViewportChange, true)
             if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current)
         }
-
     }, [])
 
     const triggerClass = [
@@ -234,7 +233,7 @@ export function ModelSelectDropdown({value: suppliedValue, options, expanded, on
                     {hasSelectedModel ? (
                         <div className="model-icon-wrapper">
                             {value.icon ? (
-                                <img src={value.icon} alt={value.name} className="model-icon"/>
+                                <img src={value.icon} alt={value.name} className="model-icon" />
                             ) : (
                                 <div
                                     className="model-icon placeholder"
@@ -250,90 +249,88 @@ export function ModelSelectDropdown({value: suppliedValue, options, expanded, on
                             <div className={hasSelectedModel ? 'model-name' : 'model-name is-placeholder'}>
                                 {value.name || translate('components.steps.model.select.dropdown.5fbcbf3f')}
                             </div>
-                            {shouldShowModelFreeBadge(value) ? <ModelFreeBadge/> : null}
+                            {shouldShowModelFreeBadge(value) ? <ModelFreeBadge /> : null}
                         </div>
                     </div>
                 </div>
-                {!expanded ? (
-                    <DownOutlined className="expand-icon"/>
-                ) : (
-                    <UpOutlined className="expand-icon"/>
-                )}
+                {!expanded ? <DownOutlined className="expand-icon" /> : <UpOutlined className="expand-icon" />}
             </div>
 
             {rendered && typeof document !== 'undefined'
                 ? createPortal(
-                    <div ref={optionsListRef} className={panelClass} style={optionsListStyle}>
-                        {options.map((option) => (
-                            <div
-                                key={option.id}
-                                className={value.id === option.id ? 'option-item selected' : 'option-item'}
-                                onClick={() => onSelect?.(option)}
-                            >
-                                <div className="option-left">
-                                    <div className="model-icon-wrapper">
-                                        {option.icon ? (
-                                            <img src={option.icon} alt={option.name} className="model-icon"/>
-                                        ) : (
-                                            <div
-                                                className="model-icon placeholder"
-                                                style={{background: option.iconBg || 'var(--ant-green-5)'}}
-                                            >
-                                                {option.name?.slice(0, 1) || '?'}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="option-right">
-                                    <div className="option-header">
-                                        <div className="option-name-row">
-                                            <span className="option-name">{option.name}</span>
-                                            {shouldShowModelFreeBadge(option) ? <ModelFreeBadge/> : null}
-                                            {option.tag ? (
-                                                <span className={`option-tag ${option.tagType || 'default'}`}>
-                            {option.tag}
-                          </span>
-                                            ) : null}
-                                        </div>
-                                        {value.id === option.id ? (
-                                            <CheckCircleFilled className="check-icon"/>
-                                        ) : null}
-                                    </div>
-                                    {option.desc || option.supportsAudio ? (
-                                        <div className="option-meta-row">
-                                            {option.desc ? <div className="option-desc">{option.desc}</div> : null}
-                                            {option.supportsAudio ? (
-                                                <span
-                                                    className="option-capability option-capability--audio"
-                                                    title={translate('components.steps.model.select.dropdown.7fe82045')}
-                                                >
-                            <span className="option-capability__waves" aria-hidden="true">
-                              <i/>
-                              <i/>
-                              <i/>
-                            </span>
-                                                    {translate('components.steps.model.select.dropdown.c3eb66eb')}</span>
-                                            ) : null}
-                                        </div>
-                                    ) : null}
-                                    {option.prices && option.prices.length > 0 ? (
-                                        <div className="option-prices">
-                                            {option.prices.map((price, index) => (
-                                                <span key={index} className="price-item">
-                            {translate('components.steps.model.select.dropdown.404d47ae', {
-                                p0: (price.resolution) ?? '',
-                                p1: (price.cost) ?? ''
-                            })}</span>
-                                            ))}
-                                        </div>
-                                    ) : null}
-                                    <ModelBillingRules billing={option.billing}/>
-                                </div>
-                            </div>
-                        ))}
-                    </div>,
-                    document.body
-                )
+                      <div ref={optionsListRef} className={panelClass} style={optionsListStyle}>
+                          {options.map((option) => (
+                              <div
+                                  key={option.id}
+                                  className={value.id === option.id ? 'option-item selected' : 'option-item'}
+                                  onClick={() => onSelect?.(option)}
+                              >
+                                  <div className="option-left">
+                                      <div className="model-icon-wrapper">
+                                          {option.icon ? (
+                                              <img src={option.icon} alt={option.name} className="model-icon" />
+                                          ) : (
+                                              <div
+                                                  className="model-icon placeholder"
+                                                  style={{background: option.iconBg || 'var(--ant-green-5)'}}
+                                              >
+                                                  {option.name?.slice(0, 1) || '?'}
+                                              </div>
+                                          )}
+                                      </div>
+                                  </div>
+                                  <div className="option-right">
+                                      <div className="option-header">
+                                          <div className="option-name-row">
+                                              <span className="option-name">{option.name}</span>
+                                              {shouldShowModelFreeBadge(option) ? <ModelFreeBadge /> : null}
+                                              {option.tag ? (
+                                                  <span className={`option-tag ${option.tagType || 'default'}`}>
+                                                      {option.tag}
+                                                  </span>
+                                              ) : null}
+                                          </div>
+                                          {value.id === option.id ? <CheckCircleFilled className="check-icon" /> : null}
+                                      </div>
+                                      {option.desc || option.supportsAudio ? (
+                                          <div className="option-meta-row">
+                                              {option.desc ? <div className="option-desc">{option.desc}</div> : null}
+                                              {option.supportsAudio ? (
+                                                  <span
+                                                      className="option-capability option-capability--audio"
+                                                      title={translate(
+                                                          'components.steps.model.select.dropdown.7fe82045'
+                                                      )}
+                                                  >
+                                                      <span className="option-capability__waves" aria-hidden="true">
+                                                          <i />
+                                                          <i />
+                                                          <i />
+                                                      </span>
+                                                      {translate('components.steps.model.select.dropdown.c3eb66eb')}
+                                                  </span>
+                                              ) : null}
+                                          </div>
+                                      ) : null}
+                                      {option.prices && option.prices.length > 0 ? (
+                                          <div className="option-prices">
+                                              {option.prices.map((price, index) => (
+                                                  <span key={index} className="price-item">
+                                                      {translate('components.steps.model.select.dropdown.404d47ae', {
+                                                          p0: price.resolution ?? '',
+                                                          p1: price.cost ?? ''
+                                                      })}
+                                                  </span>
+                                              ))}
+                                          </div>
+                                      ) : null}
+                                      <ModelBillingRules billing={option.billing} />
+                                  </div>
+                              </div>
+                          ))}
+                      </div>,
+                      document.body
+                  )
                 : null}
         </div>
     )

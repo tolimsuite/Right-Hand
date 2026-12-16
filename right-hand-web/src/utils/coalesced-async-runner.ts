@@ -4,9 +4,7 @@ export type CoalescedAsyncRunner = {
     isRunning: () => boolean
 }
 
-export function createCoalescedAsyncRunner(
-    runOnce: () => void | Promise<void>
-): CoalescedAsyncRunner {
+export function createCoalescedAsyncRunner(runOnce: () => void | Promise<void>): CoalescedAsyncRunner {
     let requested = false
     let disposed = false
     let owner: Promise<void> | null = null

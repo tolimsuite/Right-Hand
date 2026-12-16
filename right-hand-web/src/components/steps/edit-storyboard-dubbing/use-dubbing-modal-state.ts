@@ -19,9 +19,7 @@ export function useDubbingModalState(): DubbingModalState {
     const genHistoryByIndex = useMirrored<Record<number, DubbingGenItem[]>>({})
     const genLoadingByPanelKey = useMirrored<Record<string, boolean>>({})
     const selectedNavKeyByIndex = useMirrored<Record<number, string>>({})
-    const generatingMetaByIndex = useMirrored<
-        Record<number, { voice: string; emotion: string; timeLabel: string }>
-    >({})
+    const generatingMetaByIndex = useMirrored<Record<number, {voice: string; emotion: string; timeLabel: string}>>({})
     const lipSyncProgressHintByIndex = useMirrored<Record<number, string>>({})
 
     const isSettingFinalDubbing = useMirrored(false)
@@ -29,7 +27,9 @@ export function useDubbingModalState(): DubbingModalState {
     const serverVideoRecordsByIndex = useMirrored<Record<number, ServerVideoThumb[]>>({})
 
     const draftDialogue = useMirrored('')
-    const draftEmotion = useMirrored(translate('components.steps.edit.storyboard.dubbing.use.dubbing.modal.state.a18f2e95'))
+    const draftEmotion = useMirrored(
+        translate('components.steps.edit.storyboard.dubbing.use.dubbing.modal.state.a18f2e95')
+    )
     const draftLipSync = useMirrored(false)
     const draftVoiceName = useMirrored('')
     const draftVoiceAvatarUrl = useMirrored('')

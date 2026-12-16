@@ -1,5 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import type {DirectorObject, DirectorTransform} from "@/types"
+import type {DirectorObject, DirectorTransform} from '@/types'
 import {DIRECTOR_LEGACY_CROWD_NAME_PATTERN} from '@/utils/studio/director-compatibility'
 
 export interface DirectorCrowdGroup {
@@ -43,7 +43,10 @@ export function groupDirectorSceneActors(actors: DirectorObject[]): DirectorActo
         leads,
         crowds: crowdOrder.map((id, index) => ({
             id,
-            label: crowdOrder.length <= 1 ? translateGlobal('components.studio.director.director.crowd.group.d4124646') : translateGlobal('components.studio.director.director.crowd.group.cbb9b7f5', {p0: index + 1}),
+            label:
+                crowdOrder.length <= 1
+                    ? translateGlobal('components.studio.director.director.crowd.group.d4124646')
+                    : translateGlobal('components.studio.director.director.crowd.group.cbb9b7f5', {p0: index + 1}),
             members: crowdMap.get(id) ?? []
         }))
     }
@@ -86,7 +89,7 @@ export function resolveDirectorAttachTargetId(
     scene: {
         objects: DirectorObject[]
         mainCameraLocked?: boolean
-        cameraBookmarks?: Array<{ id: string; locked?: boolean }>
+        cameraBookmarks?: Array<{id: string; locked?: boolean}>
     },
     selectedIds: string[]
 ): string | null {
@@ -113,10 +116,10 @@ export function resolveDirectorSelectionDeletion(
     scene: {
         objects: DirectorObject[]
         mainCameraLocked?: boolean
-        cameraBookmarks?: Array<{ id: string; locked?: boolean }>
+        cameraBookmarks?: Array<{id: string; locked?: boolean}>
     },
     selectedIds: string[]
-): { blocked: boolean; objectIds: string[]; bookmarkIds: string[] } {
+): {blocked: boolean; objectIds: string[]; bookmarkIds: string[]} {
     const objectIds = selectedIds.filter((id) => scene.objects.some((item) => item.id === id))
     const bookmarkIds = selectedIds.filter((id) => scene.cameraBookmarks?.some((item) => item.id === id))
     const objectsLocked = objectIds.some((id) => scene.objects.find((item) => item.id === id)?.locked)

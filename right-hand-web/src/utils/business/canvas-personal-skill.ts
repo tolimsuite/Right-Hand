@@ -34,18 +34,14 @@ export const personalSkillPublish = (draftId: string, draftDigest: string, versi
         draftDigest,
         versionCode
     })
-export const personalSkillActivate = (
-    skillId: string,
-    versionId: string,
-    expectedCurrentVersionId: string | null
-) =>
+export const personalSkillActivate = (skillId: string, versionId: string, expectedCurrentVersionId: string | null) =>
     canvasCreatorPost('skill', 'version/activate', {
         skillId,
         versionId,
         expectedCurrentVersionId
     })
 export const personalSkillPublicationSettings = () =>
-    canvasCreatorPost<{ allowUserPublicSkills: boolean }>('skill', 'publication/settings')
+    canvasCreatorPost<{allowUserPublicSkills: boolean}>('skill', 'publication/settings')
 export const personalSkillIdentity = (data: {
     id: string
     name: string

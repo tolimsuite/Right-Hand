@@ -10,18 +10,11 @@ export function buildFormSlotKey(assetIndex: number, formIndex: number): string 
     return `${assetIndex}-${formIndex}`
 }
 
-export function buildFormEditorScopeKey(
-    tab: Step3FormAssetTab,
-    assetIndex: number,
-    formIndex: number
-): string {
+export function buildFormEditorScopeKey(tab: Step3FormAssetTab, assetIndex: number, formIndex: number): string {
     return `${tab}-${assetIndex}-${formIndex}`
 }
 
-export function formSlotKeyToEditorScopeKey(
-    tab: Step3FormAssetTab,
-    slotKey: string
-): string | null {
+export function formSlotKeyToEditorScopeKey(tab: Step3FormAssetTab, slotKey: string): string | null {
     const bare = parseBareFormSlotKey(slotKey)
     if (!bare) return null
     return buildFormEditorScopeKey(tab, bare.assetIndex, bare.formIndex)
@@ -38,9 +31,7 @@ export function parseFormEditorScopeKey(key: string): ParsedFormEditorScopeKey |
     }
 }
 
-export function parseBareFormSlotKey(
-    key: string
-): { assetIndex: number; formIndex: number } | null {
+export function parseBareFormSlotKey(key: string): {assetIndex: number; formIndex: number} | null {
     const raw = String(key || '').trim()
     if (!/^\d+-\d+$/.test(raw)) return null
     const [a, f] = raw.split('-')

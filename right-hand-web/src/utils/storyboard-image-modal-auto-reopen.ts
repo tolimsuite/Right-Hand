@@ -1,7 +1,7 @@
 export type StoryboardImageModalCloseDismiss =
-    | { type: 'dialogue'; storyboardId: number; sceneIdx: number; imageIdx: number }
-    | { type: 'storyboard'; storyboardId: number; sceneIdx: number }
-    | { type: 'overlay'; storyboardId: number; sceneIdx: number }
+    | {type: 'dialogue'; storyboardId: number; sceneIdx: number; imageIdx: number}
+    | {type: 'storyboard'; storyboardId: number; sceneIdx: number}
+    | {type: 'overlay'; storyboardId: number; sceneIdx: number}
 
 export function shouldAutoReopenStoryboardImageModal(input: {
     isModalOpen: boolean
@@ -46,11 +46,7 @@ export function resolveStoryboardImageModalCloseDismiss(input: {
                     : input.currentImageIdx
             return {type: 'dialogue', storyboardId, sceneIdx, imageIdx}
         }
-        if (
-            session.tab === 'upscale' ||
-            session.tab === 'multiangle' ||
-            session.tab === 'ninegrid'
-        ) {
+        if (session.tab === 'upscale' || session.tab === 'multiangle' || session.tab === 'ninegrid') {
             return {type: 'overlay', storyboardId, sceneIdx}
         }
         return {type: 'storyboard', storyboardId, sceneIdx}

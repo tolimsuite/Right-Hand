@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useTranslation} from '@/locales'
 import {message} from 'antd'
 import {useCallback} from 'react'
@@ -24,7 +23,7 @@ function parseTaskId(raw: unknown): number | null {
 }
 
 function bizErrMsg(e: unknown): string {
-    const x = e as { msg?: string; message?: string }
+    const x = e as {msg?: string; message?: string}
     return String(x?.msg ?? x?.message ?? (e as Error)?.message ?? '')
 }
 
@@ -33,15 +32,10 @@ async function resolveFailedStoryboardScriptSceneIds(task: UserTaskRow): Promise
     if (fromRow.length) return fromRow
     try {
         const detail = await fetchUserTaskDetailOnce(Number(task.id))
-        const fromDetail = extractSceneIdsFromPartialFailed(
-            parseTaskPartialFailedData(detail?.resultData)
-        )
+        const fromDetail = extractSceneIdsFromPartialFailed(parseTaskPartialFailedData(detail?.resultData))
         if (fromDetail.length) return fromDetail
-    } catch {
-    }
-    return extractSceneIdsFromPartialFailed(
-        useCreationStore.getState().storyboardScriptPartialFailedData
-    )
+    } catch {}
+    return extractSceneIdsFromPartialFailed(useCreationStore.getState().storyboardScriptPartialFailedData)
 }
 
 function resolveTaskOwnerStepIndex(taskType: unknown): number {
@@ -63,9 +57,7 @@ function resolveTaskOwnerStepIndex(taskType: unknown): number {
     return 2
 }
 
-export function useCreateFlowGlobalTasks(options: {
-    goToCreateStep: (stepIndex: number) => Promise<void>
-}) {
+export function useCreateFlowGlobalTasks(options: {goToCreateStep: (stepIndex: number) => Promise<void>}) {
     const translate = useTranslation()
     const {goToCreateStep} = options
 
@@ -108,9 +100,7 @@ export function useCreateFlowGlobalTasks(options: {
                 ...(sceneIds.length ? {sceneIds} : {}),
                 manualAgentModelPick: false
             })
-            return submitBody
-                ? {quoteType: 'STORYBOARD_SCRIPT', payload: {...submitBody}}
-                : null
+            return submitBody ? {quoteType: 'STORYBOARD_SCRIPT', payload: {...submitBody}} : null
         },
         []
     )
@@ -123,26 +113,44 @@ export function useCreateFlowGlobalTasks(options: {
                 return
             }
             const ty = normUserTaskType(task.taskType)
-            const hide = message.loading(translate('components.create.create.flow.shell.use.create.flow.global.tasks.ea473ebf'), 0)
+            const hide = message.loading(
+                translate('components.create.create.flow.shell.use.create.flow.global.tasks.ea473ebf'),
+                0
+            )
             try {
                 useCreationStore.getState().removePausedTaskFollow(taskId)
                 await goToCreateStep(resolveTaskOwnerStepIndex(task.taskType))
                 dispatchCreateFlowTaskCommand('resume', {taskId, taskType: task.taskType ?? null})
                 if (ty === 'storyboard_script_batch') {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.95239998'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.95239998')
+                    )
                 } else if (ty === 'asset_extract') {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.d070ab59'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.d070ab59')
+                    )
                 } else if (ty === 'storyboard_image_prompt_batch') {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.003847fa'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.003847fa')
+                    )
                 } else if (ty === 'storyboard_video_prompt_batch') {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.af7b17fa'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.af7b17fa')
+                    )
                 } else if (ty === 'storyboard_video_generate') {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.ae6383fd'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.ae6383fd')
+                    )
                 } else {
-                    message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.d9b0b5b0'))
+                    message.success(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.d9b0b5b0')
+                    )
                 }
             } catch (e: unknown) {
-                message.error(bizErrMsg(e) || translate('components.create.create.flow.shell.use.create.flow.global.tasks.7978b694'))
+                message.error(
+                    bizErrMsg(e) ||
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.7978b694')
+                )
             } finally {
                 hide()
             }
@@ -155,34 +163,42 @@ export function useCreateFlowGlobalTasks(options: {
         []
     )
 
-    const handleGlobalTaskStop = useCallback(async (task: UserTaskRow) => {
-        const taskId = parseTaskId(task.id)
-        if (!taskId) {
-            message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.64b47999'))
-            return
-        }
-        let remoteCancelRequested = false
-        try {
-            await requestCancelUserTask(task)
-            remoteCancelRequested = true
-            message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.995230b2'))
-        } catch (e: unknown) {
-            const ax = e as { response?: { status?: number }; msg?: string; message?: string }
-            const st = ax?.response?.status
-            if (st === 404) {
-                message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.4f31ecaf'))
-            } else {
-                message.warning(bizErrMsg(e) || translate('components.create.create.flow.shell.use.create.flow.global.tasks.ccd8b609'))
+    const handleGlobalTaskStop = useCallback(
+        async (task: UserTaskRow) => {
+            const taskId = parseTaskId(task.id)
+            if (!taskId) {
+                message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.64b47999'))
+                return
             }
-        }
-        useCreationStore.getState().addPausedTaskFollow(taskId)
-        window.dispatchEvent(
-            new CustomEvent('create-flow-stop-task', {
-                detail: {taskId, taskType: task.taskType ?? null, remoteCancelRequested}
-            })
-        )
-        window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
-    }, [translate])
+            let remoteCancelRequested = false
+            try {
+                await requestCancelUserTask(task)
+                remoteCancelRequested = true
+                message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.995230b2'))
+            } catch (e: unknown) {
+                const ax = e as {response?: {status?: number}; msg?: string; message?: string}
+                const st = ax?.response?.status
+                if (st === 404) {
+                    message.warning(
+                        translate('components.create.create.flow.shell.use.create.flow.global.tasks.4f31ecaf')
+                    )
+                } else {
+                    message.warning(
+                        bizErrMsg(e) ||
+                            translate('components.create.create.flow.shell.use.create.flow.global.tasks.ccd8b609')
+                    )
+                }
+            }
+            useCreationStore.getState().addPausedTaskFollow(taskId)
+            window.dispatchEvent(
+                new CustomEvent('create-flow-stop-task', {
+                    detail: {taskId, taskType: task.taskType ?? null, remoteCancelRequested}
+                })
+            )
+            window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
+        },
+        [translate]
+    )
 
     return {
         handleGlobalTaskRestart,

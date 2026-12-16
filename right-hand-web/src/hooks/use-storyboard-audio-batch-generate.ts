@@ -42,10 +42,7 @@ export {
     runStoryboardAudioBatchTask,
     applyAudioBatchResultToPanels
 } from '@/utils/storyboard-audio-batch-task'
-export type {
-    StoryboardAudioBatchProgress,
-    StoryboardAudioBatchFollowResult
-} from '@/utils/storyboard-audio-batch-task'
+export type {StoryboardAudioBatchProgress, StoryboardAudioBatchFollowResult} from '@/utils/storyboard-audio-batch-task'
 
 function createStoryboardAudioBatchGenerate() {
     const activeTaskId = {value: null as number | null}
@@ -53,9 +50,7 @@ function createStoryboardAudioBatchGenerate() {
     let followInFlight: Promise<StoryboardAudioBatchFollowResult> | null = null
     let followTaskId: number | null = null
     let followGeneration = 0
-    const followIdleBarrier = createAsyncIdleBarrier(
-        () => followInFlight != null || restoreInFlight != null
-    )
+    const followIdleBarrier = createAsyncIdleBarrier(() => followInFlight != null || restoreInFlight != null)
 
     const getStore = () => useCreationStore.getState()
 
@@ -109,12 +104,16 @@ function createStoryboardAudioBatchGenerate() {
             } else if (resolved.kind === 'cancelled') {
                 result = {
                     ok: false,
-                    errorMessage: resolved.message || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.44e60ec3')
+                    errorMessage:
+                        resolved.message ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.44e60ec3')
                 }
             } else if (resolved.kind === 'failed') {
                 result = {
                     ok: false,
-                    errorMessage: resolved.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d')
+                    errorMessage:
+                        resolved.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d')
                 }
             } else {
                 result = await followStoryboardAudioBatchTask({
@@ -132,7 +131,9 @@ function createStoryboardAudioBatchGenerate() {
             if (!matchesCreationLiveGenScope(routeCtx)) {
                 return {
                     ok: false,
-                    errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.8cf306ea')
+                    errorMessage: translateGlobal(
+                        'components.supporting.hooks.use.storyboard.audio.batch.generate.8cf306ea'
+                    )
                 }
             }
 
@@ -156,7 +157,10 @@ function createStoryboardAudioBatchGenerate() {
 
             if (result.ok === false) {
                 if (!shouldSilentStoryboardBatchToast(result.errorMessage)) {
-                    message.error(result.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d'))
+                    message.error(
+                        result.errorMessage ||
+                            translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d')
+                    )
                 }
                 return result
             }
@@ -166,7 +170,8 @@ function createStoryboardAudioBatchGenerate() {
                     panels,
                     scriptPanels,
                     result.data,
-                    fallbackVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
+                    fallbackVoiceName ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
                 )
                 onPanelsUpdate(next)
 
@@ -175,14 +180,22 @@ function createStoryboardAudioBatchGenerate() {
                 if (result.partial && failCount != null && failCount > 0) {
                     message.warning(
                         successCount != null
-                            ? translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.26d8aae1', {
-                                p0: (successCount) ?? '',
-                                p1: (failCount) ?? ''
-                            })
-                            : translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.3e357491', {p0: (failCount) ?? ''})
+                            ? translateGlobal(
+                                  'components.supporting.hooks.use.storyboard.audio.batch.generate.26d8aae1',
+                                  {
+                                      p0: successCount ?? '',
+                                      p1: failCount ?? ''
+                                  }
+                              )
+                            : translateGlobal(
+                                  'components.supporting.hooks.use.storyboard.audio.batch.generate.3e357491',
+                                  {p0: failCount ?? ''}
+                              )
                     )
                 } else {
-                    message.success(translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.81140a4b'))
+                    message.success(
+                        translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.81140a4b')
+                    )
                 }
                 notifyEpisodeTimelineRebuildRequested()
             }
@@ -214,8 +227,7 @@ function createStoryboardAudioBatchGenerate() {
             if (followTaskId === taskId) return followInFlight
             try {
                 await followInFlight
-            } catch {
-            }
+            } catch {}
         }
 
         const pending = followTaskWithUi(
@@ -249,17 +261,9 @@ function createStoryboardAudioBatchGenerate() {
         emotion?: string
         onPanelsUpdate: (next: DubbingPanel[]) => void
         onGenerating?: (v: boolean) => void
-    }): Promise<{ ok: boolean; message?: string; partial?: boolean }> {
-        const {
-            panelIndices,
-            scriptPanels,
-            panels,
-            overwrite,
-            voiceLibraryId,
-            emotion,
-            onPanelsUpdate,
-            onGenerating
-        } = opts
+    }): Promise<{ok: boolean; message?: string; partial?: boolean}> {
+        const {panelIndices, scriptPanels, panels, overwrite, voiceLibraryId, emotion, onPanelsUpdate, onGenerating} =
+            opts
 
         if (!panelIndices.length) {
             return {
@@ -271,8 +275,7 @@ function createStoryboardAudioBatchGenerate() {
         const routeCtx = captureCreationLiveGenScope()
         const generationAtEntry = followGeneration
         const sessionScope = modalGenSessionScopeFromScopeKey(routeCtx.scopeKey)
-        const isInterrupted = () =>
-            generationAtEntry !== followGeneration || !matchesCreationLiveGenScope(routeCtx)
+        const isInterrupted = () => generationAtEntry !== followGeneration || !matchesCreationLiveGenScope(routeCtx)
 
         const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
         if (!ctx) {
@@ -306,7 +309,9 @@ function createStoryboardAudioBatchGenerate() {
             ...(emotion ? {emotion} : {})
         }
 
-        const fallbackVoiceName = panels[panelIndices[0]!]?.dubbingVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
+        const fallbackVoiceName =
+            panels[panelIndices[0]!]?.dubbingVoiceName ||
+            translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
 
         getStore().setDubbingBatchGeneratingIndices(panelIndices)
         onGenerating?.(true)
@@ -424,8 +429,7 @@ function createStoryboardAudioBatchGenerate() {
         const routeCtx = captureCreationLiveGenScope()
         const generationAtEntry = followGeneration
         const sessionScope = modalGenSessionScopeFromScopeKey(routeCtx.scopeKey)
-        const isInterrupted = () =>
-            generationAtEntry !== followGeneration || !matchesCreationLiveGenScope(routeCtx)
+        const isInterrupted = () => generationAtEntry !== followGeneration || !matchesCreationLiveGenScope(routeCtx)
 
         const session = readAudioBatchRestoreSession(getStore(), sessionScope)
         const panelIndices = session?.panelIndices?.length
@@ -441,10 +445,7 @@ function createStoryboardAudioBatchGenerate() {
                 const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
                 if (!ctx) return
                 if (isInterrupted()) return
-                const rows = filterUserTaskRowsForEpisode(
-                    await fetchFlowUserTaskListOnce(ctx.projectId),
-                    ctx.episodeId
-                )
+                const rows = filterUserTaskRowsForEpisode(await fetchFlowUserTaskListOnce(ctx.projectId), ctx.episodeId)
                 const hit = pickOngoingAudioBatchTask(rows)
                 taskId = parseTaskId(hit?.id)
                 if (isInterrupted()) return

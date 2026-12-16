@@ -34,17 +34,14 @@ export function createStoryboardImageBatchPromptFollow(
     core: StoryboardImageBatchCore
 ) {
     const {getStore} = core
-    const {
-        pickOngoingImageGenerateTask,
-        resolveOngoingImageGenerateTaskId,
-        followOngoingImageGenerateTask
-    } = createStoryboardImageGenerateFollow(state, core)
+    const {pickOngoingImageGenerateTask, resolveOngoingImageGenerateTaskId, followOngoingImageGenerateTask} =
+        createStoryboardImageGenerateFollow(state, core)
     const submitImageWithPromptBatch = submitStoryboardImageWithPromptBatch
 
     async function trackPromptTaskUntilDone(
         taskId: number,
         stream: ReturnType<typeof createTaskStream>
-    ): Promise<{ ok: boolean; partial?: boolean; message?: string; chainChildTaskIds?: number[] }> {
+    ): Promise<{ok: boolean; partial?: boolean; message?: string; chainChildTaskIds?: number[]}> {
         if (!Number.isFinite(taskId) || taskId <= 0) {
             return {
                 ok: false,
@@ -58,17 +55,23 @@ export function createStoryboardImageBatchPromptFollow(
             if (state.stopRequested) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'
+                    )
                 }
             }
             if (res.type === 'cancelled') {
                 return {
                     ok: false,
-                    message: res.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
+                    message:
+                        res.message ||
+                        translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
                 }
             }
             if (res.type === 'error') {
-                const errMsg = res.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
+                const errMsg =
+                    res.errorMessage ||
+                    translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
                 if (isNavigationOrSuspendBatchMessage(errMsg)) {
                     return {ok: false, message: getTaskBackgroundRunningMessage()}
                 }
@@ -78,7 +81,9 @@ export function createStoryboardImageBatchPromptFollow(
                 return {
                     ok: false,
                     partial: true,
-                    message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'
+                    ),
                     chainChildTaskIds: extractChainChildTaskIds(res.data)
                 }
             }
@@ -87,7 +92,9 @@ export function createStoryboardImageBatchPromptFollow(
             if (state.stopRequested) {
                 return {
                     ok: false,
-                    message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'
+                    )
                 }
             }
             if (streamGen !== state.resumeFollowGeneration) {
@@ -105,34 +112,36 @@ export function createStoryboardImageBatchPromptFollow(
                     return {
                         ok: false,
                         partial: true,
-                        message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'
+                        ),
                         chainChildTaskIds: extractChainChildTaskIdsFromTaskDetail(terminal.detail)
                     }
                 }
                 if (terminal.kind === 'cancelled') {
                     return {
                         ok: false,
-                        message: terminal.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
+                        message:
+                            terminal.message ||
+                            translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
                     }
                 }
                 if (terminal.kind === 'failed') {
                     return {
                         ok: false,
-                        message: terminal.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
+                        message:
+                            terminal.errorMessage ||
+                            translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
                     }
                 }
-            } catch {
-            }
+            } catch {}
             return {ok: false, message: getTaskBackgroundRunningMessage()}
         } finally {
             core.closeStream()
         }
     }
 
-    async function resolveChainChildTaskIdsForPromptTask(
-        taskId: number,
-        seed?: number[]
-    ): Promise<number[]> {
+    async function resolveChainChildTaskIdsForPromptTask(taskId: number, seed?: number[]): Promise<number[]> {
         if (seed?.length) return [...new Set(seed)]
         const detail = await fetchUserTaskDetailOnce(taskId)
         const fromDetail = extractChainChildTaskIdsFromTaskDetail(detail)
@@ -146,29 +155,26 @@ export function createStoryboardImageBatchPromptFollow(
             ])
             try {
                 stream.close()
-            } catch {
-            }
+            } catch {}
             if (raced.kind === 'sse') {
                 if (raced.res.type === 'complete' || raced.res.type === 'partial_failed') {
                     return extractChainChildTaskIds(raced.res.data)
                 }
             }
-        } catch {
-        }
+        } catch {}
         return []
     }
 
     async function followPromptTask(
         taskId: number,
         storyboardIds: number[],
-        options?: { progressTotalHint?: number; freshSubmission?: boolean }
+        options?: {progressTotalHint?: number; freshSubmission?: boolean}
     ): Promise<StoryboardPromptBatchFollowResult> {
         while (state.followInFlight) {
             if (state.promptFollowTaskId === taskId) return state.followInFlight
             try {
                 await state.followInFlight
-            } catch {
-            }
+            } catch {}
         }
 
         const run = async (): Promise<StoryboardPromptBatchFollowResult> => {
@@ -203,9 +209,7 @@ export function createStoryboardImageBatchPromptFollow(
                     message?: string
                     chainChildTaskIds?: number[]
                 }
-                const resolved = options?.freshSubmission
-                    ? null
-                    : await resolveUserTaskTerminalOutcome(taskId)
+                const resolved = options?.freshSubmission ? null : await resolveUserTaskTerminalOutcome(taskId)
                 if (resolved?.kind === 'succeeded') {
                     outcome = {
                         ok: true,
@@ -215,26 +219,31 @@ export function createStoryboardImageBatchPromptFollow(
                     outcome = {
                         ok: false,
                         partial: true,
-                        message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'
+                        ),
                         chainChildTaskIds: await resolveChainChildTaskIdsForPromptTask(taskId)
                     }
                 } else if (resolved?.kind === 'cancelled') {
                     outcome = {
                         ok: false,
-                        message: resolved.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
+                        message:
+                            resolved.message ||
+                            translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3')
                     }
                 } else if (resolved?.kind === 'failed') {
                     outcome = {
                         ok: false,
-                        message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
+                        message:
+                            resolved.errorMessage ||
+                            translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
                     }
                 } else {
                     const stream = createTaskStream(taskId)
                     state.streamCloser = () => {
                         try {
                             stream.close()
-                        } catch {
-                        }
+                        } catch {}
                     }
                     const stopWatchProgress = stream.subscribeProgress((p) => {
                         if (!p || !matchesCreationLiveGenScope(routeCtx)) return
@@ -275,7 +284,9 @@ export function createStoryboardImageBatchPromptFollow(
                     )
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.b06df085')
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.image.batch.prompt.follow.b06df085'
+                        )
                     }
                 }
 
@@ -308,7 +319,7 @@ export function createStoryboardImageBatchPromptFollow(
         storyboardIds: number[],
         panels: StoryboardPanel[],
         chainChildTaskIds?: number[]
-    ): Promise<{ ok: boolean; message?: string; partial?: boolean; panels?: StoryboardPanel[] }> {
+    ): Promise<{ok: boolean; message?: string; partial?: boolean; panels?: StoryboardPanel[]}> {
         const scopeAtEntry = captureCreationLiveGenScope()
         const generationAtEntry = state.resumeFollowGeneration
         const preferredImageTaskIdAtEntry = getStore().storyboardImageBatchActiveImageTaskId
@@ -345,15 +356,13 @@ export function createStoryboardImageBatchPromptFollow(
                 if (state.stopRequested) {
                     return {
                         ok: false,
-                        message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'),
+                        message: translateGlobal(
+                            'components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'
+                        ),
                         panels: working
                     }
                 }
-                const childOutcome = await followOngoingImageGenerateTask(
-                    childId,
-                    storyboardIds,
-                    loadingTargets
-                )
+                const childOutcome = await followOngoingImageGenerateTask(childId, storyboardIds, loadingTargets)
                 if (!childOutcome.ok) {
                     return {...childOutcome, panels: childOutcome.panels ?? working}
                 }
@@ -418,7 +427,9 @@ export function createStoryboardImageBatchPromptFollow(
                 return {
                     ok: false,
                     panels: refreshed,
-                    message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.ae12d4bf')
+                    message: translateGlobal(
+                        'components.supporting.utils.storyboard.image.batch.prompt.follow.ae12d4bf'
+                    )
                 }
             }
             if (typeof window !== 'undefined') {
@@ -429,7 +440,9 @@ export function createStoryboardImageBatchPromptFollow(
             return {
                 ok: false,
                 panels: refreshed,
-                message: bizErr(e) || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.f3f8c064')
+                message:
+                    bizErr(e) ||
+                    translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.f3f8c064')
             }
         }
     }
@@ -437,7 +450,7 @@ export function createStoryboardImageBatchPromptFollow(
     async function handlePromptPartialResume(
         taskId: number,
         storyboardIds: number[]
-    ): Promise<{ ok: boolean; partial?: boolean; message?: string }> {
+    ): Promise<{ok: boolean; partial?: boolean; message?: string}> {
         const shouldResume = await confirmTaskResumeWithBilling(taskId, {
             title: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.dd1e8328'),
             content: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.7394c3a4'),
@@ -472,6 +485,4 @@ export function createStoryboardImageBatchPromptFollow(
     }
 }
 
-export type StoryboardImageBatchPromptFollow = ReturnType<
-    typeof createStoryboardImageBatchPromptFollow
->
+export type StoryboardImageBatchPromptFollow = ReturnType<typeof createStoryboardImageBatchPromptFollow>

@@ -2,15 +2,15 @@
 
 import {useTranslation} from '@/locales'
 import {type KeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useRef, useState} from 'react'
-import type {VideoClipRange as StudioVideoClipRange} from "@/types"
+import type {VideoClipRange as StudioVideoClipRange} from '@/types'
 import {StudioVideoFilmstrip} from './studio-video-filmstrip'
-import {editVideoRange} from "@/utils/studio/video-editing"
+import {editVideoRange} from '@/utils/studio/video-editing'
 import {
     createVideoClipRange as createStudioVideoClipRange,
     formatVideoTime as formatStudioVideoTime,
     moveVideoClipRange as moveStudioVideoClipRange,
     normalizeVideoClipRange as normalizeStudioVideoClipRange
-} from "@/utils/studio/video-clip"
+} from '@/utils/studio/video-clip'
 import './studio-video-clip-styles'
 
 type DragState = {
@@ -22,16 +22,16 @@ type DragState = {
 }
 
 export function StudioVideoClipTimeline({
-                                            videoUrl,
-                                            value,
-                                            onChange,
-                                            selected = true,
-                                            maxClips = 5,
-                                            showCount = true,
-                                            snapToSeconds = false,
-                                            playheadSeconds,
-                                            className = ''
-                                        }: {
+    videoUrl,
+    value,
+    onChange,
+    selected = true,
+    maxClips = 5,
+    showCount = true,
+    snapToSeconds = false,
+    playheadSeconds,
+    className = ''
+}: {
     videoUrl: string
     value: StudioVideoClipRange
     onChange: (range: StudioVideoClipRange) => void
@@ -52,14 +52,26 @@ export function StudioVideoClipTimeline({
     const normalized = normalizeStudioVideoClipRange(value, duration)
     const left = (normalized.startSeconds / duration) * 100
     const width = ((normalized.endSeconds - normalized.startSeconds) / duration) * 100
-    const receiveDuration = useCallback((nextDuration: number) => {
-        if (!Number.isFinite(nextDuration) || nextDuration <= 0 || Math.abs(nextDuration - detectedDurationRef.current) < 0.000001) return
-        detectedDurationRef.current = nextDuration
-        setDetectedDuration(nextDuration)
-        if (!selected) return
-        const isInitialRange = value.startSeconds === 0 && value.endSeconds === value.durationSeconds
-        onChange(isInitialRange ? createStudioVideoClipRange(nextDuration) : normalizeStudioVideoClipRange(value, nextDuration))
-    }, [onChange, selected, value])
+    const receiveDuration = useCallback(
+        (nextDuration: number) => {
+            if (
+                !Number.isFinite(nextDuration) ||
+                nextDuration <= 0 ||
+                Math.abs(nextDuration - detectedDurationRef.current) < 0.000001
+            )
+                return
+            detectedDurationRef.current = nextDuration
+            setDetectedDuration(nextDuration)
+            if (!selected) return
+            const isInitialRange = value.startSeconds === 0 && value.endSeconds === value.durationSeconds
+            onChange(
+                isInitialRange
+                    ? createStudioVideoClipRange(nextDuration)
+                    : normalizeStudioVideoClipRange(value, nextDuration)
+            )
+        },
+        [onChange, selected, value]
+    )
 
     const secondsAt = (clientX: number) => {
         const rect = trackRef.current?.getBoundingClientRect()
@@ -71,15 +83,17 @@ export function StudioVideoClipTimeline({
         const drag = dragRef.current
         if (!drag) return
         const seconds = secondsAt(drag.originX + (clientX - drag.originX) * (precise ? 0.1 : 1))
-        onChange(editVideoRange(drag.range, drag.mode,
-            drag.mode === 'move' ? seconds - drag.offsetSeconds : seconds,
-            snapToSeconds && !precise))
+        onChange(
+            editVideoRange(
+                drag.range,
+                drag.mode,
+                drag.mode === 'move' ? seconds - drag.offsetSeconds : seconds,
+                snapToSeconds && !precise
+            )
+        )
     }
 
-    const startDrag = (
-        event: ReactPointerEvent<HTMLElement>,
-        mode: DragState['mode']
-    ) => {
+    const startDrag = (event: ReactPointerEvent<HTMLElement>, mode: DragState['mode']) => {
         if (event.button !== 0) return
         event.preventDefault()
         event.stopPropagation()
@@ -120,7 +134,8 @@ export function StudioVideoClipTimeline({
 
     return (
         <div
-            className={`video-clip${dragging ? ' is-dragging' : ''}${showCount ? '' : ' without-count'}${className ? ` ${className}` : ''}`}>
+            className={`video-clip${dragging ? ' is-dragging' : ''}${showCount ? '' : ' without-count'}${className ? ` ${className}` : ''}`}
+        >
             <div
                 ref={trackRef}
                 className="video-clip__track"
@@ -135,19 +150,25 @@ export function StudioVideoClipTimeline({
                 }}
             >
                 <div className="studio-video-clip__frames">
-                    <StudioVideoFilmstrip key={videoUrl} url={videoUrl} onDuration={receiveDuration}/>
+                    <StudioVideoFilmstrip key={videoUrl} url={videoUrl} onDuration={receiveDuration} />
                 </div>
-                <span
-                    className="studio-video-clip__hover-hint">{translate('components.studio.composer.studio.video.clip.timeline.1900b47f')}</span>
-                {playheadSeconds != null ? <i className="video-clip__playhead"
-                                              style={{left: `${Math.min(100, Math.max(0, playheadSeconds / duration * 100))}%`}}/> : null}
+                <span className="studio-video-clip__hover-hint">
+                    {translate('components.studio.composer.studio.video.clip.timeline.1900b47f')}
+                </span>
+                {playheadSeconds != null ? (
+                    <i
+                        className="video-clip__playhead"
+                        style={{left: `${Math.min(100, Math.max(0, (playheadSeconds / duration) * 100))}%`}}
+                    />
+                ) : null}
                 {selected ? (
                     <div
                         className="studio-video-clip__selection"
                         style={{left: `${left}%`, width: `${width}%`}}
                         onPointerDown={(event) => startDrag(event, 'move')}
                         onPointerMove={(event) => {
-                            if (dragRef.current?.pointerId === event.pointerId) updateDrag(event.clientX, event.shiftKey)
+                            if (dragRef.current?.pointerId === event.pointerId)
+                                updateDrag(event.clientX, event.shiftKey)
                         }}
                         onPointerUp={finishDrag}
                         onPointerCancel={() => {
@@ -158,32 +179,47 @@ export function StudioVideoClipTimeline({
                         <button
                             type="button"
                             className="studio-video-clip__handle is-start"
-                            aria-label={translate('components.studio.composer.studio.video.clip.timeline.1949bc20', {p0: startTime})}
+                            aria-label={translate('components.studio.composer.studio.video.clip.timeline.1949bc20', {
+                                p0: startTime
+                            })}
                             onKeyDown={(event) => adjustBoundary(event, 'start')}
                             onPointerDown={(event) => startDrag(event, 'start')}
                         />
                         <span className="studio-video-clip__duration">
-              <output aria-label={translate('components.studio.composer.studio.video.clip.timeline.908ecd5e', {
-                  p0: startTime,
-                  p1: endTime
-              })}>
-                {translate('components.studio.composer.studio.video.clip.timeline.276bfdc0', {p0: ((normalized.endSeconds - normalized.startSeconds).toFixed(3)) ?? ''})}</output>
-            </span>
+                            <output
+                                aria-label={translate(
+                                    'components.studio.composer.studio.video.clip.timeline.908ecd5e',
+                                    {
+                                        p0: startTime,
+                                        p1: endTime
+                                    }
+                                )}
+                            >
+                                {translate('components.studio.composer.studio.video.clip.timeline.276bfdc0', {
+                                    p0: (normalized.endSeconds - normalized.startSeconds).toFixed(3) ?? ''
+                                })}
+                            </output>
+                        </span>
                         <button
                             type="button"
                             className="studio-video-clip__handle is-end"
-                            aria-label={translate('components.studio.composer.studio.video.clip.timeline.40d9bfed', {p0: endTime})}
+                            aria-label={translate('components.studio.composer.studio.video.clip.timeline.40d9bfed', {
+                                p0: endTime
+                            })}
                             onKeyDown={(event) => adjustBoundary(event, 'end')}
                             onPointerDown={(event) => startDrag(event, 'end')}
                         />
                     </div>
                 ) : null}
             </div>
-            {showCount ? <span
-                className="studio-video-clip__count">{translate('components.studio.composer.studio.video.clip.timeline.106055ee', {
-                p0: selected ? 1 : 0,
-                p1: maxClips
-            })}</span> : null}
+            {showCount ? (
+                <span className="studio-video-clip__count">
+                    {translate('components.studio.composer.studio.video.clip.timeline.106055ee', {
+                        p0: selected ? 1 : 0,
+                        p1: maxClips
+                    })}
+                </span>
+            ) : null}
         </div>
     )
 }

@@ -27,8 +27,12 @@ import {parseTaskResultPayload} from '@/utils/task-chain-outcome'
 export type CreationStoreState = ReturnType<typeof useCreationStore>
 
 export function videoBatchBizErr(e: unknown): string {
-    const x = e as { msg?: string; message?: string }
-    return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.239244d4')
+    const x = e as {msg?: string; message?: string}
+    return (
+        x?.msg ||
+        x?.message ||
+        translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.239244d4')
+    )
 }
 
 export type StoryboardVideoPromptFollowResult = {
@@ -80,14 +84,7 @@ export function isOngoingVideoBatchUserTaskStatus(status: unknown): boolean {
     const s = String(status ?? '')
         .trim()
         .toUpperCase()
-    return (
-        s === 'PENDING' ||
-        s === 'PROCESSING' ||
-        s === 'RUNNING' ||
-        s === 'QUEUED' ||
-        s === 'WAITING' ||
-        s === '0'
-    )
+    return s === 'PENDING' || s === 'PROCESSING' || s === 'RUNNING' || s === 'QUEUED' || s === 'WAITING' || s === '0'
 }
 
 export function mapRecordToPanelVideo(r: StoryboardRecordRow, title: string) {
@@ -105,9 +102,7 @@ export function mapRecordToPanelVideo(r: StoryboardRecordRow, title: string) {
 }
 
 function pickLatestVideoRecord(rows: StoryboardRecordRow[]): StoryboardRecordRow | null {
-    const withUrl = rows.filter(
-        (r) => isOriginalStoryboardVideoRecord(r) && String(r?.fileUrl ?? '').trim()
-    )
+    const withUrl = rows.filter((r) => isOriginalStoryboardVideoRecord(r) && String(r?.fileUrl ?? '').trim())
     if (!withUrl.length) return null
     return (
         [...withUrl].sort((a, b) => {
@@ -171,7 +166,7 @@ export async function setFinalVideosForStoryboards(
     }
 
     const sidToRecordId = new Map<number, number>()
-    const items: Array<{ storyboardId: number; recordId: number }> = []
+    const items: Array<{storyboardId: number; recordId: number}> = []
 
     for (const storyboardId of storyboardIds) {
         const sid = Number(storyboardId)
@@ -201,8 +196,7 @@ export async function setFinalVideosForStoryboards(
             for (const rid of (data?.successIds ?? []).map(Number)) {
                 if (Number.isFinite(rid) && rid > 0) successRecordIds.add(rid)
             }
-        } catch {
-        }
+        } catch {}
     }
 
     for (const [sid, rid] of sidToRecordId) {
@@ -223,7 +217,7 @@ export async function setFinalVideosForStoryboards(
 
 export type ModalVideoRestoreEntry = [
     string,
-    { taskId: number; sceneIdx: number; taskKind: 'i2v' | 'multi' | 'edge' | 'grid' }
+    {taskId: number; sceneIdx: number; taskKind: 'i2v' | 'multi' | 'edge' | 'grid'}
 ]
 
 export function toModalVideoRestoreEntries(
@@ -245,17 +239,14 @@ export function resolveModalVideoRestoreEntriesForTaskId(
     creationStore: CreationStoreState,
     route: RouteLikeLocation
 ): ModalVideoRestoreEntry[] {
-    const fromStore = toModalVideoRestoreEntries(
-        resolveStoryboardVideoGenEntriesByTaskId(creationStore, taskId, route)
-    )
+    const fromStore = toModalVideoRestoreEntries(resolveStoryboardVideoGenEntriesByTaskId(creationStore, taskId, route))
     if (fromStore.length) return fromStore
 
     const session = readStoryboardVideoModalGenSession(modalGenSessionScopeFromStore(creationStore))
     if (!session?.storyboardId) return []
 
     const sessionTaskId = Number(session.taskId)
-    const sessionTaskMatches =
-        !Number.isFinite(sessionTaskId) || sessionTaskId <= 0 || sessionTaskId === Number(taskId)
+    const sessionTaskMatches = !Number.isFinite(sessionTaskId) || sessionTaskId <= 0 || sessionTaskId === Number(taskId)
     if (!sessionTaskMatches) return []
 
     const pair = pairs.find((p) => p.storyboardId === session.storyboardId)
@@ -302,8 +293,10 @@ export function collectStoryboardVideoPairs(
 
 export function panelHasStoryboardVideo(panel: StoryboardVideoPanel): boolean {
     const list = Array.isArray(panel.videos) ? panel.videos : []
-    return Boolean(String(panel.finalVideoUrl ?? '').trim())
-        || list.some((v) => v.isStoryboardVideo && String(v.url ?? '').trim())
+    return (
+        Boolean(String(panel.finalVideoUrl ?? '').trim()) ||
+        list.some((v) => v.isStoryboardVideo && String(v.url ?? '').trim())
+    )
 }
 
 function storePanelHasVideoFailure(
@@ -339,13 +332,14 @@ export function applyStoryboardVideoPanelUiFromStore(
             return {...panel, generating: false, generateError: undefined}
         }
 
-        const storeGenerating =
-            creationStore.storyboardPanelVideoGenStatusByStoryboardId[key] === 'generating'
-        const storeErr = String(
-            creationStore.storyboardPanelVideoGenErrorByStoryboardId[key] ?? ''
-        ).trim()
+        const storeGenerating = creationStore.storyboardPanelVideoGenStatusByStoryboardId[key] === 'generating'
+        const storeErr = String(creationStore.storyboardPanelVideoGenErrorByStoryboardId[key] ?? '').trim()
         const storeStatus = creationStore.storyboardPanelVideoGenStatusByStoryboardId[key]
-        const failMsg = storeErr || (storeStatus === 'failed' ? translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.574ce1f3') : '')
+        const failMsg =
+            storeErr ||
+            (storeStatus === 'failed'
+                ? translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.574ce1f3')
+                : '')
 
         if (failMsg) {
             if (panelHasStoryboardVideo(panel)) {
@@ -363,8 +357,7 @@ export function applyStoryboardVideoPanelUiFromStore(
             }
         }
 
-        const shouldGenerate =
-            storeGenerating || (creationStore.isGeneratingStoryboardVideo && isBatchTarget)
+        const shouldGenerate = storeGenerating || (creationStore.isGeneratingStoryboardVideo && isBatchTarget)
 
         return {
             ...panel,
@@ -374,9 +367,6 @@ export function applyStoryboardVideoPanelUiFromStore(
     })
 }
 
-export function panelHasPersistedVideoFailure(
-    creationStore: CreationStoreState,
-    storyboardId: number
-): boolean {
+export function panelHasPersistedVideoFailure(creationStore: CreationStoreState, storyboardId: number): boolean {
     return storePanelHasVideoFailure(creationStore, storyboardId, {})
 }

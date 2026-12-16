@@ -4,7 +4,7 @@ import {createContext, useContext} from 'react'
 import type {
     CameraMarkDraft as StudioCameraMarkDraft,
     CameraMarkKind as StudioCameraMarkKind
-} from "@/utils/studio/camera-mark"
+} from '@/utils/studio/camera-mark'
 
 export type StudioCameraLibraryRequest = {
     seq: number

@@ -38,9 +38,7 @@ export async function publicDiscoveryPage(
 
 const publicDetailInflight = new Map<number, Promise<PublicDiscoveryItem>>()
 
-export async function publicDiscoveryDetail(
-    body: PublicDiscoveryDetailRequest
-): Promise<PublicDiscoveryItem> {
+export async function publicDiscoveryDetail(body: PublicDiscoveryDetailRequest): Promise<PublicDiscoveryItem> {
     const existing = publicDetailInflight.get(body.id)
     if (existing) return existing
     const pending = request
@@ -51,13 +49,8 @@ export async function publicDiscoveryDetail(
     return pending
 }
 
-export async function userDiscoverySubmit(
-    body: UserDiscoverySubmitRequest
-): Promise<UserDiscoverySubmitResult> {
-    const res = await request.post<ApiEnvelope<UserDiscoverySubmitResult>>(
-        '/api/user/discovery/submit',
-        body
-    )
+export async function userDiscoverySubmit(body: UserDiscoverySubmitRequest): Promise<UserDiscoverySubmitResult> {
+    const res = await request.post<ApiEnvelope<UserDiscoverySubmitResult>>('/api/user/discovery/submit', body)
     const data = unwrap(res)
     await invalidateUserDiscoveryPageCache()
     return data
@@ -68,19 +61,14 @@ export async function userDiscoveryMyPage(
 ): Promise<DiscoveryPageData<UserDiscoveryItem>> {
     const key = stableRequestKey(body)
     return runListDedupe(key, userPageInflight, userPageBurst, async () => {
-        const res = await request.post<DiscoveryPageAjaxResult<UserDiscoveryItem>>(
-            '/api/user/discovery/my/page',
-            body
-        )
+        const res = await request.post<DiscoveryPageAjaxResult<UserDiscoveryItem>>('/api/user/discovery/my/page', body)
         return parseDiscoveryPageAjaxResult(res)
     })
 }
 
 const userDetailInflight = new Map<number, Promise<UserDiscoveryItem>>()
 
-export async function userDiscoveryDetail(
-    body: UserDiscoveryDetailRequest
-): Promise<UserDiscoveryItem> {
+export async function userDiscoveryDetail(body: UserDiscoveryDetailRequest): Promise<UserDiscoveryItem> {
     const existing = userDetailInflight.get(body.id)
     if (existing) return existing
     const pending = request

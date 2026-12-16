@@ -16,12 +16,15 @@ type Translate = (key: string, params?: MessageParams) => string
 
 function describe(issue: VideoQuoteReferenceIssue, translate: Translate, formatNumber: (value: number) => string) {
     const value = formatNumber(issue.actual)
-    if (issue.kind === 'FILE_SIZE') return translate('components.studio.composer.studio.video.reference.errors.32c1ebc5', {
-        p0: value,
-        p1: issue.maximum
-    })
-    const limit = issue.minimum != null && issue.actual < issue.minimum
-        ? translate('components.studio.composer.studio.video.reference.errors.753f8e01', {p0: issue.minimum}) : translate('components.studio.composer.studio.video.reference.errors.5ce02935', {p0: issue.maximum})
+    if (issue.kind === 'FILE_SIZE')
+        return translate('components.studio.composer.studio.video.reference.errors.32c1ebc5', {
+            p0: value,
+            p1: issue.maximum
+        })
+    const limit =
+        issue.minimum != null && issue.actual < issue.minimum
+            ? translate('components.studio.composer.studio.video.reference.errors.753f8e01', {p0: issue.minimum})
+            : translate('components.studio.composer.studio.video.reference.errors.5ce02935', {p0: issue.maximum})
     return translate('components.studio.composer.studio.video.reference.errors.6111259e', {
         p0: value,
         p1: limit,
@@ -30,7 +33,11 @@ function describe(issue: VideoQuoteReferenceIssue, translate: Translate, formatN
     })
 }
 
-export function StudioVideoReferenceErrors({groups, onLocate, renderAction}: {
+export function StudioVideoReferenceErrors({
+    groups,
+    onLocate,
+    renderAction
+}: {
     groups: VideoReferenceIssueGroup[]
     onLocate: (resourceId: string) => void
     renderAction: (group: VideoReferenceIssueGroup) => ReactNode
@@ -42,24 +49,51 @@ export function StudioVideoReferenceErrors({groups, onLocate, renderAction}: {
     const listId = useId()
     const overflow = groups.length - 2
     return (
-        <section className="studio-composer-reference-errors"
-                 aria-label={translate('components.studio.composer.studio.video.reference.errors.d8c934e8')}>
+        <section
+            className="studio-composer-reference-errors"
+            aria-label={translate('components.studio.composer.studio.video.reference.errors.d8c934e8')}
+        >
             <div className="studio-composer-reference-errors__heading" role="status">
-                <ExclamationCircleOutlined
-                    aria-hidden/> {translate('components.studio.composer.studio.video.reference.errors.86f0d040', {p0: (groups.length) ?? ''})}
+                <ExclamationCircleOutlined aria-hidden />{' '}
+                {translate('components.studio.composer.studio.video.reference.errors.86f0d040', {
+                    p0: groups.length ?? ''
+                })}
             </div>
             <ul id={listId}>
-                {(expanded ? groups : groups.slice(0, 2)).map(group => (
+                {(expanded ? groups : groups.slice(0, 2)).map((group) => (
                     <li key={group.resourceId}>
-                        <button type="button" className="studio-composer-reference-errors__locate"
-                                onClick={() => onLocate(group.resourceId)}>{translate('components.studio.composer.studio.video.reference.errors.f6e0bcd8', {p0: (group.index) ?? ''})}</button>
-                        <span>{group.issues.map(issue => describe(issue, translate, formatNumber)).join(translate('components.shared.9b091a81'))}</span>
+                        <button
+                            type="button"
+                            className="studio-composer-reference-errors__locate"
+                            onClick={() => onLocate(group.resourceId)}
+                        >
+                            {translate('components.studio.composer.studio.video.reference.errors.f6e0bcd8', {
+                                p0: group.index ?? ''
+                            })}
+                        </button>
+                        <span>
+                            {group.issues
+                                .map((issue) => describe(issue, translate, formatNumber))
+                                .join(translate('components.shared.9b091a81'))}
+                        </span>
                         {renderAction(group)}
                     </li>
                 ))}
             </ul>
-            {overflow > 0 && <button type="button" aria-controls={listId} aria-expanded={expanded}
-                                     onClick={() => setExpanded(value => !value)}>{expanded ? translate('components.studio.composer.studio.video.reference.errors.ca6af83f') : translate('components.studio.composer.studio.video.reference.errors.a773e48f', {p0: (groups.length) ?? ''})}</button>}
+            {overflow > 0 && (
+                <button
+                    type="button"
+                    aria-controls={listId}
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded((value) => !value)}
+                >
+                    {expanded
+                        ? translate('components.studio.composer.studio.video.reference.errors.ca6af83f')
+                        : translate('components.studio.composer.studio.video.reference.errors.a773e48f', {
+                              p0: groups.length ?? ''
+                          })}
+                </button>
+            )}
         </section>
     )
 }

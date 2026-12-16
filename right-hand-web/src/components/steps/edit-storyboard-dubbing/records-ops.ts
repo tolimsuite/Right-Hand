@@ -17,11 +17,7 @@ import {mapRecordRowToVideoThumb} from './helpers'
 import type {DubbingModalCtx} from './types'
 import {navKeyLoading, navKeySource} from './types'
 
-export function syncComposeGenHistoryForScene(
-    ctx: DubbingModalCtx,
-    sceneIdx: number,
-    rows: StoryboardRecordRow[]
-) {
+export function syncComposeGenHistoryForScene(ctx: DubbingModalCtx, sceneIdx: number, rows: StoryboardRecordRow[]) {
     const S = ctx.state
     const panel = ctx.props().dubbingPanels[sceneIdx]
     const prev = S.genHistoryByIndex.get()[sceneIdx] ?? [...(panel?.dubbingGenHistory || [])]
@@ -30,9 +26,7 @@ export function syncComposeGenHistoryForScene(
 
     S.genHistoryByIndex.set({...S.genHistoryByIndex.get(), [sceneIdx]: merged})
     ctx.emitPanelsUpdate(
-        ctx.props().dubbingPanels.map((p, idx) =>
-            idx !== sceneIdx ? p : {...p, dubbingGenHistory: merged}
-        )
+        ctx.props().dubbingPanels.map((p, idx) => (idx !== sceneIdx ? p : {...p, dubbingGenHistory: merged}))
     )
 }
 
@@ -73,8 +67,7 @@ export function reconcileSelectedNavKeyForScene(ctx: DubbingModalCtx, sceneIdx: 
             return
         }
         const sourceUrl =
-            getPanelStoryboardVideoUrl(ctx.props().storyboardVideoPanels[sceneIdx]) ||
-            getVideoUrl(ctx, sceneIdx)
+            getPanelStoryboardVideoUrl(ctx.props().storyboardVideoPanels[sceneIdx]) || getVideoUrl(ctx, sceneIdx)
         if (sourceUrl && sourceUrl === lipUrl && !hist.length) {
             S.selectedNavKeyByIndex.set({...S.selectedNavKeyByIndex.get(), [sceneIdx]: navKeySource})
             return
@@ -145,8 +138,12 @@ export async function prefetchComposeGenHistoryForAllScenes(
         try {
             rows = await fetchProjectStoryboardRecords(saveCtx, 'compose', {force: options?.force})
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.f7c73d6d'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.f7c73d6d')
+            )
             return
         }
 
@@ -163,11 +160,7 @@ export async function prefetchComposeGenHistoryForAllScenes(
     }
 }
 
-export async function refreshServerVideoRecords(
-    ctx: DubbingModalCtx,
-    i: number,
-    opts?: { force?: boolean }
-) {
+export async function refreshServerVideoRecords(ctx: DubbingModalCtx, i: number, opts?: {force?: boolean}) {
     const S = ctx.state
     const storyboardId = resolveStoryboardIdForIndex(ctx, i)
     if (!storyboardId) return
@@ -186,15 +179,17 @@ export async function refreshServerVideoRecords(
             const rows = await fetchStoryboardRecordsForStoryboard(saveCtx, storyboardId, 'compose', {
                 force: opts?.force
             })
-            const mapped = rows
-                .filter((r) => !!String(r?.fileUrl ?? '').trim())
-                .map(mapRecordRowToVideoThumb)
+            const mapped = rows.filter((r) => !!String(r?.fileUrl ?? '').trim()).map(mapRecordRowToVideoThumb)
             S.serverVideoRecordsByIndex.set({...S.serverVideoRecordsByIndex.get(), [i]: mapped})
             syncComposeGenHistoryForScene(ctx, i, rows)
             reconcileSelectedNavKeyForScene(ctx, i)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.e4c4bacb'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.e4c4bacb')
+            )
         } finally {
             ctx.serverVideoRecordsInflightByIndex.delete(i)
         }
@@ -204,11 +199,7 @@ export async function refreshServerVideoRecords(
     return request
 }
 
-export function removeLocalDubbingHistoryItem(
-    ctx: DubbingModalCtx,
-    sceneIdx: number,
-    itemId: string
-) {
+export function removeLocalDubbingHistoryItem(ctx: DubbingModalCtx, sceneIdx: number, itemId: string) {
     const S = ctx.state
     const prev = S.genHistoryByIndex.get()[sceneIdx] || []
     const deleted = prev.find((h) => h.id === itemId)
@@ -231,9 +222,7 @@ export function removeLocalDubbingHistoryItem(
                 dubbingLipSyncVideoUrl: undefined,
                 dubbingLipSyncKey: undefined,
                 storyboardDubbingConfirmed: false,
-                status: (base.dialogue && String(base.dialogue).trim() ? 'done' : 'pending') as
-                    | 'done'
-                    | 'pending'
+                status: (base.dialogue && String(base.dialogue).trim() ? 'done' : 'pending') as 'done' | 'pending'
             }
         })
     )

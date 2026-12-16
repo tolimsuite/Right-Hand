@@ -1,8 +1,8 @@
-import type {CreationStepRequest, CreationStepState} from '@/types/business-api';
-import {creationStepStatus} from '@/utils/business-api';
+import type {CreationStepRequest, CreationStepState} from '@/types/business-api'
+import {creationStepStatus} from '@/utils/business-api'
 
 const inflightByKey = new Map<string, Promise<CreationStepState>>()
-const resultCache = new Map<string, { at: number; data: CreationStepState }>()
+const resultCache = new Map<string, {at: number; data: CreationStepState}>()
 const CACHE_MS = 4000
 
 function cacheKey(body: CreationStepRequest): string {
@@ -11,7 +11,7 @@ function cacheKey(body: CreationStepRequest): string {
 
 export function fetchCreationStepStatusOnce(
     body: CreationStepRequest,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<CreationStepState> {
     const key = cacheKey(body)
     const inflight = inflightByKey.get(key)

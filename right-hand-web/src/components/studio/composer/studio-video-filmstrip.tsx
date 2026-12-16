@@ -1,19 +1,18 @@
 'use client'
 
 import {memo, useEffect, useRef} from 'react'
-import {resolveVideoFilmstripSource as resolveStudioVideoFilmstripSource} from "@/utils/media-fetch"
+import {resolveVideoFilmstripSource as resolveStudioVideoFilmstripSource} from '@/utils/media-fetch'
 
-function assignFilmstripSource(
-    video: HTMLVideoElement,
-    src: string,
-    crossOrigin?: 'anonymous'
-) {
+function assignFilmstripSource(video: HTMLVideoElement, src: string, crossOrigin?: 'anonymous') {
     if (crossOrigin) video.crossOrigin = crossOrigin
     else video.removeAttribute('crossorigin')
     video.src = src
 }
 
-export const StudioVideoFilmstrip = memo(function StudioVideoFilmstrip({url, onDuration}: {
+export const StudioVideoFilmstrip = memo(function StudioVideoFilmstrip({
+    url,
+    onDuration
+}: {
     url: string
     onDuration: (duration: number) => void
 }) {
@@ -50,11 +49,11 @@ export const StudioVideoFilmstrip = memo(function StudioVideoFilmstrip({url, onD
             if (disposed) return
             clearTimeout(timer)
             timer = setTimeout(release, 15000)
-            video.currentTime = Math.min(video.duration - 0.001, video.duration * (index + 0.5) / 12)
+            video.currentTime = Math.min(video.duration - 0.001, (video.duration * (index + 0.5)) / 12)
         }
         video.onloadedmetadata = () => {
             if (!Number.isFinite(video.duration) || video.duration <= 0 || !video.videoWidth) {
-                release();
+                release()
                 return
             }
             durationCallback.current(video.duration)
@@ -64,12 +63,22 @@ export const StudioVideoFilmstrip = memo(function StudioVideoFilmstrip({url, onD
             if (disposed) return
             const cellWidth = canvas.width / 12
             const scale = Math.max(cellWidth / video.videoWidth, canvas.height / video.videoHeight)
-            const sw = cellWidth / scale, sh = canvas.height / scale
+            const sw = cellWidth / scale,
+                sh = canvas.height / scale
             try {
-                context.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2,
-                    sw, sh, index * cellWidth, 0, cellWidth, canvas.height)
+                context.drawImage(
+                    video,
+                    (video.videoWidth - sw) / 2,
+                    (video.videoHeight - sh) / 2,
+                    sw,
+                    sh,
+                    index * cellWidth,
+                    0,
+                    cellWidth,
+                    canvas.height
+                )
             } catch {
-                release();
+                release()
                 return
             }
             index += 1
@@ -81,11 +90,11 @@ export const StudioVideoFilmstrip = memo(function StudioVideoFilmstrip({url, onD
         context.clearRect(0, 0, canvas.width, canvas.height)
         timer = setTimeout(release, 15000)
         if (!source.src) {
-            release();
+            release()
             return
         }
         assignFilmstripSource(video, source.src, source.crossOrigin)
         return release
     }, [url])
-    return <canvas ref={canvasRef} width={1536} height={96} aria-hidden="true"/>
+    return <canvas ref={canvasRef} width={1536} height={96} aria-hidden="true" />
 })

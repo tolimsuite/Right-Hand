@@ -34,7 +34,8 @@ export async function saveStoryScriptAsNewVersion(
 ): Promise<ScriptDetailRow | null> {
     const flushResult = await flushStoryScriptAutoSave(ctx)
     if (flushResult === 'conflict') return null
-    if (flushResult === 'error') throw new Error(translateGlobal('components.supporting.utils.story.script.version.save.87beb31f'))
+    if (flushResult === 'error')
+        throw new Error(translateGlobal('components.supporting.utils.story.script.version.save.87beb31f'))
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
         try {

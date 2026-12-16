@@ -202,4 +202,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/create/create-flow-shell/create-flow-shell-steps-global-setting-placeholder-desc-styles', OwnStyles)
+registerGlobalStyle(
+    'components/create/create-flow-shell/create-flow-shell-steps-global-setting-placeholder-desc-styles',
+    OwnStyles
+)

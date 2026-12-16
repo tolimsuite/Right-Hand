@@ -45,8 +45,9 @@ function nodeMatchesBatchIntent(node: CanvasNode, intent: FlowBatchIntent): bool
         case 'batch-rps-image':
             return binding.entityType === 'rps_asset' && binding.step === 'scene-character'
         case 'batch-storyboard-image':
-            return binding.entityType === 'storyboard' && (
-                node.data.kind === 'image' || String(binding.bindingKey).startsWith('flow:storyboard-image:')
+            return (
+                binding.entityType === 'storyboard' &&
+                (node.data.kind === 'image' || String(binding.bindingKey).startsWith('flow:storyboard-image:'))
             )
         case 'batch-delete-storyboard':
             return binding.entityType === 'storyboard' && node.data.kind === 'storyboard_script'
@@ -60,13 +61,9 @@ function nodeMatchesBatchIntent(node: CanvasNode, intent: FlowBatchIntent): bool
 }
 
 export type FlowBatchSelectionResult =
-    | { ok: true; nodes: CanvasNode[]; intent: FlowBatchIntent }
-    | { ok: false; reason: string; invalidIds: string[] }
+    {ok: true; nodes: CanvasNode[]; intent: FlowBatchIntent} | {ok: false; reason: string; invalidIds: string[]}
 
-export function validateFlowBatchSelection(
-    nodes: CanvasNode[],
-    intent: FlowBatchIntent
-): FlowBatchSelectionResult {
+export function validateFlowBatchSelection(nodes: CanvasNode[], intent: FlowBatchIntent): FlowBatchSelectionResult {
     if (nodes.length < 2) {
         return {
             ok: false,
@@ -78,7 +75,9 @@ export function validateFlowBatchSelection(
     if (invalidIds.length) {
         return {
             ok: false,
-            reason: translateGlobal('components.utils.studio.flow.batch.selection.a35d4afa', {p0: (FLOW_BATCH_INTENT_LABELS[intent]) ?? ''}),
+            reason: translateGlobal('components.utils.studio.flow.batch.selection.a35d4afa', {
+                p0: FLOW_BATCH_INTENT_LABELS[intent] ?? ''
+            }),
             invalidIds
         }
     }

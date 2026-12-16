@@ -6,7 +6,7 @@ import {useUiStore} from '@/stores/canvas/ui'
 import {createNode} from '@/utils/studio/graph'
 import {selectStudioFlowStepNodes, StudioFlowStepWorkspace} from './studio-flow-step-workspace'
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
 
 function flowNode(id: string, step: FlowStep, role: FlowBinding['role']): CanvasNode {
     const node = createNode('text', {x: 0, y: 0}, {title: id})
@@ -88,10 +88,14 @@ describe('studio flow step workspace', () => {
             expect(html).toContain('共 2 个流程节点')
             expect(view.container.querySelectorAll('.studio-flow-editor__step-node')).toHaveLength(2)
             expect(html).not.toContain('data-flow-node-id="other-step"')
-            expect(html.indexOf('data-flow-node-id="step-node"')).toBeLessThan(html.indexOf('data-flow-node-id="item-b"'))
+            expect(html.indexOf('data-flow-node-id="step-node"')).toBeLessThan(
+                html.indexOf('data-flow-node-id="item-b"')
+            )
             expect(view.container.textContent).toContain('step-node')
             expect(view.container.textContent).toContain('item-b')
-            expect(view.container.querySelector('[data-flow-node-id="item-b"]')?.getAttribute('data-node-status')).toBe('empty')
+            expect(view.container.querySelector('[data-flow-node-id="item-b"]')?.getAttribute('data-node-status')).toBe(
+                'empty'
+            )
         } finally {
             await view.cleanup()
         }

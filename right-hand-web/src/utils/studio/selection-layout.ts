@@ -27,7 +27,7 @@ const NODE_GAP = 24
 export function placeSelectionToolbar(
     selection: SelectionScreenRect,
     viewport: SelectionScreenRect,
-    size: { width: number; height: number }
+    size: {width: number; height: number}
 ): SelectionToolbarPosition {
     const centeredLeft = selection.left + (selection.width - size.width) / 2
     const topCandidate = selection.top - TOOLBAR_GAP - size.height
@@ -42,11 +42,7 @@ export function placeSelectionToolbar(
     }
 }
 
-export function arrangeNodes(
-    nodes: CanvasNode[],
-    selectedIds: string[],
-    arrangement: Arrangement
-): CanvasNode[] {
+export function arrangeNodes(nodes: CanvasNode[], selectedIds: string[], arrangement: Arrangement): CanvasNode[] {
     const selected = new Set(selectedIds)
     const items = nodes
         .filter((node) => selected.has(node.id))
@@ -56,7 +52,7 @@ export function arrangeNodes(
     const bounds = selectionBounds(items)
     const maxWidth = Math.max(...items.map((node) => nodeDimensions(node).width))
     const maxHeight = Math.max(...items.map((node) => nodeDimensions(node).height))
-    const positions = new Map<string, { x: number; y: number }>()
+    const positions = new Map<string, {x: number; y: number}>()
 
     if (arrangement === 'grid') {
         const columns = Math.ceil(Math.sqrt(items.length))

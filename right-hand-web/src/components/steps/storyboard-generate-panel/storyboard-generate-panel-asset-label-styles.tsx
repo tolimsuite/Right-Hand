@@ -190,4 +190,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/storyboard-generate-panel/storyboard-generate-panel-asset-label-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/storyboard-generate-panel/storyboard-generate-panel-asset-label-styles',
+    OwnStyles
+)

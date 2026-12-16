@@ -24,16 +24,12 @@ export function isStudioFlowProjectConfigCompatible(setting: GlobalSettingData):
         !setting.aspectRatio ||
         !setting.scriptType ||
         !setting.modelStrategy
-    ) return false
+    )
+        return false
     if (isCreationModeDisabledForScriptType(setting.creationMode, setting.scriptType)) return false
     return !isScriptTypeLockedToPlot(setting.creationMode) || setting.scriptType === 'plot'
 }
 
-export function hasBlockingStoryScriptAgentHandoff(
-    state: StoryScriptAgentProjectState | null
-): boolean {
-    return Boolean(
-        state?.activeRun ||
-        String(state?.pendingPrompt || '').trim()
-    )
+export function hasBlockingStoryScriptAgentHandoff(state: StoryScriptAgentProjectState | null): boolean {
+    return Boolean(state?.activeRun || String(state?.pendingPrompt || '').trim())
 }

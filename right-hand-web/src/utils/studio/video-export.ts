@@ -4,13 +4,18 @@ import type {LayerSplitRect, VideoClipRange} from '@/types'
 import {fetchMediaBlob} from '@/utils/media-fetch'
 import {videoCropPixels} from './video-editing'
 
-export class VideoExportCompatibilityError extends Error {
-}
+export class VideoExportCompatibilityError extends Error {}
 
-type Range = { start: number; end: number; duration: number }
+type Range = {start: number; end: number; duration: number}
 const atMicrosecond = (seconds: number) => Math.round(seconds * 1_000_000) / 1_000_000
 
-async function extractWavAudio(track: InputAudioTrack, name: string, range: Range, signal: AbortSignal, onProgress: (percent: number) => void) {
+async function extractWavAudio(
+    track: InputAudioTrack,
+    name: string,
+    range: Range,
+    signal: AbortSignal,
+    onProgress: (percent: number) => void
+) {
     const {AudioSampleSink} = await import('mediabunny')
     const [sampleRate, channels] = await Promise.all([track.getSampleRate(), track.getNumberOfChannels()])
     if (channels < 1 || channels > 2 || sampleRate <= 0 || range.duration > 300) {
@@ -52,13 +57,16 @@ async function extractWavAudio(track: InputAudioTrack, name: string, range: Rang
             const target = 44 + (offset + from) * bytesPerFrame
             for (let i = 0; i < values.length; i++) view.setInt16(target + i * 2, values[i], true)
             copied = true
-            onProgress(3 + 20 * (offset + to) / frames)
+            onProgress(3 + (20 * (offset + to)) / frames)
         } finally {
             sample.close()
         }
     }
-    if (!copied) throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.412f2482'))
-    return new File([buffer], name + translateGlobal('components.utils.studio.video.export.4b7d0868'), {type: 'audio/wav'})
+    if (!copied)
+        throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.412f2482'))
+    return new File([buffer], name + translateGlobal('components.utils.studio.video.export.4b7d0868'), {
+        type: 'audio/wav'
+    })
 }
 
 async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSignal) {
@@ -80,7 +88,8 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
         if (!video) throw new Error(translateGlobal('components.utils.studio.video.export.a83e530a'))
         const videoEnd = await video.computeDuration()
         const audioEnd = audio ? await audio.computeDuration() : 0
-        if (atMicrosecond(Math.max(videoEnd, audioEnd)) === duration && atMicrosecond(videoEnd) === duration) return buffer
+        if (atMicrosecond(Math.max(videoEnd, audioEnd)) === duration && atMicrosecond(videoEnd) === duration)
+            return buffer
 
         const target = new BufferTarget()
         const output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target})
@@ -100,7 +109,10 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
             for await (const packet of sink.packets()) {
                 signal.throwIfAborted()
                 if (packet.timestamp >= limit) continue
-                const end = packet.timestamp === lastFrame?.timestamp ? limit : Math.min(limit, packet.timestamp + packet.duration)
+                const end =
+                    packet.timestamp === lastFrame?.timestamp
+                        ? limit
+                        : Math.min(limit, packet.timestamp + packet.duration)
                 const clipped = packet.clone({duration: end - packet.timestamp})
                 if (isVideo) await videoSource.add(clipped, {decoderConfig: decoderConfig as VideoDecoderConfig})
                 else await audioSource!.add(clipped, {decoderConfig: decoderConfig as AudioDecoderConfig})
@@ -120,10 +132,12 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
             ])
             await output.finalize()
             signal.throwIfAborted()
-            if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
+            if (!target.buffer?.byteLength)
+                throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
             const result = new Input({formats: [MP4], source: new BlobSource(new Blob([target.buffer]))})
             try {
-                if (Math.abs(await result.computeDuration() - duration) > 0.00001) throw new Error(translateGlobal('components.utils.studio.video.export.a8a0945a'))
+                if (Math.abs((await result.computeDuration()) - duration) > 0.00001)
+                    throw new Error(translateGlobal('components.utils.studio.video.export.a8a0945a'))
             } finally {
                 result.dispose()
             }
@@ -153,17 +167,8 @@ export async function exportVideo(input: {
     if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) {
         throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.f903f55e'))
     }
-    const {
-        BlobSource,
-        BufferTarget,
-        Conversion,
-        Input,
-        MP4,
-        QTFF,
-        WEBM,
-        Mp4OutputFormat,
-        Output
-    } = await import('mediabunny')
+    const {BlobSource, BufferTarget, Conversion, Input, MP4, QTFF, WEBM, Mp4OutputFormat, Output} =
+        await import('mediabunny')
     try {
         onProgress(2)
         const blob = await fetchMediaBlob(input.url, signal)
@@ -177,18 +182,31 @@ export async function exportVideo(input: {
             if (!video) throw new Error(translateGlobal('components.utils.studio.video.export.acfeb063'))
             const audio = await source.getPrimaryAudioTrack()
             const [width, height, sourceEnd] = await Promise.all([
-                video.getDisplayWidth(), video.getDisplayHeight(), source.computeDuration(audio ? [video, audio] : [video])
+                video.getDisplayWidth(),
+                video.getDisplayHeight(),
+                source.computeDuration(audio ? [video, audio] : [video])
             ])
             const start = atMicrosecond(input.range?.startSeconds ?? 0)
             const end = Math.min(atMicrosecond(sourceEnd), atMicrosecond(input.range?.endSeconds ?? sourceEnd))
             const duration = atMicrosecond(end - start)
-            if (!Number.isFinite(duration) || start < 0 || !Number.isFinite(start) || duration <= 0 || width < 2 || height < 2) {
+            if (
+                !Number.isFinite(duration) ||
+                start < 0 ||
+                !Number.isFinite(start) ||
+                duration <= 0 ||
+                width < 2 ||
+                height < 2
+            ) {
                 throw new Error(translateGlobal('components.utils.studio.video.export.54dee370'))
             }
-            if (input.splitAudio && !audio) throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.bb70506e'))
-            const audioFile = input.splitAudio && audio
-                ? await extractWavAudio(audio, input.name, {start, end, duration}, signal, onProgress)
-                : undefined
+            if (input.splitAudio && !audio)
+                throw new VideoExportCompatibilityError(
+                    translateGlobal('components.utils.studio.video.export.bb70506e')
+                )
+            const audioFile =
+                input.splitAudio && audio
+                    ? await extractWavAudio(audio, input.name, {start, end, duration}, signal, onProgress)
+                    : undefined
             const crop = videoCropPixels(input.cropRect ?? {x: 0, y: 0, w: 1, h: 1}, width, height)
             const target = new BufferTarget()
             const output = new Output({format: new Mp4OutputFormat({fastStart: 'in-memory'}), target})
@@ -196,31 +214,40 @@ export async function exportVideo(input: {
                 input: source,
                 output,
                 trim: {start, end},
-                video: track => track.id === video.id ? {
-                    codec: 'avc',
-                    forceTranscode: true,
-                    crop: {left: crop.x, top: crop.y, width: crop.width, height: crop.height},
-                    bitrate: Math.min(20_000_000, Math.max(2_000_000, crop.width * crop.height * 4))
-                } : {discard: true},
-                audio: track => track.id === audio?.id && !input.splitAudio
-                    ? {codec: 'aac', forceTranscode: true, numberOfChannels: 2, sampleRate: 48_000}
-                    : {discard: true}
+                video: (track) =>
+                    track.id === video.id
+                        ? {
+                              codec: 'avc',
+                              forceTranscode: true,
+                              crop: {left: crop.x, top: crop.y, width: crop.width, height: crop.height},
+                              bitrate: Math.min(20_000_000, Math.max(2_000_000, crop.width * crop.height * 4))
+                          }
+                        : {discard: true},
+                audio: (track) =>
+                    track.id === audio?.id && !input.splitAudio
+                        ? {codec: 'aac', forceTranscode: true, numberOfChannels: 2, sampleRate: 48_000}
+                        : {discard: true}
             })
-            if (!conversion.isValid || !conversion.utilizedTracks.some(track => track.id === video.id)
-                || (audio && !input.splitAudio && !conversion.utilizedTracks.some(track => track.id === audio.id))) {
+            if (
+                !conversion.isValid ||
+                !conversion.utilizedTracks.some((track) => track.id === video.id) ||
+                (audio && !input.splitAudio && !conversion.utilizedTracks.some((track) => track.id === audio.id))
+            ) {
                 throw new Error(translateGlobal('components.utils.studio.video.export.ef3b10f0'))
             }
             const cancel = () => {
                 void conversion.cancel().catch(() => undefined)
             }
             const minimum = audioFile ? 25 : 5
-            conversion.onProgress = (fraction) => onProgress(minimum + Math.min(1, Math.max(0, fraction)) * (96 - minimum))
+            conversion.onProgress = (fraction) =>
+                onProgress(minimum + Math.min(1, Math.max(0, fraction)) * (96 - minimum))
             signal.addEventListener('abort', cancel, {once: true})
             try {
                 signal.throwIfAborted()
                 await conversion.execute()
                 signal.throwIfAborted()
-                if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
+                if (!target.buffer?.byteLength)
+                    throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
                 const buffer = await finishMp4(target.buffer, duration, signal)
                 onProgress(100)
                 return {
@@ -238,6 +265,8 @@ export async function exportVideo(input: {
     } catch (error) {
         signal.throwIfAborted()
         if (error instanceof VideoExportCompatibilityError) throw error
-        throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.978800a1'), {cause: error})
+        throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.978800a1'), {
+            cause: error
+        })
     }
 }

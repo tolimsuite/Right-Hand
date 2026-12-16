@@ -13,14 +13,16 @@ export function nextFlowEditorMountRevision(current: number, remount?: boolean):
     return remount ? current + 1 : current
 }
 
-export function requestFlowEditor(step: FlowStep, options?: { remount?: boolean }): void {
+export function requestFlowEditor(step: FlowStep, options?: {remount?: boolean}): void {
     if (typeof window === 'undefined') return
     if (step === 'global-setting') {
         requestFlowAdvancedModal({kind: 'global-setting'})
         return
     }
     selectFlowStepNode(step)
-    window.dispatchEvent(new CustomEvent<FlowOpenEditorDetail>(FLOW_OPEN_EDITOR_EVENT, {
-        detail: {step, remount: options?.remount}
-    }))
+    window.dispatchEvent(
+        new CustomEvent<FlowOpenEditorDetail>(FLOW_OPEN_EDITOR_EVENT, {
+            detail: {step, remount: options?.remount}
+        })
+    )
 }

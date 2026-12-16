@@ -50,24 +50,25 @@ function dedupeTaskIds(ids: number[]): number[] {
 }
 
 export async function requestCancelUserTaskById(taskId: number | string): Promise<void> {
-    const id = typeof taskId === 'string'
-        ? (/^[1-9]\d*$/.test(taskId) ? taskId : null)
-        : (Number.isSafeInteger(taskId) && taskId > 0 ? taskId : null)
+    const id =
+        typeof taskId === 'string'
+            ? /^[1-9]\d*$/.test(taskId)
+                ? taskId
+                : null
+            : Number.isSafeInteger(taskId) && taskId > 0
+              ? taskId
+              : null
     if (!id) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
     await userTaskCancel({taskId: id})
 }
 
-export async function requestCancelUserTask(
-    task: Pick<UserTaskRow, 'id' | 'taskType'>
-): Promise<void> {
+export async function requestCancelUserTask(task: Pick<UserTaskRow, 'id' | 'taskType'>): Promise<void> {
     const taskId = parseUserTaskId(task.id)
     if (!taskId) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
     await userTaskCancel({taskId})
 }
 
-export async function requestCancelIndependentPendingTasksBatch(
-    taskIds: number[]
-): Promise<number> {
+export async function requestCancelIndependentPendingTasksBatch(taskIds: number[]): Promise<number> {
     const ids = dedupeTaskIds(taskIds)
     if (!ids.length) return 0
     if (ids.length === 1) {
@@ -78,11 +79,14 @@ export async function requestCancelIndependentPendingTasksBatch(
     return res.cancelCount
 }
 
-export type UserTaskCancelCandidate = Pick<UserTaskRow, 'id'> &
-    Partial<Pick<UserTaskRow, 'taskType' | 'status'>>
+export type UserTaskCancelCandidate = Pick<UserTaskRow, 'id'> & Partial<Pick<UserTaskRow, 'taskType' | 'status'>>
 
 function isPendingTaskStatus(status: unknown): boolean {
-    return String(status ?? '').trim().toUpperCase() === 'PENDING'
+    return (
+        String(status ?? '')
+            .trim()
+            .toUpperCase() === 'PENDING'
+    )
 }
 
 export async function requestStopUserTasks(tasks: UserTaskCancelCandidate[]): Promise<void> {
@@ -90,9 +94,11 @@ export async function requestStopUserTasks(tasks: UserTaskCancelCandidate[]): Pr
         .map((t) => ({
             taskId: parseUserTaskId(t.id),
             taskType: normUserTaskCancelType(t.taskType),
-            status: String(t.status ?? '').trim().toUpperCase()
+            status: String(t.status ?? '')
+                .trim()
+                .toUpperCase()
         }))
-        .filter((t): t is { taskId: number; taskType: string; status: string } => t.taskId != null)
+        .filter((t): t is {taskId: number; taskType: string; status: string} => t.taskId != null)
 
     if (!rows.length) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
 
@@ -124,7 +130,7 @@ export async function requestStopUserTasks(tasks: UserTaskCancelCandidate[]): Pr
 }
 
 export async function requestStopUserTasksByIds(
-    items: Array<{ taskId: number; taskType?: string | null; status?: string | null }>
+    items: Array<{taskId: number; taskType?: string | null; status?: string | null}>
 ): Promise<void> {
     await requestStopUserTasks(
         items.map((item) => ({

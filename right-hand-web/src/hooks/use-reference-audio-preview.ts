@@ -40,8 +40,7 @@ export function useReferenceAudioPreview() {
             audio.removeAttribute('src')
             try {
                 audio.load()
-            } catch {
-            }
+            } catch {}
         }
         setPlayingId(null)
     }, [setPlayingId])

@@ -92,8 +92,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         const promptApplyTicket = beginVideoPromptApply('imageToVideo', id)
         const persisted = ctx.store().getStoryboardVideoPromptGenTask(id)
         if (
-            (persisted?.taskKind === 'video-prompt-gen' ||
-                persisted?.taskKind === 'grid-video-prompt-gen') &&
+            (persisted?.taskKind === 'video-prompt-gen' || persisted?.taskKind === 'grid-video-prompt-gen') &&
             (await isStoryboardVideoTaskOngoing(persisted.taskId))
         ) {
             return
@@ -101,8 +100,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         try {
             const plain = await fetchStoryboardImageToVideoPrompt(id)
             await applyVideoPromptFromApi(plain, promptApplyTicket)
-        } catch {
-        }
+        } catch {}
     }
 
     async function loadStoryboardMultiVideoPromptForScene() {
@@ -125,8 +123,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         try {
             const plain = await fetchStoryboardMultiVideoPrompt(id)
             await applyMultiParamPromptFromApi(plain, promptApplyTicket)
-        } catch {
-        }
+        } catch {}
     }
 
     function writePromptPlainToActiveEditor(plain: string) {
@@ -165,8 +162,8 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         return ctx.leftActiveTab.get() === 'multiParam'
             ? multiParamPromptPlain()
             : ctx.leftActiveTab.get() === 'startEndFrame'
-                ? edgeVideoPromptPlain()
-                : imageToVideoPromptPlain()
+              ? edgeVideoPromptPlain()
+              : imageToVideoPromptPlain()
     }
 
     function applyImportedReferenceAudios(audios: ReferenceMediaItem[]) {
@@ -187,8 +184,12 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
             try {
                 await userReferenceAudioDelete({id: Number(target.referenceAudioId)})
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.prompt.87534da6'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translate('components.steps.edit.storyboard.video.use.video.modal.prompt.87534da6')
+                )
                 return
             }
         }
@@ -213,11 +214,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     }
 
     function removeReferenceVideoAt(index: number) {
-        const result = removeVideoFromPromptAndList(
-            basePlainForActiveTab(),
-            ctx.referenceVideos.get(),
-            index
-        )
+        const result = removeVideoFromPromptAndList(basePlainForActiveTab(), ctx.referenceVideos.get(), index)
         ctx.referenceVideos.set(result.videos)
         ctx.resolvedMultiParamPromptAssets.set([
             ...ctx.resolvedMultiParamPromptAssets.get().filter((asset) => asset.assetType !== 'video'),
@@ -235,17 +232,17 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         }
 
         const plain = imageToVideoPromptPlain().trim()
-        const validation = validateImageToVideoPromptPlain(
-            plain,
-            ctx.activeVideoPromptMaxLength(plain)
-        )
+        const validation = validateImageToVideoPromptPlain(plain, ctx.activeVideoPromptMaxLength(plain))
         if (validation.ok === false) {
             message.warning(validation.message)
             return
         }
 
         ctx.isSavingVideoPrompt.set(true)
-        const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.a6d09e04'), 0)
+        const hideLoading = message.loading(
+            translate('components.steps.edit.storyboard.video.use.video.modal.prompt.a6d09e04'),
+            0
+        )
         try {
             message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.61386419'))
         } finally {

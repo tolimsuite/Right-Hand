@@ -12,8 +12,7 @@ export interface CasePlazaSearchCriteria {
 }
 
 export type CasePlazaPageRequest =
-    | { source: 'discovery'; body: PublicDiscoveryPageRequest }
-    | { source: 'movie'; body: PublicProjectVideoListRequest }
+    {source: 'discovery'; body: PublicDiscoveryPageRequest} | {source: 'movie'; body: PublicProjectVideoListRequest}
 
 export function scheduleCasePlazaCriteriaCommit(
     current: CasePlazaSearchCriteria,
@@ -21,8 +20,7 @@ export function scheduleCasePlazaCriteriaCommit(
     commit: (criteria: CasePlazaSearchCriteria) => void
 ): () => void {
     if (current.activeTab === next.activeTab && current.searchQuery === next.searchQuery) {
-        return () => {
-        }
+        return () => {}
     }
     const delay = current.activeTab === next.activeTab ? CASE_PLAZA_SEARCH_DEBOUNCE_MS : 0
     const timer = setTimeout(() => commit(next), delay)

@@ -28,24 +28,23 @@ export function reserveCanvasProjectPage(): {
 } {
     if (typeof window === 'undefined') {
         return {
-            assign() {
-            }, cancel() {
-            }
+            assign() {},
+            cancel() {}
         }
     }
     const tab = window.open('/canvas-opening.html', CANVAS_PROJECT_PAGE_TARGET)
     if (tab) {
         try {
             tab.opener = null
-        } catch {
-        }
+        } catch {}
     }
     return {
         assign(projectId, assistantDraft) {
             const href = canvasProjectPageUrl(projectId)
             if (assistantDraft) {
                 const storage = tab && !tab.closed ? tab.sessionStorage : window.sessionStorage
-                if (typeof assistantDraft === 'string') writeCanvasHomeAssistantDraft(storage, projectId, assistantDraft)
+                if (typeof assistantDraft === 'string')
+                    writeCanvasHomeAssistantDraft(storage, projectId, assistantDraft)
                 else writeCanvasHomeAssistantLaunch(storage, assistantDraft)
             }
             if (tab && !tab.closed) {

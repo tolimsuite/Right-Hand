@@ -25,14 +25,13 @@ function isValidSentinel(v: unknown): boolean {
     return isFilledStr(v)
 }
 
-export function extractCharacterPayloadFromSettingHtml(
-    html: string
-): Partial<UserAssetRpsUpdateMainRequest> {
+export function extractCharacterPayloadFromSettingHtml(html: string): Partial<UserAssetRpsUpdateMainRequest> {
     const sections = splitSettingHtmlBySectionTitles(html || '')
     const payload: Partial<UserAssetRpsUpdateMainRequest> = {}
 
     if (sectionsLookStructured(sections)) {
-        if (CHARACTER_SETTING_SECTION.introduction in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.introduction] ?? ''
+        if (CHARACTER_SETTING_SECTION.introduction in sections)
+            payload.introduction = sections[CHARACTER_SETTING_SECTION.introduction] ?? ''
         if (CHARACTER_SETTING_SECTION.alias in sections) {
             const raw = sections[CHARACTER_SETTING_SECTION.alias] ?? ''
             payload.aliasesName = splitTagLikePlain(raw).join(',')
@@ -73,35 +72,45 @@ export function buildUpdateMainPayloadFromSettingHtml(
     return extractPropPayloadFromSettingHtml(html)
 }
 
-export function getCharacterSettingValidationError(
-    html: string,
-    assetDisplayName: string
-): string | null {
+export function getCharacterSettingValidationError(html: string, assetDisplayName: string): string | null {
     const name = parseCharacterDisplayName(assetDisplayName)
     if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
     const p = extractCharacterPayloadFromSettingHtml(html)
 
-    if (!isValidSentinel(p.gender)) return translateGlobal('components.supporting.utils.character.setting.payload.08eb429d')
-    if (!isValidSentinel(p.ageRange)) return translateGlobal('components.supporting.utils.character.setting.payload.00774e19')
-    if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2e552aff')
-    if (!isValidSentinel(p.archetype)) return translateGlobal('components.supporting.utils.character.setting.payload.451a7aa0')
-    if (!isValidSentinel(p.eraPeriod)) return translateGlobal('components.supporting.utils.character.setting.payload.916df270')
-    if (!isValidSentinel(p.occupation)) return translateGlobal('components.supporting.utils.character.setting.payload.28ccf15f')
-    if (!isValidSentinel(p.roleLevel)) return translateGlobal('components.supporting.utils.character.setting.payload.03e4585d')
-    if (p.costumeTier == null || !Number.isFinite(Number(p.costumeTier))) return translateGlobal('components.supporting.utils.character.setting.payload.cebf1875')
-    if (!isValidSentinel(p.socialClass)) return translateGlobal('components.supporting.utils.character.setting.payload.ca22743f')
+    if (!isValidSentinel(p.gender))
+        return translateGlobal('components.supporting.utils.character.setting.payload.08eb429d')
+    if (!isValidSentinel(p.ageRange))
+        return translateGlobal('components.supporting.utils.character.setting.payload.00774e19')
+    if (!isFilledStr(p.introduction))
+        return translateGlobal('components.supporting.utils.character.setting.payload.2e552aff')
+    if (!isValidSentinel(p.archetype))
+        return translateGlobal('components.supporting.utils.character.setting.payload.451a7aa0')
+    if (!isValidSentinel(p.eraPeriod))
+        return translateGlobal('components.supporting.utils.character.setting.payload.916df270')
+    if (!isValidSentinel(p.occupation))
+        return translateGlobal('components.supporting.utils.character.setting.payload.28ccf15f')
+    if (!isValidSentinel(p.roleLevel))
+        return translateGlobal('components.supporting.utils.character.setting.payload.03e4585d')
+    if (p.costumeTier == null || !Number.isFinite(Number(p.costumeTier)))
+        return translateGlobal('components.supporting.utils.character.setting.payload.cebf1875')
+    if (!isValidSentinel(p.socialClass))
+        return translateGlobal('components.supporting.utils.character.setting.payload.ca22743f')
 
     const vk = p.visualKeywords
-    if (!Array.isArray(vk) || vk.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.48d016e3')
+    if (!Array.isArray(vk) || vk.length === 0)
+        return translateGlobal('components.supporting.utils.character.setting.payload.48d016e3')
 
     const pt = p.personalityTags
-    if (!Array.isArray(pt) || pt.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.cf77c36f')
+    if (!Array.isArray(pt) || pt.length === 0)
+        return translateGlobal('components.supporting.utils.character.setting.payload.cf77c36f')
 
     const sc = p.suggestedColors
-    if (!Array.isArray(sc) || sc.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.41229ac7')
+    if (!Array.isArray(sc) || sc.length === 0)
+        return translateGlobal('components.supporting.utils.character.setting.payload.41229ac7')
 
-    if (!isFilledStr(p.primaryIdentifier)) return translateGlobal('components.supporting.utils.character.setting.payload.3e5fd940')
+    if (!isFilledStr(p.primaryIdentifier))
+        return translateGlobal('components.supporting.utils.character.setting.payload.3e5fd940')
 
     return null
 }
@@ -111,22 +120,28 @@ export function getSceneSettingValidationError(html: string, assetDisplayName: s
     if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
     const p = extractScenePayloadFromSettingHtml(html)
-    if (!isFilledStr(p.summary)) return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
-    if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
+    if (!isFilledStr(p.summary))
+        return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
+    if (!isFilledStr(p.introduction))
+        return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
 
     const slotsRaw = p.availableSlots
     if (!isFilledStr(slotsRaw)) return translateGlobal('components.supporting.utils.character.setting.payload.a4f862a4')
     try {
         const arr = JSON.parse(String(slotsRaw)) as unknown
-        if (!Array.isArray(arr)) return translateGlobal('components.supporting.utils.character.setting.payload.345ac6e6')
+        if (!Array.isArray(arr))
+            return translateGlobal('components.supporting.utils.character.setting.payload.345ac6e6')
         const nonEmpty = arr.filter((x) => typeof x === 'string' && String(x).trim().length > 0)
-        if (nonEmpty.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.a4f862a4')
+        if (nonEmpty.length === 0)
+            return translateGlobal('components.supporting.utils.character.setting.payload.a4f862a4')
     } catch {
         return translateGlobal('components.supporting.utils.character.setting.payload.345ac6e6')
     }
 
-    if (p.hasCrowd !== 0 && p.hasCrowd !== 1) return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
-    if (p.crowdDescription === undefined) return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
+    if (p.hasCrowd !== 0 && p.hasCrowd !== 1)
+        return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
+    if (p.crowdDescription === undefined)
+        return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
 
     return null
 }
@@ -136,8 +151,10 @@ export function getPropSettingValidationError(html: string, assetDisplayName: st
     if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
     const p = extractPropPayloadFromSettingHtml(html)
-    if (!isFilledStr(p.summary)) return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
-    if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
+    if (!isFilledStr(p.summary))
+        return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
+    if (!isFilledStr(p.introduction))
+        return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
 
     return null
 }

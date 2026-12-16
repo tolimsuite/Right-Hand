@@ -15,7 +15,7 @@ export interface SceneModalImageActionsApi {
     startEditImageTitle: (index: number) => void
     handleImageTitleBlur: (index: number) => Promise<void>
     removeImage: (index: number) => void
-    handleDialogueImportMultiple: (payload: { sceneIndex: number; images: any[] }) => void
+    handleDialogueImportMultiple: (payload: {sceneIndex: number; images: any[]}) => void
     removeDialogueSourceImage: (index: number) => void
     handlePreviewImage: (index: number) => void
     handleReplaceImage: (index: number) => void
@@ -48,10 +48,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
         startEditImageTitle
     } = createSceneModalImageInteractionOps(ctx)
 
-    function applyMainImageSelection(
-        imageIndex: number,
-        ids?: { imageId?: number | null; formId?: number | null }
-    ) {
+    function applyMainImageSelection(imageIndex: number, ids?: {imageId?: number | null; formId?: number | null}) {
         const nextImages = ctx.localSceneImages.get().map((image, index) => {
             if (index === imageIndex) {
                 const nextImage = {...image, _isSet: true}
@@ -121,7 +118,9 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
 
                     if (setOk) {
                         applyMainImageSelection(imgIdx, {imageId: targetImageId, formId})
-                        message.success(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.21675bb3'))
+                        message.success(
+                            translate('components.steps.edit.scene.image.use.scene.modal.image.actions.21675bb3')
+                        )
                     }
                 } finally {
                     if (
@@ -136,7 +135,9 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
         }
 
         if (ctx.pendingImage.current?.id) {
-            const pendingIndex = ctx.localSceneImages.get().findIndex((img: any) => img?.id === ctx.pendingImage.current?.id && img?._pending)
+            const pendingIndex = ctx.localSceneImages
+                .get()
+                .findIndex((img: any) => img?.id === ctx.pendingImage.current?.id && img?._pending)
             if (pendingIndex >= 0) {
                 ctx.currentImageIndex.set(pendingIndex)
                 await handleConfirmAddImage(pendingIndex)
@@ -144,7 +145,11 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             }
         }
 
-        message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.4722c8ac', {p0: (ctx.addImageButtonLabel()) ?? ''}))
+        message.warning(
+            translate('components.steps.edit.scene.image.use.scene.modal.image.actions.4722c8ac', {
+                p0: ctx.addImageButtonLabel() ?? ''
+            })
+        )
     }
 
     const handleConfirmAddImage = async (index: number) => {
@@ -156,7 +161,9 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             if (!ctx.pendingImage.current) {
                 const img = ctx.localSceneImages.get()[index]
                 if (!img || !img._pending) {
-                    message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.c1560a92'))
+                    message.warning(
+                        translate('components.steps.edit.scene.image.use.scene.modal.image.actions.c1560a92')
+                    )
                     return
                 }
             }
@@ -165,12 +172,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
 
             let synced = false
             if (img?.url && (img?.rpsImageId == null || !Number.isFinite(Number(img?.rpsImageId)))) {
-                const result = await ctx.syncImageToRpsApi(
-                    img.url,
-                    img.title || '',
-                    resolveRpsSourceType(img),
-                    img
-                )
+                const result = await ctx.syncImageToRpsApi(img.url, img.title || '', resolveRpsSourceType(img), img)
                 if (result?.imageId != null) {
                     img.rpsImageId = result.imageId
                     synced = true
@@ -181,24 +183,23 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             }
             void synced
             const formId =
-                img?.rpsFormId != null && Number.isFinite(Number(img.rpsFormId))
-                    ? Number(img.rpsFormId)
-                    : undefined
+                img?.rpsFormId != null && Number.isFinite(Number(img.rpsFormId)) ? Number(img.rpsFormId) : undefined
             const resolvedImageId = await ctx.resolveImageIdFromFormImageList({
                 formId,
                 imageId:
-                    img?.rpsImageId != null && Number.isFinite(Number(img.rpsImageId)) ? Number(img.rpsImageId) : undefined,
+                    img?.rpsImageId != null && Number.isFinite(Number(img.rpsImageId))
+                        ? Number(img.rpsImageId)
+                        : undefined,
                 imageUrl: img?.url,
                 imageTitle: img?.title
             })
-            const setOk =
-                !img?.url
-                    ? true
-                    : await ctx.reserveSetRpsForm({
-                        imageId: resolvedImageId ?? undefined,
-                        formId,
-                        imageType: ctx.props().imageType
-                    })
+            const setOk = !img?.url
+                ? true
+                : await ctx.reserveSetRpsForm({
+                      imageId: resolvedImageId ?? undefined,
+                      formId,
+                      imageType: ctx.props().imageType
+                  })
             if (!setOk) {
                 message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.1107fbd3'))
                 return
@@ -207,7 +208,6 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             ctx.pendingImage.current = null
 
             message.success(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.b250ad72'))
-
         } finally {
             if (ctx.addingSceneImageAtKey.get() === ctx.buildCanvasOverlayKey(sceneIdx, index)) {
                 ctx.addingSceneImageAtKey.set('')
@@ -236,21 +236,21 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             const ci = ctx.currentSceneIndex.get()
             const parentImages = ctx.props().scenes[ci]?.images || []
             const inParent = parentImages.some((x: any) => x.id === img.id)
-            const formId = (img as { rpsFormId?: number }).rpsFormId
-            const imageId = (img as { rpsImageId?: number }).rpsImageId
+            const formId = (img as {rpsFormId?: number}).rpsFormId
+            const imageId = (img as {rpsImageId?: number}).rpsImageId
             const resolvedImageId = await ctx.resolveImageIdFromFormImageList({
                 formId: formId != null && Number.isFinite(Number(formId)) ? Number(formId) : undefined,
                 imageId: imageId != null && Number.isFinite(Number(imageId)) ? Number(imageId) : undefined,
-                imageUrl: (img as { url?: string }).url,
-                imageTitle: (img as { title?: string }).title
+                imageUrl: (img as {url?: string}).url,
+                imageTitle: (img as {title?: string}).title
             })
             const unsetOk =
                 ctx.activeRpsAssetId() == null
                     ? true
                     : await ctx.reserveUnsetRpsForm({
-                        imageId: resolvedImageId ?? undefined,
-                        formId
-                    })
+                          imageId: resolvedImageId ?? undefined,
+                          formId
+                      })
             if (!unsetOk) {
                 return
             }

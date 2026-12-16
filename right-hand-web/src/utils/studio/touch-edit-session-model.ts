@@ -45,10 +45,7 @@ export function undoTouchEditSession(session: TouchEditSession): TouchEditSessio
     }
 }
 
-export function commitDraftToEdits(
-    session: TouchEditSession,
-    instruction: string
-): TouchEditSession {
+export function commitDraftToEdits(session: TouchEditSession, instruction: string): TouchEditSession {
     if (!session.draft) return session
     const text = instruction.trim()
     const committed: TouchEditRegion = {
@@ -78,7 +75,7 @@ export function buildTouchEditGeneratePayload(
         kind: TouchEditRegionKind
         rect: TouchEditRect
         fromRect?: TouchEditRect
-        brushPath?: { x: number; y: number }[]
+        brushPath?: {x: number; y: number}[]
         brushSize?: number
         detectLabel?: string
         instruction: string

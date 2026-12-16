@@ -45,12 +45,12 @@ export function patchDubbingPanelAsLipSync(
         idx !== sceneIdx
             ? p
             : {
-                ...p,
-                ...patch,
-                dubbingGenHistory: history,
-                status: 'done' as const,
-                storyboardDubbingConfirmed: true as const
-            }
+                  ...p,
+                  ...patch,
+                  dubbingGenHistory: history,
+                  status: 'done' as const,
+                  storyboardDubbingConfirmed: true as const
+              }
     )
     ctx.emitPanelsUpdate(next)
     S.confirmedDubbingThisSession.set(new Set([...S.confirmedDubbingThisSession.get(), sceneIdx]))
@@ -61,14 +61,12 @@ export function clearDubbingLipSyncLocal(ctx: DubbingModalCtx, sceneIdx: number)
     const next = ctx.props().dubbingPanels.map((x, idx) =>
         idx === sceneIdx
             ? {
-                ...x,
-                dubbingLipSyncVideoUrl: undefined,
-                dubbingLipSyncKey: undefined,
-                storyboardDubbingConfirmed: false,
-                status: (x.dialogue && String(x.dialogue).trim() ? 'done' : 'pending') as
-                    | 'done'
-                    | 'pending'
-            }
+                  ...x,
+                  dubbingLipSyncVideoUrl: undefined,
+                  dubbingLipSyncKey: undefined,
+                  storyboardDubbingConfirmed: false,
+                  status: (x.dialogue && String(x.dialogue).trim() ? 'done' : 'pending') as 'done' | 'pending'
+              }
             : x
     )
     ctx.emitPanelsUpdate(next)
@@ -82,7 +80,7 @@ export function clearDubbingLipSyncLocal(ctx: DubbingModalCtx, sceneIdx: number)
 
 export async function onStartDubbingPrepare(
     ctx: DubbingModalCtx,
-    payload: { mode: 'tts' | 'upload'; localFile: File | null; referenceAudioId?: number }
+    payload: {mode: 'tts' | 'upload'; localFile: File | null; referenceAudioId?: number}
 ) {
     const S = ctx.state
     persistCurrentDraft(ctx)
@@ -90,10 +88,7 @@ export async function onStartDubbingPrepare(
     if (payload.mode === 'upload') {
         const referenceAudioId = payload.referenceAudioId
         if (referenceAudioId) {
-            confirmDubbingGeneration(
-                () => runDubbingGenerateForScene(ctx, i, {referenceAudioId}),
-                {useRecording: true}
-            )
+            confirmDubbingGeneration(() => runDubbingGenerateForScene(ctx, i, {referenceAudioId}), {useRecording: true})
             return
         }
         S.pendingDubbingByIndex.set({...S.pendingDubbingByIndex.get(), [i]: true})
@@ -151,12 +146,23 @@ export async function confirmSetLipSync(ctx: DubbingModalCtx) {
             ...p,
             dubbingEmotion: S.draftEmotion.get(),
             dubbingLipSync: S.draftLipSync.get(),
-            dubbingVoiceName: S.draftVoiceName.get() || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.65abf5eb'),
+            dubbingVoiceName:
+                S.draftVoiceName.get() ||
+                translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.65abf5eb'),
             dubbingVoiceAvatarUrl: S.draftVoiceAvatarUrl.get() || undefined,
             dubbingUploadedAudioUrl,
             status: 'done' as const,
             storyboardDubbingConfirmed: true as const,
-            dialogue: p.dialogue || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.01c0b593', {p0: (payload.localFile?.name || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.4ff8df03')) ?? ''})
+            dialogue:
+                p.dialogue ||
+                translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.01c0b593', {
+                    p0:
+                        (payload.localFile?.name ||
+                            translateGlobal(
+                                'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.4ff8df03'
+                            )) ??
+                        ''
+                })
         }
     })
     ctx.emitPanelsUpdate(next)
@@ -177,11 +183,7 @@ export async function applyLipSyncFromPreview(ctx: DubbingModalCtx) {
     if (item) await applyGeneratedLipSync(ctx, item)
 }
 
-export async function applyGeneratedLipSync(
-    ctx: DubbingModalCtx,
-    item: DubbingGenItem,
-    opts?: { silent?: boolean }
-) {
+export async function applyGeneratedLipSync(ctx: DubbingModalCtx, item: DubbingGenItem, opts?: {silent?: boolean}) {
     const S = ctx.state
     const i = S.currentSceneIndex.get()
     const panel = ctx.props().dubbingPanels[i]
@@ -189,12 +191,14 @@ export async function applyGeneratedLipSync(
 
     const storyboardId = resolveStoryboardIdForIndex(ctx, i)
     if (!storyboardId) {
-        if (!opts?.silent) message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.e4caf04a'))
+        if (!opts?.silent)
+            message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.e4caf04a'))
         return
     }
 
     if (!String(item.url || '').trim()) {
-        if (!opts?.silent) message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.8d7d5165'))
+        if (!opts?.silent)
+            message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.8d7d5165'))
         return
     }
 
@@ -205,8 +209,7 @@ export async function applyGeneratedLipSync(
         if (recordId == null) {
             await refreshServerVideoRecords(ctx, i, {force: true})
             const hist = S.genHistoryByIndex.get()[i] || []
-            const refreshed =
-                hist.find((h) => h.id === item.id) || hist.find((h) => h.url === item.url) || item
+            const refreshed = hist.find((h) => h.id === item.id) || hist.find((h) => h.url === item.url) || item
             recordId = resolveComposeRecordIdFromGenItem(ctx, refreshed, i)
         }
         if (recordId == null) {
@@ -239,10 +242,7 @@ export async function applyGeneratedLipSync(
         await refreshServerVideoRecords(ctx, i, {force: true})
 
         const hist = S.genHistoryByIndex.get()[i] || []
-        const synced =
-            hist.find((h) => h.id === `compose-${recordId}`) ||
-            hist.find((h) => h.url === item.url) ||
-            item
+        const synced = hist.find((h) => h.id === `compose-${recordId}`) || hist.find((h) => h.url === item.url) || item
         const nextKey = synced.id.startsWith('compose-') ? synced.id : `compose-${recordId}`
         patchDubbingPanelAsLipSync(ctx, i, {
             dialogue: synced.dialogue || item.dialogue,
@@ -253,13 +253,13 @@ export async function applyGeneratedLipSync(
             dubbingLipSyncVideoUrl: synced.url || item.url,
             dubbingLipSyncKey: nextKey
         })
-        const still =
-            hist.some((h) => h.id === keepKey) || keepKey === nextKey || keepKey === navKeySource
+        const still = hist.some((h) => h.id === keepKey) || keepKey === nextKey || keepKey === navKeySource
         S.selectedNavKeyByIndex.set({
             ...S.selectedNavKeyByIndex.get(),
             [i]: still ? (hist.some((h) => h.id === nextKey) ? nextKey : keepKey) : nextKey
         })
-        if (!opts?.silent) message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.296cdfff'))
+        if (!opts?.silent)
+            message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.296cdfff'))
         notifyEpisodeTimelineRebuildRequested()
     }
 
@@ -284,8 +284,12 @@ export async function applyGeneratedLipSync(
     try {
         await run()
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.30c9890a'))
+        const err = e as {msg?: string; message?: string}
+        message.error(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.30c9890a')
+        )
     } finally {
         S.isSettingFinalDubbing.set(false)
     }
@@ -320,19 +324,22 @@ export function handleDeleteHistoryDubbing(ctx: DubbingModalCtx, nav: DubbingNav
             if (recordId && storyboardId) {
                 S.isDeletingDubbingRecord.set(true)
                 try {
-                    const saveCtx = await resolveStoryScriptSaveContext(
-                        useCreationStore.getState(),
-                        ctx.route()
-                    )
+                    const saveCtx = await resolveStoryScriptSaveContext(useCreationStore.getState(), ctx.route())
                     await userStoryboardRecordDelete({storyboardId, recordId})
                     if (saveCtx) clearProjectStoryboardRecordCache(saveCtx)
                     removeLocalDubbingHistoryItem(ctx, sceneIdx, item.id)
                     await refreshServerVideoRecords(ctx, sceneIdx, {force: true})
                     void ctx.refreshHeaderTabs(true)
-                    message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0f3020fb'))
+                    message.success(
+                        translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0f3020fb')
+                    )
                 } catch (e: unknown) {
-                    const err = e as { msg?: string; message?: string }
-                    message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.808279a7'))
+                    const err = e as {msg?: string; message?: string}
+                    message.error(
+                        err?.msg ||
+                            err?.message ||
+                            translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.808279a7')
+                    )
                     throw e
                 } finally {
                     S.isDeletingDubbingRecord.set(false)

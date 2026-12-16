@@ -1,12 +1,12 @@
 'use client'
 
 import {createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import {useUserStore} from "@/stores/canvas/user"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import {useUserStore} from '@/stores/canvas/user'
 import {StudioPersonalSkillManager} from './studio-personal-skill-manager'
-import {useCanvasAssistantIdentity} from "@/hooks/studio/use-canvas-assistant-identity"
+import {useCanvasAssistantIdentity} from '@/hooks/studio/use-canvas-assistant-identity'
 
-export type SkillAuthoringRequest = { id: number; material?: string }
+export type SkillAuthoringRequest = {id: number; material?: string}
 type Workspace = {
     revision: number
     changed: () => void
@@ -18,18 +18,16 @@ type Workspace = {
 const SkillWorkspace = createContext<Workspace | null>(null)
 export const useStudioSkillWorkspace = () => useContext(SkillWorkspace)
 
-export function StudioSkillWorkspaceProvider({children}: { children: ReactNode }) {
+export function StudioSkillWorkspaceProvider({children}: {children: ReactNode}) {
     const scope = useStudioUiStore((state) => state.scopeKey)
     const userId = useUserStore((state) => state.user?.id)
     const identity = useCanvasAssistantIdentity()
     return (
-        <SkillWorkspaceHost binding={JSON.stringify([scope, userId, identity.identity])}>
-            {children}
-        </SkillWorkspaceHost>
+        <SkillWorkspaceHost binding={JSON.stringify([scope, userId, identity.identity])}>{children}</SkillWorkspaceHost>
     )
 }
 
-function SkillWorkspaceHost({children, binding}: { children: ReactNode; binding: string }) {
+function SkillWorkspaceHost({children, binding}: {children: ReactNode; binding: string}) {
     const alive = useRef(true)
     const activeBinding = useRef(binding)
     const active = () => alive.current && activeBinding.current === binding

@@ -5,7 +5,7 @@ export type GlobalSettingScriptType = GlobalSettingData['scriptType']
 export type GlobalSettingCreationMode = GlobalSettingData['creationMode']
 export type GlobalSettingModelStrategy = GlobalSettingData['modelStrategy']
 
-export type EnumChipOption<T extends string = string> = { value: T; label: string }
+export type EnumChipOption<T extends string = string> = {value: T; label: string}
 
 export function buildEnumChipOptions(groups: EnumDictGroup[], enumType: string): EnumChipOption[] {
     const group = groups.find((g) => g.enumType === enumType)

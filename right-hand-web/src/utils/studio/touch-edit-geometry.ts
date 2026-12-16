@@ -13,10 +13,7 @@ function roundNorm(n: number): number {
     return Math.round(n * 1e6) / 1e6
 }
 
-export function normalizeRect(
-    a: { x: number; y: number },
-    b: { x: number; y: number }
-): TouchEditRect {
+export function normalizeRect(a: {x: number; y: number}, b: {x: number; y: number}): TouchEditRect {
     const x1 = Math.min(a.x, b.x)
     const y1 = Math.min(a.y, b.y)
     const x2 = Math.max(a.x, b.x)
@@ -41,7 +38,7 @@ export function pointToDefaultRect(x: number, y: number, size = 0.12): TouchEdit
     }
 }
 
-export function isBrushPathMeaningful(path: { x: number; y: number }[]): boolean {
+export function isBrushPathMeaningful(path: {x: number; y: number}[]): boolean {
     if (!path || path.length < 2) return false
     let minX = path[0]!.x
     let maxX = path[0]!.x
@@ -54,13 +51,10 @@ export function isBrushPathMeaningful(path: { x: number; y: number }[]): boolean
         minY = Math.min(minY, p.y)
         maxY = Math.max(maxY, p.y)
     }
-    return (maxX - minX) >= MIN_BRUSH_PATH_SPAN || (maxY - minY) >= MIN_BRUSH_PATH_SPAN
+    return maxX - minX >= MIN_BRUSH_PATH_SPAN || maxY - minY >= MIN_BRUSH_PATH_SPAN
 }
 
-export function brushPathToRect(
-    path: { x: number; y: number }[],
-    brushSize: number
-): TouchEditRect | null {
+export function brushPathToRect(path: {x: number; y: number}[], brushSize: number): TouchEditRect | null {
     if (!isBrushPathMeaningful(path)) return null
     let minX = path[0]!.x
     let maxX = path[0]!.x
@@ -77,8 +71,8 @@ export function brushPathToRect(
     return clampRectToImage({
         x: minX - pad,
         y: minY - pad,
-        w: (maxX - minX) + pad * 2,
-        h: (maxY - minY) + pad * 2
+        w: maxX - minX + pad * 2,
+        h: maxY - minY + pad * 2
     })
 }
 
@@ -90,11 +84,7 @@ export function clampRectToImage(rect: TouchEditRect): TouchEditRect {
     return {x, y, w, h}
 }
 
-export function clientPointToNormalized(
-    clientX: number,
-    clientY: number,
-    imageEl: DOMRect
-): { x: number; y: number } {
+export function clientPointToNormalized(clientX: number, clientY: number, imageEl: DOMRect): {x: number; y: number} {
     if (imageEl.width <= 0 || imageEl.height <= 0) return {x: 0, y: 0}
     return {
         x: clamp01((clientX - imageEl.left) / imageEl.width),

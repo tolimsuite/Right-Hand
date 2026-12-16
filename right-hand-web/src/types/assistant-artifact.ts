@@ -58,7 +58,7 @@ export interface AssistantArtifactReview {
 }
 
 export interface AssistantArtifactPage<T> {
-    items: T[];
+    items: T[]
     nextCursor: string | null
 }
 
@@ -77,14 +77,14 @@ export interface AssistantSourceCoverage {
     totalChunks: number
     coveredChunks: number
     items: {
-        coverageId: string;
-        sourceRevisionId: string;
-        chunkIndex: number;
-        purpose: string;
-        coverageStatus: string;
-        evidenceArtifactId?: string | null;
-        revision: number;
-        notes?: string | null;
+        coverageId: string
+        sourceRevisionId: string
+        chunkIndex: number
+        purpose: string
+        coverageStatus: string
+        evidenceArtifactId?: string | null
+        revision: number
+        notes?: string | null
         updatedAt?: string | null
     }[]
     nextCursor: string | null
@@ -101,7 +101,7 @@ export interface AssistantAdoptionTarget {
 }
 
 export interface AssistantAdoptionCapabilities {
-    artifactId: string;
+    artifactId: string
     targets: AssistantAdoptionTarget[]
 }
 
@@ -116,8 +116,8 @@ export interface AssistantAdoptionReceipt {
 }
 
 export interface AssistantAdoptionCapabilityContext {
-    targetKind?: string;
-    targetObjectId?: string;
+    targetKind?: string
+    targetObjectId?: string
     workspaceId?: string
 }
 
@@ -126,9 +126,9 @@ export interface AssistantAdoptionAdapter {
 
     supports: (target: AssistantAdoptionTarget) => boolean
     prepare: (target: AssistantAdoptionTarget) => Promise<{
-        context: Record<string, unknown>;
-        targetRevision?: string;
-        assertUnchanged: () => void;
+        context: Record<string, unknown>
+        targetRevision?: string
+        assertUnchanged: () => void
         release?: () => Promise<void>
     }>
     applied: (receipt: AssistantAdoptionReceipt, command: Record<string, unknown>) => Promise<string | void>
@@ -171,7 +171,7 @@ export interface AssistantSourceContent {
     chunkCount: number
     nextAfterChunkIndex: number | null
     complete: boolean
-    chunks: (AssistantArtifactChunk & { locator?: unknown })[]
+    chunks: (AssistantArtifactChunk & {locator?: unknown})[]
 }
 
 export interface AssistantSourceManifestItem {

@@ -24,18 +24,14 @@ import type {
     StoryboardDubbingGenerateResult
 } from '@/hooks/use-storyboard-dubbing-generate'
 
-async function resolveVideoUrlFromComplete(opts: {
-    completeData: unknown
-    audioRecordId?: number
-}): Promise<{
+async function resolveVideoUrlFromComplete(opts: {completeData: unknown; audioRecordId?: number}): Promise<{
     videoUrl: string
     audioRecordId: number
     lipSyncVideoRecordId?: number
 }> {
     const item = parseLipSyncCompleteItem(opts.completeData)
     const fromItem = resolveLipSyncVideoDisplayUrl(item?.lipSyncVideoUrl)
-    const audioRecordId =
-        finitePositive(item?.audioRecordId) ?? finitePositive(opts.audioRecordId) ?? 0
+    const audioRecordId = finitePositive(item?.audioRecordId) ?? finitePositive(opts.audioRecordId) ?? 0
     const lipSyncVideoRecordId = finitePositive(item?.lipSyncVideoRecordId)
 
     if (fromItem && /^https?:\/\//i.test(fromItem)) {
@@ -57,8 +53,7 @@ async function resolveVideoUrlFromComplete(opts: {
                     ...(lipSyncVideoRecordId != null ? {lipSyncVideoRecordId} : {})
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (fromItem) {
@@ -153,12 +148,16 @@ export async function followStoryboardLipSyncSseJob(payload: {
             if (isOngoingUserTaskStatus(st)) {
                 return {ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true}
             }
-            if (st === 'CANCELLED') return {
-                ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3')
-            }
+            if (st === 'CANCELLED')
+                return {
+                    ok: false,
+                    errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3')
+                }
             if (st === 'FAILED') {
-                const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
+                const msg = String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25')
+                )
                 openRechargeModalFromInsufficientBalance(msg)
                 return {ok: false, errorMessage: msg}
             }
@@ -181,9 +180,7 @@ export async function followStoryboardLipSyncSseJob(payload: {
                 audioRecordId: resolved.audioRecordId,
                 videoUrl: resolved.videoUrl,
                 taskId,
-                ...(resolved.lipSyncVideoRecordId != null
-                    ? {lipSyncVideoRecordId: resolved.lipSyncVideoRecordId}
-                    : {})
+                ...(resolved.lipSyncVideoRecordId != null ? {lipSyncVideoRecordId: resolved.lipSyncVideoRecordId} : {})
             }
         }
 
@@ -200,20 +197,20 @@ export async function followStoryboardLipSyncSseJob(payload: {
                 audioRecordId: resolved.audioRecordId,
                 videoUrl: resolved.videoUrl,
                 taskId,
-                ...(resolved.lipSyncVideoRecordId != null
-                    ? {lipSyncVideoRecordId: resolved.lipSyncVideoRecordId}
-                    : {})
+                ...(resolved.lipSyncVideoRecordId != null ? {lipSyncVideoRecordId: resolved.lipSyncVideoRecordId} : {})
             }
         }
-        if (
-            isOngoingUserTaskStatus(st) &&
-            !shouldPreferSseBusinessTerminalOverOngoingDetail(ev)
-        ) {
+        if (isOngoingUserTaskStatus(st) && !shouldPreferSseBusinessTerminalOverOngoingDetail(ev)) {
             return {ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true}
         }
 
         if (ev.type === 'error') {
-            const msg = ev.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
+            const msg =
+                ev.errorMessage ||
+                String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25')
+                )
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -224,22 +221,32 @@ export async function followStoryboardLipSyncSseJob(payload: {
         if (ev.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: ev.message || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3')
+                errorMessage:
+                    ev.message || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3')
             }
         }
 
         if (st === 'FAILED') {
-            const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
+            const msg = String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25')
+            )
             openRechargeModalFromInsufficientBalance(msg)
             return {ok: false, errorMessage: msg}
         }
 
         return {
             ok: false,
-            errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.2d64cee6'))
+            errorMessage: String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.2d64cee6')
+            )
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25')
+        )
         try {
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
@@ -248,8 +255,7 @@ export async function followStoryboardLipSyncSseJob(payload: {
             if (isOngoingUserTaskStatus(detail?.status)) {
                 return {ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true}
             }
-        } catch {
-        }
+        } catch {}
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }

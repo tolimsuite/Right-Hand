@@ -1,19 +1,22 @@
 import {translate as translateGlobal} from '@/locales'
 
-export type MediaUrlDecision =
-    | { allowed: true; kind: 'local' | 'public-http' }
-    | { allowed: false; reason: string }
+export type MediaUrlDecision = {allowed: true; kind: 'local' | 'public-http'} | {allowed: false; reason: string}
 
 function blockedIpv4(hostname: string): boolean {
     const parts = hostname.split('.').map(Number)
     if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false
     const [a, b] = parts
-    return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    return (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        a >= 224 ||
         (a === 100 && b >= 64 && b <= 127) ||
         (a === 169 && b === 254) ||
         (a === 172 && b >= 16 && b <= 31) ||
         (a === 192 && b === 168) ||
         (a === 198 && (b === 18 || b === 19))
+    )
 }
 
 function blockedIpv6(hostname: string): boolean {
@@ -26,9 +29,18 @@ function blockedIpv6(hostname: string): boolean {
 }
 
 function blockedHostname(hostname: string): boolean {
-    const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase()
-    return host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
-        host.endsWith('.internal') || blockedIpv4(host) || blockedIpv6(host)
+    const host = hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.$/, '')
+        .toLowerCase()
+    return (
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host.endsWith('.local') ||
+        host.endsWith('.internal') ||
+        blockedIpv4(host) ||
+        blockedIpv6(host)
+    )
 }
 
 export function inspectMediaUrl(value: unknown): MediaUrlDecision {
@@ -47,14 +59,16 @@ export function inspectMediaUrl(value: unknown): MediaUrlDecision {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
         return {allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.4696f55e')}
     }
-    if (url.username || url.password) return {
-        allowed: false,
-        reason: translateGlobal('components.supporting.utils.media.url.policy.359d8b63')
-    }
-    if (blockedHostname(url.hostname)) return {
-        allowed: false,
-        reason: translateGlobal('components.supporting.utils.media.url.policy.62a4f59d')
-    }
+    if (url.username || url.password)
+        return {
+            allowed: false,
+            reason: translateGlobal('components.supporting.utils.media.url.policy.359d8b63')
+        }
+    if (blockedHostname(url.hostname))
+        return {
+            allowed: false,
+            reason: translateGlobal('components.supporting.utils.media.url.policy.62a4f59d')
+        }
     return {allowed: true, kind: 'public-http'}
 }
 

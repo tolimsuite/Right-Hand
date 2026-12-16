@@ -1,6 +1,5 @@
 'use client'
 
-
 import {useLocale, useTranslation} from '@/locales'
 import {
     ArrowRightOutlined,
@@ -15,10 +14,10 @@ import {Button, Dropdown, Input, message, Modal, Pagination, Select} from 'antd'
 import {type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {canvasPublicationStateLabel} from '@/utils/canvas/canvas-publication-state'
-import type {CanvasProjectSummary} from "@/types/canvas-api"
-import {canvasProjectImport, canvasProjectList, canvasProjectUpdate} from "@/utils/business/canvas"
-import {uploadImageToOssWithToast} from "@/utils/oss-upload"
-import {apiErrorMessage} from "@/utils/api-error"
+import type {CanvasProjectSummary} from '@/types/canvas-api'
+import {canvasProjectImport, canvasProjectList, canvasProjectUpdate} from '@/utils/business/canvas'
+import {uploadImageToOssWithToast} from '@/utils/oss-upload'
+import {apiErrorMessage} from '@/utils/api-error'
 import {canvasOperationId} from '@/utils/canvas/canvas-id'
 import {canvasRetryLedger} from '@/utils/canvas/canvas-retry-ledger'
 import {stableCanvasJson} from '@/utils/canvas/canvas-workspace-adapter'
@@ -27,9 +26,9 @@ import {
     type LegacyCanvasCandidate,
     listLegacyCanvasCandidates
 } from '@/utils/canvas/canvas-legacy-import'
-import {HomeCanvasNodeThumb} from "@/components/home/theme/home-canvas-node-thumb"
+import {HomeCanvasNodeThumb} from '@/components/home/theme/home-canvas-node-thumb'
 import WorksLibraryAddCard from '@/components/home/works-library-add-card'
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {emptyImageIconUrl} from '@/utils/empty-image-icon'
 import {useCreateDefaultCanvasProject} from '@/hooks/use-create-default-canvas-project'
 import {openCanvasProjectPage, reserveCanvasProjectPage} from '@/utils/canvas/canvas-project-navigation'
@@ -38,24 +37,48 @@ import './canvas-project-collection-styles'
 
 const PAGE_SIZE = 24
 
-function publicationCaption(project: CanvasProjectSummary, translate: ReturnType<typeof useTranslation>, badge = false) {
+function publicationCaption(
+    project: CanvasProjectSummary,
+    translate: ReturnType<typeof useTranslation>,
+    badge = false
+) {
     const state = project.publicationState
     const label = canvasPublicationStateLabel(state)
     const derivativeLabel = state?.isDerivative
         ? translate('components.canvas.canvas.project.collection.9d4c67e4', {p0: label})
         : label
-    const publicLink = state?.isPublic && state.publishedId ? (
-        <a href={`/canvas/work?publicationId=${encodeURIComponent(state.publishedId)}`} target="_blank"
-           rel="noopener noreferrer"
-           onClick={(event) => event.stopPropagation()}
-           onKeyDown={(event) => event.stopPropagation()}>{translate('components.canvas.canvas.project.collection.06f4f8c8')}</a>
-    ) : null
-    if (badge) return (
-        <small className="canvas-project-card__publication" title={state?.isDerivative ? derivativeLabel : undefined}>
-            {publicLink ?? label}
+    const publicLink =
+        state?.isPublic && state.publishedId ? (
+            <a
+                href={`/canvas/work?publicationId=${encodeURIComponent(state.publishedId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+            >
+                {translate('components.canvas.canvas.project.collection.06f4f8c8')}
+            </a>
+        ) : null
+    if (badge)
+        return (
+            <small
+                className="canvas-project-card__publication"
+                title={state?.isDerivative ? derivativeLabel : undefined}
+            >
+                {publicLink ?? label}
+            </small>
+        )
+    return (
+        <small>
+            {derivativeLabel}
+            {publicLink ? (
+                <>
+                    {translate('components.canvas.canvas.project.collection.publicLinkSeparator')}
+                    {publicLink}
+                </>
+            ) : null}
         </small>
     )
-    return <small>{derivativeLabel}{publicLink ? <>{translate('components.canvas.canvas.project.collection.publicLinkSeparator')}{publicLink}</> : null}</small>
 }
 
 function projectIdOf(project: CanvasProjectSummary): string {
@@ -65,21 +88,28 @@ function projectIdOf(project: CanvasProjectSummary): string {
 function HomeRecentPlusIcon() {
     useTranslation()
     return (
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6"
-             aria-hidden="true">
-            <path d="M9 3.25v11.5M3.25 9h11.5"/>
+        <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+        >
+            <path d="M9 3.25v11.5M3.25 9h11.5" />
         </svg>
     )
 }
 
 function CanvasProjectActions({
-                                  project,
-                                  variant,
-                                  busy,
-                                  onCover,
-                                  onRename,
-                                  onDelete
-                              }: {
+    project,
+    variant,
+    busy,
+    onCover,
+    onRename,
+    onDelete
+}: {
     project: CanvasProjectSummary
     variant: 'home' | 'library'
     busy: boolean
@@ -100,17 +130,17 @@ function CanvasProjectActions({
                     items: [
                         {
                             key: 'cover',
-                            icon: <PictureOutlined/>,
+                            icon: <PictureOutlined />,
                             label: translate('components.canvas.canvas.project.collection.7faf6697')
                         },
                         {
                             key: 'rename',
-                            icon: <EditOutlined/>,
+                            icon: <EditOutlined />,
                             label: translate('components.canvas.canvas.project.collection.81f736dd')
                         },
                         {
                             key: 'delete',
-                            icon: <DeleteOutlined/>,
+                            icon: <DeleteOutlined />,
                             label: translate('components.canvas.canvas.project.collection.274c0925'),
                             danger: true
                         }
@@ -126,11 +156,11 @@ function CanvasProjectActions({
                 <button
                     type="button"
                     className="canvas-project-card__actions"
-                    aria-label={translate('components.canvas.canvas.project.collection.94385d5c', {p0: (name) ?? ''})}
+                    aria-label={translate('components.canvas.canvas.project.collection.94385d5c', {p0: name ?? ''})}
                     disabled={busy}
                     onClick={(event) => event.stopPropagation()}
                 >
-                    {busy ? <LoadingOutlined spin/> : <EllipsisOutlined/>}
+                    {busy ? <LoadingOutlined spin /> : <EllipsisOutlined />}
                 </button>
             </Dropdown>
         </div>
@@ -157,12 +187,12 @@ export function CanvasProjectCollection(props: CanvasProjectCollectionProps) {
 }
 
 function CanvasProjectCollectionContent({
-                                            variant,
-                                            enabled = true,
-                                            query: queryProp,
-                                            onQueryChange,
-                                            onToolbarExtra
-                                        }: CanvasProjectCollectionProps) {
+    variant,
+    enabled = true,
+    query: queryProp,
+    onQueryChange,
+    onToolbarExtra
+}: CanvasProjectCollectionProps) {
     const translate = useTranslation()
     const locale = useLocale()
     const router = useRouter()
@@ -191,36 +221,41 @@ function CanvasProjectCollectionContent({
     const coverTargetRef = useRef<CanvasProjectSummary | null>(null)
     const requestSequenceRef = useRef(0)
 
-    const load = useCallback(async (search = '', pageNumber = 1) => {
-        if (!enabled) {
-            setItems([])
-            setLoading(false)
-            return
-        }
-        const sequence = ++requestSequenceRef.current
-        setLoading(true)
-        try {
-            const page = await canvasProjectList({
-                projectName: search.trim() || undefined,
-                sortBy: 'UPDATED_AT',
-                sortDirection: 'DESC',
-                pageNum: variant === 'home' ? 1 : pageNumber,
-                pageSize: variant === 'home' ? 4 : PAGE_SIZE
-            })
-            if (sequence === requestSequenceRef.current) {
-                setItems(Array.isArray(page?.items) ? page.items : [])
-                setTotal(Number(page?.total) || 0)
+    const load = useCallback(
+        async (search = '', pageNumber = 1) => {
+            if (!enabled) {
+                setItems([])
+                setLoading(false)
+                return
             }
-        } catch (error: unknown) {
-            if (sequence !== requestSequenceRef.current) return
-            const detail = error as { msg?: string; message?: string }
-            message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.0d70c2cc'))
-            setItems([])
-            setTotal(0)
-        } finally {
-            if (sequence === requestSequenceRef.current) setLoading(false)
-        }
-    }, [enabled, variant, translate])
+            const sequence = ++requestSequenceRef.current
+            setLoading(true)
+            try {
+                const page = await canvasProjectList({
+                    projectName: search.trim() || undefined,
+                    sortBy: 'UPDATED_AT',
+                    sortDirection: 'DESC',
+                    pageNum: variant === 'home' ? 1 : pageNumber,
+                    pageSize: variant === 'home' ? 4 : PAGE_SIZE
+                })
+                if (sequence === requestSequenceRef.current) {
+                    setItems(Array.isArray(page?.items) ? page.items : [])
+                    setTotal(Number(page?.total) || 0)
+                }
+            } catch (error: unknown) {
+                if (sequence !== requestSequenceRef.current) return
+                const detail = error as {msg?: string; message?: string}
+                message.error(
+                    detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.0d70c2cc')
+                )
+                setItems([])
+                setTotal(0)
+            } finally {
+                if (sequence === requestSequenceRef.current) setLoading(false)
+            }
+        },
+        [enabled, variant, translate]
+    )
 
     useEffect(() => {
         const timer = window.setTimeout(() => void load(query, pageNum), variant === 'library' ? 350 : 0)
@@ -246,8 +281,9 @@ function CanvasProjectCollectionContent({
             return
         }
         onToolbarExtra(
-            <Button icon={<ImportOutlined/>}
-                    onClick={() => setImportCandidate(legacyCandidates[0])}>{translate('components.canvas.canvas.project.collection.7f9a5547')}</Button>
+            <Button icon={<ImportOutlined />} onClick={() => setImportCandidate(legacyCandidates[0])}>
+                {translate('components.canvas.canvas.project.collection.7f9a5547')}
+            </Button>
         )
         return () => onToolbarExtra(null)
     }, [legacyCandidates, onToolbarExtra, variant])
@@ -258,9 +294,9 @@ function CanvasProjectCollectionContent({
         setImporting(true)
         try {
             const candidateRequest = buildLegacyCanvasImport(importCandidate, canvasOperationId('import'))
-            const fingerprint = stableCanvasJson(Object.fromEntries(
-                Object.entries(candidateRequest).filter(([key]) => key !== 'operationId')
-            ))
+            const fingerprint = stableCanvasJson(
+                Object.fromEntries(Object.entries(candidateRequest).filter(([key]) => key !== 'operationId'))
+            )
             const retryScope = `project:import:${importCandidate.scopeKey}`
             const request = {
                 ...candidateRequest,
@@ -277,36 +313,48 @@ function CanvasProjectCollectionContent({
             page.assign(String(result.projectId))
         } catch (error: unknown) {
             page.cancel()
-            const detail = error as { msg?: string; message?: string }
-            message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.51eff746'))
+            const detail = error as {msg?: string; message?: string}
+            message.error(
+                detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.51eff746')
+            )
         } finally {
             setImporting(false)
         }
     }
 
-    const visibleItems = useMemo(
-        () => variant === 'home' ? items.slice(0, 4) : items,
-        [items, variant]
-    )
+    const visibleItems = useMemo(() => (variant === 'home' ? items.slice(0, 4) : items), [items, variant])
 
     function remove(project: CanvasProjectSummary) {
         Modal.confirm({
             title: translate('components.canvas.canvas.project.collection.0f1b2235'),
-            content: translate('components.canvas.canvas.project.collection.5c49a2dc', {p0: (project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')) ?? ''}),
+            content: translate('components.canvas.canvas.project.collection.5c49a2dc', {
+                p0: (project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')) ?? ''
+            }),
             okText: translate('components.canvas.canvas.project.collection.274c0925'),
             cancelText: translate('components.canvas.canvas.project.collection.000894d0'),
             okType: 'danger',
             className: 'create-flow-modal',
             async onOk() {
                 try {
-                    const result = await deleteCanvasProjectAfterCancellingQueuedTasks(projectIdOf(project), String(project.workspaceId))
-                    message.success(result.cancelledTaskCount > 0
-                        ? translate('components.canvas.canvas.project.collection.b49bacf9', {p0: (result.cancelledTaskCount) ?? ''})
-                        : translate('components.canvas.canvas.project.collection.151ee3ee'))
+                    const result = await deleteCanvasProjectAfterCancellingQueuedTasks(
+                        projectIdOf(project),
+                        String(project.workspaceId)
+                    )
+                    message.success(
+                        result.cancelledTaskCount > 0
+                            ? translate('components.canvas.canvas.project.collection.b49bacf9', {
+                                  p0: result.cancelledTaskCount ?? ''
+                              })
+                            : translate('components.canvas.canvas.project.collection.151ee3ee')
+                    )
                     await load(query, pageNum)
                 } catch (error: unknown) {
-                    const detail = error as { msg?: string; message?: string }
-                    message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.703d9ddc'))
+                    const detail = error as {msg?: string; message?: string}
+                    message.error(
+                        detail?.msg ||
+                            detail?.message ||
+                            translate('components.canvas.canvas.project.collection.703d9ddc')
+                    )
                 }
             }
         })
@@ -353,7 +401,8 @@ function CanvasProjectCollectionContent({
         try {
             const coverUrl = await uploadImageToOssWithToast(file)
             if (!coverUrl) return
-            if (coverUrl.length > 500) throw new Error(translate('components.canvas.canvas.project.collection.2e9b9448'))
+            if (coverUrl.length > 500)
+                throw new Error(translate('components.canvas.canvas.project.collection.2e9b9448'))
             await canvasProjectUpdate({projectId: projectIdOf(project), coverUrl})
             message.success(translate('components.canvas.canvas.project.collection.45e7035e'))
             await load(query, pageNum)
@@ -390,67 +439,92 @@ function CanvasProjectCollectionContent({
     const libraryCards = (
         <div className="works-lib-grid canvas-project-grid">
             <WorksLibraryAddCard
-                label={creating ? translate('components.canvas.canvas.project.collection.b0d998d4') : translate('components.canvas.canvas.project.collection.7dc5e055')}
+                label={
+                    creating
+                        ? translate('components.canvas.canvas.project.collection.b0d998d4')
+                        : translate('components.canvas.canvas.project.collection.7dc5e055')
+                }
                 disabled={creating}
-                icon={creating ? <LoadingOutlined spin/> : undefined}
+                icon={creating ? <LoadingOutlined spin /> : undefined}
                 onClick={() => void createAndEnter()}
             />
             {loading
                 ? Array.from({length: 4}, (_, index) => (
-                    <article key={`canvas-skeleton-${index}`} className="works-lib-card canvas-project-card"
-                             aria-hidden="true">
-                        <div className="works-lib-card__cover works-lib-card__cover--placeholder"/>
-                        <div className="works-lib-card__body"/>
-                    </article>
-                ))
+                      <article
+                          key={`canvas-skeleton-${index}`}
+                          className="works-lib-card canvas-project-card"
+                          aria-hidden="true"
+                      >
+                          <div className="works-lib-card__cover works-lib-card__cover--placeholder" />
+                          <div className="works-lib-card__body" />
+                      </article>
+                  ))
                 : visibleItems.map((project) => {
-                    const projectId = projectIdOf(project)
-                    const projectName = project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
-                    const coverUrl = project.coverUrl?.trim() || ''
-                    return (
-                        <article
-                            key={projectId}
-                            className="works-lib-card canvas-project-card"
-                            role="link"
-                            aria-label={projectName}
-                            tabIndex={0}
-                            onClick={() => openCanvasProjectPage(projectId)}
-                            onKeyDown={(event) => openProjectFromKey(event, projectId)}
-                        >
-                            <div
-                                className={`works-lib-card__cover${coverUrl ? '' : ' works-lib-card__cover--placeholder'}`}>
-                                {coverUrl ? (
-                                    <img
-                                        className={`works-lib-card__cover-img${loadedCovers[projectId] ? ' is-loaded' : ''}`}
-                                        src={coverUrl}
-                                        alt=""
-                                        onLoad={() => setLoadedCovers((current) => current[projectId] ? current : {
-                                            ...current,
-                                            [projectId]: true
-                                        })}
-                                    />
-                                ) : (
-                                    <img className="card-cover-placeholder-icon" src={emptyImageIconUrl} alt=""
-                                         width={88} height={88} draggable={false}/>
-                                )}
-                                {projectActions(project)}
-                            </div>
-                            <div className="works-lib-card__body">
-                                <div className="canvas-project-card__heading">
-                                    <h3 className="works-lib-card__title">
-                                        <StudioCanvasTooltip
-                                            title={projectName}><span>{projectName}</span></StudioCanvasTooltip>
-                                    </h3>
-                                    {publicationCaption(project, translate, true)}
-                                </div>
-                                <div className="works-lib-card__row">
-                                    <span
-                                        className="works-lib-card__updated">{translate('components.canvas.canvas.project.collection.3ca6d258', {p0: formatCanvasUpdatedAt(locale, project.updateTime)})}</span>
-                                </div>
-                            </div>
-                        </article>
-                    )
-                })}
+                      const projectId = projectIdOf(project)
+                      const projectName =
+                          project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
+                      const coverUrl = project.coverUrl?.trim() || ''
+                      return (
+                          <article
+                              key={projectId}
+                              className="works-lib-card canvas-project-card"
+                              role="link"
+                              aria-label={projectName}
+                              tabIndex={0}
+                              onClick={() => openCanvasProjectPage(projectId)}
+                              onKeyDown={(event) => openProjectFromKey(event, projectId)}
+                          >
+                              <div
+                                  className={`works-lib-card__cover${coverUrl ? '' : ' works-lib-card__cover--placeholder'}`}
+                              >
+                                  {coverUrl ? (
+                                      <img
+                                          className={`works-lib-card__cover-img${loadedCovers[projectId] ? ' is-loaded' : ''}`}
+                                          src={coverUrl}
+                                          alt=""
+                                          onLoad={() =>
+                                              setLoadedCovers((current) =>
+                                                  current[projectId]
+                                                      ? current
+                                                      : {
+                                                            ...current,
+                                                            [projectId]: true
+                                                        }
+                                              )
+                                          }
+                                      />
+                                  ) : (
+                                      <img
+                                          className="card-cover-placeholder-icon"
+                                          src={emptyImageIconUrl}
+                                          alt=""
+                                          width={88}
+                                          height={88}
+                                          draggable={false}
+                                      />
+                                  )}
+                                  {projectActions(project)}
+                              </div>
+                              <div className="works-lib-card__body">
+                                  <div className="canvas-project-card__heading">
+                                      <h3 className="works-lib-card__title">
+                                          <StudioCanvasTooltip title={projectName}>
+                                              <span>{projectName}</span>
+                                          </StudioCanvasTooltip>
+                                      </h3>
+                                      {publicationCaption(project, translate, true)}
+                                  </div>
+                                  <div className="works-lib-card__row">
+                                      <span className="works-lib-card__updated">
+                                          {translate('components.canvas.canvas.project.collection.3ca6d258', {
+                                              p0: formatCanvasUpdatedAt(locale, project.updateTime)
+                                          })}
+                                      </span>
+                                  </div>
+                              </div>
+                          </article>
+                      )
+                  })}
         </div>
     )
 
@@ -463,13 +537,19 @@ function CanvasProjectCollectionContent({
                 aria-busy={creating}
                 onClick={() => void createAndEnter()}
             >
-                <span className="home-recent-card__plus">{creating ? <LoadingOutlined spin/> :
-                    <HomeRecentPlusIcon/>}</span>
-                <b>{creating ? translate('components.canvas.canvas.project.collection.b0d998d4') : translate('components.canvas.canvas.project.collection.7dc5e055')}</b>
+                <span className="home-recent-card__plus">
+                    {creating ? <LoadingOutlined spin /> : <HomeRecentPlusIcon />}
+                </span>
+                <b>
+                    {creating
+                        ? translate('components.canvas.canvas.project.collection.b0d998d4')
+                        : translate('components.canvas.canvas.project.collection.7dc5e055')}
+                </b>
             </button>
             {visibleItems.map((project) => {
                 const projectId = projectIdOf(project)
-                const projectName = project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
+                const projectName =
+                    project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
                 return (
                     <article
                         key={projectId}
@@ -480,13 +560,21 @@ function CanvasProjectCollectionContent({
                         onKeyDown={(event) => openProjectFromKey(event, projectId)}
                     >
                         <div className="home-recent-card__thumb">
-                            <HomeCanvasNodeThumb seedKey={projectId} image={project.coverUrl}/>
+                            <HomeCanvasNodeThumb seedKey={projectId} image={project.coverUrl} />
                         </div>
                         {projectActions(project)}
                         <div className="home-recent-card__meta">
-                            <StudioCanvasTooltip title={projectName}><b>{projectName}</b></StudioCanvasTooltip>
+                            <StudioCanvasTooltip title={projectName}>
+                                <b>{projectName}</b>
+                            </StudioCanvasTooltip>
                             {publicationCaption(project, translate)}
-                            <small>{project.updateTime ? translate('components.canvas.canvas.project.collection.0726ec75', {p0: (project.updateTime.slice(0, 16)) ?? ''}) : translate('components.canvas.canvas.project.collection.4dbb61af')}</small>
+                            <small>
+                                {project.updateTime
+                                    ? translate('components.canvas.canvas.project.collection.0726ec75', {
+                                          p0: project.updateTime.slice(0, 16) ?? ''
+                                      })
+                                    : translate('components.canvas.canvas.project.collection.4dbb61af')}
+                            </small>
                         </div>
                     </article>
                 )
@@ -510,14 +598,19 @@ function CanvasProjectCollectionContent({
             />
             {variant === 'home' ? (
                 enabled && !loading ? (
-                    <section className="home-recent-section"
-                             aria-label={translate('components.canvas.canvas.project.collection.61e21b8c')}>
+                    <section
+                        className="home-recent-section"
+                        aria-label={translate('components.canvas.canvas.project.collection.61e21b8c')}
+                    >
                         <div className="home-recent-section__heading">
                             <h2>{translate('components.canvas.canvas.project.collection.61e21b8c')}</h2>
-                            <button type="button" className="home-recent-section__more"
-                                    onClick={() => router.push('/works?tab=canvas')}>
-                                {translate('components.canvas.canvas.project.collection.d80cd6c9')}<ArrowRightOutlined
-                                aria-hidden="true"/>
+                            <button
+                                type="button"
+                                className="home-recent-section__more"
+                                onClick={() => router.push('/works?tab=canvas')}
+                            >
+                                {translate('components.canvas.canvas.project.collection.d80cd6c9')}
+                                <ArrowRightOutlined aria-hidden="true" />
                             </button>
                         </div>
                         {recentCards}
@@ -527,14 +620,20 @@ function CanvasProjectCollectionContent({
                 <section className="canvas-library-projects">
                     {!searchOwnedByParent ? (
                         <div className="canvas-library-projects__toolbar">
-                            {!onToolbarExtra && legacyCandidates.length > 0 ? <Button icon={<ImportOutlined/>}
-                                                                                      onClick={() => setImportCandidate(legacyCandidates[0])}>{translate('components.canvas.canvas.project.collection.7f9a5547')}</Button> : null}
+                            {!onToolbarExtra && legacyCandidates.length > 0 ? (
+                                <Button
+                                    icon={<ImportOutlined />}
+                                    onClick={() => setImportCandidate(legacyCandidates[0])}
+                                >
+                                    {translate('components.canvas.canvas.project.collection.7f9a5547')}
+                                </Button>
+                            ) : null}
                             <Input.Search
                                 allowClear
                                 value={query}
                                 placeholder={translate('components.canvas.canvas.project.collection.7df7a2cb')}
                                 onChange={(event) => {
-                                    setPageNum(1);
+                                    setPageNum(1)
                                     setQuery(event.target.value)
                                 }}
                             />
@@ -542,11 +641,20 @@ function CanvasProjectCollectionContent({
                     ) : null}
                     {libraryCards}
                     {!loading && query.trim() && visibleItems.length === 0 ? (
-                        <p className="canvas-library-projects__note">{translate('components.canvas.canvas.project.collection.3fac923d')}</p>
+                        <p className="canvas-library-projects__note">
+                            {translate('components.canvas.canvas.project.collection.3fac923d')}
+                        </p>
                     ) : null}
-                    {total > PAGE_SIZE ?
-                        <Pagination className="canvas-project-pagination" current={pageNum} pageSize={PAGE_SIZE}
-                                    total={total} showSizeChanger={false} onChange={setPageNum}/> : null}
+                    {total > PAGE_SIZE ? (
+                        <Pagination
+                            className="canvas-project-pagination"
+                            current={pageNum}
+                            pageSize={PAGE_SIZE}
+                            total={total}
+                            showSizeChanger={false}
+                            onChange={setPageNum}
+                        />
+                    ) : null}
                 </section>
             )}
             <Modal
@@ -593,21 +701,36 @@ function CanvasProjectCollectionContent({
                     options={legacyCandidates.map((candidate) => ({
                         value: candidate.scopeKey,
                         label: translate('components.canvas.canvas.project.collection.930efcbd', {
-                            p0: (candidate.title) ?? '',
-                            p1: (candidate.nodeCount) ?? ''
+                            p0: candidate.title ?? '',
+                            p1: candidate.nodeCount ?? ''
                         })
                     }))}
                     getPopupContainer={(trigger) => trigger.parentElement || document.body}
                     onChange={(scopeKey) => {
-                        setImportCandidate(legacyCandidates.find((candidate) => candidate.scopeKey === scopeKey) || null)
+                        setImportCandidate(
+                            legacyCandidates.find((candidate) => candidate.scopeKey === scopeKey) || null
+                        )
                     }}
                 />
-                {importCandidate ? <p className="canvas-project-import-note">
-                    {translate('components.canvas.canvas.project.collection.a3490359', {
-                        p0: (importCandidate.objectCount) ?? '',
-                        p1: (importCandidate.omittedMediaCount > 0 ? translate('components.canvas.canvas.project.collection.791a7657', {p0: (importCandidate.omittedMediaCount) ?? ''}) : translate('components.canvas.canvas.project.collection.2b103934')) ?? '',
-                        p2: (importCandidate.repairedEntries > 0 ? translate('components.canvas.canvas.project.collection.49a154c2', {p0: (importCandidate.repairedEntries) ?? ''}) : '') ?? ''
-                    })}</p> : null}
+                {importCandidate ? (
+                    <p className="canvas-project-import-note">
+                        {translate('components.canvas.canvas.project.collection.a3490359', {
+                            p0: importCandidate.objectCount ?? '',
+                            p1:
+                                (importCandidate.omittedMediaCount > 0
+                                    ? translate('components.canvas.canvas.project.collection.791a7657', {
+                                          p0: importCandidate.omittedMediaCount ?? ''
+                                      })
+                                    : translate('components.canvas.canvas.project.collection.2b103934')) ?? '',
+                            p2:
+                                (importCandidate.repairedEntries > 0
+                                    ? translate('components.canvas.canvas.project.collection.49a154c2', {
+                                          p0: importCandidate.repairedEntries ?? ''
+                                      })
+                                    : '') ?? ''
+                        })}
+                    </p>
+                ) : null}
             </Modal>
         </>
     )

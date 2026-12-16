@@ -9,11 +9,13 @@ const PATH_PLANE_LABEL_KEYS: Record<DirectorPathDrawPlane, string> = {
     yz: 'components.studio.director.director.path.drawing.cb08dcf6'
 }
 
-export const DIRECTOR_PATH_PLANES: Array<{ value: DirectorPathDrawPlane; labelKey: string; label: string }> = ([
-    {value: 'xz', labelKey: PATH_PLANE_LABEL_KEYS.xz},
-    {value: 'xy', labelKey: PATH_PLANE_LABEL_KEYS.xy},
-    {value: 'yz', labelKey: PATH_PLANE_LABEL_KEYS.yz},
-] as Array<{ value: DirectorPathDrawPlane; labelKey: string }>).map((item) => ({
+export const DIRECTOR_PATH_PLANES: Array<{value: DirectorPathDrawPlane; labelKey: string; label: string}> = (
+    [
+        {value: 'xz', labelKey: PATH_PLANE_LABEL_KEYS.xz},
+        {value: 'xy', labelKey: PATH_PLANE_LABEL_KEYS.xy},
+        {value: 'yz', labelKey: PATH_PLANE_LABEL_KEYS.yz}
+    ] as Array<{value: DirectorPathDrawPlane; labelKey: string}>
+).map((item) => ({
     ...item,
     get label() {
         return translateGlobal(item.labelKey)
@@ -33,7 +35,8 @@ export function directorPathDrawingTarget(scene: DirectorSceneData, id: string |
     if (object?.locked || bookmark?.locked || (id === 'main-camera' && scene.mainCameraLocked))
         throw new Error(translateGlobal('components.studio.director.director.path.drawing.87ba3ce8'))
     const evaluated = applyDirectorTimelineAt(scene, time)
-    const camera = id === 'main-camera' ? evaluated.camera : evaluated.cameraBookmarks?.find((item) => item.id === id)?.camera
+    const camera =
+        id === 'main-camera' ? evaluated.camera : evaluated.cameraBookmarks?.find((item) => item.id === id)?.camera
     const position = camera?.position ?? evaluated.objects.find((item) => item.id === id)!.transform.position
     return {position: [...position] as DirectorTransformTuple, camera, time}
 }

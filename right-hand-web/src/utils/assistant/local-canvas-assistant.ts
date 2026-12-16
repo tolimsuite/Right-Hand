@@ -104,9 +104,10 @@ function now(): string {
 }
 
 function randomId(prefix: string): string {
-    const value = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    const value =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     return `${prefix}-${value}`
 }
 
@@ -124,12 +125,21 @@ function readDatabase(): LocalAssistantDatabase {
         }
         const parsed = JSON.parse(raw) as Partial<LocalAssistantDatabase>
         databaseCache = {
-            sessions: Array.isArray(parsed.sessions) ? parsed.sessions.filter((item): item is StoredSession => (
-                !!item && typeof item === 'object' && typeof item.sessionId === 'string' && Array.isArray(item.messages)
-            )) : [],
-            proposals: Array.isArray(parsed.proposals) ? parsed.proposals.filter((item): item is StoredProposal => (
-                !!item && typeof item === 'object' && typeof item.messageId === 'string'
-            )) : []
+            sessions: Array.isArray(parsed.sessions)
+                ? parsed.sessions.filter(
+                      (item): item is StoredSession =>
+                          !!item &&
+                          typeof item === 'object' &&
+                          typeof item.sessionId === 'string' &&
+                          Array.isArray(item.messages)
+                  )
+                : [],
+            proposals: Array.isArray(parsed.proposals)
+                ? parsed.proposals.filter(
+                      (item): item is StoredProposal =>
+                          !!item && typeof item === 'object' && typeof item.messageId === 'string'
+                  )
+                : []
         }
     } catch {
         databaseCache = emptyDatabase()
@@ -142,8 +152,7 @@ function writeDatabase(database: LocalAssistantDatabase): void {
     if (typeof window === 'undefined') return
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(database))
-    } catch {
-    }
+    } catch {}
 }
 
 function envelope<T>(data: T): ApiEnvelope<T> {
@@ -200,8 +209,11 @@ function sessionDetail(session: StoredSession) {
 
 function scopedSessions(database: LocalAssistantDatabase, moduleCode: AssistantModule, mode?: AssistantMode) {
     return database.sessions
-        .filter((session) => session.moduleCode === moduleCode
-            && (moduleCode === 'SCREENWRITER' ? session.mode === mode : session.mode === undefined))
+        .filter(
+            (session) =>
+                session.moduleCode === moduleCode &&
+                (moduleCode === 'SCREENWRITER' ? session.mode === mode : session.mode === undefined)
+        )
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
 }
 
@@ -217,10 +229,17 @@ function requestedMode(moduleCode: AssistantModule, value: unknown): AssistantMo
 function messageText(value: unknown): string {
     if (!Array.isArray(value)) return ''
     return value
-        .filter((part): part is { type: string; text?: unknown } => !!part && typeof part === 'object' && (part as {
-            type?: unknown
-        }).type === 'TEXT')
-        .map((part) => typeof part.text === 'string' ? part.text : '')
+        .filter(
+            (part): part is {type: string; text?: unknown} =>
+                !!part &&
+                typeof part === 'object' &&
+                (
+                    part as {
+                        type?: unknown
+                    }
+                ).type === 'TEXT'
+        )
+        .map((part) => (typeof part.text === 'string' ? part.text : ''))
         .join('\n')
         .trim()
 }
@@ -231,14 +250,19 @@ function storedReferences(value: unknown): StoredMessageReference[] {
         if (!item || typeof item !== 'object') return []
         const ref = item as Record<string, unknown>
         if (ref.kind !== 'FREE_CANVAS' || typeof ref.objectId !== 'string') return []
-        return [{
-            ordinal: index,
-            kind: 'FREE_CANVAS',
-            label: typeof ref.reason === 'string' && ref.reason.trim() ? ref.reason : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.4d14d58f'),
-            status: 'AVAILABLE' as const,
-            workspaceId: typeof ref.workspaceId === 'string' ? ref.workspaceId : LOCAL_CANVAS_WORKSPACE_ID,
-            objectId: ref.objectId
-        }]
+        return [
+            {
+                ordinal: index,
+                kind: 'FREE_CANVAS',
+                label:
+                    typeof ref.reason === 'string' && ref.reason.trim()
+                        ? ref.reason
+                        : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.4d14d58f'),
+                status: 'AVAILABLE' as const,
+                workspaceId: typeof ref.workspaceId === 'string' ? ref.workspaceId : LOCAL_CANVAS_WORKSPACE_ID,
+                objectId: ref.objectId
+            }
+        ]
     })
 }
 
@@ -256,17 +280,22 @@ async function sendMessage(body: Record<string, unknown>): Promise<ApiEnvelope<u
     const database = readDatabase()
     const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
     const session = database.sessions.find((item) => item.sessionId === sessionId)
-    if (!session) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
+    if (!session)
+        return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
 
-    const commandId = typeof body.clientRequestId === 'string'
-        ? body.clientRequestId
-        : typeof body.responseKey === 'string' ? body.responseKey : ''
+    const commandId =
+        typeof body.clientRequestId === 'string'
+            ? body.clientRequestId
+            : typeof body.responseKey === 'string'
+              ? body.responseKey
+              : ''
     if (commandId && session.processedCommandIds.includes(commandId)) {
         return envelope({sessionId, stateRevision: session.revision})
     }
 
     const content = messageText(body.parts)
-    if (!content) return failure(400, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.df44ce41'))
+    if (!content)
+        return failure(400, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.df44ce41'))
 
     const createdAt = now()
     const userMessage: StoredMessage = {
@@ -322,7 +351,7 @@ async function sendMessage(body: Record<string, unknown>): Promise<ApiEnvelope<u
 }
 
 async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>> {
-    const request = body && typeof body === 'object' ? body as Record<string, unknown> : {}
+    const request = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
     const database = readDatabase()
 
     if (path === `${ROOT}/capabilities`) return envelope(localCapabilities)
@@ -344,7 +373,10 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
             sessionId: randomId('local-session'),
             moduleCode,
             ...(mode ? {mode} : {}),
-            title: typeof request.title === 'string' && request.title.trim() ? request.title.trim() : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.15410133'),
+            title:
+                typeof request.title === 'string' && request.title.trim()
+                    ? request.title.trim()
+                    : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.15410133'),
             revision: 0,
             lastEventSeq: 0,
             createdAt,
@@ -360,7 +392,11 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
     if (path === `${ROOT}/session/detail`) {
         const sessionId = typeof request.sessionId === 'string' ? request.sessionId : ''
         const session = database.sessions.find((item) => item.sessionId === sessionId)
-        if (!session) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
+        if (!session)
+            return failure(
+                404,
+                translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d')
+            )
         return envelope(sessionDetail(session))
     }
 
@@ -379,7 +415,11 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
     if (path === `${ROOT}/session/delete`) {
         const sessionId = typeof request.sessionId === 'string' ? request.sessionId : ''
         const index = database.sessions.findIndex((item) => item.sessionId === sessionId)
-        if (index < 0) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
+        if (index < 0)
+            return failure(
+                404,
+                translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d')
+            )
         database.sessions.splice(index, 1)
         database.proposals = database.proposals.filter((item) => item.sessionId !== sessionId)
         writeDatabase(database)
@@ -412,7 +452,8 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
         return envelope({sessionId, stateRevision: session?.revision ?? 0})
     }
 
-    if (path === `${ROOT}/budget/detail`) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.11df1bd3'))
+    if (path === `${ROOT}/budget/detail`)
+        return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.11df1bd3'))
 
     return envelope({})
 }
@@ -421,8 +462,7 @@ export const localCanvasAssistantTransport: AssistantTransport = {
     kind: 'CANVAS',
     identityKey: () => 'canvas:local:anonymous',
     storageNamespace: () => 'local-canvas',
-    post: <T>(path: string, body: unknown): Promise<ApiEnvelope<T>> =>
-        route(path, body) as Promise<ApiEnvelope<T>>
+    post: <T>(path: string, body: unknown): Promise<ApiEnvelope<T>> => route(path, body) as Promise<ApiEnvelope<T>>
 }
 
 export function readLocalAssistantProposal(messageId: string): AssistantProposal | null {
@@ -436,7 +476,10 @@ export function readLocalAssistantProposal(messageId: string): AssistantProposal
     }
 }
 
-export function settleLocalAssistantProposal(messageId: string, status: 'accepted' | 'rejected'): AssistantProposal | null {
+export function settleLocalAssistantProposal(
+    messageId: string,
+    status: 'accepted' | 'rejected'
+): AssistantProposal | null {
     const database = readDatabase()
     const proposal = database.proposals.find((item) => item.messageId === messageId)
     if (!proposal) return null
@@ -445,10 +488,7 @@ export function settleLocalAssistantProposal(messageId: string, status: 'accepte
     return readLocalAssistantProposal(messageId)
 }
 
-export function localCanvasContextRef(
-    nodeId: string,
-    label: string
-): AssistantContextRef {
+export function localCanvasContextRef(nodeId: string, label: string): AssistantContextRef {
     return {
         kind: 'FREE_CANVAS',
         workspaceId: LOCAL_CANVAS_WORKSPACE_ID,

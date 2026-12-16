@@ -46,9 +46,7 @@ export interface StoryboardModalImageActionsApi {
     handleCancel: () => void
 }
 
-export function useStoryboardModalImageActions(
-    ctx: EditStoryboardImageModalCtx
-): StoryboardModalImageActionsApi {
+export function useStoryboardModalImageActions(ctx: EditStoryboardImageModalCtx): StoryboardModalImageActionsApi {
     const translate = useTranslation()
     const {
         handleAssetLibraryImport,
@@ -75,7 +73,9 @@ export function useStoryboardModalImageActions(
                 ctx.emitUpdate(ctx.currentSceneIndex.get(), {
                     images: updatedScenes[ctx.currentSceneIndex.get()].images
                 })
-                message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8f7812b4'))
+                message.success(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8f7812b4')
+                )
             }
         }
         ctx.editingImageTitleIndex.set(null)
@@ -122,16 +122,27 @@ export function useStoryboardModalImageActions(
     const handleDownloadImage = (imageIndex: number) => {
         const img = ctx.currentSceneImages()[imageIndex]
         if (img && img.url) {
-            void downloadMediaFileWithToast(img.url, img.title || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.177a7241', {p0: (imageIndex + 1)}), translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.1f7ddfb7'))
+            void downloadMediaFileWithToast(
+                img.url,
+                img.title ||
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.177a7241', {
+                        p0: imageIndex + 1
+                    }),
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.1f7ddfb7')
+            )
         } else {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.11ac9743'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.11ac9743')
+            )
         }
     }
 
     const handleDeleteImage = (imageIndex: number) => {
         const img = ctx.currentSceneImages()[imageIndex]
         if (!canDeleteHistoryImage(img)) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.a128e644'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.a128e644')
+            )
             return
         }
 
@@ -153,10 +164,20 @@ export function useStoryboardModalImageActions(
                         await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), undefined, undefined, {
                             force: true
                         })
-                        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.0f3020fb'))
+                        message.success(
+                            translate(
+                                'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.0f3020fb'
+                            )
+                        )
                     } catch (e: unknown) {
-                        const err = e as { msg?: string; message?: string }
-                        message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.808279a7'))
+                        const err = e as {msg?: string; message?: string}
+                        message.error(
+                            err?.msg ||
+                                err?.message ||
+                                translate(
+                                    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.808279a7'
+                                )
+                        )
                         throw e
                     } finally {
                         ctx.isDeletingRecord.set(false)
@@ -165,7 +186,9 @@ export function useStoryboardModalImageActions(
                 }
 
                 removeLocalPendingImage(imageIndex)
-                message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aa89f19c'))
+                message.success(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aa89f19c')
+                )
             }
         })
     }
@@ -202,18 +225,24 @@ export function useStoryboardModalImageActions(
 
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a')
+            )
             return
         }
 
         const img = ctx.localSceneImages.get()[index] as any
         if (!img) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.7dd237b1'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.7dd237b1')
+            )
             return
         }
 
         if (!String(img.url || '').trim()) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8d7d5165'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8d7d5165')
+            )
             return
         }
 
@@ -221,13 +250,17 @@ export function useStoryboardModalImageActions(
         try {
             const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
             if (!saveCtx) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.4dd9a80c'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.4dd9a80c')
+                )
                 return
             }
 
             const recordId = await resolveOrPersistStoryboardImageRecordId(img)
             if (!recordId) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e082b282'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e082b282')
+                )
                 return
             }
 
@@ -250,10 +283,16 @@ export function useStoryboardModalImageActions(
             })
             const imgId = String(recordId)
             ctx.addedImageIds.set(new Set([...ctx.addedImageIds.get(), imgId]))
-            message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.f10852ab'))
+            message.success(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.f10852ab')
+            )
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.2cf0d1d3'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.2cf0d1d3')
+            )
         } finally {
             ctx.isSettingFinalImage.set(false)
         }
@@ -263,7 +302,9 @@ export function useStoryboardModalImageActions(
         const idx = ctx.currentImageIndex.get()
         const img = ctx.localSceneImages.get()[idx] as any
         if (!img) {
-            message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.c5e39d70'))
+            message.warning(
+                translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.c5e39d70')
+            )
             return
         }
         if (img?._pending) {
@@ -302,7 +343,9 @@ export function useStoryboardModalImageActions(
             const storyboardId = ctx.currentStoryboardId()
             const recordId = ctx.resolveStoryboardRecordId(img)
             if (!storyboardId || !recordId) {
-                message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a'))
+                message.warning(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a')
+                )
                 return
             }
 
@@ -318,10 +361,16 @@ export function useStoryboardModalImageActions(
                 await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), undefined, undefined, {
                     force: true
                 })
-                message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.6e69ec9e'))
+                message.success(
+                    translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.6e69ec9e')
+                )
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aab44678'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aab44678')
+                )
             } finally {
                 ctx.isSettingFinalImage.set(false)
             }
@@ -394,7 +443,9 @@ export function useStoryboardModalImageActions(
                     }
 
                     ctx.emitUpdate(ctx.currentSceneIndex.get(), updatedScenes[ctx.currentSceneIndex.get()])
-                    message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.73f9b5ab'))
+                    message.success(
+                        translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.73f9b5ab')
+                    )
                 }
             }
 
@@ -428,16 +479,9 @@ export function useStoryboardModalImageActions(
             hasPendingForCurrent: ctx.isAnyModalGenerationPendingForScene(sceneIdx)
         })
         if (closeDismiss?.type === 'dialogue') {
-            ctx.dismissModalDialogueUi(
-                closeDismiss.storyboardId,
-                closeDismiss.sceneIdx,
-                closeDismiss.imageIdx
-            )
+            ctx.dismissModalDialogueUi(closeDismiss.storyboardId, closeDismiss.sceneIdx, closeDismiss.imageIdx)
         } else if (closeDismiss?.type === 'overlay') {
-            markModalImageGenUserDismissed(
-                closeDismiss.storyboardId,
-                ctx.storyboardImageModalSessionScope()
-            )
+            markModalImageGenUserDismissed(closeDismiss.storyboardId, ctx.storyboardImageModalSessionScope())
             clearModalImageGenSession(ctx.storyboardImageModalSessionScope())
             releaseStoryboardImageModalLiveOwned(closeDismiss.storyboardId)
         } else if (closeDismiss?.type === 'storyboard') {

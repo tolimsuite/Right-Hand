@@ -13,20 +13,17 @@ export interface ReferencePickerState {
     previousNodeFilter: 'all' | 'rerun'
 }
 
-const IMAGE_BLOCKED_KINDS = new Set<NodeKind>([
-    'video',
-    'director',
-    'style_library',
-    'official_asset'
-])
+const IMAGE_BLOCKED_KINDS = new Set<NodeKind>(['video', 'director', 'style_library', 'official_asset'])
 
 export function referencePickDisabledReason(
     target: Pick<CanvasNode, 'id' | 'data'>,
     candidate: Pick<CanvasNode, 'id' | 'data'>
 ): string | null {
     if (target.id === candidate.id) return translateGlobal('components.utils.studio.reference-picker.c02f2421')
-    if (target.data.kind === 'smart_edit') return isSmartEditSourceCandidate(target.id, candidate)
-        ? null : translateGlobal('components.utils.studio.reference-picker.7ab5f1b9')
+    if (target.data.kind === 'smart_edit')
+        return isSmartEditSourceCandidate(target.id, candidate)
+            ? null
+            : translateGlobal('components.utils.studio.reference-picker.7ab5f1b9')
 
     if (target.data.kind === 'image') {
         if (IMAGE_BLOCKED_KINDS.has(candidate.data.kind)) {
@@ -44,13 +41,13 @@ export function referencePickDisabledReason(
     }
 
     if (target.data.kind === 'video') {
-        if (candidate.data.kind === 'style_library') return translateGlobal('components.utils.studio.reference-picker.5af4085c')
+        if (candidate.data.kind === 'style_library')
+            return translateGlobal('components.utils.studio.reference-picker.5af4085c')
         const candidateIsImage = candidate.data.kind === 'image' || candidate.data.mediaKind === 'image'
         const candidateIsAudio = candidate.data.kind === 'voice' || candidate.data.mediaKind === 'audio'
         const candidateIsVideo = candidate.data.kind === 'video' || candidate.data.mediaKind === 'video'
         const candidateIsAsset = candidate.data.kind === 'official_asset' && Boolean(candidate.data.mediaUrl)
-        const acceptsSourceVideo = target.data.videoPurpose === 'reshoot'
-            || target.data.videoPurpose === 'continuation'
+        const acceptsSourceVideo = target.data.videoPurpose === 'reshoot' || target.data.videoPurpose === 'continuation'
         if (candidate.data.kind === 'video' && !acceptsSourceVideo) return null
         if (acceptsSourceVideo && candidateIsVideo && candidate.data.mediaUrl) return null
         if (!candidateIsImage && !candidateIsAudio && !candidateIsAsset) {
@@ -70,23 +67,24 @@ export function hasMentionableContent(node: CanvasNode): boolean {
 }
 
 export function nodeToComposerRef(node: CanvasNode): ComposerRef {
-    const textContent = node.data.kind === 'text'
-        ? (node.data.documentContent || node.data.resultSummary || node.data.prompt || '')
-        : undefined
+    const textContent =
+        node.data.kind === 'text'
+            ? node.data.documentContent || node.data.resultSummary || node.data.prompt || ''
+            : undefined
     return {
         id: `node:${node.id}`,
         kind: 'node',
         nodeId: node.id,
         title: node.data.title,
-        mediaKind: node.data.mediaKind ?? (
-            node.data.kind === 'video'
+        mediaKind:
+            node.data.mediaKind ??
+            (node.data.kind === 'video'
                 ? 'video'
                 : node.data.kind === 'voice'
-                    ? 'audio'
-                    : node.data.kind === 'text' || node.data.kind === 'storyboard_script'
-                        ? 'text'
-                        : 'image'
-        ),
+                  ? 'audio'
+                  : node.data.kind === 'text' || node.data.kind === 'storyboard_script'
+                    ? 'text'
+                    : 'image'),
         previewUrl: node.data.mediaUrl,
         textContent,
         sourceKey: `node:${node.id}`

@@ -3,11 +3,7 @@ import type {NodeData} from '@/types'
 import {translate as translateGlobal} from '@/locales'
 import {buildLayerSeparationFromSplitResult} from '@/utils/studio/layer-separation'
 
-export function applyLayerSplitSuccess(input: {
-    sourceNodeId: string
-    resultNodeId: string
-    data: LayerSplitData
-}): {
+export function applyLayerSplitSuccess(input: {sourceNodeId: string; resultNodeId: string; data: LayerSplitData}): {
     sourcePatch: Partial<NodeData>
     resultPatch: Partial<NodeData>
 } {
@@ -19,10 +15,12 @@ export function applyLayerSplitSuccess(input: {
         canvasHeight: input.data.canvasHeight,
         layers: input.data.layers
     })
-    const resourceIds = [...new Set([
-        ...(input.data.backgroundResourceId ? [input.data.backgroundResourceId] : []),
-        ...input.data.layers.map((layer) => layer.resourceId).filter((id): id is string => Boolean(id))
-    ])]
+    const resourceIds = [
+        ...new Set([
+            ...(input.data.backgroundResourceId ? [input.data.backgroundResourceId] : []),
+            ...input.data.layers.map((layer) => layer.resourceId).filter((id): id is string => Boolean(id))
+        ])
+    ]
 
     return {
         sourcePatch: {},

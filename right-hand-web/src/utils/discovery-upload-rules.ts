@@ -22,7 +22,12 @@ function normalizeExtensions(extensions: unknown): string[] {
     return [
         ...new Set(
             extensions
-                .map((extension) => String(extension || '').trim().replace(/^\./, '').toLowerCase())
+                .map((extension) =>
+                    String(extension || '')
+                        .trim()
+                        .replace(/^\./, '')
+                        .toLowerCase()
+                )
                 .filter(Boolean)
         )
     ]
@@ -54,29 +59,37 @@ export function resolveVisibleUploadRule(
                 extensions: [],
                 available: false,
                 configured: true,
-                text: kind === 'image' ? translateGlobal('components.supporting.utils.discovery.upload.rules.f65fbbb4') : translateGlobal('components.supporting.utils.discovery.upload.rules.a785e760')
+                text:
+                    kind === 'image'
+                        ? translateGlobal('components.supporting.utils.discovery.upload.rules.f65fbbb4')
+                        : translateGlobal('components.supporting.utils.discovery.upload.rules.a785e760')
             }
         }
         if (config) {
             const extensions = normalizeGlobalExtensions(config.globalAllowedExtensions)
             const globalMax = Number(config.globalMaxSizeMb)
             const maxSize = Number.isFinite(globalMax) && globalMax > 0 ? globalMax : null
-            const accept = extensions.length
-                ? extensions.map((extension) => `.${extension}`).join(',')
-                : `${kind}/*`
+            const accept = extensions.length ? extensions.map((extension) => `.${extension}`).join(',') : `${kind}/*`
             const typeText = extensions.length
-                ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('components.shared.bac0ba03'))
+                ? extensions
+                      .map((extension) => extension.toUpperCase())
+                      .join(translateGlobal('components.shared.bac0ba03'))
                 : kind === 'image'
-                    ? translateGlobal('components.supporting.utils.discovery.upload.rules.052cbae5')
-                    : translateGlobal('components.supporting.utils.discovery.upload.rules.52c09f09')
+                  ? translateGlobal('components.supporting.utils.discovery.upload.rules.052cbae5')
+                  : translateGlobal('components.supporting.utils.discovery.upload.rules.52c09f09')
             return {
                 accept,
                 extensions,
                 available: true,
                 configured: true,
                 text: translateGlobal('components.supporting.utils.discovery.upload.rules.9a99b7f2', {
-                    p0: (typeText) ?? '',
-                    p1: (maxSize ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', {p0: (maxSize) ?? ''}) : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? ''
+                    p0: typeText ?? '',
+                    p1:
+                        (maxSize
+                            ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', {
+                                  p0: maxSize ?? ''
+                              })
+                            : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? ''
                 })
             }
         }
@@ -85,34 +98,34 @@ export function resolveVisibleUploadRule(
             extensions: [],
             available: true,
             configured: false,
-            text: kind === 'image'
-                ? translateGlobal('components.supporting.utils.discovery.upload.rules.63e28ab5')
-                : translateGlobal('components.supporting.utils.discovery.upload.rules.6bc61868')
+            text:
+                kind === 'image'
+                    ? translateGlobal('components.supporting.utils.discovery.upload.rules.63e28ab5')
+                    : translateGlobal('components.supporting.utils.discovery.upload.rules.6bc61868')
         }
     }
 
     const extensions = normalizeExtensions(typeLimit.extensions)
     const configuredMax = Number(typeLimit?.maxSizeMb)
-    const maxSize = Number.isFinite(configuredMax) && configuredMax > 0
-        ? configuredMax
-        : null
+    const maxSize = Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : null
     if (!extensions.length) {
         return {
             accept: `${kind}/*`,
             extensions: [],
             available: false,
             configured: true,
-            text: kind === 'image' ? translateGlobal('components.supporting.utils.discovery.upload.rules.cd908c20') : translateGlobal('components.supporting.utils.discovery.upload.rules.72b910ed')
+            text:
+                kind === 'image'
+                    ? translateGlobal('components.supporting.utils.discovery.upload.rules.cd908c20')
+                    : translateGlobal('components.supporting.utils.discovery.upload.rules.72b910ed')
         }
     }
-    const accept = extensions.length
-        ? extensions.map((extension) => `.${extension}`).join(',')
-        : `${kind}/*`
+    const accept = extensions.length ? extensions.map((extension) => `.${extension}`).join(',') : `${kind}/*`
     const typeText = extensions.length
         ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('components.shared.bac0ba03'))
         : kind === 'image'
-            ? translateGlobal('components.supporting.utils.discovery.upload.rules.fa89cf74')
-            : translateGlobal('components.supporting.utils.discovery.upload.rules.75725d50')
+          ? translateGlobal('components.supporting.utils.discovery.upload.rules.fa89cf74')
+          : translateGlobal('components.supporting.utils.discovery.upload.rules.75725d50')
 
     return {
         accept,
@@ -120,8 +133,13 @@ export function resolveVisibleUploadRule(
         available: true,
         configured: true,
         text: translateGlobal('components.supporting.utils.discovery.upload.rules.9a99b7f2', {
-            p0: (typeText) ?? '',
-            p1: (maxSize ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', {p0: (maxSize) ?? ''}) : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? ''
+            p0: typeText ?? '',
+            p1:
+                (maxSize
+                    ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', {
+                          p0: maxSize ?? ''
+                      })
+                    : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? ''
         })
     }
 }
@@ -132,9 +150,15 @@ export function fileMatchesUploadKind(
     rule: VisibleUploadRule
 ): boolean {
     if (!rule.available) return false
-    const mime = String(file.type || '').trim().toLowerCase()
+    const mime = String(file.type || '')
+        .trim()
+        .toLowerCase()
     const hasSpecificMime = Boolean(mime && mime !== 'application/octet-stream')
-    const extension = String(file.name || '').split('.').pop()?.toLowerCase() || ''
+    const extension =
+        String(file.name || '')
+            .split('.')
+            .pop()
+            ?.toLowerCase() || ''
     if (!rule.configured) {
         return hasSpecificMime ? mime.startsWith(`${kind}/`) : true
     }

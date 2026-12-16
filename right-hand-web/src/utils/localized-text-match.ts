@@ -6,7 +6,9 @@ export function includesLocalizedText(value: unknown, key: string): boolean {
 }
 
 export function equalsLocalizedText(value: unknown, key: string): boolean {
-    const text = String(value ?? '').trim().toLowerCase()
+    const text = String(value ?? '')
+        .trim()
+        .toLowerCase()
     return localeMessageValues(key).some((term) => text === term.trim().toLowerCase())
 }
 
@@ -32,7 +34,10 @@ export function replaceLocalizedPattern(
 ): string {
     const text = String(value ?? '')
     for (const pattern of localeMessageValues(key)) {
-        const next = text.replace(new RegExp(pattern, flags), replacement as (substring: string, ...args: string[]) => string)
+        const next = text.replace(
+            new RegExp(pattern, flags),
+            replacement as (substring: string, ...args: string[]) => string
+        )
         if (next !== text) return next
     }
     return text

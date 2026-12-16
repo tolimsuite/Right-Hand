@@ -38,10 +38,7 @@ export function normalizeMediaSource(source: string | null | undefined): string 
     return LEGACY_SOURCE_ALIASES[raw] ?? raw
 }
 
-export function resolveMediaSourceLabel(
-    source: string | null | undefined,
-    translate: Translate
-): string {
+export function resolveMediaSourceLabel(source: string | null | undefined, translate: Translate): string {
     const raw = normalizeMediaSource(source)
     if (!raw) return ''
     const key = SOURCE_LABEL_KEYS[raw] ?? SOURCE_LABEL_KEYS[raw.toLowerCase()]

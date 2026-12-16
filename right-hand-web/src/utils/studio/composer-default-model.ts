@@ -18,10 +18,7 @@ export function resolveComposerGenSceneCode(
     if (isFlowStoryboardStillNode(data)) {
         return STORYBOARD_GEN_CONFIG_SCENE_CODES.image
     }
-    if (
-        binding?.step === 'storyboard-video'
-        || (data.kind === 'video' && binding?.entityType === 'storyboard')
-    ) {
+    if (binding?.step === 'storyboard-video' || (data.kind === 'video' && binding?.entityType === 'storyboard')) {
         return resolveBatchStoryboardVideoAgentBizCategories(creationMode)[0] || ''
     }
     const assetType = binding?.assetType
@@ -35,10 +32,10 @@ export function resolveComposerGenSceneCode(
         return STORYBOARD_GEN_CONFIG_SCENE_CODES.image
     }
     if (
-        data.kind === 'text'
-        || data.kind === 'storyboard_script'
-        || data.kind === 'note'
-        || data.mediaKind === 'text'
+        data.kind === 'text' ||
+        data.kind === 'storyboard_script' ||
+        data.kind === 'note' ||
+        data.mediaKind === 'text'
     ) {
         return STORYBOARD_GEN_CONFIG_SCENE_CODES.script
     }
@@ -67,10 +64,7 @@ export function pickComposerDefaultModel(
     })
 }
 
-export function isComposerModelInOptions(
-    options: UserModelListItem[],
-    value?: string | null
-): boolean {
+export function isComposerModelInOptions(options: UserModelListItem[], value?: string | null): boolean {
     const code = String(value || '').trim()
     if (!code || !options.length) return false
     return options.some((item) => String(item.modelCode || '').trim() === code)
@@ -88,11 +82,13 @@ export function shouldResolvePreferredModelFromProject(options: {
 }
 
 function isMissingProjectConfigError(error: unknown): boolean {
-    const record = error !== null && typeof error === 'object'
-        ? error as { msg?: unknown; message?: unknown }
-        : null
+    const record = error !== null && typeof error === 'object' ? (error as {msg?: unknown; message?: unknown}) : null
     const msg = String(record?.msg ?? record?.message ?? '').trim()
-    return includesLocalizedText(msg, 'components.shared.0263f800') || includesLocalizedText(msg, 'components.shared.c72d665c') || includesLocalizedText(msg, 'components.shared.341ea0df')
+    return (
+        includesLocalizedText(msg, 'components.shared.0263f800') ||
+        includesLocalizedText(msg, 'components.shared.c72d665c') ||
+        includesLocalizedText(msg, 'components.shared.341ea0df')
+    )
 }
 
 export async function resolvePreferredModelCode(options: {
@@ -125,7 +121,7 @@ export async function resolvePreferredModelCode(options: {
 
 export function resolveComposerModelFromNode(
     options: UserModelListItem[],
-    node: { data: Pick<NodeData, 'model'> },
+    node: {data: Pick<NodeData, 'model'>},
     preferredCodes: Array<string | null | undefined> = []
 ): UserModelListItem | undefined {
     const current = String(node.data.model || '').trim()

@@ -18,9 +18,7 @@ interface PromptSelectionMigrationOptions {
     shootingTechniqueOptions: SettingSelectOption[]
 }
 
-export function usePromptSelectionMigration(
-    options: PromptSelectionMigrationOptions
-) {
+export function usePromptSelectionMigration(options: PromptSelectionMigrationOptions) {
     const {
         props,
         propsRef,
@@ -39,7 +37,7 @@ export function usePromptSelectionMigration(
         cur: PanelSelection | undefined,
         opts: SettingSelectOption[],
         promptType: string,
-        updater: (v: { key: string; value: string }) => void
+        updater: (v: {key: string; value: string}) => void
     ) {
         if (!cur) return
         const n = resolvePromptSelection(cur, opts, promptType)
@@ -70,11 +68,8 @@ export function usePromptSelectionMigration(
         migrateSelectionIfNeeded(p.selectedTechnique, techniqueOptions, PROMPT_TYPE.exposure_blur, (v) =>
             p.onSelectedTechniqueChange?.(v)
         )
-        migrateSelectionIfNeeded(
-            p.selectedCameraMovement,
-            cameraMovementOptions,
-            PROMPT_TYPE.camera_movement,
-            (v) => p.onSelectedCameraMovementChange?.(v)
+        migrateSelectionIfNeeded(p.selectedCameraMovement, cameraMovementOptions, PROMPT_TYPE.camera_movement, (v) =>
+            p.onSelectedCameraMovementChange?.(v)
         )
         migrateSelectionIfNeeded(
             p.selectedShootingTechnique,
@@ -102,5 +97,4 @@ export function usePromptSelectionMigration(
         props.selectedShootingTechnique,
         shootingTechniqueOptions
     ])
-
 }

@@ -16,11 +16,7 @@ export function shouldDeferCreateFlowNavigation(options: {
     return true
 }
 
-export function createFlowPageKey(route: {
-    path: string
-    fullPath: string
-    query?: Record<string, unknown>
-}): string {
+export function createFlowPageKey(route: {path: string; fullPath: string; query?: Record<string, unknown>}): string {
     if (!isCreateFlowNavPath(route.path)) return route.fullPath
     const q = route.query ?? {}
     const projectId = String(q.projectId ?? q.id ?? q.workId ?? '')
@@ -28,10 +24,7 @@ export function createFlowPageKey(route: {
     return `${route.path}__p=${projectId}__e=${episodeId}`
 }
 
-export function shouldSkipCreateFlowSyncRoute(options: {
-    currentPath: string
-    targetPath: string
-}): boolean {
+export function shouldSkipCreateFlowSyncRoute(options: {currentPath: string; targetPath: string}): boolean {
     return options.currentPath === options.targetPath
 }
 
@@ -41,13 +34,13 @@ export function isCreateFlowTransitionCrashError(error: unknown): boolean {
         typeof error === 'string'
             ? error
             : error instanceof Error
-                ? error.message
-                : typeof error === 'object' &&
-                error &&
-                'message' in error &&
-                typeof (error as { message: unknown }).message === 'string'
-                    ? (error as { message: string }).message
-                    : String(error)
+              ? error.message
+              : typeof error === 'object' &&
+                  error &&
+                  'message' in error &&
+                  typeof (error as {message: unknown}).message === 'string'
+                ? (error as {message: string}).message
+                : String(error)
     if (!message.includes('Cannot read properties of null')) return false
     return (
         message.includes("'type'") ||

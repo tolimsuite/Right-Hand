@@ -24,7 +24,7 @@ export function emptyExtractUiScopeSnapshot(): ExtractUiScopeSnapshot {
 export function snapshotExtractUiFromStore(store: {
     isExtractingAssets: boolean
     extractingStage: 'scene' | 'character' | 'prop'
-    extractingStages: { scene: boolean; character: boolean; prop: boolean }
+    extractingStages: {scene: boolean; character: boolean; prop: boolean}
     extractingTaskProgress: ExtractUiScopeSnapshot['extractingTaskProgress']
 }): ExtractUiScopeSnapshot {
     return {
@@ -39,7 +39,7 @@ export function applyExtractUiSnapshotToStore(
     store: {
         isExtractingAssets: boolean
         extractingStage: 'scene' | 'character' | 'prop'
-        extractingStages: { scene: boolean; character: boolean; prop: boolean }
+        extractingStages: {scene: boolean; character: boolean; prop: boolean}
         extractingTaskProgress: ExtractUiScopeSnapshot['extractingTaskProgress']
     },
     snap: ExtractUiScopeSnapshot | null | undefined
@@ -72,15 +72,13 @@ export function normalizeStoryboardVideoSettingsScopeSnapshot(
     const empty = emptyStoryboardVideoSettingsScopeSnapshot()
     if (!raw) return empty
     const ar = String(raw.aspectRatio ?? empty.aspectRatio)
-    const aspectRatio =
-        ar === '16:9' || ar === '9:16' || ar === '4:3' || ar === '1:1' ? ar : empty.aspectRatio
+    const aspectRatio = ar === '16:9' || ar === '9:16' || ar === '4:3' || ar === '1:1' ? ar : empty.aspectRatio
     const resolution =
         String(raw.resolution ?? empty.resolution)
             .trim()
             .toLowerCase() || empty.resolution
     const durationRaw = Number(raw.durationSeconds)
-    const durationSeconds =
-        Number.isFinite(durationRaw) && durationRaw > 0 ? Math.floor(durationRaw) : undefined
+    const durationSeconds = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.floor(durationRaw) : undefined
     const se = String(raw.soundEffects ?? empty.soundEffects)
     const soundEffects = se === 'with-sound' ? 'with-sound' : 'none'
     return {
@@ -98,7 +96,7 @@ export function normalizeStoryboardVideoSettingsScopeSnapshot(
 }
 
 export function snapshotStoryboardVideoSettingsFromStore(store: {
-    storyboardVideoAgent: { id: string; name: string; desc: string; thumbnail?: string }
+    storyboardVideoAgent: {id: string; name: string; desc: string; thumbnail?: string}
     storyboardVideoGenerateSettings: {
         agentId?: string
         videoModel?: string
@@ -110,16 +108,12 @@ export function snapshotStoryboardVideoSettingsFromStore(store: {
     }
 }): StoryboardVideoSettingsScopeSnapshot {
     return normalizeStoryboardVideoSettingsScopeSnapshot({
-        agentId: String(
-            store.storyboardVideoGenerateSettings?.agentId ?? store.storyboardVideoAgent?.id ?? ''
-        ).trim(),
+        agentId: String(store.storyboardVideoGenerateSettings?.agentId ?? store.storyboardVideoAgent?.id ?? '').trim(),
         agentName: String(store.storyboardVideoAgent?.name ?? '').trim(),
         agentDesc: String(store.storyboardVideoAgent?.desc ?? '').trim(),
         agentThumbnail: String(store.storyboardVideoAgent?.thumbnail ?? '').trim(),
         videoModel: String(store.storyboardVideoGenerateSettings?.videoModel ?? '').trim(),
-        videoPromptModelCode: String(
-            store.storyboardVideoGenerateSettings?.videoPromptModelCode ?? ''
-        ).trim(),
+        videoPromptModelCode: String(store.storyboardVideoGenerateSettings?.videoPromptModelCode ?? '').trim(),
         aspectRatio: store.storyboardVideoGenerateSettings?.aspectRatio,
         resolution: store.storyboardVideoGenerateSettings?.resolution,
         durationSeconds: store.storyboardVideoGenerateSettings?.durationSeconds,
@@ -129,7 +123,7 @@ export function snapshotStoryboardVideoSettingsFromStore(store: {
 
 export function applyStoryboardVideoSettingsToStore(
     store: {
-        storyboardVideoAgent: { id: string; name: string; desc: string; thumbnail: string }
+        storyboardVideoAgent: {id: string; name: string; desc: string; thumbnail: string}
         storyboardVideoGenerateSettings: {
             agentId: string
             videoModel: string
@@ -164,13 +158,10 @@ export function migrateStoryboardVideoSettingsFromPersist(store: {
     currentProjectId: number | null
     currentEpisodeId: number | null
     storyboardVideoSettingsByScope?: Record<string, StoryboardVideoSettingsScopeSnapshot>
-    storyboardVideoAgent?: { id: string; name: string; desc: string; thumbnail?: string }
+    storyboardVideoAgent?: {id: string; name: string; desc: string; thumbnail?: string}
     storyboardVideoGenerateSettings?: Partial<StoryboardVideoSettingsScopeSnapshot>
 }) {
-    if (
-        !store.storyboardVideoSettingsByScope ||
-        typeof store.storyboardVideoSettingsByScope !== 'object'
-    ) {
+    if (!store.storyboardVideoSettingsByScope || typeof store.storyboardVideoSettingsByScope !== 'object') {
         store.storyboardVideoSettingsByScope = {}
     }
     const key = liveGenScopeKeyFromIds(store.currentProjectId, store.currentEpisodeId)
@@ -228,9 +219,9 @@ export function normalizeOptionalModelCodesScopeSnapshot(
 export function snapshotOptionalModelCodesFromStore(store: {
     extractModelCodes: ExtractModelCodesMap
     extractImageModelCodes: ExtractModelCodesMap
-    storyboardAgent: { id: string; name: string; desc: string; thumbnail?: string }
-    storyboardGenerateSettings: { agentId?: string; modelCode?: string }
-    storyboardStylistGenerateSettings: { modelCode?: string }
+    storyboardAgent: {id: string; name: string; desc: string; thumbnail?: string}
+    storyboardGenerateSettings: {agentId?: string; modelCode?: string}
+    storyboardStylistGenerateSettings: {modelCode?: string}
 }): OptionalModelCodesScopeSnapshot {
     return {
         extractText: {
@@ -244,9 +235,7 @@ export function snapshotOptionalModelCodesFromStore(store: {
             prop: String(store.extractImageModelCodes?.prop ?? '').trim()
         },
         storyboardScriptModelCode: String(store.storyboardGenerateSettings?.modelCode ?? '').trim(),
-        storyboardStylistModelCode: String(
-            store.storyboardStylistGenerateSettings?.modelCode ?? ''
-        ).trim(),
+        storyboardStylistModelCode: String(store.storyboardStylistGenerateSettings?.modelCode ?? '').trim(),
         storyboardScriptAgentId: String(
             store.storyboardGenerateSettings?.agentId ?? store.storyboardAgent?.id ?? ''
         ).trim(),
@@ -259,9 +248,9 @@ export function snapshotOptionalModelCodesFromStore(store: {
 export type OptionalModelCodesStoreSlice = {
     extractModelCodes: ExtractModelCodesMap
     extractImageModelCodes: ExtractModelCodesMap
-    storyboardAgent: { id: string; name: string; desc: string; thumbnail: string }
-    storyboardGenerateSettings: { agentId: string; modelCode: string; shotDensity?: string }
-    storyboardStylistGenerateSettings: { modelCode: string; agentId?: string }
+    storyboardAgent: {id: string; name: string; desc: string; thumbnail: string}
+    storyboardGenerateSettings: {agentId: string; modelCode: string; shotDensity?: string}
+    storyboardStylistGenerateSettings: {modelCode: string; agentId?: string}
 }
 
 export function applyOptionalModelCodesToStore(
@@ -307,9 +296,7 @@ export function migrateOptionalModelCodesFromPersist(
     const scoped = store.optionalModelCodesByScope[key]
     applyOptionalModelCodesToStore(
         store,
-        scoped
-            ? normalizeOptionalModelCodesScopeSnapshot(scoped)
-            : emptyOptionalModelCodesScopeSnapshot()
+        scoped ? normalizeOptionalModelCodesScopeSnapshot(scoped) : emptyOptionalModelCodesScopeSnapshot()
     )
 }
 

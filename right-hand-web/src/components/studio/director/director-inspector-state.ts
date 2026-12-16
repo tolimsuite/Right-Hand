@@ -1,5 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import type {DirectorSceneData, DirectorViewMode} from "@/types"
+import type {DirectorSceneData, DirectorViewMode} from '@/types'
 
 export type DirectorInspectorPanelKind = 'scene' | 'character' | 'prop' | 'camera' | 'light'
 
@@ -16,13 +16,11 @@ export function resolveDirectorInspectorPanelKind(
 ): DirectorInspectorPanelKind {
     if (isDirectorCameraSelection(scene, selectedObjectId)) return 'camera'
 
-    const selected = selectedObjectId
-        ? scene.objects.find((object) => object.id === selectedObjectId)
-        : undefined
+    const selected = selectedObjectId ? scene.objects.find((object) => object.id === selectedObjectId) : undefined
 
     if (selected?.kind === 'actor') return 'character'
     if (selected?.kind === 'prop') return 'prop'
-    if (scene.lights.some(light => light.id === selectedObjectId)) return 'light'
+    if (scene.lights.some((light) => light.id === selectedObjectId)) return 'light'
     if (viewMode === 'camera') return 'camera'
 
     return 'scene'

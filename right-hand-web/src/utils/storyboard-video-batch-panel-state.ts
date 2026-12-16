@@ -37,7 +37,10 @@ export function createStoryboardVideoBatchPanelState(opts: {
         if (!Number.isFinite(id) || id <= 0) return
         getStore().clearStoryboardPanelVideoGenStatus(id)
         getStore().setStoryboardPanelVideoGenStatus(id, 'failed')
-        getStore().setStoryboardPanelVideoGenError(id, errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3'))
+        getStore().setStoryboardPanelVideoGenError(
+            id,
+            errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
+        )
     }
     const markStoryboardVideoPanelSucceeded = (storyboardId: number) => {
         const id = Number(storyboardId)
@@ -84,7 +87,9 @@ export function createStoryboardVideoBatchPanelState(opts: {
         targetStoryboardIds: number[]
         onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void
     }) => {
-        const errorMessage = String(input.message || '').trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.50aaabb5')
+        const errorMessage =
+            String(input.message || '').trim() ||
+            translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.50aaabb5')
         state.activePromptTaskId.value = null
         closePromptStream()
         clearVideoBatchTargetIdsSession(getStore())
@@ -114,13 +119,11 @@ export function createStoryboardVideoBatchPanelState(opts: {
     const applyImmediatePanelLoadingRestore = (
         scripts: StoryboardPanel[],
         videos: StoryboardVideoPanel[],
-        options?: { skipScopeHydrate?: boolean }
+        options?: {skipScopeHydrate?: boolean}
     ) => applyStoryboardVideoImmediatePanelLoadingRestore(getStore(), getRoute(), scripts, videos, options)
     const resolveBatchTargetIdSet = (explicitTargetIds?: number[]) =>
         new Set(
-            (explicitTargetIds ?? getActiveBatchTargetIds())
-                .map(Number)
-                .filter((id) => Number.isFinite(id) && id > 0)
+            (explicitTargetIds ?? getActiveBatchTargetIds()).map(Number).filter((id) => Number.isFinite(id) && id > 0)
         )
     const persistBatchTargetPanelErrors = (
         pairs: StoryboardVideoPair[],
@@ -131,7 +134,11 @@ export function createStoryboardVideoBatchPanelState(opts: {
         if (!targets.size) return
         for (const pair of pairs) {
             if (targets.has(pair.storyboardId)) {
-                markStoryboardVideoPanelFailed(pair.storyboardId, errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3'))
+                markStoryboardVideoPanelFailed(
+                    pair.storyboardId,
+                    errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
+                )
             }
         }
     }
@@ -139,8 +146,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
         const next = applyStoryboardVideoPanelUiFromStore(getStore(), scripts, videos)
         return next.some(
             (panel, index) =>
-                panel.generating !== videos[index]?.generating ||
-                panel.generateError !== videos[index]?.generateError
+                panel.generating !== videos[index]?.generating || panel.generateError !== videos[index]?.generateError
         )
             ? next
             : null
@@ -153,9 +159,9 @@ export function createStoryboardVideoBatchPanelState(opts: {
         if (listHitId != null) return listHitId
         const preferred = parseVideoBatchTaskId(preferredId)
         if (preferred == null) return null
-        const hasPanelGenerating = Object.values(
-            getStore().storyboardPanelVideoGenStatusByStoryboardId || {}
-        ).some((status) => status === 'generating')
+        const hasPanelGenerating = Object.values(getStore().storyboardPanelVideoGenStatusByStoryboardId || {}).some(
+            (status) => status === 'generating'
+        )
         return shouldTrustPersistedTaskIdOnListMiss({
             taskListOk,
             isGenerating: Boolean(getStore().isGeneratingStoryboardVideo),
@@ -166,7 +172,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
     }
     const keepVideoBatchLoadingForScope = (
         scope: CreationLiveGenScopeCtx,
-        taskIds?: { promptTaskId?: number | null; videoTaskId?: number | null }
+        taskIds?: {promptTaskId?: number | null; videoTaskId?: number | null}
     ) => {
         const isCurrentScope = matchesCreationLiveGenScope(scope)
         getStore().mergeStep4PlusLiveGenForScopeKey(
@@ -227,7 +233,11 @@ export function createStoryboardVideoBatchPanelState(opts: {
         errorMessage?: string
     ): StoryboardVideoPanel[] => {
         const targets = new Set(targetIds)
-        const message = String(errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')).trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
+        const message =
+            String(
+                errorMessage ||
+                    translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
+            ).trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
         return videos.map((panel, index) => {
             const storyboardId = parseServerStoryboardId(scripts[index]?.id)
             if (storyboardId == null || !targets.has(storyboardId)) {

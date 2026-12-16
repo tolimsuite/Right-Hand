@@ -1,4 +1,4 @@
-import type {AssetExtractType} from '@/types/business-api';
+import type {AssetExtractType} from '@/types/business-api'
 
 export type ExtractModelCodes = Record<AssetExtractType, string>
 
@@ -24,8 +24,9 @@ export function modelOptionMatchesCode(option: ModelOptionMatchable, code: strin
 function findModelOption<T extends ModelOptionMatchable>(options: T[], code: string): T | undefined {
     const current = options.filter((option) => modelOptionMatchesCode(option, code))
     if (current.length) return current.length === 1 ? current[0] : undefined
-    const previous = options.filter((option) => option.legacyModelCodes?.includes(code)
-        || option.legacyModelIds?.some((id) => String(id) === code))
+    const previous = options.filter(
+        (option) => option.legacyModelCodes?.includes(code) || option.legacyModelIds?.some((id) => String(id) === code)
+    )
     return previous.length === 1 ? previous[0] : undefined
 }
 
@@ -41,7 +42,7 @@ export function findModelOptionIdByCode<T extends ModelOptionMatchable>(
 
 export function resolvePreferredModelIdFromAgentCodes<T extends ModelOptionMatchable>(
     options: T[],
-    opts: { savedId?: string; agentDefaultCodes?: Array<string | null | undefined> }
+    opts: {savedId?: string; agentDefaultCodes?: Array<string | null | undefined>}
 ): string {
     const savedHit = findModelOptionIdByCode(options, opts.savedId)
     if (savedHit) return savedHit
@@ -52,9 +53,9 @@ export function resolvePreferredModelIdFromAgentCodes<T extends ModelOptionMatch
     return ''
 }
 
-export function resolvePreferredModelId<T extends { id: string }>(
+export function resolvePreferredModelId<T extends {id: string}>(
     options: T[],
-    opts: { agentDefaultCode?: string; savedId?: string }
+    opts: {agentDefaultCode?: string; savedId?: string}
 ): string {
     return resolvePreferredModelIdFromAgentCodes(options, {
         savedId: opts.savedId,
@@ -67,10 +68,10 @@ export const EMPTY_MODEL_PLACEHOLDER = {
     name: '',
     iconBg: '#60A5FA',
     desc: '',
-    prices: [] as Array<{ resolution: string; cost: number }>
+    prices: [] as Array<{resolution: string; cost: number}>
 }
 
-export function resolveSelectedModelOption<T extends ModelOptionMatchable & { name: string }>(
+export function resolveSelectedModelOption<T extends ModelOptionMatchable & {name: string}>(
     options: T[],
     modelId: string | undefined | null,
     placeholder: T = EMPTY_MODEL_PLACEHOLDER as unknown as T

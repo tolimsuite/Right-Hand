@@ -29,8 +29,7 @@ interface PanelLayoutOptions {
 }
 
 export function useStoryboardGeneratePanelLayout(options: PanelLayoutOptions) {
-    const {usePreciseLayout, isSettingExpanded, panelRootRef, headerWrapRef, slotWrapRef, promptCollapsedRef} =
-        options
+    const {usePreciseLayout, isSettingExpanded, panelRootRef, headerWrapRef, slotWrapRef, promptCollapsedRef} = options
 
     const [viewportHeight, setViewportHeight] = useState(1080)
     const [panelClientHeight, setPanelClientHeight] = useState(0)
@@ -113,12 +112,8 @@ export function useStoryboardGeneratePanelLayout(options: PanelLayoutOptions) {
 
     const panelCssVars = useMemo<Record<string, string>>(() => {
         const outerScroll = !usePreciseLayout
-        const promptExpanded = outerScroll
-            ? fitHeightOuterScroll(28, 36, 66)
-            : fitHeightByBreakpoints(28, 36, 66, 105)
-        const promptCollapsed = outerScroll
-            ? fitHeightOuterScroll(36, 46, 78)
-            : fitHeightByBreakpoints(36, 46, 78, 120)
+        const promptExpanded = outerScroll ? fitHeightOuterScroll(28, 36, 66) : fitHeightByBreakpoints(28, 36, 66, 105)
+        const promptCollapsed = outerScroll ? fitHeightOuterScroll(36, 46, 78) : fitHeightByBreakpoints(36, 46, 78, 120)
         const topCollapsed = outerScroll
             ? fitHeightOuterScroll(96, 148, 246)
             : fitHeightByBreakpoints(96, 148, 246, 320)
@@ -130,24 +125,20 @@ export function useStoryboardGeneratePanelLayout(options: PanelLayoutOptions) {
         const cardSmallHeight = isLowViewport ? '46px' : fitHeightByBreakpoints(22, 28, 38, 46)
 
         return {
-            '--storyboard-prompt-expanded-height': outerScroll
-                ? maxPx(promptExpanded, '66px')
-                : promptExpanded,
-            '--storyboard-prompt-collapsed-height': outerScroll
-                ? maxPx(promptCollapsed, '78px')
-                : promptCollapsed,
+            '--storyboard-prompt-expanded-height': outerScroll ? maxPx(promptExpanded, '66px') : promptExpanded,
+            '--storyboard-prompt-collapsed-height': outerScroll ? maxPx(promptCollapsed, '78px') : promptCollapsed,
             '--storyboard-top-collapsed-height':
                 usePreciseLayout && preciseTopCollapsedHeight
                     ? preciseTopCollapsedHeight
                     : outerScroll
-                        ? maxPx(topCollapsed, isLowViewport ? '240px' : '246px')
-                        : topCollapsed,
+                      ? maxPx(topCollapsed, isLowViewport ? '240px' : '246px')
+                      : topCollapsed,
             '--storyboard-top-expanded-height':
                 usePreciseLayout && preciseTopExpandedHeight
                     ? preciseTopExpandedHeight
                     : outerScroll
-                        ? maxPx(topExpanded, isLowViewport ? '388px' : '374px')
-                        : topExpanded,
+                      ? maxPx(topExpanded, isLowViewport ? '388px' : '374px')
+                      : topExpanded,
             '--storyboard-block-gap': fitHeightByBreakpoints(2, 3, 6, 10),
             '--storyboard-row-gap': fitHeightByBreakpoints(3, 5, 10, 14),
             '--storyboard-panel-padding-y': fitHeightByBreakpoints(2, 4, 6, 9),

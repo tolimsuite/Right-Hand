@@ -22,18 +22,10 @@ export function flatStep4LiveGenLooksActive(input: {
         input.storyboardVideoBatchActiveVideoTaskId
     ]
     if (ids.some((id) => Number(id) > 0)) return true
-    if (
-        Object.values(input.storyboardPanelImageGenStatusByStoryboardId || {}).some(
-            (s) => s === 'generating'
-        )
-    ) {
+    if (Object.values(input.storyboardPanelImageGenStatusByStoryboardId || {}).some((s) => s === 'generating')) {
         return true
     }
-    if (
-        Object.values(input.storyboardPanelVideoGenStatusByStoryboardId || {}).some(
-            (s) => s === 'generating'
-        )
-    ) {
+    if (Object.values(input.storyboardPanelVideoGenStatusByStoryboardId || {}).some((s) => s === 'generating')) {
         return true
     }
     if ((input.dubbingBatchGeneratingIndices?.length ?? 0) > 0) return true
@@ -63,7 +55,7 @@ export function resolveLiveGenScopeIdsPreferStore(input: {
     routeProjectId?: number | null
     storeEpisodeId?: number | null
     routeEpisodeId?: number | null
-}): { projectId: number | null; episodeId: number | null } {
+}): {projectId: number | null; episodeId: number | null} {
     const storePid = normalizePositiveId(input.storeProjectId)
     const routePid = normalizePositiveId(input.routeProjectId)
     const projectId = storePid ?? routePid
@@ -75,12 +67,7 @@ export function resolveLiveGenScopeIdsPreferStore(input: {
         return {projectId: storePid, episodeId: storeEp}
     }
 
-    if (
-        storePid != null &&
-        storeEp != null &&
-        routeEp != null &&
-        Number(storeEp) !== Number(routeEp)
-    ) {
+    if (storePid != null && storeEp != null && routeEp != null && Number(storeEp) !== Number(routeEp)) {
         return {projectId, episodeId: storeEp}
     }
 
@@ -131,7 +118,7 @@ export function canMigrateLegacyModalGenSession(input: {
     const raw = String(input.legacyRaw ?? '').trim()
     if (!raw) return false
     try {
-        const parsed = JSON.parse(raw) as { scopeKey?: unknown; projectId?: unknown }
+        const parsed = JSON.parse(raw) as {scopeKey?: unknown; projectId?: unknown}
         const scopeKey = String(parsed?.scopeKey ?? '').trim()
         if (scopeKey) {
             const fromScope = projectIdFromLiveGenScopeKey(scopeKey)
@@ -152,15 +139,15 @@ export function canMigrateLegacyModalGenSession(input: {
     }
 }
 
-export function modalGenSessionMatchesLiveGenScope(
-    sessionScopeKey: unknown,
-    currentScopeKey: string
-): boolean {
+export function modalGenSessionMatchesLiveGenScope(sessionScopeKey: unknown, currentScopeKey: string): boolean {
     const sessionPid = projectIdFromLiveGenScopeKey(sessionScopeKey)
     const currentPid = projectIdFromLiveGenScopeKey(currentScopeKey)
     if (sessionPid == null || currentPid == null) return false
     if (sessionPid !== currentPid) return false
-    const normalize = (k: string) => String(k || '').trim().replace(/:null$/, ':0')
+    const normalize = (k: string) =>
+        String(k || '')
+            .trim()
+            .replace(/:null$/, ':0')
     return normalize(String(sessionScopeKey)) === normalize(currentScopeKey)
 }
 
@@ -170,20 +157,14 @@ function normalizeLiveGenScopeKey(scopeKey: unknown): string {
         .replace(/:null$/, ':0')
 }
 
-export function buildModalFollowLockKey(
-    liveGenScopeKey: string,
-    editorScopeKey: string
-): string {
+export function buildModalFollowLockKey(liveGenScopeKey: string, editorScopeKey: string): string {
     const live = normalizeLiveGenScopeKey(liveGenScopeKey)
     const editor = String(editorScopeKey || '').trim()
     if (!live || !editor) return ''
     return `${live}::${editor}`
 }
 
-export function clearModalFollowLocksNotMatchingLiveGenScope(
-    locks: Set<string>,
-    liveGenScopeKey: string
-): number {
+export function clearModalFollowLocksNotMatchingLiveGenScope(locks: Set<string>, liveGenScopeKey: string): number {
     const liveN = normalizeLiveGenScopeKey(liveGenScopeKey)
     if (!liveN) return 0
     let cleared = 0
@@ -214,8 +195,5 @@ export function shouldApplyModalTaskProgressToCanvas(input: {
     const taskEditor = String(input.taskEditorScopeKey || '').trim()
     const currentEditor = String(input.currentEditorScopeKey || '').trim()
     if (!taskEditor || taskEditor !== currentEditor) return false
-    return modalGenSessionMatchesLiveGenScope(
-        input.taskLiveGenScopeKey,
-        input.currentLiveGenScopeKey
-    )
+    return modalGenSessionMatchesLiveGenScope(input.taskLiveGenScopeKey, input.currentLiveGenScopeKey)
 }

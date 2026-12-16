@@ -47,9 +47,7 @@ export function looksLikeHtmlFragment(s: string): boolean {
 export function looksLikeMarkdown(s: string): boolean {
     const t = (s || '').trim()
     if (!t) return false
-    return /^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s)|(\n|^)(#{1,6}\s|[-*+]\s|\d+\.\s|>\s)|\*\*[^*\n]+\*\*|__[^_\n]+__/.test(
-        t
-    )
+    return /^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s)|(\n|^)(#{1,6}\s|[-*+]\s|\d+\.\s|>\s)|\*\*[^*\n]+\*\*|__[^_\n]+__/.test(t)
 }
 
 const STORY_SCRIPT_SECTION_LABELS = [
@@ -163,10 +161,7 @@ function htmlToMarkdownViaDom(html: string): string {
         const tag = el.tagName.toLowerCase()
         switch (tag) {
             case 'p': {
-                const text = Array.from(el.childNodes)
-                    .map(inline)
-                    .join('')
-                    .replace(/\n+$/, '')
+                const text = Array.from(el.childNodes).map(inline).join('').replace(/\n+$/, '')
                 if (!text.trim()) return '\n'
                 return `${text}\n\n`
             }
@@ -181,10 +176,7 @@ function htmlToMarkdownViaDom(html: string): string {
                 return text ? `${'#'.repeat(level)} ${text}\n\n` : ''
             }
             case 'blockquote': {
-                const text = Array.from(el.childNodes)
-                    .map(block)
-                    .join('')
-                    .trim()
+                const text = Array.from(el.childNodes).map(block).join('').trim()
                 if (!text) return ''
                 return `${text
                     .split('\n')
@@ -248,10 +240,11 @@ function applyEscapedInlineMarkdown(escaped: string): string {
 }
 
 function applyAssistantTableInlineMarkdown(line: string): string {
-    let escaped = '', previous = 0, codeMarkerLength = 0
-    const literal = (text: string) => codeMarkerLength
-        ? text.replace(/[&<>*~]/g, character => `&#${character.charCodeAt(0)};`)
-        : escapeHtml(text)
+    let escaped = '',
+        previous = 0,
+        codeMarkerLength = 0
+    const literal = (text: string) =>
+        codeMarkerLength ? text.replace(/[&<>*~]/g, (character) => `&#${character.charCodeAt(0)};`) : escapeHtml(text)
     for (const match of line.matchAll(/`+|<br[ \t]*\/?>/gi)) {
         const index = match.index ?? 0
         escaped += literal(line.slice(previous, index))
@@ -298,11 +291,17 @@ function splitMarkdownTableRow(line: string): string[] | null {
     return cells.length >= 2 ? cells : null
 }
 
-function assistantMarkdownTable(lines: string[], start: number): { html: string; next: number } | null {
+function assistantMarkdownTable(lines: string[], start: number): {html: string; next: number} | null {
     const headers = splitMarkdownTableRow(lines[start] || '')
     const separators = splitMarkdownTableRow(lines[start + 1] || '')
-    if (!headers || !separators || headers.length !== separators.length || headers.length > 12
-        || !separators.every(cell => /^:?-{3,}:?$/.test(cell))) return null
+    if (
+        !headers ||
+        !separators ||
+        headers.length !== separators.length ||
+        headers.length > 12 ||
+        !separators.every((cell) => /^:?-{3,}:?$/.test(cell))
+    )
+        return null
     const rows: string[][] = []
     let next = start + 2
     while (next < lines.length && lines[next].trim()) {
@@ -312,18 +311,23 @@ function assistantMarkdownTable(lines: string[], start: number): { html: string;
         next += 1
         if (rows.length > 200) return null
     }
-    const head = `<thead><tr>${headers.map(cell => `<th scope="col">${applyAssistantTableInlineMarkdown(cell)}</th>`).join('')}</tr></thead>`
-    const body = rows.length ? `<tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${applyAssistantTableInlineMarkdown(cell)}</td>`).join('')}</tr>`).join('')}</tbody>` : ''
+    const head = `<thead><tr>${headers.map((cell) => `<th scope="col">${applyAssistantTableInlineMarkdown(cell)}</th>`).join('')}</tr></thead>`
+    const body = rows.length
+        ? `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${applyAssistantTableInlineMarkdown(cell)}</td>`).join('')}</tr>`).join('')}</tbody>`
+        : ''
     return {
         html: translateGlobal('components.supporting.utils.html.plain.4e5b3f54', {
-            p0: (head) ?? '',
-            p1: (body) ?? ''
-        }), next
+            p0: head ?? '',
+            p1: body ?? ''
+        }),
+        next
     }
 }
 
-function assistantMarkdownFence(lines: string[], start: number): { html: string; next: number } | null {
-    const opening = /^\s*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_.+-]{1,64})?[ \t]*$/.exec((lines[start] || '').replace(/\r$/, ''))
+function assistantMarkdownFence(lines: string[], start: number): {html: string; next: number} | null {
+    const opening = /^\s*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_.+-]{1,64})?[ \t]*$/.exec(
+        (lines[start] || '').replace(/\r$/, '')
+    )
     if (!opening) return null
     const marker = opening[1]
     const closing = new RegExp(`^\\s*${marker[0]}{${marker.length},}\\s*$`)
@@ -334,12 +338,15 @@ function assistantMarkdownFence(lines: string[], start: number): { html: string;
         next += 1
     }
     if (next < lines.length) next += 1
-    const language = opening[2] ? translateGlobal('components.supporting.utils.html.plain.a4165ae6', {p0: (opening[2]) ?? ''}) : ''
+    const language = opening[2]
+        ? translateGlobal('components.supporting.utils.html.plain.a4165ae6', {p0: opening[2] ?? ''})
+        : ''
     return {
         html: translateGlobal('components.supporting.utils.html.plain.e572008e', {
-            p0: (language) ?? '',
-            p1: (escapeHtml(content.join('\n'))) ?? ''
-        }), next
+            p0: language ?? '',
+            p1: escapeHtml(content.join('\n')) ?? ''
+        }),
+        next
     }
 }
 
@@ -393,9 +400,7 @@ function safeMarkdownToHtml(md: string, options: SafeMarkdownRenderOptions = {})
                 quoteLines.push(lines[i].replace(/^>\s?/, ''))
                 i += 1
             }
-            blocks.push(
-                `<blockquote><p>${quoteLines.map(applyInlineMarkdown).join('<br/>')}</p></blockquote>`
-            )
+            blocks.push(`<blockquote><p>${quoteLines.map(applyInlineMarkdown).join('<br/>')}</p></blockquote>`)
             continue
         }
 
@@ -407,17 +412,20 @@ function safeMarkdownToHtml(md: string, options: SafeMarkdownRenderOptions = {})
                 i += 1
             }
             const tag = ordered ? 'ol' : 'ul'
-            blocks.push(
-                `<${tag}>${items.map((it) => `<li>${applyInlineMarkdown(it)}</li>`).join('')}</${tag}>`
-            )
+            blocks.push(`<${tag}>${items.map((it) => `<li>${applyInlineMarkdown(it)}</li>`).join('')}</${tag}>`)
             continue
         }
 
         const paraLines: string[] = []
         while (i < lines.length && lines[i].trim()) {
-            if (paraLines.length && ((options.assistantFences && assistantMarkdownFence(lines, i))
-                || (options.assistantTables && assistantMarkdownTable(lines, i))
-                || (options.assistantSections && (markdownHeading(lines[i], true) || /^(?:>|[-*+]\s|\d+\.\s)/.test(lines[i]))))) break
+            if (
+                paraLines.length &&
+                ((options.assistantFences && assistantMarkdownFence(lines, i)) ||
+                    (options.assistantTables && assistantMarkdownTable(lines, i)) ||
+                    (options.assistantSections &&
+                        (markdownHeading(lines[i], true) || /^(?:>|[-*+]\s|\d+\.\s)/.test(lines[i]))))
+            )
+                break
             paraLines.push(lines[i])
             i += 1
         }
@@ -450,10 +458,7 @@ export function scriptApiTextToEditorHtml(text: string): string {
     if (!t) return ''
     if (looksLikeHtmlFragment(t)) return t
     if (looksLikeMarkdown(t)) return markdownToStoryScriptEditorHtml(t)
-    const esc = t
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+    const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     return `<p>${esc.replace(/\n/g, '<br/>')}</p>`
 }
 
@@ -461,10 +466,7 @@ export function storyScriptOriginalTextForApi(html: string): string {
     return htmlToMarkdownForStoryScript(html)
 }
 
-export function resolveStoryScriptEditorHtmlAfterApiLoad(
-    apiText: string,
-    previousEditorHtml: string
-): string {
+export function resolveStoryScriptEditorHtmlAfterApiLoad(apiText: string, previousEditorHtml: string): string {
     const text = (apiText || '').trim()
     if (!text) return ''
     const prev = (previousEditorHtml || '').trim()

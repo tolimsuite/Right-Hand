@@ -32,14 +32,14 @@ export interface GlobalSettingProps {
 }
 
 export function GlobalSetting({
-                                  modelValue,
-                                  onModelValueChange,
-                                  description: descriptionProp,
-                                  styleLibraryOnly = false,
-                                  forceStyleLocked = false,
-                                  styleLockHint = '',
-                                  styleThumbSizePx = 160
-                              }: GlobalSettingProps) {
+    modelValue,
+    onModelValueChange,
+    description: descriptionProp,
+    styleLibraryOnly = false,
+    forceStyleLocked = false,
+    styleLockHint = '',
+    styleThumbSizePx = 160
+}: GlobalSettingProps) {
     const translate = useTranslation()
     const description = descriptionProp ?? translate('components.steps.global.setting.ff755863')
     void description
@@ -59,10 +59,7 @@ export function GlobalSetting({
     const styleLockedRef = useRef(styleLocked)
     styleLockedRef.current = styleLocked
 
-    const VALID_ASPECT = useMemo(
-        () => new Set<string>(['16:9', '9:16', '4:3', '3:4', '1:1', '21:9']),
-        []
-    )
+    const VALID_ASPECT = useMemo(() => new Set<string>(['16:9', '9:16', '4:3', '3:4', '1:1', '21:9']), [])
 
     const {
         ensureLoaded,
@@ -239,11 +236,15 @@ export function GlobalSetting({
                 role="button"
                 tabIndex={styleLocked ? -1 : 0}
                 aria-disabled={styleLocked}
-                aria-label={styleLocked ? translate('components.steps.global.setting.c6322bb4') : translate('components.steps.global.setting.0a0f90f2')}
+                aria-label={
+                    styleLocked
+                        ? translate('components.steps.global.setting.c6322bb4')
+                        : translate('components.steps.global.setting.0a0f90f2')
+                }
                 onClick={openCreateStyleModal}
                 onKeyDown={(event) => onCardActivateKeyDown(event, openCreateStyleModal)}
             >
-                <PlusOutlined className="add-icon"/>
+                <PlusOutlined className="add-icon" />
                 <span className="add-text">{translate('components.steps.global.setting.0a0f90f2')}</span>
             </div>
         )
@@ -270,33 +271,34 @@ export function GlobalSetting({
                 aria-disabled={styleLocked && !isActive}
                 onClick={() => selectStyle(style)}
             >
-                {style.featured &&
-                    <span className="featured-badge">{translate('components.steps.global.setting.cf2834be')}</span>}
+                {style.featured && (
+                    <span className="featured-badge">{translate('components.steps.global.setting.cf2834be')}</span>
+                )}
                 <span
                     className={`style-selected-mark${isActive ? ' style-selected-mark--visible' : ''}`}
                     aria-hidden="true"
                 >
-          <img src={dialogSelectSelIcon} alt="" className="style-selected-mark__icon"/>
-        </span>
-                <span className="style-active-ring" aria-hidden="true"/>
+                    <img src={dialogSelectSelIcon} alt="" className="style-selected-mark__icon" />
+                </span>
+                <span className="style-active-ring" aria-hidden="true" />
 
                 <div className="style-thumb">
-                    <StyleThumbnail key={`${stylesLoadRevision}-${style.id}`} url={style.thumbnail || ''}
-                                    width={styleThumbSizePx} name={style.name}/>
+                    <StyleThumbnail
+                        key={`${stylesLoadRevision}-${style.id}`}
+                        url={style.thumbnail || ''}
+                        width={styleThumbSizePx}
+                        name={style.name}
+                    />
                 </div>
                 <div className="style-overlay">
-                    <EllipsisTooltip title={style.name}/>
+                    <EllipsisTooltip title={style.name} />
                 </div>
             </div>
         )
     }
 
     return (
-        <div
-            className="global-setting create-step-global-setting"
-            data-onboarding="global-setting-form"
-        >
-
+        <div className="global-setting create-step-global-setting" data-onboarding="global-setting-form">
             <div className="setting-sections">
                 {!styleLibraryOnly && (
                     <div className="setting-section">
@@ -315,7 +317,7 @@ export function GlobalSetting({
                                     >
                                         <div className="option-checkbox">
                                             {modelValue.aspectRatio === ratio.value && (
-                                                <CheckOutlined className="check-icon"/>
+                                                <CheckOutlined className="check-icon" />
                                             )}
                                         </div>
                                         <span className="option-label">{ratio.label}</span>
@@ -375,8 +377,8 @@ export function GlobalSetting({
                 {!styleLibraryOnly && (
                     <div className="setting-section">
                         <h3 className="section-title">
-                            {translate('components.steps.global.setting.b16bc7cf')}<InfoCircleOutlined
-                            className="info-icon"/>
+                            {translate('components.steps.global.setting.b16bc7cf')}
+                            <InfoCircleOutlined className="info-icon" />
                         </h3>
                         {!dictLoaded ? (
                             <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
@@ -399,10 +401,11 @@ export function GlobalSetting({
                 )}
 
                 <div className="setting-section">
-
                     {styleLocked && <p className="style-lock-hint">{styleLockHintText}</p>}
                     <div className="my-styles">
-                        <h4 className="subsection-title title-one">{translate('components.steps.global.setting.19756d88')}</h4>
+                        <h4 className="subsection-title title-one">
+                            {translate('components.steps.global.setting.19756d88')}
+                        </h4>
                         <div className="styles-grid">
                             {selectedStyleShortcut && (
                                 <div
@@ -413,15 +416,16 @@ export function GlobalSetting({
                                     onClick={() => void locateSelectedStyle()}
                                     onKeyDown={(e) => onCardActivateKeyDown(e, () => void locateSelectedStyle())}
                                 >
-                                    <span
-                                        className="current-style-badge">{translate('components.steps.global.setting.ffb541e3')}</span>
+                                    <span className="current-style-badge">
+                                        {translate('components.steps.global.setting.ffb541e3')}
+                                    </span>
                                     <span
                                         className="style-selected-mark style-selected-mark--visible"
                                         aria-hidden="true"
                                     >
-                    <img src={dialogSelectSelIcon} alt="" className="style-selected-mark__icon"/>
-                  </span>
-                                    <span className="style-active-ring" aria-hidden="true"/>
+                                        <img src={dialogSelectSelIcon} alt="" className="style-selected-mark__icon" />
+                                    </span>
+                                    <span className="style-active-ring" aria-hidden="true" />
 
                                     <div className="style-thumb">
                                         {!selectedStyleThumbnail && selectedStyleImageLoading ? (
@@ -431,12 +435,15 @@ export function GlobalSetting({
                                                 imgClass="style-thumb-img"
                                             />
                                         ) : (
-                                            <StyleThumbnail url={selectedStyleThumbnail} width={styleThumbSizePx}
-                                                            name={selectedStyleShortcut.name}/>
+                                            <StyleThumbnail
+                                                url={selectedStyleThumbnail}
+                                                width={styleThumbSizePx}
+                                                name={selectedStyleShortcut.name}
+                                            />
                                         )}
                                     </div>
                                     <div className="style-overlay">
-                                        <EllipsisTooltip title={selectedStyleShortcut.name}/>
+                                        <EllipsisTooltip title={selectedStyleShortcut.name} />
                                     </div>
                                 </div>
                             )}
@@ -445,7 +452,9 @@ export function GlobalSetting({
 
                     <div className="featured-styles">
                         <div className="subsection-header">
-                            <h4 className="subsection-title">{translate('components.steps.global.setting.dffb349b')}</h4>
+                            <h4 className="subsection-title">
+                                {translate('components.steps.global.setting.dffb349b')}
+                            </h4>
                             <button
                                 type="button"
                                 className="style-more-button"
@@ -454,7 +463,7 @@ export function GlobalSetting({
                                 onClick={toggleStylePanel}
                             >
                                 <span>{translate('components.steps.global.setting.98a1dacf')}</span>
-                                <RightOutlined className="style-more-button__arrow" aria-hidden="true"/>
+                                <RightOutlined className="style-more-button__arrow" aria-hidden="true" />
                             </button>
                         </div>
                         {commonStylesLoadError ? (

@@ -11,11 +11,7 @@ function cssUrl(imageUrl: string): string {
     return `url("${imageUrl.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}")`
 }
 
-export function regionThumbStyle(
-    imageUrl: string,
-    rect: NormRect,
-    sizePx = 28
-): CSSProperties {
+export function regionThumbStyle(imageUrl: string, rect: NormRect, sizePx = 28): CSSProperties {
     const url = imageUrl.trim()
     if (!url || rect.w <= 0 || rect.h <= 0) {
         return {

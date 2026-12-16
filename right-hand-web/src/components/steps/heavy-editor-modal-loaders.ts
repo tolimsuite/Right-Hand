@@ -34,10 +34,9 @@ export function preloadStoryboardDubbingEditor() {
 }
 
 function preloadWhenIdle(load: () => void): () => void {
-    if (typeof window === 'undefined') return () => {
-    }
+    if (typeof window === 'undefined') return () => {}
     const browser = window as Window & {
-        requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number
+        requestIdleCallback?: (callback: () => void, options?: {timeout?: number}) => number
         cancelIdleCallback?: (id: number) => void
     }
     if (browser.requestIdleCallback) {
@@ -48,11 +47,9 @@ function preloadWhenIdle(load: () => void): () => void {
     return () => window.clearTimeout(timer)
 }
 
-export const preloadStoryboardVideoEditorWhenIdle = () =>
-    preloadWhenIdle(() => void preloadStoryboardVideoEditor())
+export const preloadStoryboardVideoEditorWhenIdle = () => preloadWhenIdle(() => void preloadStoryboardVideoEditor())
 
-export const preloadStoryboardDubbingEditorWhenIdle = () =>
-    preloadWhenIdle(() => void preloadStoryboardDubbingEditor())
+export const preloadStoryboardDubbingEditorWhenIdle = () => preloadWhenIdle(() => void preloadStoryboardDubbingEditor())
 
 export function preloadPreviewEditorModalsWhenIdle(): () => void {
     return preloadWhenIdle(() => {

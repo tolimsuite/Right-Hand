@@ -28,12 +28,12 @@ function parseResultData(raw: unknown): EditImageCompleteData | null {
 
 export type StoryboardEditImageTaskResult =
     | {
-    ok: true
-    items: Array<{ imageId: number; imageUrl: string; recordId?: number }>
-    failCount?: number
-    failedItems?: Array<{ index: number; message: string }>
-}
-    | { ok: false; errorMessage: string; deferred?: boolean }
+          ok: true
+          items: Array<{imageId: number; imageUrl: string; recordId?: number}>
+          failCount?: number
+          failedItems?: Array<{index: number; message: string}>
+      }
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export async function runStoryboardEditImageTask(payload: {
     storyboardId: number
@@ -44,14 +44,14 @@ export async function runStoryboardEditImageTask(payload: {
     size: string
     imageCount: number
     notifyGlobalTasks?: boolean
-    onSubmitted?: (info: { taskId: number }) => void
+    onSubmitted?: (info: {taskId: number}) => void
     onProgress?: (p: {
         percent?: number
         stepTitle?: string
         message?: string
         successCount?: number
         totalCount?: number
-        items?: Array<{ imageId: number; imageUrl: string; recordId?: number }>
+        items?: Array<{imageId: number; imageUrl: string; recordId?: number}>
     }) => void
 }): Promise<StoryboardEditImageTaskResult> {
     const {storyboardId, referenceImage, prompt, modelCode, aspectRatio, size, imageCount, onSubmitted, onProgress} =
@@ -78,8 +78,12 @@ export async function runStoryboardEditImageTask(payload: {
         }
         onSubmitted?.({taskId})
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.85b81297'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.85b81297')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -102,14 +106,16 @@ function buildEditSuccess(result: EditImageCompleteData | null): StoryboardEditI
 }
 
 function emitEditImageCompleteProgress(
-    onProgress: ((p: {
-        percent?: number
-        stepTitle?: string
-        message?: string
-        successCount?: number
-        totalCount?: number
-        items?: Array<{ imageId: number; imageUrl: string; recordId?: number }>
-    }) => void) | undefined,
+    onProgress:
+        | ((p: {
+              percent?: number
+              stepTitle?: string
+              message?: string
+              successCount?: number
+              totalCount?: number
+              items?: Array<{imageId: number; imageUrl: string; recordId?: number}>
+          }) => void)
+        | undefined,
     data: unknown
 ) {
     if (!onProgress) return
@@ -155,7 +161,9 @@ function resultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4'))
+            errorMessage: String(
+                d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4')
+            )
         }
     }
     return null
@@ -169,7 +177,7 @@ export async function followStoryboardEditImageTask(payload: {
         message?: string
         successCount?: number
         totalCount?: number
-        items?: Array<{ imageId: number; imageUrl: string; recordId?: number }>
+        items?: Array<{imageId: number; imageUrl: string; recordId?: number}>
     }) => void
 }): Promise<StoryboardEditImageTaskResult> {
     const taskId = Number(payload.taskId)
@@ -212,7 +220,8 @@ export async function followStoryboardEditImageTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4')
+            const msg =
+                r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4')
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -223,7 +232,8 @@ export async function followStoryboardEditImageTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.44e60ec3')
+                errorMessage:
+                    r.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.44e60ec3')
             }
         }
 
@@ -232,7 +242,10 @@ export async function followStoryboardEditImageTask(payload: {
             errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.48d7b757')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.a6d8b193'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.a6d8b193')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

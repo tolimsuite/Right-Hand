@@ -11,13 +11,11 @@ export function buildCanvasImageEditOutputSettings(input: {
     prompt?: string
     quality?: string
     count?: number
-    target?: { targetWidth: number; targetHeight: number } | null
+    target?: {targetWidth: number; targetHeight: number} | null
     finenessLabel?: string
     protectedCanvas?: boolean
 }): CanvasImageEditOutputSettings {
-    const expectedImageCount = Number.isInteger(input.count) && Number(input.count) > 0
-        ? Number(input.count)
-        : 1
+    const expectedImageCount = Number.isInteger(input.count) && Number(input.count) > 0 ? Number(input.count) : 1
     const quality = String(input.quality || '').trim()
 
     if (input.operation === 'EXPAND') {
@@ -27,7 +25,10 @@ export function buildCanvasImageEditOutputSettings(input: {
         return {
             prompt: translateGlobal('components.utils.studio.canvas.image.edit.settings.6b1fb18e', {
                 p0: (quality || target) ?? '',
-                p1: (input.finenessLabel || translateGlobal('components.utils.studio.canvas.image.edit.settings.c8eeaaf9')) ?? ''
+                p1:
+                    (input.finenessLabel ||
+                        translateGlobal('components.utils.studio.canvas.image.edit.settings.c8eeaaf9')) ??
+                    ''
             }),
             expectedImageCount
         }

@@ -201,4 +201,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-video/edit-storyboard-video-canvas-edge-frame-strip-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-video/edit-storyboard-video-canvas-edge-frame-strip-styles',
+    OwnStyles
+)

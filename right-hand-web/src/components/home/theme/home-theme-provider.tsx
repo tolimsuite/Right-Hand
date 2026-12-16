@@ -49,13 +49,7 @@ const PAPER_THEME: ThemeConfig = {
 
 const HomeThemeContext = createContext<V10ThemeId>('graphite')
 
-export function HomeThemeProvider({
-                                      theme,
-                                      children
-                                  }: {
-    theme: V10ThemeId
-    children: ReactNode
-}) {
+export function HomeThemeProvider({theme, children}: {theme: V10ThemeId; children: ReactNode}) {
     const definition = theme === 'paper' ? PAPER_THEME : GRAPHITE_THEME
 
     return (

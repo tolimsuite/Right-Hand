@@ -15,6 +15,13 @@ export function casePlazaFeedbackHeight(container: HTMLElement): number {
         trailing += parseFloat(style.marginBottom) || 0
     }
     const viewportHeight = Math.max(0, bottom - top)
-    return Math.floor(Math.min(viewportHeight, Math.max(Math.min(48, viewportHeight),
-        bottom - Math.max(top, container.getBoundingClientRect().top) - trailing)))
+    return Math.floor(
+        Math.min(
+            viewportHeight,
+            Math.max(
+                Math.min(48, viewportHeight),
+                bottom - Math.max(top, container.getBoundingClientRect().top) - trailing
+            )
+        )
+    )
 }

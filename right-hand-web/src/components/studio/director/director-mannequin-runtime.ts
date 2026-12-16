@@ -1,9 +1,9 @@
 import {translate as translateGlobal} from '@/locales'
-import {PREVIZ_HUMAN_HEIGHT_METERS} from "@/utils/previz/scene-units"
+import {PREVIZ_HUMAN_HEIGHT_METERS} from '@/utils/previz/scene-units'
 import * as THREE from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {clone as cloneSkeleton} from 'three/examples/jsm/utils/SkeletonUtils.js'
-import type {DirectorObject} from "@/types"
+import type {DirectorObject} from '@/types'
 import {disposeDirectorObjectTree} from './director-runtime-resources'
 import {DIRECTOR_MANNEQUIN_ASSET_URL} from '@/assets/director/mannequin'
 import {applyDirectorHandPose} from './director-hand-pose'
@@ -11,11 +11,14 @@ import {applyDirectorHandPose} from './director-hand-pose'
 export {DIRECTOR_MANNEQUIN_ASSET_URL}
 
 type DirectorMannequinSourceLoader = (url: string) => Promise<THREE.Object3D>
-type RestPose = Record<string, {
-    position: [number, number, number]
-    quaternion: [number, number, number, number]
-    scale: [number, number, number]
-}>
+type RestPose = Record<
+    string,
+    {
+        position: [number, number, number]
+        quaternion: [number, number, number, number]
+        scale: [number, number, number]
+    }
+>
 
 export const DIRECTOR_MANNEQUIN_BONE_NAMES = {
     pelvis: 'Bip001_Pelvis_03',
@@ -36,7 +39,9 @@ export const DIRECTOR_MANNEQUIN_BONE_NAMES = {
     rightAnkle: 'Bip001_R_Foot_063'
 } as const
 
-const DIRECTOR_MANNEQUIN_NEUTRAL_ROTATIONS: Partial<Record<(typeof DIRECTOR_MANNEQUIN_BONE_NAMES)[keyof typeof DIRECTOR_MANNEQUIN_BONE_NAMES], [number, number, number]>> = {
+const DIRECTOR_MANNEQUIN_NEUTRAL_ROTATIONS: Partial<
+    Record<(typeof DIRECTOR_MANNEQUIN_BONE_NAMES)[keyof typeof DIRECTOR_MANNEQUIN_BONE_NAMES], [number, number, number]>
+> = {
     [DIRECTOR_MANNEQUIN_BONE_NAMES.leftShoulder]: [0, degrees(25), 0],
     [DIRECTOR_MANNEQUIN_BONE_NAMES.rightShoulder]: [0, degrees(-25), 0],
     [DIRECTOR_MANNEQUIN_BONE_NAMES.leftElbow]: [0, 0, degrees(25)],
@@ -47,11 +52,11 @@ export class DirectorMannequinRuntimeCache {
     private source: Promise<THREE.Object3D> | null = null
     private disposed = false
 
-    constructor(private readonly sourceLoader: DirectorMannequinSourceLoader = loadDirectorMannequinSource) {
-    }
+    constructor(private readonly sourceLoader: DirectorMannequinSourceLoader = loadDirectorMannequinSource) {}
 
     async load(object: DirectorObject, selected: boolean): Promise<THREE.Group> {
-        if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
+        if (this.disposed)
+            throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
         if (!this.source) {
             this.source = this.sourceLoader(DIRECTOR_MANNEQUIN_ASSET_URL)
             this.source.catch(() => {
@@ -59,7 +64,8 @@ export class DirectorMannequinRuntimeCache {
             })
         }
         const source = await this.source
-        if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
+        if (this.disposed)
+            throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
         return createDirectorMannequinInstance(source, object, selected)
     }
 
@@ -154,11 +160,7 @@ export function applyDirectorMannequinPose(
     source.updateMatrixWorld(true)
 }
 
-export function isolateDirectorMannequinMaterials(
-    source: THREE.Object3D,
-    color: string,
-    selected: boolean
-): void {
+export function isolateDirectorMannequinMaterials(source: THREE.Object3D, color: string, selected: boolean): void {
     source.traverse((child) => {
         child.frustumCulled = false
         if (!(child instanceof THREE.Mesh)) return

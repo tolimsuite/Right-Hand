@@ -34,7 +34,7 @@ export interface EditStoryboardVideoModalProps {
     onJumpToStoryboardScript?: (sceneIndex: number) => void
     onUpdate: (
         sceneIndex: number,
-        data: { name?: string; videos?: any[]; scriptContent?: string; scriptTitle?: string; title?: string }
+        data: {name?: string; videos?: any[]; scriptContent?: string; scriptTitle?: string; title?: string}
     ) => void
 }
 
@@ -44,10 +44,7 @@ export type ResolvedEditStoryboardVideoModalProps = EditStoryboardVideoModalProp
 
 export type VideoTaskKind = 'i2v' | 'multi' | 'edge' | 'grid'
 
-export type VideoPromptGenTaskKind =
-    | 'video-prompt-gen'
-    | 'grid-video-prompt-gen'
-    | 'multi-video-prompt-gen'
+export type VideoPromptGenTaskKind = 'video-prompt-gen' | 'grid-video-prompt-gen' | 'multi-video-prompt-gen'
 
 export type ImageToVideoSettingKey = 'cameraMovement' | 'shootingTechnique'
 
@@ -58,18 +55,10 @@ export type EdgeFrameImage = {
     title?: string
     name?: string
     _fromServer?: boolean
-    _serverRow?: { id?: number }
+    _serverRow?: {id?: number}
 }
 
-export type SelectAssetModalType =
-    | 'scene'
-    | 'character'
-    | 'prop'
-    | 'pose'
-    | 'expression'
-    | 'effect'
-    | 'draft'
-    | 'other'
+export type SelectAssetModalType = 'scene' | 'character' | 'prop' | 'pose' | 'expression' | 'effect' | 'draft' | 'other'
 
 export type ReferenceImageItem = {
     id?: string
@@ -117,20 +106,18 @@ export interface VideoModalBaseCtx {
     nineGridEnabled: Mirrored<boolean>
     isImageToVideoSettingExpanded: Mirrored<boolean>
     activeImageToVideoSettingKey: Mirrored<ImageToVideoSettingKey | null>
-    selectedCameraMovement: Mirrored<{ key: string; value: string } | null>
+    selectedCameraMovement: Mirrored<{key: string; value: string} | null>
     cameraMovementDesc: Mirrored<string>
-    selectedImageToVideoShootingTechnique: Mirrored<{ key: string; value: string } | null>
+    selectedImageToVideoShootingTechnique: Mirrored<{key: string; value: string} | null>
 
     isMultiParamSettingExpanded: Mirrored<boolean>
     activeMultiParamSettingKey: Mirrored<string | null>
-    multiParamShootingTechnique: Mirrored<{ key: string; value: string } | null>
+    multiParamShootingTechnique: Mirrored<{key: string; value: string} | null>
 
     isEdgeVideoSettingExpanded: Mirrored<boolean>
     firstFrameImage: Mirrored<EdgeFrameImage | null>
     lastFrameImage: Mirrored<EdgeFrameImage | null>
-    edgeFrameImagesByStoryboardId: Mirrored<
-        Record<string, { first: EdgeFrameImage | null; last: EdgeFrameImage | null }>
-    >
+    edgeFrameImagesByStoryboardId: Mirrored<Record<string, {first: EdgeFrameImage | null; last: EdgeFrameImage | null}>>
     selectEdgeFrameModalOpen: Mirrored<boolean>
     edgeFramePickTarget: Mirrored<'first' | 'last'>
 
@@ -154,10 +141,10 @@ export interface VideoModalBaseCtx {
     multiParamVideoModelDropdownExpanded: Mirrored<boolean>
     edgeVideoModelDropdownExpanded: Mirrored<boolean>
     gridVideoModelDropdownExpanded: Mirrored<boolean>
-    cachedImageToVideoAgentModelCodes: { current: string[] }
-    cachedMultiParamAgentModelCodes: { current: string[] }
-    cachedGridVideoAgentModelCodes: { current: string[] }
-    initVideoModelGen: { current: number }
+    cachedImageToVideoAgentModelCodes: {current: string[]}
+    cachedMultiParamAgentModelCodes: {current: string[]}
+    cachedGridVideoAgentModelCodes: {current: string[]}
+    initVideoModelGen: {current: number}
 
     referenceAudios: Mirrored<ReferenceMediaItem[]>
     referenceVideos: Mirrored<ReferenceMediaItem[]>
@@ -174,8 +161,8 @@ export interface VideoModalBaseCtx {
     playingVideoIdx: Mirrored<number>
     videoPreviewMediaReady: Mirrored<Record<number, boolean>>
 
-    resumeStoryboardVideoFollowGen: { current: number }
-    resumeStoryboardVideoPromptFollowGen: { current: number }
+    resumeStoryboardVideoFollowGen: {current: number}
+    resumeStoryboardVideoPromptFollowGen: {current: number}
     activeStoryboardPromptFollowTaskIds: Set<number>
     activeStoryboardPromptFollowStoryboardIds: Set<number>
     modalOwnedVideoRecordsRefreshedIds: Set<number>
@@ -206,20 +193,20 @@ export interface VideoModalSessionApi {
     overlayKeyParts: (
         sceneIdx: number,
         taskKind: string
-    ) => { editorScopeKey: string; sceneIdx: number; entityId: string; itemIdx: number; taskKind: string }
+    ) => {editorScopeKey: string; sceneIdx: number; entityId: string; itemIdx: number; taskKind: string}
     sceneStoryboardIdNum: (sceneIdx: number) => number | null
     defaultVideoProgressTextForTaskKind: (taskKind?: string) => string
     normalizeModalVideoGenTaskKind: (raw: unknown) => VideoTaskKind
-    readSessionForScene: (sceneIdx: number) => ReturnType<
-        typeof import('@/utils/storyboard-video-modal-gen-session').readStoryboardVideoModalGenSession
-    >
+    readSessionForScene: (
+        sceneIdx: number
+    ) => ReturnType<typeof import('@/utils/storyboard-video-modal-gen-session').readStoryboardVideoModalGenSession>
     resolveModalVideoGenOwnerSceneIdx: (storyboardId: number) => number | null
     isModalVideoGenOwnerScene: (sceneIdx: number) => boolean
     shouldRestoreStoryboardVideoGenerate: (sceneIdx: number) => boolean
     resolveVideoGenTaskSnapshotForStoryboard: (
         storyboardId: number,
         sceneIdx: number
-    ) => { persisted: any; taskId: number | null; taskKind: VideoTaskKind }
+    ) => {persisted: any; taskId: number | null; taskKind: VideoTaskKind}
     hasStoryboardVideoPendingState: (storyboardId: number) => boolean
     isStoryboardVideoGenerationInProgress: (storyboardId: number | null | undefined) => boolean
     removeLocalGeneratingPlaceholders: (videos: any[]) => any[]
@@ -252,10 +239,10 @@ export interface VideoModalRecordsApi {
     fetchProjectRecordsForStoryboard: (
         storyboardId: number,
         type: 'image' | 'video',
-        options?: { force?: boolean }
+        options?: {force?: boolean}
     ) => Promise<StoryboardRecordRow[]>
-    refreshVideoRecords: (sceneIdx: number, options?: { focusLatest?: boolean; force?: boolean }) => Promise<void>
-    refreshVideoRecordsFresh: (sceneIdx: number, options?: { focusLatest?: boolean }) => Promise<void>
+    refreshVideoRecords: (sceneIdx: number, options?: {focusLatest?: boolean; force?: boolean}) => Promise<void>
+    refreshVideoRecordsFresh: (sceneIdx: number, options?: {focusLatest?: boolean}) => Promise<void>
     applyTerminalVideoItemsToScene: (sceneIdx: number, data: unknown) => void
     refreshStepPanelImagesForReference: (sceneIdx?: number) => Promise<void>
     localStoryboardImagesForScene: (sceneIdx: number) => any[]
@@ -286,10 +273,7 @@ export interface VideoModalGenerateApi {
         }
     ) => Promise<void>
     restoreStoryboardVideoGenerateIfNeeded: (sceneIdx: number) => Promise<void>
-    syncStoryboardVideoGenerateUiAfterSettled: (
-        sceneIdx: number,
-        options?: { forceRefresh?: boolean }
-    ) => Promise<void>
+    syncStoryboardVideoGenerateUiAfterSettled: (sceneIdx: number, options?: {forceRefresh?: boolean}) => Promise<void>
     handleStoryboardVideoGenSettledEvent: (event: Event) => void
     handleGlobalTasksUpdatedForVideoModal: () => void
     shouldSkipStoryboardVideoRestore: (storyboardId: number, taskId?: number | null) => boolean
@@ -312,22 +296,13 @@ export interface VideoModalPromptApi {
     ensureDictLoaded: () => Promise<void>
     cameraMovementOptions: () => any[]
     shootingTechniqueOptions: () => any[]
-    aspectRatioEnumOptions: () => { value: string; label: string }[]
+    aspectRatioEnumOptions: () => {value: string; label: string}[]
     showGeneratingVideoPromptForScene: () => boolean
     showGeneratingMultiParamPromptForScene: () => boolean
     isStoryboardVideoPromptGeneratingForScene: (sceneIdx?: number) => boolean
-    applyVideoPromptFromApi: (
-        plain: string,
-        ticket?: AsyncPromptApplyTicket
-    ) => Promise<boolean>
-    applyMultiParamPromptFromApi: (
-        plain: string,
-        ticket?: AsyncPromptApplyTicket
-    ) => Promise<boolean>
-    beginVideoPromptApply: (
-        channel: 'imageToVideo' | 'multiParam',
-        storyboardId: number
-    ) => AsyncPromptApplyTicket
+    applyVideoPromptFromApi: (plain: string, ticket?: AsyncPromptApplyTicket) => Promise<boolean>
+    applyMultiParamPromptFromApi: (plain: string, ticket?: AsyncPromptApplyTicket) => Promise<boolean>
+    beginVideoPromptApply: (channel: 'imageToVideo' | 'multiParam', storyboardId: number) => AsyncPromptApplyTicket
     invalidateVideoPromptApply: (channel: 'imageToVideo' | 'multiParam') => void
     handleImageToVideoPromptEditorChange: (value: string) => void
     handleMultiParamPromptEditorChange: (value: string) => void
@@ -378,7 +353,7 @@ export interface VideoModalModelsApi {
     resolveCurrentGenerateAudio: () => boolean
     syncVideoSettingsToModel: () => void
     applyRecommendedVideoDuration: () => void
-    loadRecommendedDurationForScene: (options?: { force?: boolean }) => Promise<void>
+    loadRecommendedDurationForScene: (options?: {force?: boolean}) => Promise<void>
     refreshRecommendedDurationAfterPromptGenerate: (storyboardId: number) => Promise<void>
     videoConfigShowDuration: () => boolean
     videoConfigShowAudio: () => boolean
@@ -399,13 +374,10 @@ export interface VideoModalReferencesApi {
     resetStoryboardReferenceState: () => void
     applyDefaultStoryboardReferenceImages: (sceneIdx: number) => void
     resolveDefaultStoryboardReferenceImage: (sceneIdx: number) => ReferenceImageItem | null
-    syncResolvedPromptAssetsToImportReferences: (
-        assets: PromptAssetItem[],
-        mode: 'imageToVideo' | 'multiParam'
-    ) => void
+    syncResolvedPromptAssetsToImportReferences: (assets: PromptAssetItem[], mode: 'imageToVideo' | 'multiParam') => void
     collectReferenceImageUrls: () => string[]
     validateImageToVideoReferenceImages: (images: string[]) => boolean
-    normalizeImageToVideoReferenceItems: <T extends { url?: string; thumbnail?: string }>(items: T[]) => T[]
+    normalizeImageToVideoReferenceItems: <T extends {url?: string; thumbnail?: string}>(items: T[]) => T[]
     resolveBaseImageRecordId: () => number | undefined
     handleImportReference: () => void
     handleMultiParamImportReference: () => void
@@ -418,7 +390,7 @@ export interface VideoModalReferencesApi {
     removeMultiParamAssetReference: (index: number) => void
     removeReferenceImageAt: (index: number) => void
     clearReferenceImage: () => void
-    previewReferenceImage: (ref: { url?: string; thumbnail?: string }) => void
+    previewReferenceImage: (ref: {url?: string; thumbnail?: string}) => void
     onPreviewReferenceImage: () => void
     previewAssetImage: (img: any) => void
     removeOtherImage: (index: number) => void
@@ -429,14 +401,14 @@ export interface VideoModalReferencesApi {
     buildEdgeFrameApiFields: (
         frame: EdgeFrameImage | null,
         role: 'first' | 'last'
-    ) => { firstImageUrl?: string; lastImageUrl?: string; firstImageRecordId?: number; lastImageRecordId?: number }
+    ) => {firstImageUrl?: string; lastImageUrl?: string; firstImageRecordId?: number; lastImageRecordId?: number}
     validateEdgeFrameImages: () => boolean
     showEdgeFrameSwap: () => boolean
     applyImageToVideoParamSettingsConfirm: (payload: ParamSettingsConfirmPayload) => void
     applyMultiParamSettingsConfirm: (payload: ParamSettingsConfirmPayload) => void
     referenceStepTabName: () => string
     currentPanelStoryboardImages: () => any[]
-    storyboardScriptAssetGroups: () => { label: string; images: any[] }[]
+    storyboardScriptAssetGroups: () => {label: string; images: any[]}[]
     resolveSceneCoverImageUrl: (sceneIdx: number) => string
     cleanStoryboardScriptTabLabel: (raw: string, fallbackIndex: number) => string
 }

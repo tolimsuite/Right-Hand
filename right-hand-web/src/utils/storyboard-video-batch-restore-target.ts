@@ -1,6 +1,4 @@
-export type VideoBatchRestoreFollowTarget =
-    | { kind: 'video'; taskId: number }
-    | { kind: 'prompt'; taskId: number }
+export type VideoBatchRestoreFollowTarget = {kind: 'video'; taskId: number} | {kind: 'prompt'; taskId: number}
 
 function parsePositiveId(raw: unknown): number | null {
     const n = Number(raw)

@@ -114,17 +114,17 @@ export interface EditStoryboardDubbingModalProps {
 }
 
 export function EditStoryboardDubbingModal({
-                                               open,
-                                               sceneIndex,
-                                               dubbingPanels,
-                                               storyboardVideoPanels,
-                                               storyboardScriptPanels,
-                                               batchGeneratingIndices,
-                                               editorScopeKey = 'storyboard-dubbing',
-                                               onOpenChange,
-                                               onPanelsChange,
-                                               onStoryboardVideoPanelsChange
-                                           }: EditStoryboardDubbingModalProps) {
+    open,
+    sceneIndex,
+    dubbingPanels,
+    storyboardVideoPanels,
+    storyboardScriptPanels,
+    batchGeneratingIndices,
+    editorScopeKey = 'storyboard-dubbing',
+    onOpenChange,
+    onPanelsChange,
+    onStoryboardVideoPanelsChange
+}: EditStoryboardDubbingModalProps) {
     const translate = useTranslation()
     void onStoryboardVideoPanelsChange
 
@@ -153,10 +153,8 @@ export function EditStoryboardDubbingModal({
     onOpenChangeRef.current = onOpenChange
     const onPanelsChangeRef = useRef(onPanelsChange)
     onPanelsChangeRef.current = onPanelsChange
-    const refreshHeaderTabsRef = useRef<(force?: boolean) => Promise<void>>(async () => {
-    })
-    const heroResetRef = useRef<() => void>(() => {
-    })
+    const refreshHeaderTabsRef = useRef<(force?: boolean) => Promise<void>>(async () => {})
+    const heroResetRef = useRef<() => void>(() => {})
 
     const ctxRef = useRef<DubbingModalCtx | null>(null)
     if (!ctxRef.current) {
@@ -183,7 +181,7 @@ export function EditStoryboardDubbingModal({
                 name:
                     panel.title ||
                     propsRef.current.storyboardScriptPanels[index]?.title ||
-                    translate('components.steps.edit.storyboard.dubbing.modal.46227906', {p0: (index + 1)}),
+                    translate('components.steps.edit.storyboard.dubbing.modal.46227906', {p0: index + 1}),
                 storyboardId: resolveStoryboardIdForIndex(ctx, index) ?? undefined
             })),
         route,
@@ -193,10 +191,7 @@ export function EditStoryboardDubbingModal({
                 const panel = propsRef.current.dubbingPanels[idx]
                 if (isPanelDubbingConfigured(panel)) return true
                 return composeRows.some(
-                    (r) =>
-                        isComposeStoryboardVideoRecord(r) &&
-                        r.isSelected === 1 &&
-                        !!String(r.fileUrl ?? '').trim()
+                    (r) => isComposeStoryboardVideoRecord(r) && r.isSelected === 1 && !!String(r.fileUrl ?? '').trim()
                 )
             }
         })
@@ -224,11 +219,7 @@ export function EditStoryboardDubbingModal({
     }
 
     function switchScene(index: number) {
-        if (
-            index === S.currentSceneIndex.get() ||
-            index < 0 ||
-            index >= propsRef.current.dubbingPanels.length
-        ) {
+        if (index === S.currentSceneIndex.get() || index < 0 || index >= propsRef.current.dubbingPanels.length) {
             return
         }
         const keepSid = resolveStoryboardIdForIndex(ctx, index)
@@ -280,10 +271,7 @@ export function EditStoryboardDubbingModal({
         })
         S.genHistoryByIndex.set(nextGen)
         S.currentSceneIndex.set(
-            Math.min(
-                Math.max(0, propsRef.current.sceneIndex),
-                Math.max(0, propsRef.current.dubbingPanels.length - 1)
-            )
+            Math.min(Math.max(0, propsRef.current.sceneIndex), Math.max(0, propsRef.current.dubbingPanels.length - 1))
         )
         const openSid = resolveStoryboardIdForIndex(ctx, S.currentSceneIndex.get())
         if (openSid) clearStoryboardDubbingModalUserDismissed(storyboardDubbingModalSessionScope())
@@ -334,9 +322,7 @@ export function EditStoryboardDubbingModal({
     }, [dubbingPanels])
 
     const dubbingGenTasksByStoryboardId = useCreationStore(
-        (s) =>
-            s.step4PlusLiveGenByScope[s.step3GenVisualScopeKey()]
-                ?.storyboardDubbingGenTasksByStoryboardId
+        (s) => s.step4PlusLiveGenByScope[s.step3GenVisualScopeKey()]?.storyboardDubbingGenTasksByStoryboardId
     )
     useEffect(() => {
         syncDubbingLoadingUiFromStore(ctx)
@@ -384,9 +370,7 @@ export function EditStoryboardDubbingModal({
         }
         const emotion = String(S.emotionNameToCode.value.get(S.draftEmotion.value) || '').trim()
         const voicePayload = {
-            ...(voiceLibraryId > 0
-                ? {voiceLibraryId}
-                : {voiceModelId, timbreCode}),
+            ...(voiceLibraryId > 0 ? {voiceLibraryId} : {voiceModelId, timbreCode}),
             ...(emotion && emotion !== 'neutral' ? {emotion} : {})
         }
         return {
@@ -433,20 +417,19 @@ export function EditStoryboardDubbingModal({
         return () => window.clearTimeout(timer)
     }, [dubbingCanvasMode, dubbingPreviewUrl, open, selectedNavKey])
 
-    const canToggleHeroVideoWithSpace =
-        open && Boolean(dubbingPreviewUrl) && hero.heroVideoMediaReady.value
+    const canToggleHeroVideoWithSpace = open && Boolean(dubbingPreviewUrl) && hero.heroVideoMediaReady.value
     useVideoPlaybackSpaceShortcut(canToggleHeroVideoWithSpace, hero.toggleHeroVideoPlayback)
 
     const headerTabsForDisplay = headerTabs.length
         ? headerTabs
         : dubbingPanels.map((panel, idx) => ({
-            sceneIndex: idx,
-            storyboardId: resolveStoryboardIdForIndex(ctx, idx) ?? undefined,
-            name: panel.title || translate('components.steps.edit.storyboard.dubbing.modal.46227906', {p0: (idx + 1)}),
-            thumbnailUrl: resolveDubbingCoverImageUrl(ctx, idx),
-            hasFinalAsset: false,
-            dubbingConfigured: isPanelDubbingConfigured(panel)
-        }))
+              sceneIndex: idx,
+              storyboardId: resolveStoryboardIdForIndex(ctx, idx) ?? undefined,
+              name: panel.title || translate('components.steps.edit.storyboard.dubbing.modal.46227906', {p0: idx + 1}),
+              thumbnailUrl: resolveDubbingCoverImageUrl(ctx, idx),
+              hasFinalAsset: false,
+              dubbingConfigured: isPanelDubbingConfigured(panel)
+          }))
 
     const sceneItems = dubbingPanels.map((p, i) => {
         const tab = headerTabsForDisplay[i]
@@ -500,14 +483,10 @@ export function EditStoryboardDubbingModal({
         S.draftVoiceLibraryId.set(
             payload.voiceLibraryId != null && payload.voiceLibraryId > 0 ? payload.voiceLibraryId : 0
         )
-        S.draftVoiceModelId.set(
-            payload.voiceModelId != null && payload.voiceModelId > 0 ? payload.voiceModelId : 0
-        )
+        S.draftVoiceModelId.set(payload.voiceModelId != null && payload.voiceModelId > 0 ? payload.voiceModelId : 0)
         S.draftTimbreCode.set(payload.timbreCode || '')
-        S.draftVoiceProviderHint.set(
-            [payload.providerName, payload.modelCode].filter(Boolean).join('|')
-        )
-        message.success(translate('components.steps.edit.storyboard.dubbing.modal.db0293a4', {p0: (payload.name) ?? ''}))
+        S.draftVoiceProviderHint.set([payload.providerName, payload.modelCode].filter(Boolean).join('|'))
+        message.success(translate('components.steps.edit.storyboard.dubbing.modal.db0293a4', {p0: payload.name ?? ''}))
     }
 
     return (
@@ -524,7 +503,7 @@ export function EditStoryboardDubbingModal({
         >
             <CreateEditorViewport className="edit-scene-image-container">
                 <div className="modal-header">
-                    <Button type="text" className="back-btn" icon={<ArrowLeftOutlined/>} onClick={handleCancel}>
+                    <Button type="text" className="back-btn" icon={<ArrowLeftOutlined />} onClick={handleCancel}>
                         <span>{translate('components.steps.edit.storyboard.dubbing.modal.a10537c5')}</span>
                     </Button>
                     <HorizontalScrollTabBar
@@ -543,7 +522,7 @@ export function EditStoryboardDubbingModal({
 
                 <div className="main-content-wrapper">
                     {leftPanelLoading || rightPanelLoading ? (
-                        <DubbingModalSkeleton/>
+                        <DubbingModalSkeleton />
                     ) : (
                         <div className="figma-stage-layout dubbing-stage-layout">
                             <DubbingHistoryPanel
@@ -566,7 +545,8 @@ export function EditStoryboardDubbingModal({
                             <section className="stage-canvas-panel video-stage-canvas dubbing-stage-canvas">
                                 {dubbingCanvasMode === 'empty' ? (
                                     <div className="canvas-empty video-canvas-empty">
-                                        {translate('components.steps.edit.storyboard.dubbing.modal.de315f24')}</div>
+                                        {translate('components.steps.edit.storyboard.dubbing.modal.de315f24')}
+                                    </div>
                                 ) : (
                                     <div
                                         ref={dubbingVideoCanvasBodyRef}
@@ -584,14 +564,22 @@ export function EditStoryboardDubbingModal({
                                             <div className="video-preview-wrap">
                                                 {dubbingCanvasMode === 'loading' ? (
                                                     <>
-                                                        <div className="video-placeholder video-placeholder--blank"/>
-                                                        <div className="video-card-generating-mask" role="status"
-                                                             aria-live="polite">
-                                                            <LoadingOutlined spin
-                                                                             className="video-card-generating-mask__icon"/>
+                                                        <div className="video-placeholder video-placeholder--blank" />
+                                                        <div
+                                                            className="video-card-generating-mask"
+                                                            role="status"
+                                                            aria-live="polite"
+                                                        >
+                                                            <LoadingOutlined
+                                                                spin
+                                                                className="video-card-generating-mask__icon"
+                                                            />
                                                             <span className="video-card-generating-mask__text">
-                                {lipSyncProgressHint || translate('components.steps.edit.storyboard.dubbing.modal.44f85760')}
-                              </span>
+                                                                {lipSyncProgressHint ||
+                                                                    translate(
+                                                                        'components.steps.edit.storyboard.dubbing.modal.44f85760'
+                                                                    )}
+                                                            </span>
                                                         </div>
                                                     </>
                                                 ) : dubbingPreviewUrl ? (
@@ -612,12 +600,17 @@ export function EditStoryboardDubbingModal({
                                                                 void hero.toggleHeroVideoPlayback()
                                                             }}
                                                         />
-                                                        {!hero.heroVideoPlaying.value && hero.heroVideoMediaReady.value ? (
+                                                        {!hero.heroVideoPlaying.value &&
+                                                        hero.heroVideoMediaReady.value ? (
                                                             <button
                                                                 type="button"
                                                                 className="dubbing-video-play-btn"
-                                                                title={translate('components.steps.edit.storyboard.dubbing.modal.c5c8eda8')}
-                                                                aria-label={translate('components.steps.edit.storyboard.dubbing.modal.c5c8eda8')}
+                                                                title={translate(
+                                                                    'components.steps.edit.storyboard.dubbing.modal.c5c8eda8'
+                                                                )}
+                                                                aria-label={translate(
+                                                                    'components.steps.edit.storyboard.dubbing.modal.c5c8eda8'
+                                                                )}
                                                                 onClick={(e) => {
                                                                     e.stopPropagation()
                                                                     void hero.toggleHeroVideoPlayback()
@@ -634,7 +627,7 @@ export function EditStoryboardDubbingModal({
                                                                     void hero.handleFullscreenHeroVideo()
                                                                 }}
                                                             >
-                                                                <FullscreenOutlined/>
+                                                                <FullscreenOutlined />
                                                             </Button>
                                                             <Button
                                                                 type="text"
@@ -645,7 +638,7 @@ export function EditStoryboardDubbingModal({
                                                                     hero.downloadPreviewVideo()
                                                                 }}
                                                             >
-                                                                <DownloadOutlined/>
+                                                                <DownloadOutlined />
                                                             </Button>
                                                         </div>
                                                     </>
@@ -663,8 +656,10 @@ export function EditStoryboardDubbingModal({
                                                                 disabled={isSettingFinalDubbing}
                                                                 onClick={() => void onCancelDubbingSetting(ctx)}
                                                             >
-                                                                <CheckCircleFilled className="mr-1"/>
-                                                                {translate('components.steps.edit.storyboard.dubbing.modal.a56b8c56')}
+                                                                <CheckCircleFilled className="mr-1" />
+                                                                {translate(
+                                                                    'components.steps.edit.storyboard.dubbing.modal.a56b8c56'
+                                                                )}
                                                             </Button>
                                                         ) : (
                                                             <Button
@@ -673,12 +668,15 @@ export function EditStoryboardDubbingModal({
                                                                 className="btn-set-storyboard"
                                                                 loading={isSettingFinalDubbing}
                                                                 disabled={
-                                                                    isSettingFinalDubbing || selectedNavKey === navKeyLoading
+                                                                    isSettingFinalDubbing ||
+                                                                    selectedNavKey === navKeyLoading
                                                                 }
                                                                 onClick={() => void applyLipSyncFromPreview(ctx)}
                                                             >
-                                                                <CheckOutlined className="mr-1"/>
-                                                                {translate('components.steps.edit.storyboard.dubbing.modal.7360de74')}
+                                                                <CheckOutlined className="mr-1" />
+                                                                {translate(
+                                                                    'components.steps.edit.storyboard.dubbing.modal.7360de74'
+                                                                )}
                                                             </Button>
                                                         )
                                                     ) : null}
@@ -687,10 +685,13 @@ export function EditStoryboardDubbingModal({
                                                             type="primary"
                                                             size="small"
                                                             className="btn-set-storyboard"
-                                                            icon={<PlusOutlined/>}
+                                                            icon={<PlusOutlined />}
                                                             onClick={() => void confirmSetLipSync(ctx)}
                                                         >
-                                                            {translate('components.steps.edit.storyboard.dubbing.modal.51031429')}</Button>
+                                                            {translate(
+                                                                'components.steps.edit.storyboard.dubbing.modal.51031429'
+                                                            )}
+                                                        </Button>
                                                     ) : null}
                                                 </div>
                                             ) : null}
@@ -703,7 +704,9 @@ export function EditStoryboardDubbingModal({
                                 <div className="dubbing-config-below-tabs">
                                     <DubbingEditLeftPanel
                                         key={currentSceneIndexVal}
-                                        storyboardId={resolveStoryboardIdForIndex(ctx, currentSceneIndexVal) ?? undefined}
+                                        storyboardId={
+                                            resolveStoryboardIdForIndex(ctx, currentSceneIndexVal) ?? undefined
+                                        }
                                         projectId={Number(useCreationStore.getState().currentProjectId)}
                                         episodeId={Number(useCreationStore.getState().currentEpisodeId) || 0}
                                         dialogue={S.draftDialogue.value}

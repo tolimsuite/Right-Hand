@@ -15,7 +15,10 @@ afterEach(async () => {
 describe('home screenplay heading localization', () => {
     it('recognizes and normalizes English episode headings', async () => {
         await i18n.setLocale('en-US')
-        const result = await readHomeScreenplayFile(scriptFile('Episode 1: Arrival\nBody\nEpisode 2: Return\nBody'), limits)
+        const result = await readHomeScreenplayFile(
+            scriptFile('Episode 1: Arrival\nBody\nEpisode 2: Return\nBody'),
+            limits
+        )
         expect(result.kind).toBe('series-script')
         expect(result.text).toContain('Episode 1: Arrival')
         expect(result.text).toContain('Episode 2: Return')

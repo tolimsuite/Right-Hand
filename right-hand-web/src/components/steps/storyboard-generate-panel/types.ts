@@ -5,7 +5,7 @@ import type {BillingQuoteRequest} from '@/types/business-api'
 
 export type StoryboardGeneratePanelMode = 'storyboard' | 'imageToVideo' | 'storyboardVideo' | 'edgeVideo'
 
-export type PanelSelection = { key: string; value: string } | null
+export type PanelSelection = {key: string; value: string} | null
 
 export type PanelReferenceImage = {
     id?: string
@@ -14,15 +14,7 @@ export type PanelReferenceImage = {
     title?: string
 } | null
 
-export type PanelSelectModalType =
-    | 'scene'
-    | 'character'
-    | 'prop'
-    | 'pose'
-    | 'expression'
-    | 'effect'
-    | 'draft'
-    | 'other'
+export type PanelSelectModalType = 'scene' | 'character' | 'prop' | 'pose' | 'expression' | 'effect' | 'draft' | 'other'
 
 export interface StoryboardGeneratePanelProps {
     mode: StoryboardGeneratePanelMode
@@ -93,7 +85,7 @@ export interface StoryboardGeneratePanelProps {
     onRemoveReferenceAudio?: (index: number) => void | Promise<void>
     onRemoveReferenceVideo?: (index: number) => void
     onPreviewAssetImage?: (img: any) => void
-    onPreviewReferenceImage?: (img: { url?: string; thumbnail?: string }) => void
+    onPreviewReferenceImage?: (img: {url?: string; thumbnail?: string}) => void
     onCopyPrompt?: () => void
     onCopyCompositionDesc?: () => void
     onCompositionDescChange?: (value: string) => void

@@ -17,11 +17,11 @@ export interface DubbingSceneTabsProps {
 }
 
 export function DubbingSceneTabs({
-                                     sceneItems,
-                                     currentSceneIndex,
-                                     isSceneGenerating,
-                                     onSwitchScene
-                                 }: DubbingSceneTabsProps) {
+    sceneItems,
+    currentSceneIndex,
+    isSceneGenerating,
+    onSwitchScene
+}: DubbingSceneTabsProps) {
     return (
         <>
             {sceneItems.map((item, index) => (

@@ -42,7 +42,7 @@ export function applyCreationStoreScopeLiveGenFromRoute(
 export function resolveStep3GenVisualScopeCandidates(
     store: ReturnType<typeof useCreationStore>,
     route?: RouteLikeLocation
-): Array<{ key: string; blob: Step3GenVisualScopeMaps }> {
+): Array<{key: string; blob: Step3GenVisualScopeMaps}> {
     const keys: string[] = []
     const add = (k: string) => {
         for (const alias of step4ScopeKeyLegacyAliases(String(k || '').trim())) {
@@ -59,19 +59,17 @@ export function resolveStep3GenVisualScopeCandidates(
             const blob = store.step3GenVisualByScope[key]
             return blob ? {key, blob} : null
         })
-        .filter((x): x is { key: string; blob: Step3GenVisualScopeMaps } => x != null)
+        .filter((x): x is {key: string; blob: Step3GenVisualScopeMaps} => x != null)
 }
 
 export function resolveCurrentStep3GenVisualScopeBlobs(
     store: ReturnType<typeof useCreationStore>,
     route?: RouteLikeLocation
-): Array<{ key: string; blob: Step3GenVisualScopeMaps }> {
-    const primaryKey = route
-        ? resolveLiveGenScopeKeyFromRoute(store, route)
-        : store.step3GenVisualScopeKey()
+): Array<{key: string; blob: Step3GenVisualScopeMaps}> {
+    const primaryKey = route ? resolveLiveGenScopeKeyFromRoute(store, route) : store.step3GenVisualScopeKey()
     const map = store.step3GenVisualByScope || {}
     const seen = new Set<string>()
-    const result: Array<{ key: string; blob: Step3GenVisualScopeMaps }> = []
+    const result: Array<{key: string; blob: Step3GenVisualScopeMaps}> = []
     for (const alias of step4ScopeKeyLegacyAliases(primaryKey)) {
         if (seen.has(alias)) continue
         seen.add(alias)
@@ -118,9 +116,7 @@ export function applyStep3GenVisualFromRoute(
     const fallbackKey = resolveLiveGenScopeKeyFromRoute(live, route)
     const candidates = resolveCurrentStep3GenVisualScopeBlobs(live, route)
     const preferredKey =
-        candidates.find(({blob}) => step3ScopeBlobHasLiveWork(blob))?.key ??
-        candidates[0]?.key ??
-        fallbackKey
+        candidates.find(({blob}) => step3ScopeBlobHasLiveWork(blob))?.key ?? candidates[0]?.key ?? fallbackKey
     live.applyStep3GenVisualFromScopeKey(preferredKey)
     live.refreshStep3VisualGeneratingFlag()
 }
@@ -130,8 +126,7 @@ function syncProjectContextFromRouteIfNeeded(
     route: RouteLikeLocation
 ): void {
     const routeProjectIdRaw = Number(route.query.projectId ?? route.query.id ?? route.query.workId)
-    const routeProjectId =
-        Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
+    const routeProjectId = Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
     const pt = store.currentProjectType
     const routeEpisodeId = resolveFlowEpisodeIdFromRoute(route, pt)
     if (
@@ -144,17 +139,13 @@ function syncProjectContextFromRouteIfNeeded(
     ) {
         return
     }
-    const payload: { projectId?: number; episodeId?: number | null } = {}
+    const payload: {projectId?: number; episodeId?: number | null} = {}
     if (routeProjectId) payload.projectId = routeProjectId
     if (pt === 'movie') {
         payload.episodeId = 0
     } else if (routeEpisodeId != null && routeEpisodeId > 0) {
         payload.episodeId = routeEpisodeId
-    } else if (
-        routeProjectId != null &&
-        routeProjectId !== store.currentProjectId &&
-        pt === 'series'
-    ) {
+    } else if (routeProjectId != null && routeProjectId !== store.currentProjectId && pt === 'series') {
         payload.episodeId = null
     }
     if (payload.projectId !== undefined || payload.episodeId !== undefined) {

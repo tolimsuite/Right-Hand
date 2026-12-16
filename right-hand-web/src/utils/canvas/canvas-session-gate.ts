@@ -20,7 +20,11 @@ export function createCanvasSessionGate(timeoutMs = 12_000) {
                     reject,
                     timer: setTimeout(() => {
                         pending.delete(waiter)
-                        reject(new Error(translateGlobal('components.supporting.utils.canvas.canvas.session.gate.dfec1b17')))
+                        reject(
+                            new Error(
+                                translateGlobal('components.supporting.utils.canvas.canvas.session.gate.dfec1b17')
+                            )
+                        )
                     }, timeoutMs)
                 }
                 pending.add(waiter)
@@ -28,7 +32,13 @@ export function createCanvasSessionGate(timeoutMs = 12_000) {
                     try {
                         requestConnection()
                     } catch (error) {
-                        this.fail(error instanceof Error ? error : new Error(translateGlobal('components.supporting.utils.canvas.canvas.session.gate.8ca188fe')))
+                        this.fail(
+                            error instanceof Error
+                                ? error
+                                : new Error(
+                                      translateGlobal('components.supporting.utils.canvas.canvas.session.gate.8ca188fe')
+                                  )
+                        )
                     }
                 }
             })

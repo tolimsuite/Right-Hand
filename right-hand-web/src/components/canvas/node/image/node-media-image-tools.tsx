@@ -39,15 +39,15 @@ type ToolsAnchor = 'crop' | 'ai'
 const IMAGE_TOOLS_POPOVER_CLASS = 'composer-popover composer-popover--canvas image-tools-popover'
 
 const AI_TOOL_ICONS: Record<ImageAiToolKind, ReactNode> = {
-    hd: <StudioChromeIcon name="imageUpscale" fallback={<ThunderboltOutlined/>}/>,
-    expand: <StudioChromeIcon name="imageExpand" fallback={<BorderOuterOutlined/>}/>,
-    repaint: <StudioChromeIcon name="repaint" fallback={<EditOutlined/>}/>,
-    erase: <StudioChromeIcon name="eraseRegion" fallback={<ClearOutlined/>}/>,
-    matting: <StudioChromeIcon name="matting" fallback={<ScissorOutlined/>}/>,
-    crop: <StudioChromeIcon name="crop" fallback={<ScissorOutlined/>}/>
+    hd: <StudioChromeIcon name="imageUpscale" fallback={<ThunderboltOutlined />} />,
+    expand: <StudioChromeIcon name="imageExpand" fallback={<BorderOuterOutlined />} />,
+    repaint: <StudioChromeIcon name="repaint" fallback={<EditOutlined />} />,
+    erase: <StudioChromeIcon name="eraseRegion" fallback={<ClearOutlined />} />,
+    matting: <StudioChromeIcon name="matting" fallback={<ScissorOutlined />} />,
+    crop: <StudioChromeIcon name="crop" fallback={<ScissorOutlined />} />
 }
 
-export function NodeMediaImageTools({node}: { node: CanvasNode }) {
+export function NodeMediaImageTools({node}: {node: CanvasNode}) {
     const translate = useTranslation()
     const canvasRuntime = useCanvasProjectRuntime()
     const openImageLighting = useUiStore((state) => state.openImageLighting)
@@ -68,19 +68,19 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
 
     useEffect(() => {
         const handleOpenTools = (event: Event) => {
-            const detail = (event as CustomEvent<{ nodeId?: string; anchor?: ToolsAnchor }>).detail
+            const detail = (event as CustomEvent<{nodeId?: string; anchor?: ToolsAnchor}>).detail
             if (detail?.nodeId !== node.id) return
             openToolsPanel(detail.anchor === 'crop' ? 'crop' : 'ai')
         }
         const handleOpenLighting = (event: Event) => {
-            const detail = (event as CustomEvent<{ nodeId?: string }>).detail
+            const detail = (event as CustomEvent<{nodeId?: string}>).detail
             if (detail?.nodeId !== node.id) return
             setPanelOpen(false)
             openImageLighting(node.id)
             requestNodeToolFocus(node.id)
         }
         const handleOpenMultiAngle = (event: Event) => {
-            const detail = (event as CustomEvent<{ nodeId?: string }>).detail
+            const detail = (event as CustomEvent<{nodeId?: string}>).detail
             if (detail?.nodeId !== node.id) return
             setPanelOpen(false)
             openImageMultiAngle(node.id)
@@ -107,7 +107,9 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
         const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
         const targetId = addNode('image', position, {
             title: translate('components.canvas.node.image.node.media.image.tools.f5e34021'),
-            subtitle: translate('components.canvas.node.image.node.media.image.tools.9ff1ba15', {p0: (node.data.title) ?? ''}),
+            subtitle: translate('components.canvas.node.image.node.media.image.tools.9ff1ba15', {
+                p0: node.data.title ?? ''
+            }),
             zoneId: node.data.zoneId,
             status: 'empty',
             mediaKind: 'image',
@@ -145,19 +147,30 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
 
     const describeImage = () => {
         const store = useUiStore.getState()
-        const source = store.nodes.find(item => item.id === node.id)
-        if (!canvasRuntime?.canMutate || !canvasRuntime.canUseFeature('canvas.generate') || !source?.data.mediaUrl) return
-        const position = placeNodeWithoutOverlap({x: source.position.x + 340, y: source.position.y},
-            {width: 320, height: 228}, store.nodes.map(toNodeRect))
-        const targetId = addNode('text', position, {
-            title: translate('components.canvas.node.image.node.media.image.tools.5b023850', {p0: (source.data.title) ?? ''}),
-            mediaKind: 'text',
-            zoneId: source.data.zoneId,
-            status: 'empty',
-            imageDescribe: {sourceNodeId: source.id},
-            prompt: translate('components.canvas.node.image.node.media.image.tools.c3e6b21b'),
-            composerRefs: [nodeToComposerRef(source)]
-        }, {nodeId: source.id, role: 'source', kind: 'reference'})
+        const source = store.nodes.find((item) => item.id === node.id)
+        if (!canvasRuntime?.canMutate || !canvasRuntime.canUseFeature('canvas.generate') || !source?.data.mediaUrl)
+            return
+        const position = placeNodeWithoutOverlap(
+            {x: source.position.x + 340, y: source.position.y},
+            {width: 320, height: 228},
+            store.nodes.map(toNodeRect)
+        )
+        const targetId = addNode(
+            'text',
+            position,
+            {
+                title: translate('components.canvas.node.image.node.media.image.tools.5b023850', {
+                    p0: source.data.title ?? ''
+                }),
+                mediaKind: 'text',
+                zoneId: source.data.zoneId,
+                status: 'empty',
+                imageDescribe: {sourceNodeId: source.id},
+                prompt: translate('components.canvas.node.image.node.media.image.tools.c3e6b21b'),
+                composerRefs: [nodeToComposerRef(source)]
+            },
+            {nodeId: source.id, role: 'source', kind: 'reference'}
+        )
         setPanelOpen(false)
         selectNodes([targetId])
         window.requestAnimationFrame(() => requestNodeToolFocus(targetId))
@@ -206,24 +219,27 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
         window.requestAnimationFrame(() => requestNodeToolFocus(node.id))
     }, [node, openImageEditSession, selectNodes, translate])
 
-    const startMaskSession = useCallback((mode: 'erase' | 'repaint') => {
-        if (!node.data.mediaUrl) {
-            message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
-            return
-        }
-        setPanelOpen(false)
-        selectNodes([node.id])
-        openImageEditSession({
-            mode,
-            nodeId: node.id,
-            aspectRatio: node.data.generationOptions?.aspectRatio || '1:1',
-            rect: fullCropRect(),
-            maskTool: 'brush',
-            brushSize: MASK_BRUSH_DEFAULT,
-            repaintPrompt: mode === 'repaint' ? '' : undefined
-        })
-        requestNodeToolFocus(node.id)
-    }, [node, openImageEditSession, selectNodes, translate])
+    const startMaskSession = useCallback(
+        (mode: 'erase' | 'repaint') => {
+            if (!node.data.mediaUrl) {
+                message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
+                return
+            }
+            setPanelOpen(false)
+            selectNodes([node.id])
+            openImageEditSession({
+                mode,
+                nodeId: node.id,
+                aspectRatio: node.data.generationOptions?.aspectRatio || '1:1',
+                rect: fullCropRect(),
+                maskTool: 'brush',
+                brushSize: MASK_BRUSH_DEFAULT,
+                repaintPrompt: mode === 'repaint' ? '' : undefined
+            })
+            requestNodeToolFocus(node.id)
+        },
+        [node, openImageEditSession, selectNodes, translate]
+    )
 
     const startMatting = useCallback(() => {
         if (!node.data.mediaUrl) {
@@ -242,7 +258,9 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
             const position = placeNodeWithoutOverlap(desired, {width: 240, height: 180}, occupied)
             const targetId = addNode('image', position, {
                 title: translate('components.canvas.node.image.node.media.image.tools.11dace8f'),
-                subtitle: translate('components.canvas.node.image.node.media.image.tools.5c9013f4', {p0: (node.data.title) ?? ''}),
+                subtitle: translate('components.canvas.node.image.node.media.image.tools.5c9013f4', {
+                    p0: node.data.title ?? ''
+                }),
                 zoneId: node.data.zoneId,
                 status: 'generating',
                 mediaKind: 'image',
@@ -260,20 +278,24 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
             try {
                 const file = await removeImageBackgroundToFile(node.data.mediaUrl!, `${node.data.title}-matting`)
                 const beforeUpload = useUiStore.getState()
-                if (beforeUpload.scopeKey !== scopeKey || !beforeUpload.nodes.some((item) => item.id === targetId)) return
+                if (beforeUpload.scopeKey !== scopeKey || !beforeUpload.nodes.some((item) => item.id === targetId))
+                    return
                 const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
-                const mediaUrl = resource?.resourceUrl || await uploadImageToOssWithToast(file, () => undefined)
+                const mediaUrl = resource?.resourceUrl || (await uploadImageToOssWithToast(file, () => undefined))
                 const store = useUiStore.getState()
                 if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
-                if (!mediaUrl) throw new Error(translate('components.canvas.node.image.node.media.image.tools.6408ad0a'))
+                if (!mediaUrl)
+                    throw new Error(translate('components.canvas.node.image.node.media.image.tools.6408ad0a'))
                 store.updateNodeData(targetId, {
                     status: 'success',
                     mediaUrl,
                     mediaKind: 'image',
-                    ...(resource ? {
-                        canvasResourceIds: [String(resource.resourceId)],
-                        canvasPrimaryResourceId: String(resource.resourceId)
-                    } : {}),
+                    ...(resource
+                        ? {
+                              canvasResourceIds: [String(resource.resourceId)],
+                              canvasPrimaryResourceId: String(resource.resourceId)
+                          }
+                        : {}),
                     canvasTransient: false,
                     errorMessage: undefined,
                     resultSummary: translate('components.canvas.node.image.node.media.image.tools.a2a96d02')
@@ -283,22 +305,27 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
             } catch (error: unknown) {
                 const store = useUiStore.getState()
                 if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
-                const errorMessage = (error as Error)?.message || translate('components.canvas.node.image.node.media.image.tools.c3e9d5fd')
+                const errorMessage =
+                    (error as Error)?.message ||
+                    translate('components.canvas.node.image.node.media.image.tools.c3e9d5fd')
                 store.deleteNodes([targetId])
                 message.error(errorMessage)
             }
         }).catch(() => undefined)
     }, [addConnection, addNode, canvasRuntime, node, selectNodes, translate])
 
-    const runAiTool = useCallback((key: ImageAiToolKind) => {
-        if (key === 'hd') return startHd()
-        if (key === 'crop') return startCrop()
-        if (key === 'expand') return startExpand()
-        if (key === 'matting') return startMatting()
-        if (key === 'erase') return startMaskSession('erase')
-        if (key === 'repaint') return startMaskSession('repaint')
-        message.info(translate('components.canvas.node.image.node.media.image.tools.650a09c8'))
-    }, [startCrop, startExpand, startHd, startMaskSession, startMatting, translate])
+    const runAiTool = useCallback(
+        (key: ImageAiToolKind) => {
+            if (key === 'hd') return startHd()
+            if (key === 'crop') return startCrop()
+            if (key === 'expand') return startExpand()
+            if (key === 'matting') return startMatting()
+            if (key === 'erase') return startMaskSession('erase')
+            if (key === 'repaint') return startMaskSession('repaint')
+            message.info(translate('components.canvas.node.image.node.media.image.tools.650a09c8'))
+        },
+        [startCrop, startExpand, startHd, startMaskSession, startMatting, translate]
+    )
 
     const lightingDisabled = !node.data.mediaUrl
     const multiAngleDisabled = !node.data.mediaUrl
@@ -322,7 +349,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                 showLabel
                 label={translate('components.canvas.node.image.node.media.image.tools.97e8368f')}
                 iconName="crop"
-                icon={<ScissorOutlined aria-hidden/>}
+                icon={<ScissorOutlined aria-hidden />}
                 disabled={!node.data.mediaUrl}
                 onClick={startCrop}
             />
@@ -330,7 +357,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                 showLabel
                 label={translate('components.canvas.node.image.node.media.image.tools.629e5cac')}
                 iconName="touchEdit"
-                icon={<AimOutlined aria-hidden/>}
+                icon={<AimOutlined aria-hidden />}
                 disabled={!node.data.mediaUrl}
                 onClick={startTouchEdit}
             />
@@ -338,7 +365,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                 showLabel
                 label={translate('components.canvas.node.image.node.media.image.tools.b24494e8')}
                 iconName="layers"
-                icon={<BlockOutlined aria-hidden/>}
+                icon={<BlockOutlined aria-hidden />}
                 disabled={!node.data.mediaUrl}
                 onClick={startLayerSplit}
             />
@@ -346,7 +373,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                 showLabel
                 label={translate('components.canvas.node.image.node.media.image.tools.79337849')}
                 iconName="sun"
-                icon={<BgColorsOutlined aria-hidden/>}
+                icon={<BgColorsOutlined aria-hidden />}
                 disabled={lightingDisabled}
                 onClick={() => {
                     setPanelOpen(false)
@@ -358,7 +385,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                 showLabel
                 label={translate('components.canvas.node.image.node.media.image.tools.bbca33fa')}
                 iconName="angle"
-                icon={<RotateRightOutlined aria-hidden/>}
+                icon={<RotateRightOutlined aria-hidden />}
                 disabled={multiAngleDisabled}
                 onClick={() => {
                     setPanelOpen(false)
@@ -366,12 +393,20 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                     requestNodeToolFocus(node.id)
                 }}
             />
-            <StoryboardCompositionMenu node={node}/>
-            {canvasRuntime ? <CanvasToolbarButton showLabel
-                                                  label={translate('components.canvas.node.image.node.media.image.tools.960adb55')}
-                                                  icon={<FileTextOutlined aria-hidden/>}
-                                                  disabled={!node.data.mediaUrl || !canvasRuntime.canMutate || !canvasRuntime.canUseFeature('canvas.generate')}
-                                                  onClick={describeImage}/> : null}
+            <StoryboardCompositionMenu node={node} />
+            {canvasRuntime ? (
+                <CanvasToolbarButton
+                    showLabel
+                    label={translate('components.canvas.node.image.node.media.image.tools.960adb55')}
+                    icon={<FileTextOutlined aria-hidden />}
+                    disabled={
+                        !node.data.mediaUrl ||
+                        !canvasRuntime.canMutate ||
+                        !canvasRuntime.canUseFeature('canvas.generate')
+                    }
+                    onClick={describeImage}
+                />
+            ) : null}
             <ImageToolsPopover
                 open={panelOpen && toolsAnchor === 'ai'}
                 onOpenChange={(open) => {
@@ -384,7 +419,7 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
                     showLabel
                     label={translate('components.canvas.node.image.node.media.image.tools.da14304f')}
                     iconName="sparkle"
-                    icon={<HighlightOutlined aria-hidden/>}
+                    icon={<HighlightOutlined aria-hidden />}
                     onClick={() => openToolsPanel('ai')}
                 />
             </ImageToolsPopover>
@@ -393,11 +428,11 @@ export function NodeMediaImageTools({node}: { node: CanvasNode }) {
 }
 
 function ImageToolsPopover({
-                               open,
-                               onOpenChange,
-                               content,
-                               children
-                           }: {
+    open,
+    onOpenChange,
+    content,
+    children
+}: {
     open: boolean
     onOpenChange: (open: boolean) => void
     content: ReactNode

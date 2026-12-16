@@ -1,6 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
 
-
 export type Step3FormImageTaskTab = 'scene' | 'character' | 'prop'
 
 export type Step3FormImageTaskMeta = {
@@ -141,10 +140,7 @@ export function hasStep3FormImageTaskDoneWaiter(taskId: number): boolean {
     return doneWaiters.has(id)
 }
 
-export function resolveStep3FormImageTaskDone(
-    taskId: number,
-    outcome: Step3FormImageTaskDoneOutcome
-): void {
+export function resolveStep3FormImageTaskDone(taskId: number, outcome: Step3FormImageTaskDoneOutcome): void {
     const id = Number(taskId)
     if (!Number.isFinite(id) || id <= 0) return
     const waiter = doneWaiters.get(id)
@@ -153,7 +149,9 @@ export function resolveStep3FormImageTaskDone(
     waiter(outcome)
 }
 
-export function rejectAllStep3FormImageTaskWaiters(reason = translateGlobal('components.supporting.utils.step3.form.image.task.registry.8ad67fa9')): void {
+export function rejectAllStep3FormImageTaskWaiters(
+    reason = translateGlobal('components.supporting.utils.step3.form.image.task.registry.8ad67fa9')
+): void {
     for (const [taskId, waiter] of doneWaiters.entries()) {
         doneWaiters.delete(taskId)
         waiter({ok: false, errorMessage: reason})

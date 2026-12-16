@@ -4,14 +4,14 @@ export type SmartEditTextAnim = 'none' | 'fade' | 'slide'
 export type SmartEditTrack = 'video' | 'overlay' | 'audio' | 'subtitle' | 'text'
 
 export interface SmartEditClipRange {
-    startSeconds: number;
+    startSeconds: number
     endSeconds: number
 }
 
 export interface SmartEditRect {
-    x: number;
-    y: number;
-    w: number;
+    x: number
+    y: number
+    w: number
     h: number
 }
 
@@ -30,7 +30,7 @@ export interface SmartEditAudioClip {
 export interface SmartEditVideoClip extends SmartEditAudioClip {
     track: 'video' | 'overlay'
     overlayRect?: SmartEditRect
-    transitionOut?: { type: SmartEditTransitionType; durationSeconds: number }
+    transitionOut?: {type: SmartEditTransitionType; durationSeconds: number}
 }
 
 export interface SmartEditSubtitleCue {
@@ -59,14 +59,14 @@ export interface SmartEditTimeline {
 export type SmartEditOutputMode = 'local' | 'canvas'
 
 export interface SmartEditComposeTicket {
-    jobId: string;
-    mode: SmartEditOutputMode;
+    jobId: string
+    mode: SmartEditOutputMode
     fingerprint: string
 }
 
 export interface SmartEditComposeResult {
-    jobId: string;
-    resourceId: string;
+    jobId: string
+    resourceId: string
     resourceUrl: string
 }
 
@@ -85,23 +85,23 @@ export interface SmartEditState {
 }
 
 export type SmartEditCommand =
-    | { type: 'setPlaybook'; playbook: SmartEditPlaybook }
-    | { type: 'setChrome'; chrome: 'docked' | 'expanded' }
-    | { type: 'setTimelineZoom'; zoom: number }
-    | { type: 'setSnapping'; enabled: boolean }
-    | { type: 'setTrackHidden'; track: SmartEditTrack; hidden: boolean }
-    | { type: 'addVideoClip'; clip: SmartEditVideoClip }
-    | { type: 'addAudioClip'; clip: SmartEditAudioClip }
-    | { type: 'addSubtitle'; cue: SmartEditSubtitleCue }
-    | { type: 'addText'; item: SmartEditTextItem }
-    | { type: 'updateText'; clipId: string; patch: Partial<Omit<SmartEditTextItem, 'id'>> }
-    | { type: 'trimClip'; clipId: string; range: SmartEditClipRange; timelineStartSeconds?: number }
-    | { type: 'moveClip'; clipId: string; timelineStartSeconds: number }
-    | { type: 'reorderVideoClip'; clipId: string; toIndex: number }
-    | { type: 'removeClip'; clipId: string }
-    | { type: 'splitClip'; clipId: string; atSeconds: number; mode: 'at' | 'keepAfter' | 'keepBefore' }
-    | { type: 'setTransition'; clipId: string; transitionOut: SmartEditVideoClip['transitionOut'] }
-    | { type: 'setVolume'; clipId: string; volume: number }
-    | { type: 'setOverlayRect'; clipId: string; rect: SmartEditRect }
-    | { type: 'markInvalid'; clipId: string; invalid: boolean }
-    | { type: 'replaceTimeline'; timeline: SmartEditTimeline }
+    | {type: 'setPlaybook'; playbook: SmartEditPlaybook}
+    | {type: 'setChrome'; chrome: 'docked' | 'expanded'}
+    | {type: 'setTimelineZoom'; zoom: number}
+    | {type: 'setSnapping'; enabled: boolean}
+    | {type: 'setTrackHidden'; track: SmartEditTrack; hidden: boolean}
+    | {type: 'addVideoClip'; clip: SmartEditVideoClip}
+    | {type: 'addAudioClip'; clip: SmartEditAudioClip}
+    | {type: 'addSubtitle'; cue: SmartEditSubtitleCue}
+    | {type: 'addText'; item: SmartEditTextItem}
+    | {type: 'updateText'; clipId: string; patch: Partial<Omit<SmartEditTextItem, 'id'>>}
+    | {type: 'trimClip'; clipId: string; range: SmartEditClipRange; timelineStartSeconds?: number}
+    | {type: 'moveClip'; clipId: string; timelineStartSeconds: number}
+    | {type: 'reorderVideoClip'; clipId: string; toIndex: number}
+    | {type: 'removeClip'; clipId: string}
+    | {type: 'splitClip'; clipId: string; atSeconds: number; mode: 'at' | 'keepAfter' | 'keepBefore'}
+    | {type: 'setTransition'; clipId: string; transitionOut: SmartEditVideoClip['transitionOut']}
+    | {type: 'setVolume'; clipId: string; volume: number}
+    | {type: 'setOverlayRect'; clipId: string; rect: SmartEditRect}
+    | {type: 'markInvalid'; clipId: string; invalid: boolean}
+    | {type: 'replaceTimeline'; timeline: SmartEditTimeline}

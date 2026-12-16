@@ -7,9 +7,7 @@ function parseRuntimeEventPayload(event: UserSkillRuntimeEventView): RuntimeEven
     if (!event.payloadJson) return {}
     try {
         const parsed = JSON.parse(event.payloadJson) as unknown
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-            ? parsed as RuntimeEventPayload
-            : {}
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as RuntimeEventPayload) : {}
     } catch {
         return {}
     }
@@ -30,7 +28,7 @@ export async function recoverUserSkillRuntimeMilestones(input: {
     runId: number
     afterSeq: number
     onMilestone: (event: UserSkillRuntimeEventView) => void
-}): Promise<{ afterSeq: number; run: UserSkillRuntimeRunHandle }> {
+}): Promise<{afterSeq: number; run: UserSkillRuntimeRunHandle}> {
     const page = await userSkillRuntimeRunEvents(input.runId, input.afterSeq)
     let afterSeq = input.afterSeq
     const events = [...page.data].sort((left, right) => left.seq - right.seq)

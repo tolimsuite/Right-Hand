@@ -13,7 +13,7 @@ import './enhance-image-mode-popover-styles'
 interface Props {
     imageIndex?: number
     modes?: EnhanceImageMode[]
-    onSelect?: (payload: { mode: EnhanceImageMode; imageIndex: number }) => void
+    onSelect?: (payload: {mode: EnhanceImageMode; imageIndex: number}) => void
     children?: ReactNode
 }
 
@@ -50,12 +50,7 @@ function nextFrame(cb: () => void) {
     })
 }
 
-export function EnhanceImageModePopover({
-                                            imageIndex = 0,
-                                            modes = DEFAULT_MODES,
-                                            onSelect,
-                                            children
-                                        }: Props) {
+export function EnhanceImageModePopover({imageIndex = 0, modes = DEFAULT_MODES, onSelect, children}: Props) {
     const translate = useTranslation()
     const allowed = new Set(modes)
     const visibleOptions = ALL_OPTIONS.filter((opt) => allowed.has(opt.mode)).map((opt) => ({
@@ -192,7 +187,6 @@ export function EnhanceImageModePopover({
 
     useEffect(() => {
         if (openRef.current) updatePlacement()
-
     }, [imageIndex])
 
     const visible = open && readyToShowPanel
@@ -240,14 +234,9 @@ export function EnhanceImageModePopover({
             window.removeEventListener('scroll', onViewportChange, true)
             if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current)
         }
-
     }, [])
 
-    const panelClass = [
-        'enhance-mode-panel',
-        !openUpward ? 'is-open-down' : 'is-open-up',
-        transitionClass
-    ]
+    const panelClass = ['enhance-mode-panel', !openUpward ? 'is-open-down' : 'is-open-up', transitionClass]
         .filter(Boolean)
         .join(' ')
 
@@ -266,48 +255,50 @@ export function EnhanceImageModePopover({
 
             {rendered && typeof document !== 'undefined'
                 ? createPortal(
-                    <div
-                        ref={panelRef}
-                        className={panelClass}
-                        style={panelStyle}
-                        role="menu"
-                        aria-label={translate('components.steps.enhance.image.mode.popover.3e003c1b')}
-                    >
-                        {visibleOptions.map((opt) => (
-                            <button
-                                key={opt.mode}
-                                type="button"
-                                className="enhance-mode-item"
-                                role="menuitem"
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    pick(opt.mode)
-                                }}
-                            >
-                                <div
-                                    className={`enhance-mode-thumb enhance-mode-thumb--${opt.mode}`}
-                                    aria-hidden="true"
-                                >
-                                    <span className="enhance-mode-thumb__half enhance-mode-thumb__half--before"/>
-                                    <span className="enhance-mode-thumb__divider"/>
-                                    <span className="enhance-mode-thumb__half enhance-mode-thumb__half--after"/>
-                                </div>
-                                <div className="enhance-mode-body">
-                                    <div className="enhance-mode-title-row">
-                                        <span className="enhance-mode-title">{opt.title}</span>
-                                        <span className="enhance-mode-cost">
-                        {translate('components.steps.enhance.image.mode.popover.35cfca25')}<img src={assetUrl(coinIcon)}
-                                                                                                alt=""
-                                                                                                className="enhance-mode-coin"/>
-                                            {translate('components.steps.enhance.image.mode.popover.3ff59ade', {p0: (opt.coins) ?? ''})}</span>
-                                    </div>
-                                    <p className="enhance-mode-desc">{opt.desc}</p>
-                                </div>
-                            </button>
-                        ))}
-                    </div>,
-                    document.body
-                )
+                      <div
+                          ref={panelRef}
+                          className={panelClass}
+                          style={panelStyle}
+                          role="menu"
+                          aria-label={translate('components.steps.enhance.image.mode.popover.3e003c1b')}
+                      >
+                          {visibleOptions.map((opt) => (
+                              <button
+                                  key={opt.mode}
+                                  type="button"
+                                  className="enhance-mode-item"
+                                  role="menuitem"
+                                  onClick={(e) => {
+                                      e.stopPropagation()
+                                      pick(opt.mode)
+                                  }}
+                              >
+                                  <div
+                                      className={`enhance-mode-thumb enhance-mode-thumb--${opt.mode}`}
+                                      aria-hidden="true"
+                                  >
+                                      <span className="enhance-mode-thumb__half enhance-mode-thumb__half--before" />
+                                      <span className="enhance-mode-thumb__divider" />
+                                      <span className="enhance-mode-thumb__half enhance-mode-thumb__half--after" />
+                                  </div>
+                                  <div className="enhance-mode-body">
+                                      <div className="enhance-mode-title-row">
+                                          <span className="enhance-mode-title">{opt.title}</span>
+                                          <span className="enhance-mode-cost">
+                                              {translate('components.steps.enhance.image.mode.popover.35cfca25')}
+                                              <img src={assetUrl(coinIcon)} alt="" className="enhance-mode-coin" />
+                                              {translate('components.steps.enhance.image.mode.popover.3ff59ade', {
+                                                  p0: opt.coins ?? ''
+                                              })}
+                                          </span>
+                                      </div>
+                                      <p className="enhance-mode-desc">{opt.desc}</p>
+                                  </div>
+                              </button>
+                          ))}
+                      </div>,
+                      document.body
+                  )
                 : null}
         </div>
     )

@@ -4,9 +4,7 @@ import type {NodeData} from '@/types'
 
 export type StyleSelection = NonNullable<GlobalSettingData['selectedStyle']>
 
-export function styleSelectionToNodeData(
-    style: StyleSelection
-): Partial<NodeData> {
+export function styleSelectionToNodeData(style: StyleSelection): Partial<NodeData> {
     return {
         title: style.name,
         status: 'success',
@@ -24,7 +22,9 @@ export function styleSelectionToNodeData(
 }
 
 export function isStyleLibraryImageNode(data: NodeData): boolean {
-    return data.kind === 'style_library'
-        && data.mediaKind === 'image'
-        && Boolean(data.mediaUrl && data.generationOptions?.styleId)
+    return (
+        data.kind === 'style_library' &&
+        data.mediaKind === 'image' &&
+        Boolean(data.mediaUrl && data.generationOptions?.styleId)
+    )
 }

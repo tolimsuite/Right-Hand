@@ -5,7 +5,7 @@ const PANEL_HEIGHT = 336
 
 export function resolveStudioMentionPanelAnchor(
     caret: Pick<DOMRect, 'left' | 'top' | 'bottom'>,
-    viewport: { width: number; height: number }
+    viewport: {width: number; height: number}
 ) {
     const right = Math.max(0, viewport.width - VIEWPORT_PADDING)
     const bottom = Math.max(0, viewport.height - VIEWPORT_PADDING)

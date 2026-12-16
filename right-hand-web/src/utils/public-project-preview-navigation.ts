@@ -14,13 +14,11 @@ export function parsePublicProjectPreviewId(value: unknown): number | null {
 }
 
 export function isPublicProjectPreviewQuery(
-    query: { get: (key: string) => string | null } | Record<string, unknown>
+    query: {get: (key: string) => string | null} | Record<string, unknown>
 ): boolean {
     const reader = hasQueryReader(query) ? query : null
     const record = query as Record<string, unknown>
-    const mode = reader
-        ? reader.get(PUBLIC_PROJECT_PREVIEW_QUERY_KEY)
-        : record[PUBLIC_PROJECT_PREVIEW_QUERY_KEY]
+    const mode = reader ? reader.get(PUBLIC_PROJECT_PREVIEW_QUERY_KEY) : record[PUBLIC_PROJECT_PREVIEW_QUERY_KEY]
     const projectId = reader
         ? reader.get(PUBLIC_PROJECT_PREVIEW_ID_QUERY_KEY)
         : record[PUBLIC_PROJECT_PREVIEW_ID_QUERY_KEY]
@@ -28,15 +26,12 @@ export function isPublicProjectPreviewQuery(
 }
 
 function hasQueryReader(
-    query: { get: (key: string) => string | null } | Record<string, unknown>
-): query is { get: (key: string) => string | null } {
-    return typeof (query as { get?: unknown }).get === 'function'
+    query: {get: (key: string) => string | null} | Record<string, unknown>
+): query is {get: (key: string) => string | null} {
+    return typeof (query as {get?: unknown}).get === 'function'
 }
 
-export function buildPublicProjectPreviewFlowHref(
-    projectId: number,
-    step: CreationStep = 'global-setting'
-): string {
+export function buildPublicProjectPreviewFlowHref(projectId: number, step: CreationStep = 'global-setting'): string {
     const query = new URLSearchParams({
         [PUBLIC_PROJECT_PREVIEW_QUERY_KEY]: PUBLIC_PROJECT_PREVIEW_MODE,
         [PUBLIC_PROJECT_PREVIEW_ID_QUERY_KEY]: String(projectId),

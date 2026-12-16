@@ -22,7 +22,7 @@ export interface AudioOperationRequest {
     projectId?: number
     episodeId?: number
     parameters: {
-        clipRange?: { startSeconds: number; endSeconds: number }
+        clipRange?: {startSeconds: number; endSeconds: number}
         speed?: number
         preservePitch?: boolean
         instruction?: string
@@ -30,7 +30,7 @@ export interface AudioOperationRequest {
 }
 
 export interface AudioOutput {
-    audioUrl: string;
-    durationSeconds?: number;
+    audioUrl: string
+    durationSeconds?: number
     recordId?: number
 }

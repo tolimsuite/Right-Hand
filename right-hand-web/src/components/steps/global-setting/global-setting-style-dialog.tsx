@@ -11,11 +11,7 @@ interface GlobalSettingStyleDialogProps {
     children: ReactNode
 }
 
-export function GlobalSettingStyleDialog({
-                                             open,
-                                             onOpenChange,
-                                             children
-                                         }: GlobalSettingStyleDialogProps) {
+export function GlobalSettingStyleDialog({open, onOpenChange, children}: GlobalSettingStyleDialogProps) {
     const translate = useTranslation()
     return (
         <ThemeProvider theme={{token: {zIndexPopupBase: 12000}}}>

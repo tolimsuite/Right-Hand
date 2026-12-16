@@ -4,12 +4,12 @@ import {type RefObject, useEffect, useRef, useState} from 'react'
 import {App, Button, Checkbox, Select} from 'antd'
 import {DirectorRecordingDialogs} from './director-recording-dialogs'
 import {DownOutlined, UpOutlined} from '@ant-design/icons'
-import type {DirectorCamera, DirectorSceneData} from "@/types"
-import {beginDirectorPrevizVideo} from "@/utils/studio/director-canvas-bridge"
-import {applyDirectorTimelineAt} from "@/utils/studio/director-timeline"
+import type {DirectorCamera, DirectorSceneData} from '@/types'
+import {beginDirectorPrevizVideo} from '@/utils/studio/director-canvas-bridge'
+import {applyDirectorTimelineAt} from '@/utils/studio/director-timeline'
 import {directorModelingCameraResolver} from '@/utils/studio/director-modeling-camera'
 import {generatedCameraChoices} from '@/utils/previz/generated-cameras'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {createDirectorPreviewFrameClock} from '@/utils/studio/director-preview-frame-clock'
 import {DirectorPrevizRenderer} from './director-previz-renderer'
 import {exportDirectorVideo} from './director-video-export'
@@ -26,23 +26,23 @@ import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-r
 import {directorRecordingDimensions} from '@/utils/studio/director-recording-resolution'
 
 export function DirectorMonitorPip({
-                                       viewport,
-                                       scene,
-                                       getLiveScene,
-                                       nodeId,
-                                       ready,
-                                       selectedCameraId,
-                                       motionDuration,
-                                       recordingOpen,
-                                       captureBusy,
-                                       onRecordingOpenChange,
-                                       modelingView,
-                                       onRecording,
-                                       onCameraSelect,
-                                       onModelingCameraSelect,
-                                       onCameraPreview,
-                                       onCameraCommit,
-                                   }: {
+    viewport,
+    scene,
+    getLiveScene,
+    nodeId,
+    ready,
+    selectedCameraId,
+    motionDuration,
+    recordingOpen,
+    captureBusy,
+    onRecordingOpenChange,
+    modelingView,
+    onRecording,
+    onCameraSelect,
+    onModelingCameraSelect,
+    onCameraPreview,
+    onCameraCommit
+}: {
     viewport: RefObject<DirectorViewportHandle | null>
     scene: DirectorSceneData
     getLiveScene: () => DirectorSceneData
@@ -107,7 +107,7 @@ export function DirectorMonitorPip({
                     useDirectorPlaybackStore.getState().setEditingObjectId(null)
                     onCameraCommitRef.current(cameraId, camera)
                 },
-                onCameraChange: (cameraId, camera) => onCameraPreviewRef.current(cameraId, camera),
+                onCameraChange: (cameraId, camera) => onCameraPreviewRef.current(cameraId, camera)
             })
             r.setInteractionEnabled(false)
             r.resize(640, 360)
@@ -144,7 +144,7 @@ export function DirectorMonitorPip({
         if (!ready || recording || collapsed) return
         const frameDue = createDirectorPreviewFrameClock()
         let animation = 0
-        let evaluated: { scene: DirectorSceneData; time: number; value: DirectorSceneData } | undefined
+        let evaluated: {scene: DirectorSceneData; time: number; value: DirectorSceneData} | undefined
         let cameraScene: DirectorSceneData | undefined
         let modelingCameraAt: (time: number) => string | undefined = () => undefined
         const tick = (now: number) => {
@@ -155,7 +155,7 @@ export function DirectorMonitorPip({
                 const playback = useDirectorPlaybackStore.getState()
                 const playhead = playback.playhead
                 if (cameraScene !== currentScene) {
-                    cameraScene = currentScene;
+                    cameraScene = currentScene
                     modelingCameraAt = directorModelingCameraResolver(currentScene, modelingView)
                 }
                 const nativeCameraId = modelingCameraAt(playhead)
@@ -164,10 +164,12 @@ export function DirectorMonitorPip({
                 const draw = frameDue(now)
                 if (nativeCameraId) {
                     currentRenderer.setInteractionEnabled(false)
-                    if (draw) currentRenderer.draw(runtime, currentScene, playhead, 'active_camera', labels, nativeCameraId)
+                    if (draw)
+                        currentRenderer.draw(runtime, currentScene, playhead, 'active_camera', labels, nativeCameraId)
                 } else {
                     if (draw) {
-                        let camera = resolveDirectorCamera(currentScene, cameraId) ?? resolveDirectorActiveCamera(currentScene)
+                        let camera =
+                            resolveDirectorCamera(currentScene, cameraId) ?? resolveDirectorActiveCamera(currentScene)
                         if (playback.editingObjectId !== cameraId) {
                             if (evaluated?.scene !== currentScene || evaluated.time !== playhead)
                                 evaluated = {
@@ -181,7 +183,8 @@ export function DirectorMonitorPip({
                         currentRenderer.setInteractionEnabled(canEdit)
                     }
                     const interactionChanged = currentRenderer.updateInteraction()
-                    if (interactionChanged || draw) currentRenderer.drawInteractive(runtime, currentScene, playhead, labels)
+                    if (interactionChanged || draw)
+                        currentRenderer.drawInteractive(runtime, currentScene, playhead, labels)
                 }
             }
             animation = requestAnimationFrame(tick)
@@ -192,32 +195,50 @@ export function DirectorMonitorPip({
     const selectedCameraLocked = selectedCameraId ? isDirectorCameraLocked(scene, selectedCameraId) : false
     const authoredCameraOptions = listDirectorAuthoredCameras(scene).map(({id, name}) => ({value: id, label: name}))
     const modelCameras = scene.modeling ? generatedCameraChoices(scene.modeling.project.scene) : []
-    const cameraOptions = [...authoredCameraOptions, ...modelCameras.map(camera => ({
-        value: camera.id,
-        label: camera.name
-    })), ...(modelCameras.length ? [{
-        value: '@sequence',
-        label: translate('components.studio.director.director.monitor.pip.bdbb4fc1')
-    }] : [])]
-    const selectedModelView = modelingView ?? (!authoredCameraOptions.length && modelCameras.length
-        ? directorModelingCameraResolver(scene)(useDirectorPlaybackStore.getState().playhead) : undefined)
+    const cameraOptions = [
+        ...authoredCameraOptions,
+        ...modelCameras.map((camera) => ({
+            value: camera.id,
+            label: camera.name
+        })),
+        ...(modelCameras.length
+            ? [
+                  {
+                      value: '@sequence',
+                      label: translate('components.studio.director.director.monitor.pip.bdbb4fc1')
+                  }
+              ]
+            : [])
+    ]
+    const selectedModelView =
+        modelingView ??
+        (!authoredCameraOptions.length && modelCameras.length
+            ? directorModelingCameraResolver(scene)(useDirectorPlaybackStore.getState().playhead)
+            : undefined)
     const upload = async (result: NonNullable<typeof pending>) => {
         if (uploadLock.current) return
         uploadLock.current = true
         setUploading(true)
         try {
-            const file = new File([result.blob], result.blob.type.includes('mp4') ? 'previz.mp4' : 'previz.webm', {type: result.blob.type})
+            const file = new File([result.blob], result.blob.type.includes('mp4') ? 'previz.mp4' : 'previz.webm', {
+                type: result.blob.type
+            })
             if (!canvasRuntime) throw new Error(translate('components.studio.director.director.monitor.pip.5a60c00c'))
-            if (useStudioUiStore.getState().scopeKey !== result.scope) throw new Error(translate('components.studio.director.director.monitor.pip.2ea42903'))
-            if (!useStudioUiStore.getState().nodes.some(node => node.id === result.targetNodeId)) throw new Error(translate('components.studio.director.director.monitor.pip.d8238dc8'))
+            if (useStudioUiStore.getState().scopeKey !== result.scope)
+                throw new Error(translate('components.studio.director.director.monitor.pip.2ea42903'))
+            if (!useStudioUiStore.getState().nodes.some((node) => node.id === result.targetNodeId))
+                throw new Error(translate('components.studio.director.director.monitor.pip.d8238dc8'))
             const resource = await canvasRuntime.uploadResource(file, 'VIDEO')
             const asset = {mediaId: String(resource.resourceId), url: resource.resourceUrl}
             if (useStudioUiStore.getState().scopeKey !== result.scope) return
-            if (!asset.mediaId || !asset.url) throw new Error(translate('components.studio.director.director.monitor.pip.a0a4ef3a'))
+            if (!asset.mediaId || !asset.url)
+                throw new Error(translate('components.studio.director.director.monitor.pip.a0a4ef3a'))
             const store = useStudioUiStore.getState()
-            if (!store.nodes.some(node => node.id === result.targetNodeId)) return
+            if (!store.nodes.some((node) => node.id === result.targetNodeId)) return
             store.updateNodeData(result.targetNodeId, {
-                title: translate('components.studio.director.director.monitor.pip.d9d29566', {p0: (result.duration) ?? ''}),
+                title: translate('components.studio.director.director.monitor.pip.d9d29566', {
+                    p0: result.duration ?? ''
+                }),
                 status: 'success',
                 canvasTransient: false,
                 mediaUrl: asset.url,
@@ -234,9 +255,11 @@ export function DirectorMonitorPip({
             setPending(undefined)
             message.success(translate('components.studio.director.director.monitor.pip.fb5794c4'))
         } catch (error) {
-            if (useStudioUiStore.getState().scopeKey === result.scope) useStudioUiStore.getState().updateNodeData(result.targetNodeId, {
-                status: 'failed', errorMessage: (error as Error).message
-            })
+            if (useStudioUiStore.getState().scopeKey === result.scope)
+                useStudioUiStore.getState().updateNodeData(result.targetNodeId, {
+                    status: 'failed',
+                    errorMessage: (error as Error).message
+                })
             message.error((error as Error).message)
         } finally {
             uploadLock.current = false
@@ -261,7 +284,11 @@ export function DirectorMonitorPip({
             modelingCameraAt = directorModelingCameraResolver(snapshot, modelingView)
             targetNodeId = beginDirectorPrevizVideo(nodeId, scene.id)
         } catch (error) {
-            message.error(error instanceof Error ? error.message : translate('components.studio.director.director.monitor.pip.dae9d23e'))
+            message.error(
+                error instanceof Error
+                    ? error.message
+                    : translate('components.studio.director.director.monitor.pip.dae9d23e')
+            )
             return
         }
         const controller = new AbortController()
@@ -290,25 +317,31 @@ export function DirectorMonitorPip({
             }
             const drawFrame = (time: number) => r.draw(runtime, snapshot, time, mode, burn, modelingCameraAt?.(time))
             const blob = await exportDirectorVideo({
-                canvas: r.canvas, view: mode === 'director' ? 'director' : 'camera', duration,
-                signal: controller.signal, onProgress: setProgress,
-                beginCapture: () => () => {
-                },
-                renderFrame: async time => {
-                    drawFrame(time);
+                canvas: r.canvas,
+                view: mode === 'director' ? 'director' : 'camera',
+                duration,
+                signal: controller.signal,
+                onProgress: setProgress,
+                beginCapture: () => () => {},
+                renderFrame: async (time) => {
+                    drawFrame(time)
                     return createImageBitmap(r.canvas)
                 },
-                drawRealtimeFrame: drawFrame,
+                drawRealtimeFrame: drawFrame
             })
-            if (!blob.size || blob.size > 500 * 1024 * 1024) throw new Error(translate('components.studio.director.director.monitor.pip.0b0c88c4'))
+            if (!blob.size || blob.size > 500 * 1024 * 1024)
+                throw new Error(translate('components.studio.director.director.monitor.pip.0b0c88c4'))
             const result = {blob, width, height, duration, mode, burn, scope, targetNodeId}
             setPending(result)
             await upload(result)
         } catch (error) {
-            if (useStudioUiStore.getState().scopeKey === scope) useStudioUiStore.getState().updateNodeData(targetNodeId, {
-                status: 'failed',
-                errorMessage: controller.signal.aborted ? translate('components.studio.director.director.monitor.pip.729f0850') : (error as Error).message
-            })
+            if (useStudioUiStore.getState().scopeKey === scope)
+                useStudioUiStore.getState().updateNodeData(targetNodeId, {
+                    status: 'failed',
+                    errorMessage: controller.signal.aborted
+                        ? translate('components.studio.director.director.monitor.pip.729f0850')
+                        : (error as Error).message
+                })
             if (!controller.signal.aborted) message.error((error as Error).message)
         } finally {
             document.removeEventListener('visibilitychange', hidden)
@@ -322,17 +355,23 @@ export function DirectorMonitorPip({
         <div className={`director-monitor${collapsed ? ' is-collapsed' : ''}`}>
             <div className="director-monitor__head">
                 <strong className={recording ? 'is-recording' : undefined}>
-                    {recording ? translate('components.studio.director.director.monitor.pip.61e19907') : translate('components.studio.director.director.monitor.pip.4b34d33b')}
+                    {recording
+                        ? translate('components.studio.director.director.monitor.pip.61e19907')
+                        : translate('components.studio.director.director.monitor.pip.4b34d33b')}
                 </strong>
                 <div className="director-monitor__head-actions">
                     <button
                         type="button"
                         className="director-monitor__toggle"
-                        aria-label={collapsed ? translate('components.studio.director.director.monitor.pip.372fae8b') : translate('components.studio.director.director.monitor.pip.ae33a050')}
+                        aria-label={
+                            collapsed
+                                ? translate('components.studio.director.director.monitor.pip.372fae8b')
+                                : translate('components.studio.director.director.monitor.pip.ae33a050')
+                        }
                         aria-expanded={!collapsed}
                         onClick={() => setCollapsed((v) => !v)}
                     >
-                        {collapsed ? <DownOutlined/> : <UpOutlined/>}
+                        {collapsed ? <DownOutlined /> : <UpOutlined />}
                     </button>
                 </div>
             </div>
@@ -347,48 +386,81 @@ export function DirectorMonitorPip({
                         allowClear
                         options={cameraOptions}
                         onChange={(cameraId) => {
-                            if (cameraId === '@sequence' || modelCameras.some(camera => camera.id === cameraId)) onModelingCameraSelect(cameraId); else {
-                                onModelingCameraSelect(null);
+                            if (cameraId === '@sequence' || modelCameras.some((camera) => camera.id === cameraId))
+                                onModelingCameraSelect(cameraId)
+                            else {
+                                onModelingCameraSelect(null)
                                 onCameraSelect(cameraId ?? null)
                             }
                         }}
                     />
                 ) : null}
                 <div
-                    className={`director-monitor__preview${frame ? ' is-framed' : ''}${!selectedModelView && (!selectedCameraId || selectedCameraLocked) ? ' is-disabled' : ''}`}>
-                    <div ref={host} className="director-monitor__surface"/>
+                    className={`director-monitor__preview${frame ? ' is-framed' : ''}${!selectedModelView && (!selectedCameraId || selectedCameraLocked) ? ' is-disabled' : ''}`}
+                >
+                    <div ref={host} className="director-monitor__surface" />
                     {!selectedModelView && (!selectedCameraId || selectedCameraLocked) ? (
                         <div className="director-monitor__gate">
-                            {selectedCameraLocked ? translate('components.studio.director.director.monitor.pip.f2c54ba0') : translate('components.studio.director.director.monitor.pip.83ae263e')}
+                            {selectedCameraLocked
+                                ? translate('components.studio.director.director.monitor.pip.f2c54ba0')
+                                : translate('components.studio.director.director.monitor.pip.83ae263e')}
                         </div>
                     ) : null}
                 </div>
                 <p className="director-monitor__hint">
-                    {selectedModelView ? translate('components.studio.director.director.monitor.pip.0320f51c') : selectedCameraId && !selectedCameraLocked
-                        ? translate('components.studio.director.director.monitor.pip.4f89f130')
-                        : translate('components.studio.director.director.monitor.pip.106d4d4c')}
+                    {selectedModelView
+                        ? translate('components.studio.director.director.monitor.pip.0320f51c')
+                        : selectedCameraId && !selectedCameraLocked
+                          ? translate('components.studio.director.director.monitor.pip.4f89f130')
+                          : translate('components.studio.director.director.monitor.pip.106d4d4c')}
                 </p>
                 <div className="director-monitor__options">
                     <Checkbox checked={labels} onChange={(e) => setLabels(e.target.checked)}>
-                        {translate('components.studio.director.director.monitor.pip.ab074ecf')}</Checkbox>
+                        {translate('components.studio.director.director.monitor.pip.ab074ecf')}
+                    </Checkbox>
                     <Checkbox checked={frame} onChange={(e) => setFrame(e.target.checked)}>
-                        {translate('components.studio.director.director.monitor.pip.ee884f50')}</Checkbox>
+                        {translate('components.studio.director.director.monitor.pip.ee884f50')}
+                    </Checkbox>
                 </div>
             </div>
             {pending ? (
                 <div className="director-monitor__actions">
-                    <Button size="small" loading={uploading}
-                            onClick={() => void upload(pending)}>{uploading ? translate('components.studio.director.director.monitor.pip.171b1ccb') : translate('components.studio.director.director.monitor.pip.ae7b6489')}</Button>
-                    <Button size="small" disabled={uploading}
-                            onClick={() => setPending(undefined)}>{translate('components.studio.director.director.monitor.pip.28248495')}</Button>
+                    <Button size="small" loading={uploading} onClick={() => void upload(pending)}>
+                        {uploading
+                            ? translate('components.studio.director.director.monitor.pip.171b1ccb')
+                            : translate('components.studio.director.director.monitor.pip.ae7b6489')}
+                    </Button>
+                    <Button size="small" disabled={uploading} onClick={() => setPending(undefined)}>
+                        {translate('components.studio.director.director.monitor.pip.28248495')}
+                    </Button>
                 </div>
             ) : null}
-            <DirectorRecordingDialogs open={recordingOpen} recording={recording} duration={motionDuration}
-                                      progress={progress} mode={mode} resolution={resolution} burn={burn}
-                                      disabledReason={!canvasRuntime?.canEdit ? translate('components.studio.director.director.monitor.pip.367502e3') : !ready || !rendererAvailable ? translate('components.studio.director.director.monitor.pip.c952a345') : uploading ? translate('components.studio.director.director.monitor.pip.ab582103') : pending ? translate('components.studio.director.director.monitor.pip.6129c21c') : ''}
-                                      onClose={() => onRecordingOpenChange(false)} onModeChange={setMode}
-                                      onResolutionChange={setResolution} onBurnChange={setBurn}
-                                      onStart={() => void start()} onAbort={() => abort.current?.abort()}/>
+            <DirectorRecordingDialogs
+                open={recordingOpen}
+                recording={recording}
+                duration={motionDuration}
+                progress={progress}
+                mode={mode}
+                resolution={resolution}
+                burn={burn}
+                disabledReason={
+                    !canvasRuntime?.canEdit
+                        ? translate('components.studio.director.director.monitor.pip.367502e3')
+                        : !ready || !rendererAvailable
+                          ? translate('components.studio.director.director.monitor.pip.c952a345')
+                          : uploading
+                            ? translate('components.studio.director.director.monitor.pip.ab582103')
+                            : pending
+                              ? translate('components.studio.director.director.monitor.pip.6129c21c')
+                              : ''
+                }
+                onClose={() => onRecordingOpenChange(false)}
+                onModeChange={setMode}
+                onResolutionChange={setResolution}
+                onBurnChange={setBurn}
+                onStart={() => void start()}
+                onAbort={() => abort.current?.abort()}
+            />
         </div>
     )
 }

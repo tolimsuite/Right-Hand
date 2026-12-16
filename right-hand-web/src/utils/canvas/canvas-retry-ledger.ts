@@ -1,12 +1,11 @@
-type RetryRecord = { fingerprint: string; operationId: string }
+type RetryRecord = {fingerprint: string; operationId: string}
 type RetryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function createCanvasRetryLedger(storage?: RetryStorage | null) {
     const memory = new Map<string, RetryRecord>()
     const keyFor = (scope: string) => `right_hand:canvas:retry:${scope}`
-    const activeStorage = () => storage === undefined
-        ? (typeof window === 'undefined' ? null : window.sessionStorage)
-        : storage
+    const activeStorage = () =>
+        storage === undefined ? (typeof window === 'undefined' ? null : window.sessionStorage) : storage
 
     const read = (scope: string): RetryRecord | null => {
         const key = keyFor(scope)
@@ -20,8 +19,7 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
                     return parsed as RetryRecord
                 }
             }
-        } catch {
-        }
+        } catch {}
         return memory.get(key) || null
     }
 
@@ -34,8 +32,7 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
             memory.set(key, record)
             try {
                 activeStorage()?.setItem(key, JSON.stringify(record))
-            } catch {
-            }
+            } catch {}
             return record.operationId
         },
         clear(scope: string, fingerprint: string): void {
@@ -44,8 +41,7 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
             memory.delete(key)
             try {
                 activeStorage()?.removeItem(key)
-            } catch {
-            }
+            } catch {}
         }
     }
 }

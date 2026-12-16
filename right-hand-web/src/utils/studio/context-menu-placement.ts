@@ -8,7 +8,7 @@ export interface MenuRect {
 export function placeContextMenu(input: {
     bounds: MenuRect
     anchor: MenuRect
-    size: { width: number; height: number }
+    size: {width: number; height: number}
     submenu?: boolean
 }) {
     const {bounds, anchor, size, submenu = false} = input
@@ -17,8 +17,7 @@ export function placeContextMenu(input: {
     const left = anchor.left - size.width - gap
     const fitsRight = right + size.width <= bounds.right
     const fitsLeft = left >= bounds.left
-    const side = fitsRight || (!fitsLeft && bounds.right - anchor.right >= anchor.left - bounds.left)
-        ? 'right' : 'left'
+    const side = fitsRight || (!fitsLeft && bounds.right - anchor.right >= anchor.left - bounds.left) ? 'right' : 'left'
     const below = submenu ? anchor.top : anchor.bottom + gap
     const above = submenu ? anchor.bottom - size.height : anchor.top - size.height - gap
     const top = below + size.height <= bounds.bottom ? below : above

@@ -20,28 +20,24 @@ import type {
 import {request} from '@/utils/api'
 import {type ListBurstSlot, runListDedupe, unwrap} from '@/utils/business/shared'
 
-export async function userReferenceAudioUpload(
-    body: ReferenceAudioUploadRequest
-): Promise<ReferenceAudioVO> {
-    const res = await request.post<ApiEnvelope<ReferenceAudioVO>>(
-        '/api/user/reference-audio/upload',
-        body
-    )
+export async function userReferenceAudioUpload(body: ReferenceAudioUploadRequest): Promise<ReferenceAudioVO> {
+    const res = await request.post<ApiEnvelope<ReferenceAudioVO>>('/api/user/reference-audio/upload', body)
     return unwrap(res) as ReferenceAudioVO
 }
 
 export async function userReferenceAudioUploadFile(
-    file: File, projectId: number, episodeId?: number
+    file: File,
+    projectId: number,
+    episodeId?: number
 ): Promise<ReferenceAudioVO> {
     const body = new FormData()
     body.append('file', file)
     body.append('projectId', String(projectId))
     if (episodeId && episodeId > 0) body.append('episodeId', String(episodeId))
-    const res = await request.post<ApiEnvelope<ReferenceAudioVO>>(
-        '/api/user/reference-audio/upload-file',
-        body,
-        {timeout: 180_000, headers: {'Content-Type': false} as unknown as Record<string, string>}
-    )
+    const res = await request.post<ApiEnvelope<ReferenceAudioVO>>('/api/user/reference-audio/upload-file', body, {
+        timeout: 180_000,
+        headers: {'Content-Type': false} as unknown as Record<string, string>
+    })
     return unwrap(res)
 }
 
@@ -52,10 +48,7 @@ export async function userReferenceAudioDelete(body: ReferenceAudioDeleteRequest
 export async function userStoryboardGenerateAudio(
     body: StoryboardGenerateAudioRequest
 ): Promise<StoryboardAudioTaskVO> {
-    const res = await request.post<ApiEnvelope<StoryboardAudioTaskVO>>(
-        '/api/user/storyboard/generate/audio',
-        body
-    )
+    const res = await request.post<ApiEnvelope<StoryboardAudioTaskVO>>('/api/user/storyboard/generate/audio', body)
     return unwrap(res)
 }
 
@@ -64,13 +57,8 @@ export async function userStoryboardAudioTask(taskId: number): Promise<Storyboar
     return unwrap(res)
 }
 
-export async function userStoryboardLipSync(
-    body: StoryboardLipSyncRequest
-): Promise<StoryboardLipSyncAcceptVO> {
-    const res = await request.post<ApiEnvelope<StoryboardLipSyncAcceptVO>>(
-        '/api/user/storyboard/lipSync',
-        body
-    )
+export async function userStoryboardLipSync(body: StoryboardLipSyncRequest): Promise<StoryboardLipSyncAcceptVO> {
+    const res = await request.post<ApiEnvelope<StoryboardLipSyncAcceptVO>>('/api/user/storyboard/lipSync', body)
     return unwrap(res)
 }
 
@@ -97,17 +85,12 @@ export async function userStoryboardGenerateAudioBatch(
 export async function userStoryboardGenerateDubbing(
     body: StoryboardGenerateDubbingRequest
 ): Promise<StoryboardDubbingTaskVO> {
-    const res = await request.post<ApiEnvelope<StoryboardDubbingTaskVO>>(
-        '/api/user/storyboard/generate/dubbing',
-        body
-    )
+    const res = await request.post<ApiEnvelope<StoryboardDubbingTaskVO>>('/api/user/storyboard/generate/dubbing', body)
     return unwrap(res)
 }
 
 export async function userStoryboardDubbingTask(taskId: number): Promise<StoryboardDubbingTaskVO> {
-    const res = await request.get<ApiEnvelope<StoryboardDubbingTaskVO>>(
-        `/api/user/storyboard/dubbing/${taskId}`
-    )
+    const res = await request.get<ApiEnvelope<StoryboardDubbingTaskVO>>(`/api/user/storyboard/dubbing/${taskId}`)
     return unwrap(res)
 }
 
@@ -125,29 +108,28 @@ export async function userVoiceLibraryTags(): Promise<VoiceTagBundleData> {
         voiceLibraryTagsInflight,
         voiceLibraryTagsBurst,
         async () => {
-            const res = await request.post<ApiEnvelope<VoiceTagBundleData>>(
-                '/api/user/voice-library/tags',
-                {}
-            )
+            const res = await request.post<ApiEnvelope<VoiceTagBundleData>>('/api/user/voice-library/tags', {})
             return unwrap(res)
         },
         30_000
     )
 }
 
-export async function userVoiceLibraryList(body: {
-    pageNum?: number
-    pageSize?: number
-    language?: string
-    gender?: string
-    ageRange?: string
-    voiceName?: string
-    characterType?: string
-    voiceStyle?: string
-    toneTag?: string
-    emotionTag?: string
-} = {}): Promise<{ data: any[]; total: number }> {
-    const res = await request.post<{ code: number; msg: string; data: any[]; total: number }>(
+export async function userVoiceLibraryList(
+    body: {
+        pageNum?: number
+        pageSize?: number
+        language?: string
+        gender?: string
+        ageRange?: string
+        voiceName?: string
+        characterType?: string
+        voiceStyle?: string
+        toneTag?: string
+        emotionTag?: string
+    } = {}
+): Promise<{data: any[]; total: number}> {
+    const res = await request.post<{code: number; msg: string; data: any[]; total: number}>(
         '/api/user/voice-library/list',
         body
     )

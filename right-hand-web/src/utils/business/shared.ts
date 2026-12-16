@@ -1,4 +1,4 @@
-import type {ApiEnvelope, PaginatedListResult} from '@/types/business-api';
+import type {ApiEnvelope, PaginatedListResult} from '@/types/business-api'
 
 export const API_DEFAULT_PAGE_SIZE = 20
 
@@ -6,7 +6,7 @@ export function unwrap<T>(res: ApiEnvelope<T>): T {
     return res.data as T
 }
 
-export function extractPageRows<T>(res: unknown): { rows: T[]; total: number } {
+export function extractPageRows<T>(res: unknown): {rows: T[]; total: number} {
     const r = res as Record<string, unknown> | null
     if (!r || typeof r !== 'object') return {rows: [], total: 0}
     const rawData = r.data
@@ -41,10 +41,8 @@ export function extractPaginatedResponse<T>(
 ): PaginatedListResult<T> {
     const {rows, total} = extractPageRows<T>(res)
     const r = res as Record<string, unknown> | null
-    const pageNum =
-        r && typeof r.pageNum === 'number' && r.pageNum > 0 ? r.pageNum : fallbackPageNum
-    const pageSize =
-        r && typeof r.pageSize === 'number' && r.pageSize > 0 ? r.pageSize : fallbackPageSize
+    const pageNum = r && typeof r.pageNum === 'number' && r.pageNum > 0 ? r.pageNum : fallbackPageNum
+    const pageSize = r && typeof r.pageSize === 'number' && r.pageSize > 0 ? r.pageSize : fallbackPageSize
     return {
         rows,
         total,
@@ -75,8 +73,8 @@ export function stableRequestKey(body: unknown): string {
 }
 
 export type ListBurstSlot<T> = {
-    current: { key: string; data: T; at: number } | null
-    entries?: Map<string, { data: T; at: number }>
+    current: {key: string; data: T; at: number} | null
+    entries?: Map<string, {data: T; at: number}>
 }
 
 export function runListDedupe<T>(
@@ -88,18 +86,17 @@ export function runListDedupe<T>(
 ): Promise<T> {
     const now = Date.now()
     if (burst.current === null && burst.entries?.size) burst.entries.clear()
-    const entries = burst.entries ?? new Map<string, { data: T; at: number }>()
+    const entries = burst.entries ?? new Map<string, {data: T; at: number}>()
     burst.entries = entries
-    const b = entries.get(key) ?? (burst.current?.key === key
-        ? {data: burst.current.data, at: burst.current.at}
-        : undefined)
+    const b =
+        entries.get(key) ?? (burst.current?.key === key ? {data: burst.current.data, at: burst.current.at} : undefined)
     if (b && now - b.at < burstMs) {
         return Promise.resolve(b.data)
     }
     if (b && now - b.at >= burstMs) entries.delete(key)
     const existing = inflight.get(key)
     if (existing) return existing
-    const self: { p?: Promise<T> } = {}
+    const self: {p?: Promise<T>} = {}
     const p = (async () => {
         const data = await fetcher()
         if (inflight.get(key) === self.p) {

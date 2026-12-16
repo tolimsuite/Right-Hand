@@ -3,10 +3,10 @@
 import {useTranslation} from '@/locales'
 import {useState} from 'react'
 import type {CanvasSkillDraft, CanvasSkillResource} from '@/types/canvas-skill-api'
-import type {UserModelListItem} from "@/types/business-api"
+import type {UserModelListItem} from '@/types/business-api'
 import {StudioIconGlyph} from '@/components/studio/theme/studio-icon-glyph'
-import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from "@/components/canvas/chrome/canvas-dropdown-menu"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from '@/components/canvas/chrome/canvas-dropdown-menu'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {skillReferencePathValid} from '@/utils/studio/canvas-skill-authoring'
 
 const FILE_KEYS = ['skillMarkdown', 'systemPrompt', 'settings'] as const
@@ -32,7 +32,7 @@ function asContract(value: unknown): Record<string, unknown> | undefined {
     return value as Record<string, unknown>
 }
 
-function ContractFields({schema}: { schema: Record<string, unknown> }) {
+function ContractFields({schema}: {schema: Record<string, unknown>}) {
     const translate = useTranslation()
     const properties = asContract(schema.properties)
     const fields = Object.entries(properties ?? {})
@@ -45,28 +45,56 @@ function ContractFields({schema}: { schema: Record<string, unknown> }) {
                 const child = asContract(field) ?? {}
                 return (
                     <li key={name}>
-                        {required.includes(name)
-                            ? translate('components.studio.skills.studio.skill.draft.editor.8a77e391', {
+                        {required.includes(name) ? (
+                            translate('components.studio.skills.studio.skill.draft.editor.8a77e391', {
                                 p0: name,
-                                p1: String(child.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145'))
+                                p1: String(
+                                    child.type ??
+                                        translate('components.studio.skills.studio.skill.draft.editor.573b1145')
+                                )
                             })
-                            : <>
-                                <code>{name}</code> · {String(child.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145'))}</>}
+                        ) : (
+                            <>
+                                <code>{name}</code> ·{' '}
+                                {String(
+                                    child.type ??
+                                        translate('components.studio.skills.studio.skill.draft.editor.573b1145')
+                                )}
+                            </>
+                        )}
                         {typeof child.description === 'string' ? <div>{child.description}</div> : null}
-                        {Array.isArray(child.enum) ?
-                            <div>{translate('components.studio.skills.studio.skill.draft.editor.13b58744', {p0: (JSON.stringify(child.enum)) ?? ''})}</div> : null}
-                        <ContractFields schema={child}/>
+                        {Array.isArray(child.enum) ? (
+                            <div>
+                                {translate('components.studio.skills.studio.skill.draft.editor.13b58744', {
+                                    p0: JSON.stringify(child.enum) ?? ''
+                                })}
+                            </div>
+                        ) : null}
+                        <ContractFields schema={child} />
                     </li>
                 )
             })}
-            {items ?
-                <li>{translate('components.studio.skills.studio.skill.draft.editor.3c452ca8', {p0: (String(items.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145'))) ?? ''})}<ContractFields
-                    schema={items}/></li> : null}
+            {items ? (
+                <li>
+                    {translate('components.studio.skills.studio.skill.draft.editor.3c452ca8', {
+                        p0:
+                            String(
+                                items.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145')
+                            ) ?? ''
+                    })}
+                    <ContractFields schema={items} />
+                </li>
+            ) : null}
         </ul>
     )
 }
 
-function DraftContract({label, value, disabled, onChange}: {
+function DraftContract({
+    label,
+    value,
+    disabled,
+    onChange
+}: {
     label: string
     value?: string | null
     disabled: boolean
@@ -77,50 +105,81 @@ function DraftContract({label, value, disabled, onChange}: {
     let schema: Record<string, unknown> | undefined
     try {
         schema = asContract(JSON.parse(value?.trim() || '{}'))
-    } catch {
-    }
+    } catch {}
     const examples = Array.isArray(schema?.examples) ? schema.examples : []
     const inputModeKey = INPUT_MODE_LABEL_KEYS.get(String(schema?.['x-studio-input-mode'] ?? ''))
     const inputMode = inputModeKey ? translate(inputModeKey) : undefined
     return (
-        <section className="studio-skill-contract"
-                 aria-label={translate('components.studio.skills.studio.skill.draft.editor.c784bf8d', {p0: label})}>
-            <h4>{translate('components.studio.skills.studio.skill.draft.editor.a31d2122', {p0: (label) ?? ''})}</h4>
-            {!schema ?
-                <p role="alert">{translate('components.studio.skills.studio.skill.draft.editor.c694e3e1')}</p> : <>
+        <section
+            className="studio-skill-contract"
+            aria-label={translate('components.studio.skills.studio.skill.draft.editor.c784bf8d', {p0: label})}
+        >
+            <h4>{translate('components.studio.skills.studio.skill.draft.editor.a31d2122', {p0: label ?? ''})}</h4>
+            {!schema ? (
+                <p role="alert">{translate('components.studio.skills.studio.skill.draft.editor.c694e3e1')}</p>
+            ) : (
+                <>
                     {inputMode ? <p>{inputMode}</p> : null}
-                    {typeof schema.type === 'string' ?
-                        <p>{translate('components.studio.skills.studio.skill.draft.editor.80dc6031', {p0: (schema.type) ?? ''})}</p> : null}
-                    <ContractFields schema={schema}/>
-                    {!inputMode && !Object.keys(schema).some((key) => !['examples', 'title', 'description'].includes(key))
-                        ? <p>{translate('components.studio.skills.studio.skill.draft.editor.6efbca53')}</p> : null}
-                </>}
-            <h4>{translate('components.studio.skills.studio.skill.draft.editor.6c509d45', {p0: (label) ?? ''})}</h4>
-            {examples.length ? <ol>{examples.map((example, index) => (
-                <li key={index}>
-                    <pre>{JSON.stringify(example, null, 2)}</pre>
-                </li>
-            ))}</ol> : <p>{translate('components.studio.skills.studio.skill.draft.editor.8a2ab0db')}</p>}
-            <button type="button" disabled={disabled} aria-expanded={unlocked && !disabled}
-                    onClick={() => setUnlocked(!unlocked)}>
+                    {typeof schema.type === 'string' ? (
+                        <p>
+                            {translate('components.studio.skills.studio.skill.draft.editor.80dc6031', {
+                                p0: schema.type ?? ''
+                            })}
+                        </p>
+                    ) : null}
+                    <ContractFields schema={schema} />
+                    {!inputMode &&
+                    !Object.keys(schema).some((key) => !['examples', 'title', 'description'].includes(key)) ? (
+                        <p>{translate('components.studio.skills.studio.skill.draft.editor.6efbca53')}</p>
+                    ) : null}
+                </>
+            )}
+            <h4>{translate('components.studio.skills.studio.skill.draft.editor.6c509d45', {p0: label ?? ''})}</h4>
+            {examples.length ? (
+                <ol>
+                    {examples.map((example, index) => (
+                        <li key={index}>
+                            <pre>{JSON.stringify(example, null, 2)}</pre>
+                        </li>
+                    ))}
+                </ol>
+            ) : (
+                <p>{translate('components.studio.skills.studio.skill.draft.editor.8a2ab0db')}</p>
+            )}
+            <button
+                type="button"
+                disabled={disabled}
+                aria-expanded={unlocked && !disabled}
+                onClick={() => setUnlocked(!unlocked)}
+            >
                 {translate('components.studio.skills.studio.skill.draft.editor.98ebd967', {
-                    p0: (unlocked && !disabled ? translate('components.studio.skills.studio.skill.draft.editor.59f11a9e') : translate('components.studio.skills.studio.skill.draft.editor.ab67ace8')) ?? '',
-                    p1: (label) ?? ''
-                })}</button>
-            {unlocked && !disabled ?
-                <label>{translate('components.studio.skills.studio.skill.draft.editor.e6f0dff7', {p0: (label) ?? ''})}<textarea
-                    spellCheck={false} value={value ?? ''} onChange={(event) => onChange(event.target.value)}/>
-                </label> : null}
+                    p0:
+                        (unlocked && !disabled
+                            ? translate('components.studio.skills.studio.skill.draft.editor.59f11a9e')
+                            : translate('components.studio.skills.studio.skill.draft.editor.ab67ace8')) ?? '',
+                    p1: label ?? ''
+                })}
+            </button>
+            {unlocked && !disabled ? (
+                <label>
+                    {translate('components.studio.skills.studio.skill.draft.editor.e6f0dff7', {p0: label ?? ''})}
+                    <textarea
+                        spellCheck={false}
+                        value={value ?? ''}
+                        onChange={(event) => onChange(event.target.value)}
+                    />
+                </label>
+            ) : null}
         </section>
     )
 }
 
 export function StudioSkillDraftEditor({
-                                           draft,
-                                           onChange,
-                                           disabled,
-                                           models
-                                       }: {
+    draft,
+    onChange,
+    disabled,
+    models
+}: {
     draft: CanvasSkillDraft
     onChange: (next: CanvasSkillDraft) => void
     disabled: boolean
@@ -174,8 +233,10 @@ export function StudioSkillDraftEditor({
     }
     return (
         <div className="studio-skill-files">
-            <nav className="studio-skill-files__tree"
-                 aria-label={translate('components.studio.skills.studio.skill.draft.editor.1a590825')}>
+            <nav
+                className="studio-skill-files__tree"
+                aria-label={translate('components.studio.skills.studio.skill.draft.editor.1a590825')}
+            >
                 <small>{translate('components.studio.skills.studio.skill.draft.editor.1005ad5d')}</small>
                 {FILE_KEYS.map((key) => {
                     const label = fileLabel(key, translate)
@@ -186,13 +247,17 @@ export function StudioSkillDraftEditor({
                                 aria-current={file === key ? 'page' : undefined}
                                 onClick={() => setFile(key)}
                             >
-                                <StudioIconGlyph name={key === 'settings' ? 'settings' : 'nodeText'}/>
+                                <StudioIconGlyph name={key === 'settings' ? 'settings' : 'nodeText'} />
                                 <span>{label}</span>
                             </button>
                         </StudioCanvasTooltip>
                     )
                 })}
-                <small>{translate('components.studio.skills.studio.skill.draft.editor.543a41aa', {p0: (resources.length) ?? ''})}</small>
+                <small>
+                    {translate('components.studio.skills.studio.skill.draft.editor.543a41aa', {
+                        p0: resources.length ?? ''
+                    })}
+                </small>
                 {resources.map((item, i) => (
                     <StudioCanvasTooltip key={item.resourceKey} title={item.filePath}>
                         <button
@@ -200,24 +265,26 @@ export function StudioSkillDraftEditor({
                             aria-current={index === i ? 'page' : undefined}
                             onClick={() => setFile(`reference:${i}`)}
                         >
-                            <StudioIconGlyph name="library"/>
+                            <StudioIconGlyph name="library" />
                             <span>{item.filePath}</span>
                         </button>
                     </StudioCanvasTooltip>
                 ))}
                 <label className="studio-skill-add-file">
-                    {translate('components.studio.skills.studio.skill.draft.editor.a58b65f4')}<input
-                    disabled={disabled}
-                    value={path}
-                    onChange={(event) => {
-                        setPath(event.target.value)
-                        setPathError('')
-                    }}
-                    placeholder="references/method.md"
-                />
+                    {translate('components.studio.skills.studio.skill.draft.editor.a58b65f4')}
+                    <input
+                        disabled={disabled}
+                        value={path}
+                        onChange={(event) => {
+                            setPath(event.target.value)
+                            setPathError('')
+                        }}
+                        placeholder="references/method.md"
+                    />
                 </label>
                 <button type="button" disabled={disabled || !path.trim()} onClick={addFile}>
-                    {translate('components.studio.skills.studio.skill.draft.editor.6f2a116c')}</button>
+                    {translate('components.studio.skills.studio.skill.draft.editor.6f2a116c')}
+                </button>
                 {pathError ? <p role="alert">{pathError}</p> : null}
                 <small>{translate('components.studio.skills.studio.skill.draft.editor.7302617a')}</small>
             </nav>
@@ -226,7 +293,8 @@ export function StudioSkillDraftEditor({
                     <strong>
                         {resource
                             ? resource.filePath
-                            : fileLabel(file as FileKey, translate) || translate('components.studio.skills.studio.skill.draft.editor.b4c9f1c1')}
+                            : fileLabel(file as FileKey, translate) ||
+                              translate('components.studio.skills.studio.skill.draft.editor.b4c9f1c1')}
                     </strong>
                     {resource ? (
                         <button
@@ -237,7 +305,8 @@ export function StudioSkillDraftEditor({
                                 setFile('skillMarkdown')
                             }}
                         >
-                            {translate('components.studio.skills.studio.skill.draft.editor.5cbb62ef')}</button>
+                            {translate('components.studio.skills.studio.skill.draft.editor.5cbb62ef')}
+                        </button>
                     ) : (
                         <span>{translate('components.studio.skills.studio.skill.draft.editor.fd5e79c6')}</span>
                     )}
@@ -245,47 +314,55 @@ export function StudioSkillDraftEditor({
                 {file === 'settings' ? (
                     <div className="studio-skill-settings">
                         <label>
-                            {translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}<StudioCanvasDropdownPopover
-                            ariaLabel={translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}
-                            open={modelOpen && !disabled}
-                            onOpenChange={setModelOpen}
-                            placement="bottomLeft"
-                            items={[
-                                ...models.map((model) => ({
-                                    key: model.modelCode,
-                                    label: model.modelName || model.modelCode
-                                })),
-                                ...(draft.defaultModelCode &&
-                                !models.some((model) => model.modelCode === draft.defaultModelCode)
-                                    ? [
-                                        {
-                                            key: draft.defaultModelCode,
-                                            label: translate('components.studio.skills.studio.skill.draft.editor.0119baad', {p0: (draft.defaultModelCode) ?? ''})
-                                        }
-                                    ]
-                                    : [])
-                            ].map((item) => ({...item, disabled}))}
-                            activeKey={draft.defaultModelCode}
-                            onSelect={(code) =>
-                                patch({
-                                    defaultModelCode: code,
-                                    modelCode: code,
-                                    selectableModelCodes: [
-                                        ...new Set([...(draft.selectableModelCodes || []), code])
-                                    ]
-                                })
-                            }
-                            trigger={
-                                <button type="button"
-                                        aria-label={translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}
-                                        disabled={disabled}>
-                                    {models.find((model) => model.modelCode === draft.defaultModelCode)
+                            {translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}
+                            <StudioCanvasDropdownPopover
+                                ariaLabel={translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}
+                                open={modelOpen && !disabled}
+                                onOpenChange={setModelOpen}
+                                placement="bottomLeft"
+                                items={[
+                                    ...models.map((model) => ({
+                                        key: model.modelCode,
+                                        label: model.modelName || model.modelCode
+                                    })),
+                                    ...(draft.defaultModelCode &&
+                                    !models.some((model) => model.modelCode === draft.defaultModelCode)
+                                        ? [
+                                              {
+                                                  key: draft.defaultModelCode,
+                                                  label: translate(
+                                                      'components.studio.skills.studio.skill.draft.editor.0119baad',
+                                                      {p0: draft.defaultModelCode ?? ''}
+                                                  )
+                                              }
+                                          ]
+                                        : [])
+                                ].map((item) => ({...item, disabled}))}
+                                activeKey={draft.defaultModelCode}
+                                onSelect={(code) =>
+                                    patch({
+                                        defaultModelCode: code,
+                                        modelCode: code,
+                                        selectableModelCodes: [
+                                            ...new Set([...(draft.selectableModelCodes || []), code])
+                                        ]
+                                    })
+                                }
+                                trigger={
+                                    <button
+                                        type="button"
+                                        aria-label={translate(
+                                            'components.studio.skills.studio.skill.draft.editor.09b54b75'
+                                        )}
+                                        disabled={disabled}
+                                    >
+                                        {models.find((model) => model.modelCode === draft.defaultModelCode)
                                             ?.modelName ||
-                                        draft.defaultModelCode ||
-                                        translate('components.studio.skills.studio.skill.draft.editor.47eb1006')}
-                                </button>
-                            }
-                        />
+                                            draft.defaultModelCode ||
+                                            translate('components.studio.skills.studio.skill.draft.editor.47eb1006')}
+                                    </button>
+                                }
+                            />
                         </label>
                         <fieldset disabled={disabled}>
                             <legend>{translate('components.studio.skills.studio.skill.draft.editor.6746539b')}</legend>
@@ -304,7 +381,9 @@ export function StudioSkillDraftEditor({
                                                 patch({
                                                     selectableModelCodes: event.target.checked
                                                         ? [...(draft.selectableModelCodes || []), code]
-                                                        : (draft.selectableModelCodes || []).filter((item) => item !== code)
+                                                        : (draft.selectableModelCodes || []).filter(
+                                                              (item) => item !== code
+                                                          )
                                                 })
                                             }
                                         />
@@ -317,7 +396,17 @@ export function StudioSkillDraftEditor({
                             {(['maxOutputTokens', 'contextWindowTokens', 'safetyMarginTokens'] as const).map(
                                 (key, i) => (
                                     <label key={key}>
-                                        {[translate('components.studio.skills.studio.skill.draft.editor.0496fe0c'), translate('components.studio.skills.studio.skill.draft.editor.7b1f0a4f'), translate('components.studio.skills.studio.skill.draft.editor.6f1bbd08')][i]}
+                                        {
+                                            [
+                                                translate(
+                                                    'components.studio.skills.studio.skill.draft.editor.0496fe0c'
+                                                ),
+                                                translate(
+                                                    'components.studio.skills.studio.skill.draft.editor.7b1f0a4f'
+                                                ),
+                                                translate('components.studio.skills.studio.skill.draft.editor.6f1bbd08')
+                                            ][i]
+                                        }
                                         <input
                                             disabled={disabled}
                                             type="number"
@@ -332,11 +421,14 @@ export function StudioSkillDraftEditor({
                                 )
                             )}
                         </div>
-                        {(
-                            ['modelConfigJson', 'definitionJson'] as const
-                        ).map((key, i) => (
+                        {(['modelConfigJson', 'definitionJson'] as const).map((key, i) => (
                             <label key={key}>
-                                {[translate('components.studio.skills.studio.skill.draft.editor.acec3ad9'), translate('components.studio.skills.studio.skill.draft.editor.dd38498d')][i]}
+                                {
+                                    [
+                                        translate('components.studio.skills.studio.skill.draft.editor.acec3ad9'),
+                                        translate('components.studio.skills.studio.skill.draft.editor.dd38498d')
+                                    ][i]
+                                }
                                 <textarea
                                     disabled={disabled}
                                     spellCheck={false}
@@ -345,21 +437,39 @@ export function StudioSkillDraftEditor({
                                 />
                             </label>
                         ))}
-                        <DraftContract key={`input:${draft.skillId}:${draft.draftId}`}
-                                       label={translate('components.studio.skills.studio.skill.draft.editor.fbe8f4ca')}
-                                       value={draft.inputSchemaJson} disabled={disabled}
-                                       onChange={(inputSchemaJson) => patch({inputSchemaJson})}/>
-                        <DraftContract key={`output:${draft.skillId}:${draft.draftId}`}
-                                       label={translate('components.studio.skills.studio.skill.draft.editor.cc3e8b15')}
-                                       value={draft.outputSchemaJson} disabled={disabled}
-                                       onChange={(outputSchemaJson) => patch({outputSchemaJson})}/>
+                        <DraftContract
+                            key={`input:${draft.skillId}:${draft.draftId}`}
+                            label={translate('components.studio.skills.studio.skill.draft.editor.fbe8f4ca')}
+                            value={draft.inputSchemaJson}
+                            disabled={disabled}
+                            onChange={(inputSchemaJson) => patch({inputSchemaJson})}
+                        />
+                        <DraftContract
+                            key={`output:${draft.skillId}:${draft.draftId}`}
+                            label={translate('components.studio.skills.studio.skill.draft.editor.cc3e8b15')}
+                            value={draft.outputSchemaJson}
+                            disabled={disabled}
+                            onChange={(outputSchemaJson) => patch({outputSchemaJson})}
+                        />
                         <fieldset disabled={disabled}>
                             <legend>{translate('components.studio.skills.studio.skill.draft.editor.6abd532c')}</legend>
                             {(draft.relations || []).map((relation, i) => (
                                 <div className="studio-skill-dependency" key={i}>
                                     {(['relationKey', 'childSkillId', 'childVersionId'] as const).map((key, j) => (
                                         <label key={key}>
-                                            {[translate('components.studio.skills.studio.skill.draft.editor.42f9e1bb'), translate('components.studio.skills.studio.skill.draft.editor.b9cebb01'), translate('components.studio.skills.studio.skill.draft.editor.78099892')][j]}
+                                            {
+                                                [
+                                                    translate(
+                                                        'components.studio.skills.studio.skill.draft.editor.42f9e1bb'
+                                                    ),
+                                                    translate(
+                                                        'components.studio.skills.studio.skill.draft.editor.b9cebb01'
+                                                    ),
+                                                    translate(
+                                                        'components.studio.skills.studio.skill.draft.editor.78099892'
+                                                    )
+                                                ][j]
+                                            }
                                             <input
                                                 value={relation[key]}
                                                 onChange={(event) =>
@@ -381,9 +491,9 @@ export function StudioSkillDraftEditor({
                                                     relations: (draft.relations || []).map((item, index) =>
                                                         index === i
                                                             ? {
-                                                                ...item,
-                                                                requiredFlag: event.target.checked
-                                                            }
+                                                                  ...item,
+                                                                  requiredFlag: event.target.checked
+                                                              }
                                                             : item
                                                     )
                                                 })
@@ -399,7 +509,8 @@ export function StudioSkillDraftEditor({
                                             })
                                         }
                                     >
-                                        {translate('components.studio.skills.studio.skill.draft.editor.b73d355c')}</button>
+                                        {translate('components.studio.skills.studio.skill.draft.editor.b73d355c')}
+                                    </button>
                                 </div>
                             ))}
                             <button
@@ -419,7 +530,8 @@ export function StudioSkillDraftEditor({
                                     })
                                 }
                             >
-                                {translate('components.studio.skills.studio.skill.draft.editor.bdd5006c')}</button>
+                                {translate('components.studio.skills.studio.skill.draft.editor.bdd5006c')}
+                            </button>
                             <small>{translate('components.studio.skills.studio.skill.draft.editor.7035a0a9')}</small>
                         </fieldset>
                     </div>
@@ -427,23 +539,27 @@ export function StudioSkillDraftEditor({
                     <>
                         <div className="studio-skill-resource-meta">
                             <label>
-                                {translate('components.studio.skills.studio.skill.draft.editor.e63ff9fe')}<input
-                                disabled={disabled}
-                                value={resource.resourceKey}
-                                onChange={(event) => patchResource({resourceKey: event.target.value})}
-                            />
+                                {translate('components.studio.skills.studio.skill.draft.editor.e63ff9fe')}
+                                <input
+                                    disabled={disabled}
+                                    value={resource.resourceKey}
+                                    onChange={(event) => patchResource({resourceKey: event.target.value})}
+                                />
                             </label>
                             <label>
-                                {translate('components.studio.skills.studio.skill.draft.editor.433fb32a')}<input
-                                disabled={disabled}
-                                value={resource.routeJson || '{}'}
-                                onChange={(event) => patchResource({routeJson: event.target.value})}
-                            />
+                                {translate('components.studio.skills.studio.skill.draft.editor.433fb32a')}
+                                <input
+                                    disabled={disabled}
+                                    value={resource.routeJson || '{}'}
+                                    onChange={(event) => patchResource({routeJson: event.target.value})}
+                                />
                             </label>
                         </div>
                         <textarea
                             className="studio-skill-document"
-                            aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', {p0: (resource.filePath) ?? ''})}
+                            aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', {
+                                p0: resource.filePath ?? ''
+                            })}
                             disabled={disabled}
                             spellCheck={false}
                             value={resource.content}
@@ -453,7 +569,9 @@ export function StudioSkillDraftEditor({
                 ) : (
                     <textarea
                         className="studio-skill-document"
-                        aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', {p0: fileLabel(file as FileKey, translate)})}
+                        aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', {
+                            p0: fileLabel(file as FileKey, translate)
+                        })}
                         disabled={disabled}
                         spellCheck={false}
                         value={file === 'systemPrompt' ? draft.systemPrompt || '' : draft.skillMarkdown || ''}

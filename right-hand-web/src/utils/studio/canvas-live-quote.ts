@@ -20,20 +20,23 @@ export function buildStudioCanvasLiveQuote(input: {
     if (!modelCode) return null
     const kind = input.node.data.kind
     if (kind === 'image') return imageQuote(input.node, modelCode, input.prompt, input.model)
-    if (kind === 'video') return videoQuote(input.node, modelCode, input.prompt, input.promptOptional === true, input.model)
+    if (kind === 'video')
+        return videoQuote(input.node, modelCode, input.prompt, input.promptOptional === true, input.model)
     if (kind === 'text') return textQuote(modelCode, input.prompt)
     return null
 }
 
-function imageQuote(node: StudioCanvasNode, modelCode: string, prompt: string, model?: UserModelListItem | null): BillingQuoteRequest {
+function imageQuote(
+    node: StudioCanvasNode,
+    modelCode: string,
+    prompt: string,
+    model?: UserModelListItem | null
+): BillingQuoteRequest {
     const settings = studioCanvasImageParameters(node, model)
     const resolvedPrompt = studioCanvasImagePrompt(node, prompt)
     const referenceImageCount = imageReferenceCount(node)
-    const generateMode = referenceImageCount <= 0
-        ? 'TEXT_TO_IMAGE'
-        : node.data.mediaUrl
-            ? 'IMAGE_EDIT'
-            : 'IMAGE_TO_IMAGE'
+    const generateMode =
+        referenceImageCount <= 0 ? 'TEXT_TO_IMAGE' : node.data.mediaUrl ? 'IMAGE_EDIT' : 'IMAGE_TO_IMAGE'
     const count = settings.expectedImageCount
     const {size, aspectRatio} = settings
     return {
@@ -65,15 +68,21 @@ function videoQuote(
     const capabilityCode = videoCapability(node, model)
     const durationSeconds = videoDurationSeconds(node) ?? settings.durationSeconds
     const {aspectRatio} = settings
-    const imageUrls = canvasVideoUsesFirstFrame(capabilityCode) ? [...new Set((node.data.composerRefs ?? [])
-        .filter((ref) => ref.mediaKind === 'image' && ref.previewUrl)
-        .map((ref) => ref.previewUrl!.trim())
-        .filter(Boolean))] : []
+    const imageUrls = canvasVideoUsesFirstFrame(capabilityCode)
+        ? [
+              ...new Set(
+                  (node.data.composerRefs ?? [])
+                      .filter((ref) => ref.mediaKind === 'image' && ref.previewUrl)
+                      .map((ref) => ref.previewUrl!.trim())
+                      .filter(Boolean)
+              )
+          ]
+        : []
     const selectedFirst = options.startFrameUrl?.trim()
     const firstFrame = selectedFirst && imageUrls.includes(selectedFirst) ? selectedFirst : imageUrls[0]
     const selectedLast = options.endFrameEnabled ? options.endFrameUrl?.trim() : undefined
-    const lastFrame = selectedLast && selectedLast !== firstFrame && imageUrls.includes(selectedLast)
-        ? selectedLast : undefined
+    const lastFrame =
+        selectedLast && selectedLast !== firstFrame && imageUrls.includes(selectedLast) ? selectedLast : undefined
     const referenceImages = imageUrls.filter((url) => url !== firstFrame && url !== lastFrame)
     const quoteOptions = {
         ...settings.parameters,
@@ -115,7 +124,8 @@ function resolveVideoPrompt(node: StudioCanvasNode, prompt: string, promptOption
         if (composed) return composed
         return promptOptional ? '' : null
     }
-    if (node.data.videoPurpose === 'reshoot') return typed || translateGlobal('components.utils.studio.canvas.live.quote.c2f3d925')
+    if (node.data.videoPurpose === 'reshoot')
+        return typed || translateGlobal('components.utils.studio.canvas.live.quote.c2f3d925')
     if (typed) return prompt
     if (promptOptional) return ''
     return translateGlobal('components.utils.studio.canvas.live.quote.cf9c3c3d')
@@ -130,8 +140,9 @@ function videoCapability(node: StudioCanvasNode, model?: UserModelListItem | nul
 }
 
 function videoDurationSeconds(node: StudioCanvasNode): number | undefined {
-    const clip = node.data.videoSubjectEdit?.range
-        ?? (node.data.videoPurpose === 'reshoot' ? node.data.videoToolOptions?.clipRange : undefined)
+    const clip =
+        node.data.videoSubjectEdit?.range ??
+        (node.data.videoPurpose === 'reshoot' ? node.data.videoToolOptions?.clipRange : undefined)
     if (clip) {
         const seconds = Math.ceil(clip.endSeconds - clip.startSeconds)
         if (Number.isFinite(seconds) && seconds >= 1) return seconds
@@ -141,13 +152,22 @@ function videoDurationSeconds(node: StudioCanvasNode): number | undefined {
 
 function imageReferenceCount(node: StudioCanvasNode): number {
     const keys = new Set<string>()
-    const resourceId = (value: unknown) => /^\d+$/.test(String(value ?? '')) && String(value) !== '0' ? String(value) : undefined
+    const resourceId = (value: unknown) =>
+        /^\d+$/.test(String(value ?? '')) && String(value) !== '0' ? String(value) : undefined
     const primary = resourceId(node.data.canvasPrimaryResourceId)
     if (node.data.mediaUrl) keys.add(primary ? `resource:${primary}` : `url:${node.data.mediaUrl}`)
     for (const ref of node.data.composerRefs ?? []) {
         if (ref.mediaKind !== 'image') continue
         const id = resourceId(ref.assetId) ?? (ref.previewUrl === node.data.mediaUrl ? primary : undefined)
-        keys.add(id ? `resource:${id}` : ref.nodeId ? `node:${ref.nodeId}` : ref.previewUrl ? `url:${ref.previewUrl}` : `ref:${ref.id}`)
+        keys.add(
+            id
+                ? `resource:${id}`
+                : ref.nodeId
+                  ? `node:${ref.nodeId}`
+                  : ref.previewUrl
+                    ? `url:${ref.previewUrl}`
+                    : `ref:${ref.id}`
+        )
     }
     return keys.size
 }

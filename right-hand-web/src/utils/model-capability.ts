@@ -51,8 +51,8 @@ export function findModelCapability(
     item: UserModelListItem | null | undefined,
     capabilityCode: string
 ): AvailableCapability | undefined {
-    return item?.availableCapabilities?.find((capability) =>
-        capability.code === capabilityCode || capability.generateMode === capabilityCode
+    return item?.availableCapabilities?.find(
+        (capability) => capability.code === capabilityCode || capability.generateMode === capabilityCode
     )
 }
 
@@ -60,11 +60,12 @@ export function modelSupportsCapability(
     item: UserModelListItem | null | undefined,
     capabilityCode: string
 ): item is UserModelListItem {
-    return Boolean(item && (
-        item.capabilityCode === capabilityCode
-        || item.generateMode === capabilityCode
-        || findModelCapability(item, capabilityCode)
-    ))
+    return Boolean(
+        item &&
+        (item.capabilityCode === capabilityCode ||
+            item.generateMode === capabilityCode ||
+            findModelCapability(item, capabilityCode))
+    )
 }
 
 export function modelForCapability(
@@ -95,9 +96,7 @@ function normalizeSizeCode(raw: string): string {
     return t.toLowerCase()
 }
 
-export function resolveCapabilityRecord(
-    item?: UserModelListItem | null
-): Record<string, unknown> {
+export function resolveCapabilityRecord(item?: UserModelListItem | null): Record<string, unknown> {
     const raw = item?.capability as unknown
     if (!raw) return {}
     if (typeof raw === 'string') {
@@ -144,7 +143,7 @@ export function resolveModelSizeOptions(item?: UserModelListItem | null): string
     const cap = resolveCapabilityRecord(item)
     const fromCap = readStringOptions(cap.sizeOptions)
     if (fromCap.length) return fromCap
-    const root = item as (UserModelListItem & { sizeOptions?: unknown }) | null | undefined
+    const root = item as (UserModelListItem & {sizeOptions?: unknown}) | null | undefined
     return readStringOptions(root?.sizeOptions)
 }
 
@@ -173,20 +172,25 @@ export function pickMatchedOption(
 }
 
 export function resolveImageGenParamsForModel(
-    current: { resolution?: string | null; aspectRatio?: string | null },
+    current: {resolution?: string | null; aspectRatio?: string | null},
     item?: UserModelListItem | null,
-    opts?: { forceModelDefaults?: boolean }
-): { resolution: string; aspectRatio: string } {
+    opts?: {forceModelDefaults?: boolean}
+): {resolution: string; aspectRatio: string} {
     const cap = resolveCapabilityRecord(item)
     const sizeOpts = resolveModelSizeOptions(item)
     const ratioOpts = resolveModelAspectRatioOptions(item)
     const defaultSize = String(cap.defaultSize || item?.defaultSizeCode || '').trim()
     const defaultRatio = String(cap.defaultAspectRatio || item?.defaultAspectRatio || '').trim()
     const force = Boolean(opts?.forceModelDefaults)
-    const fixed = resolveFixedImageSizeSelection(parseModelCapability(item), force ? {} : {
-        aspectRatio: current.aspectRatio,
-        quality: current.resolution
-    })
+    const fixed = resolveFixedImageSizeSelection(
+        parseModelCapability(item),
+        force
+            ? {}
+            : {
+                  aspectRatio: current.aspectRatio,
+                  quality: current.resolution
+              }
+    )
     if (fixed) return {resolution: fixed.quality, aspectRatio: fixed.aspectRatio}
     return {
         resolution: pickMatchedOption(force ? '' : current.resolution, sizeOpts, defaultSize),
@@ -195,9 +199,9 @@ export function resolveImageGenParamsForModel(
 }
 
 export function resolveImageGenParamsFromAgentDefaults(
-    current: { resolution?: string | null; aspectRatio?: string | null },
+    current: {resolution?: string | null; aspectRatio?: string | null},
     item?: UserModelListItem | null
-): { resolution: string; aspectRatio: string } {
+): {resolution: string; aspectRatio: string} {
     const modelDefaults = resolveImageGenParamsForModel({}, item, {
         forceModelDefaults: true
     })
@@ -280,67 +284,66 @@ function formatSizeLabel(code: string): string {
     return code
 }
 
-export function parseModelCapability(item?: UserModelListItem | null, parameters?: Record<string, unknown>, allowAutomaticDuration = false): ModelCapabilitySnapshot {
+export function parseModelCapability(
+    item?: UserModelListItem | null,
+    parameters?: Record<string, unknown>,
+    allowAutomaticDuration = false
+): ModelCapabilitySnapshot {
     const cap = resolveCapabilityRecord(item)
     const aspectFromCap = resolveModelAspectRatioOptions(item)
     const sizeFromCap = resolveModelSizeOptions(item).map(normalizeSizeCode).filter(Boolean)
 
     const aspectRatioOptions =
-        aspectFromCap.length > 0
-            ? aspectFromCap
-            : item?.supportsAspectRatio === false
-                ? []
-                : [...DEFAULT_ASPECT_RATIOS]
+        aspectFromCap.length > 0 ? aspectFromCap : item?.supportsAspectRatio === false ? [] : [...DEFAULT_ASPECT_RATIOS]
 
     const rawSizes =
         sizeFromCap.length > 0
             ? sizeFromCap
             : item?.defaultSizeCode
-                ? [normalizeSizeCode(String(item.defaultSizeCode))]
-                : [...DEFAULT_SIZE_OPTIONS]
+              ? [normalizeSizeCode(String(item.defaultSizeCode))]
+              : [...DEFAULT_SIZE_OPTIONS]
 
     const sizeOptions = [...new Set(rawSizes.filter(Boolean))]
     const maxFromItem = Number(item?.maxOutputCount)
     const maxOutputCount =
-        Number.isFinite(maxFromItem) && maxFromItem > 0
-            ? Math.min(Math.floor(maxFromItem), 9)
-            : DEFAULT_MAX_COUNT
+        Number.isFinite(maxFromItem) && maxFromItem > 0 ? Math.min(Math.floor(maxFromItem), 9) : DEFAULT_MAX_COUNT
 
     const defaultAspectRatio =
-        String(cap.defaultAspectRatio ?? item?.defaultAspectRatio ?? aspectRatioOptions[0] ?? '16:9').trim() ||
-        '16:9'
+        String(cap.defaultAspectRatio ?? item?.defaultAspectRatio ?? aspectRatioOptions[0] ?? '16:9').trim() || '16:9'
 
     const defaultSizeRaw = String(cap.defaultSize ?? item?.defaultSizeCode ?? sizeOptions[0] ?? '2k')
     const defaultSize = normalizeSizeCode(defaultSizeRaw) || sizeOptions[0] || '2k'
 
     const defaultOut = Number(item?.defaultOutputCount ?? cap.defaultOutputCount)
-    const defaultOutputCount =
-        Number.isFinite(defaultOut) && defaultOut > 0 ? Math.floor(defaultOut) : 1
+    const defaultOutputCount = Number.isFinite(defaultOut) && defaultOut > 0 ? Math.floor(defaultOut) : 1
 
     const durationFromCap = Array.isArray(cap.durationOptions)
         ? (cap.durationOptions as number[])
-            .map((n) => Number(n))
-            .filter((n) => Number.isFinite(n) && (n > 0 || allowAutomaticDuration && n === -1))
+              .map((n) => Number(n))
+              .filter((n) => Number.isFinite(n) && (n > 0 || (allowAutomaticDuration && n === -1)))
         : []
     const durationOptions =
         durationFromCap.length > 0
             ? [...new Set(durationFromCap)]
             : item?.supportsDuration === false
-                ? []
-                : [...DEFAULT_DURATION_OPTIONS]
+              ? []
+              : [...DEFAULT_DURATION_OPTIONS]
 
     const defaultDur = Number(cap.defaultDurationSeconds ?? item?.defaultDurationSeconds)
     const defaultDurationSeconds =
-        Number.isFinite(defaultDur) && (defaultDur > 0 || allowAutomaticDuration && defaultDur === -1) && durationOptions.includes(defaultDur)
+        Number.isFinite(defaultDur) &&
+        (defaultDur > 0 || (allowAutomaticDuration && defaultDur === -1)) &&
+        durationOptions.includes(defaultDur)
             ? Math.floor(defaultDur)
-            : durationOptions[0] ?? 5
+            : (durationOptions[0] ?? 5)
 
     const supportsDuration = item?.supportsDuration !== false && durationOptions.length > 0
     const supportsAudio = resolveModelSupportsAudio(item)
 
     const snapshot: ModelCapabilitySnapshot = {
         aspectRatioOptions,
-        aspectRatioFromPixelSize: item?.supportsAspectRatio === false && sizeOptions.some((size) => /^\d+x\d+$/.test(size)),
+        aspectRatioFromPixelSize:
+            item?.supportsAspectRatio === false && sizeOptions.some((size) => /^\d+x\d+$/.test(size)),
         sizeOptions: sizeOptions.length ? sizeOptions : [...DEFAULT_SIZE_OPTIONS],
         maxOutputCount,
         defaultAspectRatio,
@@ -358,15 +361,25 @@ export function parseModelCapability(item?: UserModelListItem | null, parameters
         const configured = aspectFromCap.length ? aspectFromCap : readStringOptions(ratioConstraint?.choices)
         snapshot.fixedImageSizeRatios = allowedParameterOptions(configured, ratioConstraint)
     }
-    snapshot.sizeOptions = allowedParameterOptions(snapshot.sizeOptions, constraints.get('size') ?? constraints.get('options.size') ?? constraints.get('options.resolution'))
+    snapshot.sizeOptions = allowedParameterOptions(
+        snapshot.sizeOptions,
+        constraints.get('size') ?? constraints.get('options.size') ?? constraints.get('options.resolution')
+    )
     snapshot.durationOptions = allowedParameterOptions(snapshot.durationOptions, constraints.get('durationSeconds'))
     snapshot.supportsDuration = item?.supportsDuration !== false && snapshot.durationOptions.length > 0
-    if (!snapshot.durationOptions.includes(snapshot.defaultDurationSeconds)) snapshot.defaultDurationSeconds = snapshot.durationOptions[0] ?? 5
+    if (!snapshot.durationOptions.includes(snapshot.defaultDurationSeconds))
+        snapshot.defaultDurationSeconds = snapshot.durationOptions[0] ?? 5
     const countConstraint = constraints.get('expectedImageCount')
-    if (countConstraint) snapshot.countOptions = allowedParameterOptions(Array.from({length: snapshot.maxOutputCount}, (_, index) => index + 1), countConstraint)
+    if (countConstraint)
+        snapshot.countOptions = allowedParameterOptions(
+            Array.from({length: snapshot.maxOutputCount}, (_, index) => index + 1),
+            countConstraint
+        )
     const audioConstraint = constraints.get('audio')
     if (audioConstraint) {
-        snapshot.audioOptions = allowedParameterOptions([false, true], audioConstraint).map((value) => value ? 'with_audio' : 'silent')
+        snapshot.audioOptions = allowedParameterOptions([false, true], audioConstraint).map((value) =>
+            value ? 'with_audio' : 'silent'
+        )
         if (audioConstraint.forbidden) snapshot.supportsAudio = false
     }
     return snapshot
@@ -379,9 +392,7 @@ export function resolveModelSupportsAudio(item?: UserModelListItem | null): bool
 
 export function parseVideoQualityOptions(item?: UserModelListItem | null): string[] {
     const snapshot = parseModelCapability(item)
-    const sizes = snapshot.sizeOptions
-        .map((s) => String(s || '').trim())
-        .filter(Boolean)
+    const sizes = snapshot.sizeOptions.map((s) => String(s || '').trim()).filter(Boolean)
     if (sizes.length) return sizes
     return [...DEFAULT_VIDEO_SIZE_OPTIONS]
 }
@@ -405,7 +416,9 @@ function imagePixelDimensions(size: string): [number, number] | undefined {
     if (!match) return undefined
     const width = Number(match[1])
     const height = Number(match[2])
-    return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0 ? [width, height] : undefined
+    return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
+        ? [width, height]
+        : undefined
 }
 
 function imagePixelAspectRatio(size: string): string | undefined {
@@ -434,13 +447,15 @@ function imagePixelTier(size: string): string {
 
 export function resolveFixedImageSizeSelection(
     snapshot: ModelCapabilitySnapshot,
-    current: { aspectRatio?: string | null; quality?: string | null }
-): {
-    aspectRatio: string
-    quality: string
-    ratioOptions: SelectOption[]
-    qualityOptions: SelectOption[]
-} | undefined {
+    current: {aspectRatio?: string | null; quality?: string | null}
+):
+    | {
+          aspectRatio: string
+          quality: string
+          ratioOptions: SelectOption[]
+          qualityOptions: SelectOption[]
+      }
+    | undefined {
     const presets = snapshot.sizeOptions.filter((size) => size !== 'auto')
     if (!presets.length || presets.some((size) => !imagePixelDimensions(size))) return undefined
 
@@ -465,12 +480,20 @@ export function resolveFixedImageSizeSelection(
     const ratios = [...sizesByRatio.keys()]
     const candidate = normalizeSizeCode(current.quality ?? '')
     const ratioFromSize = imagePixelAspectRatio(candidate)
-    const selectedRatio = [imageRatioKey(current.aspectRatio), ratioFromSize, imageRatioKey(snapshot.defaultAspectRatio), ...ratios]
-        .find((ratio): ratio is string => Boolean(ratio && sizesByRatio.has(ratio)))!
+    const selectedRatio = [
+        imageRatioKey(current.aspectRatio),
+        ratioFromSize,
+        imageRatioKey(snapshot.defaultAspectRatio),
+        ...ratios
+    ].find((ratio): ratio is string => Boolean(ratio && sizesByRatio.has(ratio)))!
     const sizes = sizesByRatio.get(selectedRatio)!
     const tier = imagePixelTier(candidate)
-    const quality = [candidate, sizes.find((size) => imagePixelTier(size) === tier), snapshot.defaultSize, ...sizes]
-        .find((size): size is string => Boolean(size && sizes.includes(size)))!
+    const quality = [
+        candidate,
+        sizes.find((size) => imagePixelTier(size) === tier),
+        snapshot.defaultSize,
+        ...sizes
+    ].find((size): size is string => Boolean(size && sizes.includes(size)))!
     const tiers = sizes.map(imagePixelTier)
 
     return {
@@ -480,14 +503,18 @@ export function resolveFixedImageSizeSelection(
             const value = ratioName(ratio)
             return {
                 value,
-                label: value === 'auto' ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : value
+                label:
+                    value === 'auto' ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : value
             }
         }),
         qualityOptions: sizes.map((value, index) => ({
             value,
-            label: value === 'auto' ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : tiers.indexOf(tiers[index]) === tiers.lastIndexOf(tiers[index])
-                ? tiers[index]
-                : `${tiers[index]} · ${value.replace(/[x×*]/, ' × ')}`
+            label:
+                value === 'auto'
+                    ? translateGlobal('components.supporting.utils.model.capability.34c3352a')
+                    : tiers.indexOf(tiers[index]) === tiers.lastIndexOf(tiers[index])
+                      ? tiers[index]
+                      : `${tiers[index]} · ${value.replace(/[x×*]/, ' × ')}`
         }))
     }
 }
@@ -496,13 +523,13 @@ export function buildCountSelectOptions(snapshot: ModelCapabilitySnapshot): Sele
     const max = Math.max(1, snapshot.maxOutputCount)
     return (snapshot.countOptions ?? Array.from({length: max}, (_, i) => i + 1)).map((value) => ({
         value,
-        label: translateGlobal('components.supporting.utils.model.capability.b74d2b6a', {p0: (value) ?? ''})
+        label: translateGlobal('components.supporting.utils.model.capability.b74d2b6a', {p0: value ?? ''})
     }))
 }
 
 export function buildQualitySelectOptions(
     snapshot: ModelCapabilitySnapshot,
-    opts?: { include3k?: boolean }
+    opts?: {include3k?: boolean}
 ): SelectOption<string>[] {
     const include3k = opts?.include3k ?? true
     return snapshot.sizeOptions
@@ -510,21 +537,15 @@ export function buildQualitySelectOptions(
         .map((value) => ({value, label: formatSizeLabel(value)}))
 }
 
-export function buildVideoQualitySelectOptions(
-    snapshot: ModelCapabilitySnapshot
-): SelectOption<string>[] {
-    const sizes = snapshot.sizeOptions
-        .map((s) => String(s || '').trim())
-        .filter(Boolean)
+export function buildVideoQualitySelectOptions(snapshot: ModelCapabilitySnapshot): SelectOption<string>[] {
+    const sizes = snapshot.sizeOptions.map((s) => String(s || '').trim()).filter(Boolean)
     return sizes.map((value) => ({
         value: value.toLowerCase(),
         label: /^\d+p$/i.test(value) ? value.toUpperCase() : formatSizeLabel(value)
     }))
 }
 
-export function buildDurationSelectOptions(
-    snapshot: ModelCapabilitySnapshot
-): SelectOption<string>[] {
+export function buildDurationSelectOptions(snapshot: ModelCapabilitySnapshot): SelectOption<string>[] {
     return snapshot.durationOptions.map((sec) => ({
         value: String(sec),
         label: sec === -1 ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : `${sec} s`
@@ -532,15 +553,12 @@ export function buildDurationSelectOptions(
 }
 
 export function buildVideoCountSelectOptions(snapshot: ModelCapabilitySnapshot): SelectOption<number>[] {
-    const max = Math.min(
-        MAX_STORYBOARD_VIDEO_COUNT,
-        Math.max(1, snapshot.maxOutputCount || MAX_STORYBOARD_VIDEO_COUNT)
-    )
+    const max = Math.min(MAX_STORYBOARD_VIDEO_COUNT, Math.max(1, snapshot.maxOutputCount || MAX_STORYBOARD_VIDEO_COUNT))
     return Array.from({length: max}, (_, i) => {
         const n = i + 1
         return {
             value: n,
-            label: translateGlobal('components.supporting.utils.model.capability.774c283a', {p0: (n) ?? ''})
+            label: translateGlobal('components.supporting.utils.model.capability.774c283a', {p0: n ?? ''})
         }
     })
 }
@@ -552,25 +570,22 @@ export function buildAudioSelectOptions(supportsAudio = true, allowed?: string[]
         .map(([value, labelKey]) => ({value, label: translateGlobal(labelKey)}))
 }
 
-export function resolveGenerateAudioFlag(
-    wantAudio: boolean,
-    supportsAudio: boolean
-): boolean {
+export function resolveGenerateAudioFlag(wantAudio: boolean, supportsAudio: boolean): boolean {
     return wantAudio && supportsAudio
 }
 
 export function mergeAspectRatioLabels(
     values: string[],
-    enumLabels: { value: string; label: string }[]
+    enumLabels: {value: string; label: string}[]
 ): SelectOption<string>[] {
     const labelMap = new Map(enumLabels.map((o) => [o.value, o.label]))
     return values.map((value) => ({
         value,
         label: labelMap.get(value)
             ? translateGlobal('components.shared.5fbf78a8', {
-                p0: value,
-                p1: labelMap.get(value)
-            })
+                  p0: value,
+                  p1: labelMap.get(value)
+              })
             : value
     }))
 }
@@ -589,20 +604,20 @@ export function coerceVideoGenerationSettings(
     if (!ratios.some((o) => o.value === aspectRatio)) {
         aspectRatio = ratios.some((o) => o.value === snapshot.defaultAspectRatio)
             ? snapshot.defaultAspectRatio
-            : ratios[0]?.value ?? '16:9'
+            : (ratios[0]?.value ?? '16:9')
     }
 
     let count = current.count
     if (!counts.some((o) => o.value === count)) {
         count = counts.some((o) => o.value === snapshot.defaultOutputCount)
             ? Math.min(snapshot.defaultOutputCount, MAX_STORYBOARD_VIDEO_COUNT)
-            : counts[0]?.value ?? 1
+            : (counts[0]?.value ?? 1)
     }
 
     let quality = normalizeSizeCode(current.quality)
     if (!qualities.some((o) => o.value === quality)) {
         const def = normalizeSizeCode(snapshot.defaultSize)
-        quality = qualities.some((o) => o.value === def) ? def : qualities[0]?.value ?? '1080p'
+        quality = qualities.some((o) => o.value === def) ? def : (qualities[0]?.value ?? '1080p')
     }
 
     let duration = current.duration
@@ -610,40 +625,52 @@ export function coerceVideoGenerationSettings(
         duration = String(snapshot.defaultDurationSeconds)
     } else if (!durations.some((o) => o.value === duration)) {
         const def = String(snapshot.defaultDurationSeconds)
-        duration = durations.some((o) => o.value === def) ? def : durations[0]?.value ?? '5'
+        duration = durations.some((o) => o.value === def) ? def : (durations[0]?.value ?? '5')
     }
 
     let audio = current.audio
     if (!snapshot.supportsAudio) {
         audio = 'silent'
     } else if (!audios.some((o) => o.value === audio)) {
-        audio = audios.some((option) => option.value === 'with_audio') ? 'with_audio' : audios[0]?.value ?? 'silent'
+        audio = audios.some((option) => option.value === 'with_audio') ? 'with_audio' : (audios[0]?.value ?? 'silent')
     }
 
     return {aspectRatio, count, quality, duration, audio}
 }
 
 export function coerceGenerationSettings(
-    current: { aspectRatio: string; count: number; quality: string },
+    current: {aspectRatio: string; count: number; quality: string},
     snapshot: ModelCapabilitySnapshot,
-    opts?: { include3k?: boolean }
-): { aspectRatio: string; count: number; quality: string } {
+    opts?: {include3k?: boolean}
+): {aspectRatio: string; count: number; quality: string} {
     const counts = buildCountSelectOptions(snapshot)
     const fixed = resolveFixedImageSizeSelection(snapshot, current)
     const qualities = buildQualitySelectOptions(snapshot, opts)
-    const quality = fixed?.quality ?? (qualities.length
-        ? pickMatchedOption(current.quality, qualities.map((option) => option.value), snapshot.defaultSize)
-        : '2k')
+    const quality =
+        fixed?.quality ??
+        (qualities.length
+            ? pickMatchedOption(
+                  current.quality,
+                  qualities.map((option) => option.value),
+                  snapshot.defaultSize
+              )
+            : '2k')
     const ratios = buildAspectRatioSelectOptions(snapshot, quality)
-    const aspectRatio = fixed?.aspectRatio ?? (ratios.length
-        ? pickMatchedOption(current.aspectRatio, ratios.map((option) => option.value), snapshot.defaultAspectRatio)
-        : '16:9')
+    const aspectRatio =
+        fixed?.aspectRatio ??
+        (ratios.length
+            ? pickMatchedOption(
+                  current.aspectRatio,
+                  ratios.map((option) => option.value),
+                  snapshot.defaultAspectRatio
+              )
+            : '16:9')
 
     let count = current.count
     if (!counts.some((o) => o.value === count)) {
         count = counts.some((o) => o.value === snapshot.defaultOutputCount)
             ? snapshot.defaultOutputCount
-            : counts[0]?.value ?? 1
+            : (counts[0]?.value ?? 1)
     }
 
     return {aspectRatio, count, quality}

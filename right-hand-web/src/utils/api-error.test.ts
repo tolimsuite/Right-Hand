@@ -35,9 +35,7 @@ describe('用户可见的请求错误', () => {
 
         expect(apiErrorMessage(new Error('Network Error'))).toBe('Request failed')
         expect(apiErrorMessage({msg: 'Invalid duration'}, 'Could not update')).toBe('Invalid duration')
-        expect(
-            apiErrorMessage({msg: '中文错误', response: {data: {message: 'Unknown'}}})
-        ).toBe('Unknown')
+        expect(apiErrorMessage({msg: '中文错误', response: {data: {message: 'Unknown'}}})).toBe('Unknown')
         expect(
             canvasErrorMessage({msg: 'Invalid duration', data: {field: 'duration', allowedValues: ['5', '10']}})
         ).toBe('Invalid duration; Field: duration; Allowed values: 5, 10')

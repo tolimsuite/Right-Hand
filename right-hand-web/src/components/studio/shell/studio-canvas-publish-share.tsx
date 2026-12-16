@@ -4,12 +4,12 @@ import {useTranslation} from '@/locales'
 import {GlobalOutlined, LinkOutlined, ShareAltOutlined} from '@ant-design/icons'
 import {message} from 'antd'
 import {lazy, Suspense, useState} from 'react'
-import {CanvasPopover as StudioCanvasPopover} from "@/components/canvas/chrome/canvas-popover"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
-import type {CanvasProjectWorkspaceRuntime} from "@/hooks/studio/use-canvas-project-workspace"
-import {apiErrorMessage} from "@/utils/api-error"
-import {withAppBasePath} from "@/utils/app-base-path"
-import {canvasShareCreate, canvasShareList} from "@/utils/business/canvas"
+import {CanvasPopover as StudioCanvasPopover} from '@/components/canvas/chrome/canvas-popover'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
+import type {CanvasProjectWorkspaceRuntime} from '@/hooks/studio/use-canvas-project-workspace'
+import {apiErrorMessage} from '@/utils/api-error'
+import {withAppBasePath} from '@/utils/app-base-path'
+import {canvasShareCreate, canvasShareList} from '@/utils/business/canvas'
 import {canvasAccessUncertaintyStore, createCanvasAccessLinkSafely} from '@/utils/canvas/canvas-access-creation'
 import {copyPlainText} from '@/utils/clipboard'
 import './studio-publish-share-styles'
@@ -18,11 +18,7 @@ const StudioCanvasPublicationModal = lazy(() => import('./studio-canvas-publicat
 
 const CANVAS_SHARE_VALID_DAYS = 7
 
-export function StudioCanvasPublishShare({
-                                             canvasRuntime
-                                         }: {
-    canvasRuntime?: CanvasProjectWorkspaceRuntime | null
-}) {
+export function StudioCanvasPublishShare({canvasRuntime}: {canvasRuntime?: CanvasProjectWorkspaceRuntime | null}) {
     const translate = useTranslation()
     const [open, setOpen] = useState(false)
     const [publishOpen, setPublishOpen] = useState(false)
@@ -86,38 +82,52 @@ export function StudioCanvasPublishShare({
                 message.warning(translate('components.studio.shell.studio.canvas.publish.share.de37c6fc'))
                 return
             }
-            message.error(apiErrorMessage(result.error, translate('components.studio.shell.studio.canvas.publish.share.0996b991')))
+            message.error(
+                apiErrorMessage(result.error, translate('components.studio.shell.studio.canvas.publish.share.0996b991'))
+            )
         } finally {
             setSharing(false)
         }
     }
 
     const panel = (
-        <section className="studio-publish-share"
-                 aria-label={translate('components.studio.shell.studio.canvas.publish.share.c36c9357')}>
+        <section
+            className="studio-publish-share"
+            aria-label={translate('components.studio.shell.studio.canvas.publish.share.c36c9357')}
+        >
             <h2>{translate('components.studio.shell.studio.canvas.publish.share.c36c9357')}</h2>
             <button type="button" className="studio-publish-share__action" onClick={publish}>
-                <span className="studio-publish-share__icon" aria-hidden><GlobalOutlined/></span>
+                <span className="studio-publish-share__icon" aria-hidden>
+                    <GlobalOutlined />
+                </span>
                 <span>
-          <strong>{translate('components.studio.shell.studio.canvas.publish.share.f0dda5cc')}</strong>
-          <small>{translate('components.studio.shell.studio.canvas.publish.share.2d2fa262')}</small>
-        </span>
+                    <strong>{translate('components.studio.shell.studio.canvas.publish.share.f0dda5cc')}</strong>
+                    <small>{translate('components.studio.shell.studio.canvas.publish.share.2d2fa262')}</small>
+                </span>
             </button>
-            <button type="button" className="studio-publish-share__action" disabled={sharing}
-                    onClick={() => void share()}>
-                <span className="studio-publish-share__icon" aria-hidden><LinkOutlined/></span>
+            <button
+                type="button"
+                className="studio-publish-share__action"
+                disabled={sharing}
+                onClick={() => void share()}
+            >
+                <span className="studio-publish-share__icon" aria-hidden>
+                    <LinkOutlined />
+                </span>
                 <span>
-          <strong>{translate('components.studio.shell.studio.canvas.publish.share.e84d25de')}</strong>
-          <small>{translate('components.studio.shell.studio.canvas.publish.share.b7dc0b5e')}</small>
-        </span>
+                    <strong>{translate('components.studio.shell.studio.canvas.publish.share.e84d25de')}</strong>
+                    <small>{translate('components.studio.shell.studio.canvas.publish.share.b7dc0b5e')}</small>
+                </span>
             </button>
         </section>
     )
 
     return (
         <>
-            <StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.publish.share.c36c9357')}
-                                 open={open ? false : undefined}>
+            <StudioCanvasTooltip
+                title={translate('components.studio.shell.studio.canvas.publish.share.c36c9357')}
+                open={open ? false : undefined}
+            >
                 <StudioCanvasPopover
                     open={open}
                     onOpenChange={setOpen}
@@ -134,19 +144,21 @@ export function StudioCanvasPublishShare({
                         aria-haspopup="dialog"
                         aria-expanded={open}
                     >
-                        <ShareAltOutlined/>
+                        <ShareAltOutlined />
                     </button>
                 </StudioCanvasPopover>
             </StudioCanvasTooltip>
             <Suspense fallback={null}>
-                {canvasRuntime && <StudioCanvasPublicationModal
-                    open={publishOpen}
-                    runtime={canvasRuntime}
-                    onOpenChange={setPublishOpen}
-                    onSuccess={() => {
-                        void canvasRuntime?.refreshProject()
-                    }}
-                />}
+                {canvasRuntime && (
+                    <StudioCanvasPublicationModal
+                        open={publishOpen}
+                        runtime={canvasRuntime}
+                        onOpenChange={setPublishOpen}
+                        onSuccess={() => {
+                            void canvasRuntime?.refreshProject()
+                        }}
+                    />
+                )}
             </Suspense>
         </>
     )

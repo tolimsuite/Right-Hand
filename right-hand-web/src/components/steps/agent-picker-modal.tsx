@@ -5,8 +5,8 @@ import {SearchOutlined} from '@ant-design/icons'
 import {Button, Input, Modal} from 'antd'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import ModalTitleWatermark from '@/components/modal-title-watermark'
-import {ModelFreeBadge} from "@/components/share/billing/model-free-badge"
-import {ModelBillingRules} from "@/components/share/billing/model-billing-rules"
+import {ModelFreeBadge} from '@/components/share/billing/model-free-badge'
+import {ModelBillingRules} from '@/components/share/billing/model-billing-rules'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
 import type {AiModelType, UserModelListItem} from '@/types/business-api'
 import type {AgentOption} from '@/types/model-agent-options'
@@ -35,27 +35,25 @@ interface Props {
     modelType?: AiModelType
     initialModelCode?: string
     onOpenChange?: (value: boolean) => void
-    onSelect?: (payload: { agent?: AgentOption; modelCode?: string }) => void
+    onSelect?: (payload: {agent?: AgentOption; modelCode?: string}) => void
 }
 
 const EMPTY_MODELS: UserModelListItem[] = []
 
 export function AgentPickerModal({
-                                     open,
-                                     defaultQuery = '',
-                                     agents,
-                                     models = EMPTY_MODELS,
-                                     funcCode = '',
-                                     modelType = undefined,
-                                     initialModelCode = '',
-                                     onOpenChange,
-                                     onSelect
-                                 }: Props) {
+    open,
+    defaultQuery = '',
+    agents,
+    models = EMPTY_MODELS,
+    funcCode = '',
+    modelType = undefined,
+    initialModelCode = '',
+    onOpenChange,
+    onSelect
+}: Props) {
     const translate = useTranslation()
     const showModelSection = Boolean(
-        (Array.isArray(models) && models.length > 0) ||
-        String(funcCode || '').trim() ||
-        modelType
+        (Array.isArray(models) && models.length > 0) || String(funcCode || '').trim() || modelType
     )
 
     const [query, setQuery] = useState(defaultQuery)
@@ -216,7 +214,7 @@ export function AgentPickerModal({
             className="agent-picker-modal"
             wrapClassName="create-flow-modal agent-picker-wrap"
             onCancel={handleCancel}
-            title={<ModalTitleWatermark title={translate('components.steps.agent.picker.modal.218daf8d')}/>}
+            title={<ModalTitleWatermark title={translate('components.steps.agent.picker.modal.218daf8d')} />}
         >
             <div className="picker-shell">
                 <div className="picker-search">
@@ -227,12 +225,14 @@ export function AgentPickerModal({
                         allowClear
                         size="large"
                         className="picker-search-input"
-                        prefix={<SearchOutlined className="picker-search-ico"/>}
+                        prefix={<SearchOutlined className="picker-search-ico" />}
                     />
                 </div>
 
                 <div className="picker-scroll">
-                    <h3 className="picker-section-label">{translate('components.steps.agent.picker.modal.8ff1370a')}</h3>
+                    <h3 className="picker-section-label">
+                        {translate('components.steps.agent.picker.modal.8ff1370a')}
+                    </h3>
                     {filtered.length === 0 ? (
                         <div className="picker-empty">
                             <p>{translate('components.steps.agent.picker.modal.4b90d5c3')}</p>
@@ -278,13 +278,17 @@ export function AgentPickerModal({
 
                     {showModelSection ? (
                         <>
-                            <h3 className="picker-section-label picker-section-label--models">{translate('components.steps.agent.picker.modal.045a1f9d')}</h3>
+                            <h3 className="picker-section-label picker-section-label--models">
+                                {translate('components.steps.agent.picker.modal.045a1f9d')}
+                            </h3>
                             {modelsLoading ? (
-                                <div
-                                    className="picker-models-loading">{translate('components.steps.agent.picker.modal.9001b6c3')}</div>
+                                <div className="picker-models-loading">
+                                    {translate('components.steps.agent.picker.modal.9001b6c3')}
+                                </div>
                             ) : filteredModels.length === 0 ? (
-                                <div
-                                    className="picker-models-empty">{translate('components.steps.agent.picker.modal.1ff1f781')}</div>
+                                <div className="picker-models-empty">
+                                    {translate('components.steps.agent.picker.modal.1ff1f781')}
+                                </div>
                             ) : (
                                 <>
                                     <div className="agent-grid agent-grid--models">
@@ -301,11 +305,13 @@ export function AgentPickerModal({
                                             >
                                                 <div className="agent-card__avatar-wrap">
                                                     {model.logo ? (
-                                                        <img src={model.logo} alt={model.name}
-                                                             className="agent-card__avatar"/>
+                                                        <img
+                                                            src={model.logo}
+                                                            alt={model.name}
+                                                            className="agent-card__avatar"
+                                                        />
                                                     ) : (
-                                                        <div
-                                                            className="agent-card__avatar agent-card__avatar--placeholder agent-card__avatar--model">
+                                                        <div className="agent-card__avatar agent-card__avatar--placeholder agent-card__avatar--model">
                                                             {model.name.slice(0, 1)}
                                                         </div>
                                                     )}
@@ -313,19 +319,23 @@ export function AgentPickerModal({
                                                 <div className="agent-card__info">
                                                     <div className="agent-card__model-name-row">
                                                         <div className="agent-card__name">{model.name}</div>
-                                                        {shouldShowModelFreeBadge(model) ? <ModelFreeBadge/> : null}
+                                                        {shouldShowModelFreeBadge(model) ? <ModelFreeBadge /> : null}
                                                     </div>
-                                                    {model.desc ?
-                                                        <div className="agent-card__desc">{model.desc}</div> : null}
+                                                    {model.desc ? (
+                                                        <div className="agent-card__desc">{model.desc}</div>
+                                                    ) : null}
                                                 </div>
                                             </button>
                                         ))}
                                     </div>
                                     {selectedModelOption?.billing ? (
                                         <div className="picker-model-billing-detail" aria-live="polite">
-                      <span className="picker-model-billing-detail__label">
-                        {translate('components.steps.agent.picker.modal.f5f79cd4', {p0: (selectedModelOption.name) ?? ''})}</span>
-                                            <ModelBillingRules billing={selectedModelOption.billing} maxRules={3}/>
+                                            <span className="picker-model-billing-detail__label">
+                                                {translate('components.steps.agent.picker.modal.f5f79cd4', {
+                                                    p0: selectedModelOption.name ?? ''
+                                                })}
+                                            </span>
+                                            <ModelBillingRules billing={selectedModelOption.billing} maxRules={3} />
                                         </div>
                                     ) : null}
                                 </>
@@ -345,7 +355,8 @@ export function AgentPickerModal({
                         disabled={!canConfirm}
                         onClick={handleConfirm}
                     >
-                        {translate('components.steps.agent.picker.modal.276b46df')}</Button>
+                        {translate('components.steps.agent.picker.modal.276b46df')}
+                    </Button>
                 </div>
             </div>
         </Modal>

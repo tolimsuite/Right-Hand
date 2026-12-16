@@ -1,15 +1,18 @@
 'use client'
 
 import {Activity, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import {usePanelPresence as useStudioPanelPresence} from "@/hooks/studio/use-panel-presence"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import {usePanelPresence as useStudioPanelPresence} from '@/hooks/studio/use-panel-presence'
 import {StudioFreeAgentPanel} from './studio-free-agent-panel'
 import {StudioCanvasAssistantPanel} from './studio-canvas-assistant-panel'
 import {StudioLocalAssistantPanel} from './studio-local-assistant-panel'
-import {OverlayActiveContext as StudioOverlayActiveContext} from "@/hooks/studio/use-escape-layer"
+import {OverlayActiveContext as StudioOverlayActiveContext} from '@/hooks/studio/use-escape-layer'
 
-export function StudioRightPanel({readOnly = false, canvasProjectId}: {
-    readOnly?: boolean;
+export function StudioRightPanel({
+    readOnly = false,
+    canvasProjectId
+}: {
+    readOnly?: boolean
     canvasProjectId?: string | null
 }) {
     const collapsed = useStudioUiStore((state) => state.rightCollapsed)
@@ -28,7 +31,9 @@ export function StudioRightPanel({readOnly = false, canvasProjectId}: {
         restoreOrbFocus.current = false
         const frame = requestAnimationFrame(() => {
             if (document.activeElement === document.body) {
-                document.querySelector<HTMLButtonElement>('[data-guide="liquid-orb"]:not([hidden])')?.focus({preventScroll: true})
+                document
+                    .querySelector<HTMLButtonElement>('[data-guide="liquid-orb"]:not([hidden])')
+                    ?.focus({preventScroll: true})
             }
         })
         return () => cancelAnimationFrame(frame)
@@ -40,7 +45,7 @@ export function StudioRightPanel({readOnly = false, canvasProjectId}: {
         <StudioOverlayActiveContext.Provider value={!collapsed}>
             <Activity key={scopeKey} mode={rendered ? 'visible' : 'hidden'}>
                 <StudioFreeAgentPanel exiting={exiting}>
-                    {(panelProps) => (
+                    {(panelProps) =>
                         canvasProjectId ? (
                             <StudioCanvasAssistantPanel
                                 {...panelProps}
@@ -60,7 +65,7 @@ export function StudioRightPanel({readOnly = false, canvasProjectId}: {
                                 }}
                             />
                         )
-                    )}
+                    }
                 </StudioFreeAgentPanel>
             </Activity>
         </StudioOverlayActiveContext.Provider>

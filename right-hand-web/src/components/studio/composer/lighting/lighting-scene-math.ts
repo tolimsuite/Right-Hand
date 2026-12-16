@@ -8,9 +8,7 @@ export const GUIDE_LATITUDE_BANDS = [-35, 0, 35] as const
 export const LATITUDE_BANDS = [-70, -35, 0, 35, 70] as const
 export const MERIDIAN_ELEV_MIN = -90
 export const MERIDIAN_ELEV_MAX = 90
-export const LONGITUDE_MERIDIANS = [
-    -180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150
-] as const
+export const LONGITUDE_MERIDIANS = [-180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150] as const
 
 export const DEFAULT_RIM_LIGHT_POSE = {azimuth: 120, elevation: 35} as const
 export const RIM_LIGHT_POSE = DEFAULT_RIM_LIGHT_POSE
@@ -49,7 +47,7 @@ export function clampToBackHemisphere(azimuth: number, elevation: number) {
 
 export function snapRimFlashlightToGuide(azimuth: number, elevation: number) {
     const clamped = clampToBackHemisphere(azimuth, elevation)
-    let best: { azimuth: number; elevation: number } = DEFAULT_RIM_LIGHT_POSE
+    let best: {azimuth: number; elevation: number} = DEFAULT_RIM_LIGHT_POSE
     let bestScore = Number.POSITIVE_INFINITY
     for (const pose of SNAP_LIGHT_POSES) {
         const az = pose.azimuth === -180 ? 180 : pose.azimuth
@@ -68,7 +66,7 @@ export function snapRimFlashlightToGuide(azimuth: number, elevation: number) {
 
 export const CROSS_HIGHLIGHT_ARC_DEG = 16
 
-export const LIGHT_DIRECTION_ANGLES: Record<StudioLightingDirection, { azimuth: number; elevation: number }> = {
+export const LIGHT_DIRECTION_ANGLES: Record<StudioLightingDirection, {azimuth: number; elevation: number}> = {
     front: {azimuth: 0, elevation: 0},
     back: {azimuth: 180, elevation: 0},
     left: {azimuth: -90, elevation: 0},
@@ -77,8 +75,8 @@ export const LIGHT_DIRECTION_ANGLES: Record<StudioLightingDirection, { azimuth: 
     bottom: {azimuth: 0, elevation: -70}
 }
 
-export const SNAP_LIGHT_POSES: ReadonlyArray<{ azimuth: number; elevation: number }> = (() => {
-    const poses: Array<{ azimuth: number; elevation: number }> = []
+export const SNAP_LIGHT_POSES: ReadonlyArray<{azimuth: number; elevation: number}> = (() => {
+    const poses: Array<{azimuth: number; elevation: number}> = []
     for (const azimuth of LONGITUDE_MERIDIANS) {
         for (const elevation of LATITUDE_BANDS) {
             poses.push({azimuth, elevation})
@@ -128,10 +126,15 @@ export function azimuthDistance(a: number, b: number): number {
 export function nearestLightingDirection(azimuth: number, elevation: number): StudioLightingDirection {
     let best: StudioLightingDirection = 'front'
     let bestScore = Number.POSITIVE_INFINITY
-    for (const [key, value] of Object.entries(LIGHT_DIRECTION_ANGLES) as Array<[StudioLightingDirection, {
-        azimuth: number;
-        elevation: number
-    }]>) {
+    for (const [key, value] of Object.entries(LIGHT_DIRECTION_ANGLES) as Array<
+        [
+            StudioLightingDirection,
+            {
+                azimuth: number
+                elevation: number
+            }
+        ]
+    >) {
         const score = azimuthDistance(azimuth, value.azimuth) + Math.abs(elevation - value.elevation) * 1.15
         if (score < bestScore) {
             bestScore = score
@@ -144,7 +147,7 @@ export function nearestLightingDirection(azimuth: number, elevation: number): St
 export function snapFlashlightToGuide(
     azimuth: number,
     elevation: number
-): { azimuth: number; elevation: number; direction: StudioLightingDirection } {
+): {azimuth: number; elevation: number; direction: StudioLightingDirection} {
     let best = SNAP_LIGHT_POSES[0]
     let bestScore = Number.POSITIVE_INFINITY
     for (const pose of SNAP_LIGHT_POSES) {
@@ -165,7 +168,7 @@ export function snapFlashlightToGuide(
 export function snapFlashlightToMainLight(
     azimuth: number,
     elevation: number
-): { azimuth: number; elevation: number; direction: StudioLightingDirection } {
+): {azimuth: number; elevation: number; direction: StudioLightingDirection} {
     return snapFlashlightToGuide(azimuth, elevation)
 }
 

@@ -13,10 +13,7 @@ export function buildStoryboardModalScenes(panels: StoryboardPanel[]) {
     }))
 }
 
-export function resolveStoryboardPanelIndex(
-    serverId: number | undefined,
-    panels: StoryboardPanel[]
-): number {
+export function resolveStoryboardPanelIndex(serverId: number | undefined, panels: StoryboardPanel[]): number {
     if (!Number.isFinite(serverId) || !serverId || serverId <= 0) return -1
     return panels.findIndex((panel) => Number(panel.id) === serverId)
 }
@@ -33,19 +30,21 @@ export function buildSceneModalScenesFromAssets(
         images: (row.forms ?? []).flatMap((form) => {
             const url = String(form.imageUrl || '').trim()
             if (!url) return []
-            return [{
-                url,
-                thumbnail: url,
-                rpsFormId: form.id,
-                rpsImageId: form.currentImageId ?? form.id
-            }]
+            return [
+                {
+                    url,
+                    thumbnail: url,
+                    rpsFormId: form.id,
+                    rpsImageId: form.currentImageId ?? form.id
+                }
+            ]
         }),
         setting: assetPrompt(row)
     }))
     return {
-        sceneIndex: sceneIndex >= 0 ? sceneIndex : 0, scenes, rpsAssetIdsByIndex: Object.fromEntries(
-            sorted.map((row, index) => [index, Number(row.id)])
-        )
+        sceneIndex: sceneIndex >= 0 ? sceneIndex : 0,
+        scenes,
+        rpsAssetIdsByIndex: Object.fromEntries(sorted.map((row, index) => [index, Number(row.id)]))
     }
 }
 
@@ -62,9 +61,19 @@ export function resolveSceneAssetModalContext(
 
 function assetPrompt(asset: UserAssetRpsRow): string {
     const forms = asset.forms ?? []
-    return [
-        ...forms.flatMap((form) => [form.descriptions, form.prompt, form.promptText, form.introduction, form.summary]),
-        asset.assetName,
-        asset.forms?.[0]?.summary
-    ].map((value) => String(value ?? '').trim()).find(Boolean) ?? ''
+    return (
+        [
+            ...forms.flatMap((form) => [
+                form.descriptions,
+                form.prompt,
+                form.promptText,
+                form.introduction,
+                form.summary
+            ]),
+            asset.assetName,
+            asset.forms?.[0]?.summary
+        ]
+            .map((value) => String(value ?? '').trim())
+            .find(Boolean) ?? ''
+    )
 }

@@ -68,16 +68,19 @@ export interface CreateFirstStepFormBodyProps {
     onModelValueChange: (value: GlobalSettingData) => void
 }
 
-type EnumOption = { value: string; label: string }
+type EnumOption = {value: string; label: string}
 
-const ratioIconByValue: Record<RatioValue, { width: number; height: number; label: string }> = {
-    '16:9': {width: 18, height: 10.125, label: '16 : 9'}, '9:16': {width: 10.125, height: 18, label: '9 : 16'},
-    '4:3': {width: 18, height: 13.5, label: '4 : 3'}, '3:4': {width: 13.5, height: 18, label: '3 : 4'},
-    '1:1': {width: 16, height: 16, label: '1 : 1'}, '21:9': {width: 21, height: 9, label: '21 : 9'}
+const ratioIconByValue: Record<RatioValue, {width: number; height: number; label: string}> = {
+    '16:9': {width: 18, height: 10.125, label: '16 : 9'},
+    '9:16': {width: 10.125, height: 18, label: '9 : 16'},
+    '4:3': {width: 18, height: 13.5, label: '4 : 3'},
+    '3:4': {width: 13.5, height: 18, label: '3 : 4'},
+    '1:1': {width: 16, height: 16, label: '1 : 1'},
+    '21:9': {width: 21, height: 9, label: '21 : 9'}
 }
 
 function groupOptions(
-    groups: { enumType: string; items: { value: string; desc: string }[] }[],
+    groups: {enumType: string; items: {value: string; desc: string}[]}[],
     enumType: string
 ): EnumOption[] {
     return buildEnumChipOptions(groups, enumType)
@@ -85,10 +88,7 @@ function groupOptions(
 
 const PROJECT_TYPE_ORDER: ProjectTypeValue[] = ['series', 'movie']
 
-function sortOptionsByOrder<T extends { value: string }>(
-    options: T[],
-    order: readonly string[]
-): T[] {
+function sortOptionsByOrder<T extends {value: string}>(options: T[], order: readonly string[]): T[] {
     return [...options].sort((a, b) => {
         const ai = order.indexOf(a.value)
         const bi = order.indexOf(b.value)
@@ -98,7 +98,7 @@ function sortOptionsByOrder<T extends { value: string }>(
 
 function ensureEnumSelection<T extends string>(
     current: T,
-    options: Array<{ value: T }>,
+    options: Array<{value: T}>,
     emitUpdate: (v: T) => void,
     normalize?: (raw: string) => T | null
 ) {
@@ -117,30 +117,30 @@ function nextFrame(): Promise<void> {
 }
 
 export function CreateFirstStepFormBody({
-                                            open,
-                                            title,
-                                            projectType,
-                                            aspectRatio,
-                                            scriptType,
-                                            modelStrategy,
-                                            creationMode,
-                                            modelValue,
-                                            flowEditMode = false,
-                                            projectTypeLocked = false,
-                                            contentConfigLocked = false,
-                                            contentConfigLockReason,
-                                            syncProjectTypeFromParent = false,
-                                            hideProjectType = false,
-                                            pageLayout = false,
-                                            className,
-                                            onTitleChange,
-                                            onProjectTypeChange,
-                                            onAspectRatioChange,
-                                            onScriptTypeChange,
-                                            onModelStrategyChange,
-                                            onCreationModeChange,
-                                            onModelValueChange
-                                        }: CreateFirstStepFormBodyProps) {
+    open,
+    title,
+    projectType,
+    aspectRatio,
+    scriptType,
+    modelStrategy,
+    creationMode,
+    modelValue,
+    flowEditMode = false,
+    projectTypeLocked = false,
+    contentConfigLocked = false,
+    contentConfigLockReason,
+    syncProjectTypeFromParent = false,
+    hideProjectType = false,
+    pageLayout = false,
+    className,
+    onTitleChange,
+    onProjectTypeChange,
+    onAspectRatioChange,
+    onScriptTypeChange,
+    onModelStrategyChange,
+    onCreationModeChange,
+    onModelValueChange
+}: CreateFirstStepFormBodyProps) {
     const translate = useTranslation()
     const propsRef = useRef({open, projectType, flowEditMode, pageLayout, syncProjectTypeFromParent})
     propsRef.current = {open, projectType, flowEditMode, pageLayout, syncProjectTypeFromParent}
@@ -163,26 +163,18 @@ export function CreateFirstStepFormBody({
         onModelValueChange
     }
 
-    const [projectTypeOptions, setProjectTypeOptions] = useState<
-        Array<{ value: ProjectTypeValue; label: string }>
-    >([
+    const [projectTypeOptions, setProjectTypeOptions] = useState<Array<{value: ProjectTypeValue; label: string}>>([
         {value: 'series', label: translate('components.steps.create.first.step.form.body.c30babfa')},
         {value: 'movie', label: translate('components.steps.create.first.step.form.body.904ce545')}
     ])
 
-    const [scriptTypeOptions, setScriptTypeOptions] = useState<
-        Array<{ value: ScriptTypeValue; label: string }>
-    >([])
-    const [creationModeOptions, setCreationModeOptions] = useState<
-        Array<{ value: CreationModeValue; label: string }>
-    >([])
-    const [modelStrategyOptions, setModelStrategyOptions] = useState<
-        Array<{ value: StrategyValue; label: string }>
-    >([])
+    const [scriptTypeOptions, setScriptTypeOptions] = useState<Array<{value: ScriptTypeValue; label: string}>>([])
+    const [creationModeOptions, setCreationModeOptions] = useState<Array<{value: CreationModeValue; label: string}>>([])
+    const [modelStrategyOptions, setModelStrategyOptions] = useState<Array<{value: StrategyValue; label: string}>>([])
     const [enumOptionsLoaded, setEnumOptionsLoaded] = useState(false)
 
     const [ratioOptions, setRatioOptions] = useState<
-        Array<{ label: string; value: RatioValue; width: number; height: number }>
+        Array<{label: string; value: RatioValue; width: number; height: number}>
     >(() =>
         Object.entries(ratioIconByValue).map(([value, meta]) => ({
             value: value as RatioValue,
@@ -265,17 +257,19 @@ export function CreateFirstStepFormBody({
 
         const projectTypes = groupOptions(groups, DICT_ENUM.ProjectTypeEnum)
             .map((o) => {
-                if (o.value === 'series') return {
-                    value: 'series' as const,
-                    label: translate('components.steps.create.first.step.form.body.c30babfa')
-                }
-                if (o.value === 'movie') return {
-                    value: 'movie' as const,
-                    label: translate('components.steps.create.first.step.form.body.904ce545')
-                }
+                if (o.value === 'series')
+                    return {
+                        value: 'series' as const,
+                        label: translate('components.steps.create.first.step.form.body.c30babfa')
+                    }
+                if (o.value === 'movie')
+                    return {
+                        value: 'movie' as const,
+                        label: translate('components.steps.create.first.step.form.body.904ce545')
+                    }
                 return null
             })
-            .filter(Boolean) as Array<{ value: ProjectTypeValue; label: string }>
+            .filter(Boolean) as Array<{value: ProjectTypeValue; label: string}>
         if (projectTypes.length) {
             setProjectTypeOptions(sortOptionsByOrder(projectTypes, PROJECT_TYPE_ORDER))
         }
@@ -297,7 +291,7 @@ export function CreateFirstStepFormBody({
                 const value = normalizeScriptTypeValue(o.value)
                 return value ? {value, label: o.label} : null
             })
-            .filter(Boolean) as Array<{ value: ScriptTypeValue; label: string }>
+            .filter(Boolean) as Array<{value: ScriptTypeValue; label: string}>
         if (scripts.length) setScriptTypeOptions(scripts)
 
         const creations = groupOptions(groups, DICT_ENUM.CreationModeEnum)
@@ -305,7 +299,7 @@ export function CreateFirstStepFormBody({
                 const value = normalizeCreationModeValue(o.value)
                 return value ? {value, label: o.label} : null
             })
-            .filter(Boolean) as Array<{ value: CreationModeValue; label: string }>
+            .filter(Boolean) as Array<{value: CreationModeValue; label: string}>
         if (creations.length) setCreationModeOptions(creations)
 
         const genModes = groupOptions(groups, DICT_ENUM.GenModeEnum)
@@ -313,7 +307,7 @@ export function CreateFirstStepFormBody({
                 const value = normalizeModelStrategyValue(o.value)
                 return value ? {value, label: o.label} : null
             })
-            .filter(Boolean) as Array<{ value: StrategyValue; label: string }>
+            .filter(Boolean) as Array<{value: StrategyValue; label: string}>
         if (genModes.length) setModelStrategyOptions(genModes)
 
         setEnumOptionsLoaded(true)
@@ -343,9 +337,7 @@ export function CreateFirstStepFormBody({
     function pickScriptType(v: ScriptTypeValue) {
         if (isNewProjectModalRef.current) patchLeftPanelDraft({scriptType: v})
         emitRef.current.onScriptTypeChange(v)
-        const currentMode = isNewProjectModalRef.current
-            ? leftPanelDraftRef.current.creationMode
-            : creationMode
+        const currentMode = isNewProjectModalRef.current ? leftPanelDraftRef.current.creationMode : creationMode
         const nextMode = resolveCreationModeForScriptType(currentMode, v)
         if (nextMode !== currentMode) {
             if (isNewProjectModalRef.current) patchLeftPanelDraft({creationMode: nextMode})
@@ -362,9 +354,7 @@ export function CreateFirstStepFormBody({
         if (isCreationModeOptionDisabled(v)) return
         if (isNewProjectModalRef.current) patchLeftPanelDraft({creationMode: v})
         emitRef.current.onCreationModeChange(v)
-        const currentScript = isNewProjectModalRef.current
-            ? leftPanelDraftRef.current.scriptType
-            : scriptType
+        const currentScript = isNewProjectModalRef.current ? leftPanelDraftRef.current.scriptType : scriptType
         if (isScriptTypeLockedToPlot(v) && currentScript !== 'plot') {
             if (isNewProjectModalRef.current) patchLeftPanelDraft({scriptType: 'plot'})
             emitRef.current.onScriptTypeChange('plot')
@@ -378,7 +368,6 @@ export function CreateFirstStepFormBody({
     function isCreationModeOptionDisabled(value: CreationModeValue): boolean {
         return isCreationModeDisabledForScriptType(value, displayScriptType)
     }
-
 
     useEffect(() => {
         if (flowEditMode && !contentConfigLocked) {
@@ -454,8 +443,10 @@ export function CreateFirstStepFormBody({
         >
             <div className="left-panel">
                 <div className="head_box">
-                    <img src={unionLeftIcon} alt=""/>
-                    <h4 className="block-title">{translate('components.steps.create.first.step.form.body.16236611')}</h4>
+                    <img src={unionLeftIcon} alt="" />
+                    <h4 className="block-title">
+                        {translate('components.steps.create.first.step.form.body.16236611')}
+                    </h4>
                 </div>
                 <div className="content_box">
                     {contentConfigLocked && (
@@ -467,8 +458,9 @@ export function CreateFirstStepFormBody({
                     )}
                     {hideProjectType ? null : (
                         <div className="field-group inline-options" data-onboarding="create-modal-type">
-                            <label
-                                className="field-label">{translate('components.steps.create.first.step.form.body.053a20b6')}</label>
+                            <label className="field-label">
+                                {translate('components.steps.create.first.step.form.body.053a20b6')}
+                            </label>
                             <div className="chip-group">
                                 {projectTypeOptions.map((opt) => (
                                     <button
@@ -486,8 +478,9 @@ export function CreateFirstStepFormBody({
                     )}
 
                     <div className="field-group" data-onboarding="create-modal-title">
-                        <label
-                            className="field-label">{translate('components.steps.create.first.step.form.body.4335111b')}</label>
+                        <label className="field-label">
+                            {translate('components.steps.create.first.step.form.body.4335111b')}
+                        </label>
                         <div className="name-input-wrap">
                             <input
                                 value={title}
@@ -502,8 +495,9 @@ export function CreateFirstStepFormBody({
                     </div>
 
                     <div className="field-group">
-                        <label
-                            className="field-label">{translate('components.steps.create.first.step.form.body.eff962d3')}</label>
+                        <label className="field-label">
+                            {translate('components.steps.create.first.step.form.body.eff962d3')}
+                        </label>
                         <div className="ratio-grid">
                             {ratioOptions.map((ratio) => (
                                 <button
@@ -513,12 +507,22 @@ export function CreateFirstStepFormBody({
                                     disabled={contentConfigLocked}
                                     aria-pressed={aspectRatio === ratio.value}
                                     aria-label={ratio.label}
-                                    onClick={() => !contentConfigLocked && emitRef.current.onAspectRatioChange(ratio.value)}
+                                    onClick={() =>
+                                        !contentConfigLocked && emitRef.current.onAspectRatioChange(ratio.value)
+                                    }
                                 >
                                     <svg className="ratio-glyph" viewBox="0 0 24 24" aria-hidden="true">
-                                        <rect x={(24 - ratio.width) / 2} y={(24 - ratio.height) / 2} width={ratio.width}
-                                              height={ratio.height} rx="2" fill="currentColor" fillOpacity=".12"
-                                              stroke="currentColor" strokeWidth="1.5"/>
+                                        <rect
+                                            x={(24 - ratio.width) / 2}
+                                            y={(24 - ratio.height) / 2}
+                                            width={ratio.width}
+                                            height={ratio.height}
+                                            rx="2"
+                                            fill="currentColor"
+                                            fillOpacity=".12"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                        />
                                     </svg>
                                     <span>{ratio.label}</span>
                                 </button>
@@ -527,56 +531,66 @@ export function CreateFirstStepFormBody({
                     </div>
 
                     <div className="field-group inline-options">
-                        <label
-                            className="field-label">{translate('components.steps.create.first.step.form.body.b395f1ce')}</label>
+                        <label className="field-label">
+                            {translate('components.steps.create.first.step.form.body.b395f1ce')}
+                        </label>
                         {!enumOptionsLoaded ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.f54539fd')}
+                            </p>
                         ) : !scriptTypeOptions.length ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.89d9ae34')}
+                            </p>
                         ) : (
                             <div className="chip-group">
                                 {scriptTypeOptions.map((opt) =>
-                                        contentConfigLocked || isScriptTypeOptionDisabled(opt.value) ? (
-                                            <Tooltip
-                                                key={opt.value}
-                                                title={
-                                                    contentConfigLocked
-                                                        ? translate(SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT_KEY)
-                                                        : translate('components.steps.create.first.step.form.body.a7effa24')
-                                                }
-                                            >
-                      <span className="chip-tooltip-wrap">
-                        <button
-                            type="button"
-                            className={`chip is-disabled${displayScriptType === opt.value ? ' active' : ''}`}
-                            disabled
-                        >
-                          {opt.label}
-                        </button>
-                      </span>
-                                            </Tooltip>
-                                        ) : (
-                                            <button
-                                                key={opt.value}
-                                                type="button"
-                                                className={`chip${displayScriptType === opt.value ? ' active' : ''}`}
-                                                onClick={() => pickScriptType(opt.value)}
-                                            >
-                                                {opt.label}
-                                            </button>
-                                        )
+                                    contentConfigLocked || isScriptTypeOptionDisabled(opt.value) ? (
+                                        <Tooltip
+                                            key={opt.value}
+                                            title={
+                                                contentConfigLocked
+                                                    ? translate(SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT_KEY)
+                                                    : translate('components.steps.create.first.step.form.body.a7effa24')
+                                            }
+                                        >
+                                            <span className="chip-tooltip-wrap">
+                                                <button
+                                                    type="button"
+                                                    className={`chip is-disabled${displayScriptType === opt.value ? ' active' : ''}`}
+                                                    disabled
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            </span>
+                                        </Tooltip>
+                                    ) : (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            className={`chip${displayScriptType === opt.value ? ' active' : ''}`}
+                                            onClick={() => pickScriptType(opt.value)}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    )
                                 )}
                             </div>
                         )}
                     </div>
 
                     <div className="field-group inline-options">
-                        <label
-                            className="field-label">{translate('components.steps.create.first.step.form.body.5bb18c89')}</label>
+                        <label className="field-label">
+                            {translate('components.steps.create.first.step.form.body.5bb18c89')}
+                        </label>
                         {!enumOptionsLoaded ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.f54539fd')}
+                            </p>
                         ) : !modelStrategyOptions.length ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.89d9ae34')}
+                            </p>
                         ) : (
                             <div className="chip-group">
                                 {modelStrategyOptions.map((opt) => (
@@ -595,56 +609,64 @@ export function CreateFirstStepFormBody({
                     </div>
 
                     <div className="field-group inline-options">
-                        <label
-                            className="field-label">{translate('components.steps.create.first.step.form.body.4b272055')}</label>
+                        <label className="field-label">
+                            {translate('components.steps.create.first.step.form.body.4b272055')}
+                        </label>
                         {!enumOptionsLoaded ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.f54539fd')}
+                            </p>
                         ) : !creationModeOptions.length ? (
-                            <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
+                            <p className="dict-placeholder">
+                                {translate('components.steps.create.first.step.form.body.89d9ae34')}
+                            </p>
                         ) : (
                             <div className="chip-group">
                                 {creationModeOptions.map((opt) =>
-                                        contentConfigLocked || isCreationModeOptionDisabled(opt.value) ? (
-                                            <Tooltip
-                                                key={opt.value}
-                                                title={
-                                                    contentConfigLocked
-                                                        ? translate(SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT_KEY)
-                                                        : translate('components.steps.create.first.step.form.body.fef22f3e')
-                                                }
-                                            >
-                      <span className="chip-tooltip-wrap">
-                        <button
-                            type="button"
-                            className={`chip is-disabled${displayCreationMode === opt.value ? ' active' : ''}`}
-                            disabled
-                        >
-                          {opt.label}
-                        </button>
-                      </span>
-                                            </Tooltip>
-                                        ) : skipsStoryboardImageGeneration(opt.value) ? (
-                                            <Tooltip key={opt.value} title={translate(PRO_MODE_NO_STORYBOARD_IMAGE_TIP_KEY)}>
-                      <span className="chip-tooltip-wrap">
-                        <button
-                            type="button"
-                            className={`chip${displayCreationMode === opt.value ? ' active' : ''}`}
-                            onClick={() => pickCreationMode(opt.value)}
-                        >
-                          {opt.label}
-                        </button>
-                      </span>
-                                            </Tooltip>
-                                        ) : (
-                                            <button
-                                                key={opt.value}
-                                                type="button"
-                                                className={`chip${displayCreationMode === opt.value ? ' active' : ''}`}
-                                                onClick={() => pickCreationMode(opt.value)}
-                                            >
-                                                {opt.label}
-                                            </button>
-                                        )
+                                    contentConfigLocked || isCreationModeOptionDisabled(opt.value) ? (
+                                        <Tooltip
+                                            key={opt.value}
+                                            title={
+                                                contentConfigLocked
+                                                    ? translate(SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT_KEY)
+                                                    : translate('components.steps.create.first.step.form.body.fef22f3e')
+                                            }
+                                        >
+                                            <span className="chip-tooltip-wrap">
+                                                <button
+                                                    type="button"
+                                                    className={`chip is-disabled${displayCreationMode === opt.value ? ' active' : ''}`}
+                                                    disabled
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            </span>
+                                        </Tooltip>
+                                    ) : skipsStoryboardImageGeneration(opt.value) ? (
+                                        <Tooltip
+                                            key={opt.value}
+                                            title={translate(PRO_MODE_NO_STORYBOARD_IMAGE_TIP_KEY)}
+                                        >
+                                            <span className="chip-tooltip-wrap">
+                                                <button
+                                                    type="button"
+                                                    className={`chip${displayCreationMode === opt.value ? ' active' : ''}`}
+                                                    onClick={() => pickCreationMode(opt.value)}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            </span>
+                                        </Tooltip>
+                                    ) : (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            className={`chip${displayCreationMode === opt.value ? ' active' : ''}`}
+                                            onClick={() => pickCreationMode(opt.value)}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    )
                                 )}
                             </div>
                         )}
@@ -654,8 +676,10 @@ export function CreateFirstStepFormBody({
 
             <div className="right-panel">
                 <div className="head_box">
-                    <img src={unionRightIcon} alt=""/>
-                    <h4 className="block-title">{translate('components.steps.create.first.step.form.body.19756d88')}</h4>
+                    <img src={unionRightIcon} alt="" />
+                    <h4 className="block-title">
+                        {translate('components.steps.create.first.step.form.body.19756d88')}
+                    </h4>
                 </div>
                 {contentReady && (
                     <GlobalSetting

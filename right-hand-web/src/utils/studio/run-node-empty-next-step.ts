@@ -20,10 +20,14 @@ export function runNodeEmptyNextStep(input: {
         return
     }
 
-    store.updateNodeData(input.nodeId, {
-        emptyNextStepConsumed: true,
-        ...(input.step.action.type === 'enter-text-rich-edit' ? {textEditingEnabled: true} : {})
-    }, true)
+    store.updateNodeData(
+        input.nodeId,
+        {
+            emptyNextStepConsumed: true,
+            ...(input.step.action.type === 'enter-text-rich-edit' ? {textEditingEnabled: true} : {})
+        },
+        true
+    )
     store.selectNodes([input.nodeId])
 
     if (input.step.action.type === 'enter-text-rich-edit') {

@@ -11,16 +11,11 @@ export interface HomeComposerActionCardDef {
     onboardingId?: string
 }
 
-export function homeComposerActionClickTarget(
-    kind: HomeComposerActionKind
-): HomeComposerActionKind {
+export function homeComposerActionClickTarget(kind: HomeComposerActionKind): HomeComposerActionKind {
     return kind
 }
 
-function actionCard(
-    card: Omit<HomeComposerActionCardDef, 'title'>,
-    titleKey: string
-): HomeComposerActionCardDef {
+function actionCard(card: Omit<HomeComposerActionCardDef, 'title'>, titleKey: string): HomeComposerActionCardDef {
     return {
         ...card,
         get title() {
@@ -30,21 +25,21 @@ function actionCard(
 }
 
 export const HOME_COMPOSER_ACTION_CARDS: readonly HomeComposerActionCardDef[] = [
+    actionCard({kind: 'movie', imageFile: 'moive.png'}, 'components.supporting.home.composer.action.movie'),
+    actionCard({kind: 'series', imageFile: 'series.png'}, 'components.supporting.home.composer.action.series'),
     actionCard(
-        {kind: 'movie', imageFile: 'moive.png'},
-        'components.supporting.home.composer.action.movie'
+        {
+            kind: 'tutorial',
+            imageFile: 'study.png',
+            onboardingId: 'nav-tutorial'
+        },
+        'components.supporting.home.composer.action.tutorial'
     ),
     actionCard(
-        {kind: 'series', imageFile: 'series.png'},
-        'components.supporting.home.composer.action.series'
-    ),
-    actionCard({
-        kind: 'tutorial',
-        imageFile: 'study.png',
-        onboardingId: 'nav-tutorial'
-    }, 'components.supporting.home.composer.action.tutorial'),
-    actionCard({
-        kind: 'studio',
-        imageFile: 'studio.png'
-    }, 'components.supporting.home.composer.action.studio')
+        {
+            kind: 'studio',
+            imageFile: 'studio.png'
+        },
+        'components.supporting.home.composer.action.studio'
+    )
 ]

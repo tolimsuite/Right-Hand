@@ -59,7 +59,7 @@ export function useModelList<T = UserModelListItem>(options: UseModelListOptions
         const eid = typeof episodeId === 'function' ? episodeId() : episodeId
         const project = Number(pid)
         if (!Number.isFinite(project) || project <= 0) return undefined
-        const out: { projectId: number; episodeId?: number } = {projectId: project}
+        const out: {projectId: number; episodeId?: number} = {projectId: project}
         if (eid != null && Number.isFinite(Number(eid))) out.episodeId = Number(eid)
         return out
     }
@@ -84,10 +84,7 @@ export function useModelList<T = UserModelListItem>(options: UseModelListOptions
         try {
             let list: UserModelListItem[] = []
             if (funcCode || funcCodeFallbacks.length > 0) {
-                const codes = [
-                    ...(funcCode ? [funcCode] : []),
-                    ...funcCodeFallbacks.filter((c) => c !== funcCode)
-                ]
+                const codes = [...(funcCode ? [funcCode] : []), ...funcCodeFallbacks.filter((c) => c !== funcCode)]
                 list = await loadByFuncCodes(codes)
             }
             if (list.length === 0 && modelType) {

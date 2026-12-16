@@ -19,7 +19,7 @@ export interface LiquidOrbBands {
     high: number
 }
 
-const MODE_FLAGS: Record<LiquidOrbMode, { waveActive: boolean; fluidDotsActive: boolean }> = {
+const MODE_FLAGS: Record<LiquidOrbMode, {waveActive: boolean; fluidDotsActive: boolean}> = {
     idle: {waveActive: true, fluidDotsActive: false},
     listening: {waveActive: true, fluidDotsActive: false},
     thinking: {waveActive: false, fluidDotsActive: true}
@@ -121,7 +121,7 @@ export function createLiquidOrbController(initialMode: LiquidOrbMode = 'idle') {
         select(next)
     }
 
-    function tick(dt: number): { surface: LiquidOrbSurface; progress: number[]; bands: LiquidOrbBands } {
+    function tick(dt: number): {surface: LiquidOrbSurface; progress: number[]; bands: LiquidOrbBands} {
         const step = Math.min(Math.max(dt, 0), 0.1)
         surface.waveOpacity = waveOpacity.step(step)
         surface.press = press.step(step)

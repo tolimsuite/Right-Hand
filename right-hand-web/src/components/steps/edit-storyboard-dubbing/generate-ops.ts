@@ -81,8 +81,7 @@ export function clearDubbingLoadingUiForScene(ctx: DubbingModalCtx, sceneIdx: nu
     const latest = hist[hist.length - 1]
     const panel = ctx.props().dubbingPanels[sceneIdx]
     const lipKey = panel?.dubbingLipSyncKey
-    const nextKey =
-        latest?.id || (lipKey != null && String(lipKey).trim() !== '' ? lipKey : null) || navKeySource
+    const nextKey = latest?.id || (lipKey != null && String(lipKey).trim() !== '' ? lipKey : null) || navKeySource
     S.selectedNavKeyByIndex.set({
         ...S.selectedNavKeyByIndex.get(),
         [sceneIdx]: nextKey
@@ -122,7 +121,9 @@ export function buildDubbingGenerateParams(
     const isCurrent = sceneIdx === S.currentSceneIndex.get()
     const dialogue = isCurrent ? S.draftDialogue.get().trim() : String(draft?.dialogue ?? '').trim()
     const voiceName = isCurrent ? S.draftVoiceName.get() : String(draft?.voiceName ?? '')
-    const emotion = isCurrent ? S.draftEmotion.get() : String(draft?.emotion ?? translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.a18f2e95'))
+    const emotion = isCurrent
+        ? S.draftEmotion.get()
+        : String(draft?.emotion ?? translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.a18f2e95'))
     const emotionCode = String(S.emotionNameToCode.get().get(emotion) || '').trim()
     const lipSync = isCurrent ? S.draftLipSync.get() : Boolean(draft?.lipSync)
     const voiceLibraryId = isCurrent
@@ -154,7 +155,7 @@ export function buildDubbingGenerateParams(
 export async function runDubbingGenerateForScene(
     ctx: DubbingModalCtx,
     sceneIdx: number,
-    opts?: { resumeComposeJob?: StoryboardDubbingComposeJob; silentComplete?: boolean; referenceAudioId?: number }
+    opts?: {resumeComposeJob?: StoryboardDubbingComposeJob; silentComplete?: boolean; referenceAudioId?: number}
 ) {
     const S = ctx.state
     const storyboardId = resolveStoryboardIdForIndex(ctx, sceneIdx)
@@ -191,11 +192,11 @@ export async function runDubbingGenerateForScene(
                 scopeKey,
                 opts?.resumeComposeJob
                     ? {
-                        composeBatchId: opts.resumeComposeJob.composeBatchId,
-                        audioRecordId: opts.resumeComposeJob.audioRecordId,
-                        taskId: opts.resumeComposeJob.taskId,
-                        lipSync: opts.resumeComposeJob.lipSync
-                    }
+                          composeBatchId: opts.resumeComposeJob.composeBatchId,
+                          audioRecordId: opts.resumeComposeJob.audioRecordId,
+                          taskId: opts.resumeComposeJob.taskId,
+                          lipSync: opts.resumeComposeJob.lipSync
+                      }
                     : {lipSync: effectiveParams.lipSync},
                 taskSessionScope
             )
@@ -217,9 +218,7 @@ export async function runDubbingGenerateForScene(
             }
 
             const onProgress = (p: StoryboardDubbingGenerateProgress) => {
-                const composeBatchId = String(
-                    p.composeBatchId || opts?.resumeComposeJob?.composeBatchId || ''
-                ).trim()
+                const composeBatchId = String(p.composeBatchId || opts?.resumeComposeJob?.composeBatchId || '').trim()
                 const audioRecordId = Number(p.audioRecordId ?? opts?.resumeComposeJob?.audioRecordId)
                 const taskId = Number(p.taskId ?? opts?.resumeComposeJob?.taskId)
                 const lipSync = effectiveParams.lipSync
@@ -315,7 +314,10 @@ export async function runDubbingGenerateForScene(
                         return
                     }
                     if (!opts?.silentComplete) {
-                        message.error(result.errorMessage || translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.817d682d'))
+                        message.error(
+                            result.errorMessage ||
+                                translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.817d682d')
+                        )
                     }
                     if (sceneIdx === S.currentSceneIndex.get()) {
                         S.selectedNavKeyByIndex.set({
@@ -334,9 +336,9 @@ export async function runDubbingGenerateForScene(
                             : `dub-gen-${Date.now()}-${sceneIdx}`,
                     url: result.videoUrl,
                     title: translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.541724d0', {
-                        p0: (effectiveParams.voiceName) ?? '',
-                        p1: (effectiveParams.emotion) ?? '',
-                        p2: (formatDubTime()) ?? ''
+                        p0: effectiveParams.voiceName ?? '',
+                        p1: effectiveParams.emotion ?? '',
+                        p2: formatDubTime() ?? ''
                     }),
                     dialogue: effectiveParams.dialogue,
                     voiceName: effectiveParams.voiceName,
@@ -354,8 +356,7 @@ export async function runDubbingGenerateForScene(
                 }
                 if (sceneIdx === S.currentSceneIndex.get()) {
                     const hist = S.genHistoryByIndex.get()[sceneIdx] || []
-                    const synced =
-                        hist.find((h) => h.url === item.url) || hist.find((h) => h.id === item.id) || item
+                    const synced = hist.find((h) => h.url === item.url) || hist.find((h) => h.id === item.id) || item
                     S.selectedNavKeyByIndex.set({
                         ...S.selectedNavKeyByIndex.get(),
                         [sceneIdx]: synced.id
@@ -384,10 +385,7 @@ export async function runDubbingGenerateForScene(
     )
 }
 
-export async function restoreStoryboardDubbingGenerateIfNeeded(
-    ctx: DubbingModalCtx,
-    sceneIdx: number
-) {
+export async function restoreStoryboardDubbingGenerateIfNeeded(ctx: DubbingModalCtx, sceneIdx: number) {
     const S = ctx.state
     if (!ctx.props().open) return
     const storyboardId = resolveStoryboardIdForIndex(ctx, sceneIdx)
@@ -438,14 +436,11 @@ export async function restoreStoryboardDubbingGenerateIfNeeded(
     })
 }
 
-export function suspendOtherStoryboardDubbingModalFollows(
-    ctx: DubbingModalCtx,
-    keepStoryboardId: number | null
-) {
+export function suspendOtherStoryboardDubbingModalFollows(ctx: DubbingModalCtx, keepStoryboardId: number | null) {
     const store = useCreationStore.getState()
     const scopeKey = store.step3GenVisualScopeKey()
     const keepKey = keepStoryboardId != null && keepStoryboardId > 0 ? String(keepStoryboardId) : ''
-    const activeFollows: Array<{ tabKey: string; taskId: number }> = []
+    const activeFollows: Array<{tabKey: string; taskId: number}> = []
     for (const sid of listActiveStoryboardDubbingGenFollowIds(scopeKey)) {
         const task = findStoryboardDubbingGenTaskInScopes(store, sid, ctx.route())
         const tid = Number(task?.taskId)
@@ -467,12 +462,9 @@ export function suspendOtherStoryboardDubbingModalFollows(
 
 export function handleStoryboardDubbingGenSettledEvent(ctx: DubbingModalCtx, event: Event) {
     if (!ctx.props().open) return
-    const detail = (event as CustomEvent<{ storyboardId?: number; scopeKey?: string }>).detail
+    const detail = (event as CustomEvent<{storyboardId?: number; scopeKey?: string}>).detail
     const settledScopeKey = String(detail?.scopeKey || '').trim()
-    if (
-        settledScopeKey &&
-        settledScopeKey !== useCreationStore.getState().step3GenVisualScopeKey()
-    ) {
+    if (settledScopeKey && settledScopeKey !== useCreationStore.getState().step3GenVisualScopeKey()) {
         return
     }
     const settledSid = Number(detail?.storyboardId)

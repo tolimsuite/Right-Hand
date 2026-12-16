@@ -1,6 +1,6 @@
 export function shouldPreserveDubbingNavSelection(input: {
     currentKey?: string | null
-    hist: Array<{ id: string }>
+    hist: Array<{id: string}>
     navKeySource: string
     navKeyLoading: string
 }): boolean {
@@ -11,7 +11,7 @@ export function shouldPreserveDubbingNavSelection(input: {
 }
 
 export function resolveDubbingPreviewNavKey(input: {
-    hist: Array<{ id: string }>
+    hist: Array<{id: string}>
     currentKey?: string | null
     navKeySource: string
     navKeyLoading: string

@@ -17,22 +17,16 @@ export interface CanvasPublicationDraft {
     } | null
 }
 
-const key = (owner: string, project: string) =>
-    `right_hand:canvas:publication_draft:${owner}:${project}`
+const key = (owner: string, project: string) => `right_hand:canvas:publication_draft:${owner}:${project}`
 
-export function durableCanvasResource({
-                                          displayUrl: _displayUrl,
-                                          ...resource
-                                      }: CanvasResource): CanvasResource {
+export function durableCanvasResource({displayUrl: _displayUrl, ...resource}: CanvasResource): CanvasResource {
     return resource
 }
 
 export const canvasPublicationDraft = {
     read(owner: string, project: string): CanvasPublicationDraft | null {
         try {
-            const value = JSON.parse(
-                localStorage.getItem(key(owner, project)) || 'null',
-            )
+            const value = JSON.parse(localStorage.getItem(key(owner, project)) || 'null')
             return value && typeof value.description === 'string' ? value : null
         } catch {
             return null
@@ -45,23 +39,22 @@ export const canvasPublicationDraft = {
                 ...value,
                 video: value.video
                     ? {
-                        ...value.video,
-                        resource: durableCanvasResource(value.video.resource),
-                    }
+                          ...value.video,
+                          resource: durableCanvasResource(value.video.resource)
+                      }
                     : null,
                 cover: value.cover
                     ? {
-                        ...value.cover,
-                        resource: durableCanvasResource(value.cover.resource),
-                    }
-                    : null,
-            }),
+                          ...value.cover,
+                          resource: durableCanvasResource(value.cover.resource)
+                      }
+                    : null
+            })
         )
     },
     clear(owner: string, project: string) {
         try {
             localStorage.removeItem(key(owner, project))
-        } catch {
-        }
-    },
+        } catch {}
+    }
 }

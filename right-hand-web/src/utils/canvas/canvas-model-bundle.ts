@@ -7,9 +7,7 @@ import {MTLLoader} from 'three/examples/jsm/loaders/MTLLoader.js'
 import type {CanvasModelBundle} from '@/types/canvas-api'
 import {fetchCanvasPublicationFile} from './canvas-publication-files'
 
-export async function loadCanvasModelBundle(
-    bundle: CanvasModelBundle,
-): Promise<THREE.Group> {
+export async function loadCanvasModelBundle(bundle: CanvasModelBundle): Promise<THREE.Group> {
     const urls = new Map<string, string>(),
         blobs = new Map<string, Blob>()
     const known = new Set<string>()
@@ -36,9 +34,7 @@ export async function loadCanvasModelBundle(
             aliases.set(uri, values)
         }
         for (const ref of bundle.references) {
-            const prefix = ref.ownerPath.includes('/')
-                ? ref.ownerPath.slice(0, ref.ownerPath.lastIndexOf('/') + 1)
-                : ''
+            const prefix = ref.ownerPath.includes('/') ? ref.ownerPath.slice(0, ref.ownerPath.lastIndexOf('/') + 1) : ''
             add(ref.uri, ref.path)
             add(prefix + ref.uri, ref.path)
             if (bundle.format === 'fbx') {
@@ -51,10 +47,14 @@ export async function loadCanvasModelBundle(
             if (known.has(uri) || /^(blob:|data:)/.test(uri)) return uri
             const relative = uri.replace(/^canvas-bundle:\/\/\//, '')
             const mapped = aliases.get(relative) || aliases.get(uri)
-            if (mapped && mapped.size !== 1) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.49a56126'))
+            if (mapped && mapped.size !== 1)
+                throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.49a56126'))
             const path = mapped ? [...mapped][0] : relative
             const result = urls.get(path)
-            if (!result) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.848975e2') + relative)
+            if (!result)
+                throw new Error(
+                    translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.848975e2') + relative
+                )
             return result
         }
         const manager = new THREE.LoadingManager()
@@ -77,17 +77,10 @@ export async function loadCanvasModelBundle(
             : ''
         let result: THREE.Group
         if (bundle.format === 'glb' || bundle.format === 'gltf')
-            result = (
-                await new GLTFLoader(manager).parseAsync(
-                    await root.arrayBuffer(),
-                    'canvas-bundle:///' + prefix,
-                )
-            ).scene
+            result = (await new GLTFLoader(manager).parseAsync(await root.arrayBuffer(), 'canvas-bundle:///' + prefix))
+                .scene
         else if (bundle.format === 'fbx')
-            result = new FBXLoader(manager).parse(
-                await root.arrayBuffer(),
-                'canvas-bundle:///' + prefix,
-            )
+            result = new FBXLoader(manager).parse(await root.arrayBuffer(), 'canvas-bundle:///' + prefix)
         else {
             const loader = new OBJLoader(manager),
                 text = await root.text()
@@ -95,17 +88,14 @@ export async function loadCanvasModelBundle(
             for (const match of text.matchAll(/^mtllib\s+(.+)$/gm)) {
                 const requested = prefix + match[1].trim(),
                     mapped = aliases.get(requested) || aliases.get(match[1].trim())
-                if (mapped && mapped.size !== 1) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.1689d784'))
+                if (mapped && mapped.size !== 1)
+                    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.1689d784'))
                 const path = mapped ? [...mapped][0] : requested,
                     mtl = blobs.get(path)
-                if (!mtl) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.47ffbd32'))
-                const directory = path.includes('/')
-                    ? path.slice(0, path.lastIndexOf('/') + 1)
-                    : ''
-                const materials = new MTLLoader(manager).parse(
-                    await mtl.text(),
-                    'canvas-bundle:///' + directory,
-                )
+                if (!mtl)
+                    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.47ffbd32'))
+                const directory = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : ''
+                const materials = new MTLLoader(manager).parse(await mtl.text(), 'canvas-bundle:///' + directory)
                 materials.preload()
                 if (!merged) merged = materials
                 else {
@@ -119,8 +109,13 @@ export async function loadCanvasModelBundle(
         if (pending)
             await new Promise<void>((resolve, reject) => {
                 const timer = setTimeout(
-                    () => reject(new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.0987e982'))),
-                    30000,
+                    () =>
+                        reject(
+                            new Error(
+                                translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.0987e982')
+                            )
+                        ),
+                    30000
                 )
                 finish = () => {
                     clearTimeout(timer)

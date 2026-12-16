@@ -27,16 +27,29 @@ import {useTheme} from '@/styles/antd-style'
 
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
-function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
+function CanvasControlsComponent({readOnly = false}: {readOnly?: boolean}) {
     const translate = useTranslation()
     const {themeMode, setThemeMode, isDarkMode} = useTheme()
-    const themeModeLabel = themeMode === 'auto' ? translate('components.canvas.chrome.canvas.controls.34c3352a') : themeMode === 'light' ? translate('components.canvas.chrome.canvas.controls.aaaa3236') : translate('components.canvas.chrome.canvas.controls.3165884f')
+    const themeModeLabel =
+        themeMode === 'auto'
+            ? translate('components.canvas.chrome.canvas.controls.34c3352a')
+            : themeMode === 'light'
+              ? translate('components.canvas.chrome.canvas.controls.aaaa3236')
+              : translate('components.canvas.chrome.canvas.controls.3165884f')
     const nextThemeMode = themeMode === 'auto' ? 'light' : themeMode === 'light' ? 'dark' : 'auto'
-    const nextThemeModeLabel = nextThemeMode === 'auto' ? translate('components.canvas.chrome.canvas.controls.34c3352a') : nextThemeMode === 'light' ? translate('components.canvas.chrome.canvas.controls.aaaa3236') : translate('components.canvas.chrome.canvas.controls.3165884f')
-    const currentDisplayThemeLabel = isDarkMode ? translate('components.canvas.chrome.canvas.controls.3165884f') : translate('components.canvas.chrome.canvas.controls.aaaa3236')
-    const currentThemeLabel = themeMode === 'auto'
-        ? translate('components.canvas.chrome.canvas.controls.themeCurrentAuto', {p0: currentDisplayThemeLabel})
-        : translate('components.canvas.chrome.canvas.controls.themeCurrentFixed', {p0: themeModeLabel})
+    const nextThemeModeLabel =
+        nextThemeMode === 'auto'
+            ? translate('components.canvas.chrome.canvas.controls.34c3352a')
+            : nextThemeMode === 'light'
+              ? translate('components.canvas.chrome.canvas.controls.aaaa3236')
+              : translate('components.canvas.chrome.canvas.controls.3165884f')
+    const currentDisplayThemeLabel = isDarkMode
+        ? translate('components.canvas.chrome.canvas.controls.3165884f')
+        : translate('components.canvas.chrome.canvas.controls.aaaa3236')
+    const currentThemeLabel =
+        themeMode === 'auto'
+            ? translate('components.canvas.chrome.canvas.controls.themeCurrentAuto', {p0: currentDisplayThemeLabel})
+            : translate('components.canvas.chrome.canvas.controls.themeCurrentFixed', {p0: themeModeLabel})
     const themeSwitchHint = translate('components.canvas.chrome.canvas.controls.themeSwitchHint', {
         p0: currentThemeLabel,
         p1: nextThemeModeLabel
@@ -52,63 +65,63 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
     const setMiniMapOpen = useUiStore((state) => state.setMiniMapOpen)
     const tidyCanvas = useUiStore((state) => state.tidyCanvas)
     const nodes = useUiStore((state) => state.nodes)
-    const expandZoomLocked = useUiStore((state) => (
-        state.imageEditSession?.mode === 'expand' || Boolean(state.touchEditSession)
-    ))
+    const expandZoomLocked = useUiStore(
+        (state) => state.imageEditSession?.mode === 'expand' || Boolean(state.touchEditSession)
+    )
     const {zoomIn, zoomOut, zoomTo, fitView, fitBounds} = useReactFlow()
-    const zoom = useViewportStore(state => state.transform[2])
+    const zoom = useViewportStore((state) => state.transform[2])
     const [zoomOpen, setZoomOpen] = useState(false)
     const miniMapDisabled = nodes.length > 500
-    const tidyTargetCount = canvasMode === 'flow'
-        ? filterFlowCanvasVisibleNodes(nodes).length
-        : nodes.length
+    const tidyTargetCount = canvasMode === 'flow' ? filterFlowCanvasVisibleNodes(nodes).length : nodes.length
 
-    const fitNodes = useCallback((targetNodes: typeof nodes) => {
-        if (expandZoomLocked) return
-        if (!targetNodes.length) {
-            void fitView({padding: 0.14, duration: 220})
-            return
-        }
-        const left = Math.min(...targetNodes.map((node) => node.position.x))
-        const top = Math.min(...targetNodes.map((node) => node.position.y))
-        const right = Math.max(...targetNodes.map((node) => node.position.x + nodeDimensions(node).width))
-        const bottom = Math.max(...targetNodes.map((node) => node.position.y + nodeDimensions(node).height))
-        void fitBounds(
-            {x: left, y: top, width: right - left, height: bottom - top},
-            {padding: 0.14, duration: 220}
-        )
-    }, [expandZoomLocked, fitBounds, fitView])
+    const fitNodes = useCallback(
+        (targetNodes: typeof nodes) => {
+            if (expandZoomLocked) return
+            if (!targetNodes.length) {
+                void fitView({padding: 0.14, duration: 220})
+                return
+            }
+            const left = Math.min(...targetNodes.map((node) => node.position.x))
+            const top = Math.min(...targetNodes.map((node) => node.position.y))
+            const right = Math.max(...targetNodes.map((node) => node.position.x + nodeDimensions(node).width))
+            const bottom = Math.max(...targetNodes.map((node) => node.position.y + nodeDimensions(node).height))
+            void fitBounds({x: left, y: top, width: right - left, height: bottom - top}, {padding: 0.14, duration: 220})
+        },
+        [expandZoomLocked, fitBounds, fitView]
+    )
 
     const fitAll = useCallback(() => {
         const state = useUiStore.getState()
-        const targetNodes = state.canvasMode === 'flow'
-            ? filterFlowCanvasVisibleNodes(state.nodes)
-            : state.nodes
+        const targetNodes = state.canvasMode === 'flow' ? filterFlowCanvasVisibleNodes(state.nodes) : state.nodes
         fitNodes(targetNodes)
     }, [fitNodes])
 
     const tidyCanvasAndFit = useCallback(() => {
         tidyCanvas()
         const state = useUiStore.getState()
-        const targetNodes = state.canvasMode === 'flow'
-            ? filterFlowCanvasVisibleNodes(state.nodes)
-            : state.nodes.filter((node) => !node.data.flowBinding)
+        const targetNodes =
+            state.canvasMode === 'flow'
+                ? filterFlowCanvasVisibleNodes(state.nodes)
+                : state.nodes.filter((node) => !node.data.flowBinding)
         fitNodes(targetNodes.length ? targetNodes : state.nodes)
     }, [fitNodes, tidyCanvas])
 
     const zoomPanel = (
-        <div className="canvas-controls__zoom-panel" role="menu"
-             aria-label={translate('components.canvas.chrome.canvas.controls.c21c671f')}>
+        <div
+            className="canvas-controls__zoom-panel"
+            role="menu"
+            aria-label={translate('components.canvas.chrome.canvas.controls.c21c671f')}
+        >
             <button
                 type="button"
                 className="canvas-controls__zoom-action"
                 disabled={expandZoomLocked}
                 onClick={() => {
-                    void zoomIn({duration: 160});
+                    void zoomIn({duration: 160})
                     if (canvasMode !== 'free') setZoomOpen(false)
                 }}
             >
-                <ZoomInOutlined aria-hidden/>
+                <ZoomInOutlined aria-hidden />
                 <span>{translate('components.canvas.chrome.canvas.controls.cba98657')}</span>
             </button>
             <button
@@ -116,11 +129,11 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                 className="canvas-controls__zoom-action"
                 disabled={expandZoomLocked}
                 onClick={() => {
-                    void zoomOut({duration: 160});
+                    void zoomOut({duration: 160})
                     if (canvasMode !== 'free') setZoomOpen(false)
                 }}
             >
-                <ZoomOutOutlined aria-hidden/>
+                <ZoomOutOutlined aria-hidden />
                 <span>{translate('components.canvas.chrome.canvas.controls.e808632c')}</span>
             </button>
             <button
@@ -128,14 +141,14 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                 className="canvas-controls__zoom-action"
                 disabled={expandZoomLocked}
                 onClick={() => {
-                    fitAll();
+                    fitAll()
                     setZoomOpen(false)
                 }}
             >
-                <CompressOutlined aria-hidden/>
+                <CompressOutlined aria-hidden />
                 <span>{translate('components.canvas.chrome.canvas.controls.a362306a')}</span>
             </button>
-            <span className="canvas-controls__zoom-divider"/>
+            <span className="canvas-controls__zoom-divider" />
             {ZOOM_PRESETS.map((preset) => {
                 const active = Math.abs(zoom - preset) < 0.02
                 return (
@@ -167,7 +180,7 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                             <Button
                                 className={`canvas-tool${!leftCollapsed ? ' is-active' : ''}`}
                                 type="text"
-                                icon={<ApartmentOutlined/>}
+                                icon={<ApartmentOutlined />}
                                 aria-label={translate('components.canvas.chrome.canvas.controls.f66704af')}
                                 aria-pressed={!leftCollapsed}
                                 data-guide="planning"
@@ -175,23 +188,41 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                             />
                         </CanvasTooltip>
                         <CanvasTooltip
-                            title={hideEdges ? translate('components.canvas.chrome.canvas.controls.04afd50d') : translate('components.canvas.chrome.canvas.controls.2fd058a2')}>
+                            title={
+                                hideEdges
+                                    ? translate('components.canvas.chrome.canvas.controls.04afd50d')
+                                    : translate('components.canvas.chrome.canvas.controls.2fd058a2')
+                            }
+                        >
                             <Button
                                 className={`canvas-tool${hideEdges ? ' is-active' : ''}`}
                                 type="text"
-                                icon={<NodeIndexOutlined/>}
-                                aria-label={hideEdges ? translate('components.canvas.chrome.canvas.controls.04afd50d') : translate('components.canvas.chrome.canvas.controls.2fd058a2')}
+                                icon={<NodeIndexOutlined />}
+                                aria-label={
+                                    hideEdges
+                                        ? translate('components.canvas.chrome.canvas.controls.04afd50d')
+                                        : translate('components.canvas.chrome.canvas.controls.2fd058a2')
+                                }
                                 aria-pressed={hideEdges}
                                 onClick={() => setHideEdges(!hideEdges)}
                             />
                         </CanvasTooltip>
                         <CanvasTooltip
-                            title={gridSnapEnabled ? translate('components.canvas.chrome.canvas.controls.d727a928') : translate('components.canvas.chrome.canvas.controls.853fe654')}>
+                            title={
+                                gridSnapEnabled
+                                    ? translate('components.canvas.chrome.canvas.controls.d727a928')
+                                    : translate('components.canvas.chrome.canvas.controls.853fe654')
+                            }
+                        >
                             <Button
                                 className={`canvas-tool${gridSnapEnabled ? ' is-active' : ''}`}
                                 type="text"
-                                icon={<AppstoreOutlined/>}
-                                aria-label={gridSnapEnabled ? translate('components.canvas.chrome.canvas.controls.d727a928') : translate('components.canvas.chrome.canvas.controls.853fe654')}
+                                icon={<AppstoreOutlined />}
+                                aria-label={
+                                    gridSnapEnabled
+                                        ? translate('components.canvas.chrome.canvas.controls.d727a928')
+                                        : translate('components.canvas.chrome.canvas.controls.853fe654')
+                                }
                                 aria-pressed={gridSnapEnabled}
                                 onClick={() => setGridSnapEnabled(!gridSnapEnabled)}
                             />
@@ -200,47 +231,57 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                             <Button
                                 className="canvas-tool"
                                 type="text"
-                                icon={<LayoutOutlined/>}
+                                icon={<LayoutOutlined />}
                                 aria-label={translate('components.canvas.chrome.canvas.controls.0e4a54d3')}
                                 disabled={!tidyTargetCount}
                                 onClick={tidyCanvasAndFit}
                             />
                         </CanvasTooltip>
                         <CanvasTooltip
-                            title={miniMapDisabled ? translate('components.canvas.chrome.canvas.controls.d9f0f1be') : miniMapOpen ? translate('components.canvas.chrome.canvas.controls.8f540c3c') : translate('components.canvas.chrome.canvas.controls.8c85a9e0')}>
+                            title={
+                                miniMapDisabled
+                                    ? translate('components.canvas.chrome.canvas.controls.d9f0f1be')
+                                    : miniMapOpen
+                                      ? translate('components.canvas.chrome.canvas.controls.8f540c3c')
+                                      : translate('components.canvas.chrome.canvas.controls.8c85a9e0')
+                            }
+                        >
                             <Button
                                 className={`canvas-tool${miniMapOpen ? ' is-active' : ''}`}
                                 type="text"
-                                icon={<AimOutlined/>}
-                                aria-label={miniMapDisabled ? translate('components.canvas.chrome.canvas.controls.1c3435d8') : miniMapOpen ? translate('components.canvas.chrome.canvas.controls.8f540c3c') : translate('components.canvas.chrome.canvas.controls.8c85a9e0')}
+                                icon={<AimOutlined />}
+                                aria-label={
+                                    miniMapDisabled
+                                        ? translate('components.canvas.chrome.canvas.controls.1c3435d8')
+                                        : miniMapOpen
+                                          ? translate('components.canvas.chrome.canvas.controls.8f540c3c')
+                                          : translate('components.canvas.chrome.canvas.controls.8c85a9e0')
+                                }
                                 aria-pressed={miniMapOpen}
                                 disabled={miniMapDisabled}
                                 onClick={() => setMiniMapOpen(!miniMapOpen)}
                             />
                         </CanvasTooltip>
-                        <span className="canvas-controls__divider"/>
-                        <CanvasTooltip
-                            title={themeSwitchHint}
-                        >
+                        <span className="canvas-controls__divider" />
+                        <CanvasTooltip title={themeSwitchHint}>
                             <Button
                                 className="canvas-tool canvas-theme-toggle"
                                 type="text"
-                                icon={(
+                                icon={
                                     <span className="relative inline-flex items-center justify-center" aria-hidden>
-                    {isDarkMode ? <MoonOutlined/> : <SunOutlined/>}
+                                        {isDarkMode ? <MoonOutlined /> : <SunOutlined />}
                                         {themeMode === 'auto' ? (
-                                            <span
-                                                className="absolute -right-1.5 -top-1 rounded-full bg-[var(--ant-color-primary)] px-0.5 text-[7px] font-bold leading-3 text-[var(--ant-color-text-light-solid)]">
-                        {translate('components.canvas.chrome.canvas.controls.autoThemeBadge')}
-                      </span>
+                                            <span className="absolute -right-1.5 -top-1 rounded-full bg-[var(--ant-color-primary)] px-0.5 text-[7px] font-bold leading-3 text-[var(--ant-color-text-light-solid)]">
+                                                {translate('components.canvas.chrome.canvas.controls.autoThemeBadge')}
+                                            </span>
                                         ) : null}
-                  </span>
-                                )}
+                                    </span>
+                                }
                                 aria-label={themeSwitchHint}
                                 onClick={() => setThemeMode(nextThemeMode)}
                             />
                         </CanvasTooltip>
-                        <span className="canvas-controls__divider"/>
+                        <span className="canvas-controls__divider" />
                     </>
                 ) : null}
                 <CanvasPopover
@@ -252,17 +293,21 @@ function CanvasControlsComponent({readOnly = false}: { readOnly?: boolean }) {
                     classNames={{root: 'canvas-controls__zoom-popover'}}
                     content={zoomPanel}
                 >
-                    <CanvasTooltip title={translate('components.canvas.chrome.canvas.controls.c21c671f')}
-                                   open={zoomOpen ? false : undefined}>
+                    <CanvasTooltip
+                        title={translate('components.canvas.chrome.canvas.controls.c21c671f')}
+                        open={zoomOpen ? false : undefined}
+                    >
                         <button
                             type="button"
                             className={`canvas-controls__zoom${zoomOpen ? ' is-active' : ''}`}
-                            aria-label={translate('components.canvas.chrome.canvas.controls.e3882e9b', {p0: (Math.round(zoom * 100)) ?? ''})}
+                            aria-label={translate('components.canvas.chrome.canvas.controls.e3882e9b', {
+                                p0: Math.round(zoom * 100) ?? ''
+                            })}
                             aria-expanded={zoomOpen}
                         >
-                            <MinusOutlined className="canvas-controls__zoom-glyph" aria-hidden/>
+                            <MinusOutlined className="canvas-controls__zoom-glyph" aria-hidden />
                             <span>{Math.round(zoom * 100)}%</span>
-                            <PlusOutlined className="canvas-controls__zoom-glyph" aria-hidden/>
+                            <PlusOutlined className="canvas-controls__zoom-glyph" aria-hidden />
                         </button>
                     </CanvasTooltip>
                 </CanvasPopover>

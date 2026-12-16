@@ -189,4 +189,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/select-asset-image/select-asset-image-modal-select-asset-image-modal-figma-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/select-asset-image/select-asset-image-modal-select-asset-image-modal-figma-styles',
+    OwnStyles
+)

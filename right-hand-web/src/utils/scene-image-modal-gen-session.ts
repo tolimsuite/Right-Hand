@@ -19,7 +19,7 @@ export type SceneImageModalGenSession = {
 export function persistSceneImageModalGenSession(
     editorScopeKey: string,
     sceneIdx: number,
-    extra?: { taskKind?: string; imageIdx?: number; taskId?: number },
+    extra?: {taskKind?: string; imageIdx?: number; taskId?: number},
     sessionScope?: ModalGenSessionScope | null
 ) {
     if (!(typeof window !== 'undefined')) return
@@ -42,26 +42,21 @@ export function persistSceneImageModalGenSession(
             sessionScope
         )
         removeScopedSessionItem(SCENE_IMAGE_MODAL_DISMISSED_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearSceneImageModalGenSession(sessionScope?: ModalGenSessionScope | null) {
     removeScopedSessionItem(SCENE_IMAGE_MODAL_GEN_SESSION_KEY, sessionScope)
 }
 
-export function markSceneImageModalUserDismissed(
-    editorScopeKey: string,
-    sessionScope?: ModalGenSessionScope | null
-) {
+export function markSceneImageModalUserDismissed(editorScopeKey: string, sessionScope?: ModalGenSessionScope | null) {
     if (!(typeof window !== 'undefined')) return
     const scope = String(editorScopeKey || '').trim()
     if (!scope) return
     try {
         writeScopedSessionItem(SCENE_IMAGE_MODAL_DISMISSED_KEY, scope, sessionScope)
         removeScopedSessionItem(SCENE_IMAGE_MODAL_GEN_SESSION_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearSceneImageModalUserDismissed(sessionScope?: ModalGenSessionScope | null) {
@@ -94,10 +89,8 @@ export function readSceneImageModalGenSession(
         const sceneIdx = Number(o.sceneIdx)
         if (!editorScopeKey) return null
         if (!Number.isFinite(sceneIdx) || sceneIdx < 0) return null
-        const imageIdx =
-            o.imageIdx != null && Number.isFinite(Number(o.imageIdx)) ? Number(o.imageIdx) : undefined
-        const taskId =
-            o.taskId != null && Number.isFinite(Number(o.taskId)) ? Number(o.taskId) : undefined
+        const imageIdx = o.imageIdx != null && Number.isFinite(Number(o.imageIdx)) ? Number(o.imageIdx) : undefined
+        const taskId = o.taskId != null && Number.isFinite(Number(o.taskId)) ? Number(o.taskId) : undefined
         return {
             editorScopeKey,
             sceneIdx,

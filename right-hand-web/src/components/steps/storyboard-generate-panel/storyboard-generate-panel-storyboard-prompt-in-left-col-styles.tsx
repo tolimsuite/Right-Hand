@@ -214,4 +214,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/storyboard-generate-panel/storyboard-generate-panel-storyboard-prompt-in-left-col-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/storyboard-generate-panel/storyboard-generate-panel-storyboard-prompt-in-left-col-styles',
+    OwnStyles
+)

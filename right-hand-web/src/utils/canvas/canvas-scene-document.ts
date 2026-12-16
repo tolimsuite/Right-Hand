@@ -1,11 +1,11 @@
 import {translate as translateGlobal} from '@/locales'
 import {digestSha256Hex} from '../sha256'
-import type {CanvasModelBundle, CanvasResource, CanvasSceneDocument,} from '@/types/canvas-api'
+import type {CanvasModelBundle, CanvasResource, CanvasSceneDocument} from '@/types/canvas-api'
 import type {DirectorSceneData, WorkspaceData} from '@/types'
 import {
     canvasPublicationFileUrl,
     canvasResourceDisplayUrl,
-    fetchCanvasPublicationFile,
+    fetchCanvasPublicationFile
 } from './canvas-publication-files'
 import {canvasPublicationModelUpload} from './canvas-publication-api'
 import {canvasResourceUpload} from '@/utils/business/canvas'
@@ -19,7 +19,7 @@ import {decodeDirectorEnvironment, encodeDirectorEnvironment} from '@/utils/stud
 import {
     DIRECTOR_MANNEQUIN_ASSET_ID as PUBLICATION_MANNEQUIN_ID,
     DIRECTOR_MANNEQUIN_ASSET_URL,
-    DIRECTOR_MANNEQUIN_FILE_NAME,
+    DIRECTOR_MANNEQUIN_FILE_NAME
 } from '@/assets/director/mannequin'
 import {type CanvasSceneModeling, prepareSceneModeling, restoreSceneModeling} from './canvas-scene-modeling'
 
@@ -30,19 +30,19 @@ const runtimeSceneFields = ['revision', 'spaceGenJob', 'mainCameraPresent', 'wea
 const observerPresetPrefix = 'observer-'
 const sceneFields = new Set(
     'id name objects lights camera environmentColor environmentPreset gridVisible gridSnap groundVisible groundOpacity aspectRatio viewMode directorCamera cameraBookmarks modelAssets mainCameraVisible mainCameraLocked mainCameraLens mainCameraAimObjectId activeCameraId panoramaUrl panoramaHistory panoramaYaw panoramaRadius captures timeline prompt sourceNodeIds previewImageUrl actionLibrary scenePackage scenePackages viewportPrefs updatedAt'.split(
-        ' ',
-    ),
+        ' '
+    )
 )
 const clean = (value: unknown): unknown =>
     Array.isArray(value)
         ? value.map(clean)
         : value && typeof value === 'object'
-            ? Object.fromEntries(
+          ? Object.fromEntries(
                 Object.entries(value)
                     .filter(([, v]) => v !== undefined)
-                    .map(([k, v]) => [k, clean(v)]),
+                    .map(([k, v]) => [k, clean(v)])
             )
-            : value
+          : value
 
 export async function prepareCanvasSceneDocument(
     workspace: Pick<WorkspaceData, 'directorScenes' | 'nodes'> & Partial<Pick<WorkspaceData, 'scopeKey'>>,
@@ -52,7 +52,7 @@ export async function prepareCanvasSceneDocument(
         current: () => boolean
         referencedSceneIds?: ReadonlySet<string>
         preparedScenes?: ReadonlyMap<string, Record<string, unknown>>
-    },
+    }
 ): Promise<CanvasSceneDocument> {
     const byUrl = new Map(
         options.resources.flatMap(
@@ -60,25 +60,20 @@ export async function prepareCanvasSceneDocument(
                 [
                     [canvasPublicationFileUrl(r.resourceUrl), r],
                     [canvasResourceDisplayUrl(r), r],
-                    ...(r.sceneDataUrl ? [[r.sceneDataUrl, r]] : []),
-                ] as Array<[string, CanvasResource]>,
-        ),
+                    ...(r.sceneDataUrl ? [[r.sceneDataUrl, r]] : [])
+                ] as Array<[string, CanvasResource]>
+        )
     )
     const assertCurrent = () => {
-        if (!options.current()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.e2c0ed6e'))
+        if (!options.current())
+            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.e2c0ed6e'))
     }
     const imageRequests = new Map<string, Promise<string | undefined>>()
 
     async function image(url: string | undefined): Promise<string | undefined> {
         if (!url) return undefined
         assertCurrent()
-        const key = JSON.stringify([
-            canvasQuoteIdentity(),
-            canvasApiBaseUrl(),
-            options.workspaceId,
-            'IMAGE',
-            url,
-        ])
+        const key = JSON.stringify([canvasQuoteIdentity(), canvasApiBaseUrl(), options.workspaceId, 'IMAGE', url])
         const cached = preparedResources.get(key)
         if (cached) return cached.resourceId
         const inflight = imageRequests.get(url)
@@ -96,12 +91,13 @@ export async function prepareCanvasSceneDocument(
                 await canvasResourceUpload(options.workspaceId, [
                     {
                         file: new File([blob], `scene.${extension}`, {type: blob.type}),
-                        mediaType: 'IMAGE',
-                    },
+                        mediaType: 'IMAGE'
+                    }
                 ])
             )[0]
             assertCurrent()
-            if (!result) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.063db549'))
+            if (!result)
+                throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.063db549'))
             byUrl.set(canvasPublicationFileUrl(url), result)
             options.resources.push({...result, ...(url.startsWith('data:') ? {sceneDataUrl: url} : {})})
             preparedResources.set(key, result)
@@ -117,7 +113,7 @@ export async function prepareCanvasSceneDocument(
         type: 'MODEL' | 'SCENE_PACKAGE',
         existingId?: string,
         bundle?: CanvasModelBundle,
-        sceneAsset = false,
+        sceneAsset = false
     ) {
         assertCurrent()
         if (existingId && bundle) return existingId
@@ -130,7 +126,7 @@ export async function prepareCanvasSceneDocument(
             options.workspaceId,
             type,
             url,
-            fileName,
+            fileName
         ])
         const cached = preparedResources.get(key)
         if (cached) return cached.resourceId
@@ -145,7 +141,7 @@ export async function prepareCanvasSceneDocument(
                 const operationId = canvasRetryLedger.getOrCreate(
                     `scene-model:${options.workspaceId}:${hash}`,
                     fingerprint,
-                    () => canvasOperationId('scene-model'),
+                    () => canvasOperationId('scene-model')
                 )
                 if (!sceneAsset && type === 'MODEL' && fileName.toLowerCase().endsWith('.glb')) {
                     return canvasModelUseByHash(options.workspaceId, hash, operationId)
@@ -158,10 +154,10 @@ export async function prepareCanvasSceneDocument(
                     [
                         {
                             path: fileName,
-                            file: new File([blob], fileName, {type: blob.type}),
-                        },
+                            file: new File([blob], fileName, {type: blob.type})
+                        }
                     ],
-                    sceneAsset,
+                    sceneAsset
                 )
             })()
             modelRegistrations.set(key, promise)
@@ -176,15 +172,21 @@ export async function prepareCanvasSceneDocument(
         options.resources.push({...result, ...(sceneAsset ? {sceneDataUrl: url} : {})})
         byUrl.set(canvasPublicationFileUrl(url), result)
         preparedResources.set(key, result)
-        if (preparedResources.size > 1000)
-            preparedResources.delete(preparedResources.keys().next().value!)
+        if (preparedResources.size > 1000) preparedResources.delete(preparedResources.keys().next().value!)
         return result.resourceId
     }
 
-    const serializeScene = async (original: DirectorSceneData, historical = false): Promise<Record<string, unknown>> => {
+    const serializeScene = async (
+        original: DirectorSceneData,
+        historical = false
+    ): Promise<Record<string, unknown>> => {
         for (const key of Object.keys(original))
             if (key !== 'modeling' && !sceneFields.has(key) && !runtimeSceneFields.includes(key))
-                throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.9facb48a', {p0: (key) ?? ''}))
+                throw new Error(
+                    translateGlobal('components.supporting.utils.canvas.canvas.scene.document.9facb48a', {
+                        p0: key ?? ''
+                    })
+                )
         const {modeling, ...base} = original
         const scene = structuredClone(base) as DirectorSceneData
         if (historical) {
@@ -203,25 +205,17 @@ export async function prepareCanvasSceneDocument(
                 shading: 'solid',
                 showNameplates: false,
                 ...scene.viewportPrefs,
-                cameraPreset: observerPresetPrefix + (scene.viewportPrefs?.cameraPreset ?? 'persp'),
+                cameraPreset: observerPresetPrefix + (scene.viewportPrefs?.cameraPreset ?? 'persp')
             }
         }
         const assets: Record<string, unknown>[] = []
         for (const a of scene.modelAssets || []) {
-            const resourceId = await model(
-                a.url,
-                a.fileName,
-                'MODEL',
-                a.resourceId,
-                a.bundle,
-            )
+            const resourceId = await model(a.url, a.fileName, 'MODEL', a.resourceId, a.bundle)
             const {url: _url, bundle: _bundle, ...rest} = a
             assets.push({...rest, resourceId})
         }
         if (scene.objects.some((o) => o.kind === 'actor' && !o.modelAssetId)) {
-            const existing = scene.modelAssets?.find(
-                (asset) => asset.id === PUBLICATION_MANNEQUIN_ID,
-            )
+            const existing = scene.modelAssets?.find((asset) => asset.id === PUBLICATION_MANNEQUIN_ID)
             if (
                 existing &&
                 (existing.kind !== 'actor' ||
@@ -233,11 +227,7 @@ export async function prepareCanvasSceneDocument(
             }
             if (!existing) {
                 const fileName = DIRECTOR_MANNEQUIN_FILE_NAME
-                const resourceId = await model(
-                    DIRECTOR_MANNEQUIN_ASSET_URL,
-                    fileName,
-                    'MODEL',
-                )
+                const resourceId = await model(DIRECTOR_MANNEQUIN_ASSET_URL, fileName, 'MODEL')
                 assets.push({
                     id: PUBLICATION_MANNEQUIN_ID,
                     name: 'UE Mannequin',
@@ -246,7 +236,7 @@ export async function prepareCanvasSceneDocument(
                     format: 'glb',
                     kind: 'actor',
                     source: 'builtin',
-                    createdAt: scene.updatedAt,
+                    createdAt: scene.updatedAt
                 })
             }
         }
@@ -255,28 +245,22 @@ export async function prepareCanvasSceneDocument(
         const packages = directorScenePackages(scene)
         const savedPackages = []
         for (const p of packages) {
-            const resourceId = await model(
-                p.url,
-                'scene.' + p.format,
-                'SCENE_PACKAGE',
-                p.resourceId,
-                p.bundle,
-            )
+            const resourceId = await model(p.url, 'scene.' + p.format, 'SCENE_PACKAGE', p.resourceId, p.bundle)
             packageIds.set(p.mediaId, resourceId)
             const sourceImageResourceIds = []
             for (const mediaId of p.sourceImageMediaIds || []) {
-                const node = workspace.nodes.find(
-                    (node) => node.data.mediaId === mediaId || node.id === mediaId,
-                )
+                const node = workspace.nodes.find((node) => node.data.mediaId === mediaId || node.id === mediaId)
                 const r = options.resources.find(
                     (r) =>
                         r.resourceId === mediaId ||
                         r.sourceId === mediaId ||
-                        r.resourceId === node?.data.canvasPrimaryResourceId,
+                        r.resourceId === node?.data.canvasPrimaryResourceId
                 )
                 const resourceId = r?.resourceId || (await image(node?.data.mediaUrl))
                 if (!resourceId)
-                    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f3a6181f'))
+                    throw new Error(
+                        translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f3a6181f')
+                    )
                 sourceImageResourceIds.push(resourceId)
             }
             savedPackages.push({
@@ -285,7 +269,7 @@ export async function prepareCanvasSceneDocument(
                 partCount: p.partCount,
                 sourceImageResourceIds,
                 createdAt: p.createdAt,
-                ...(p.bounds ? {bounds: p.bounds} : {}),
+                ...(p.bounds ? {bounds: p.bounds} : {})
             })
         }
         output.scenePackages = savedPackages
@@ -295,48 +279,46 @@ export async function prepareCanvasSceneDocument(
                 const {referenceImageUrl, scenery, ...rest} = o
                 const result: Record<string, unknown> = {
                     ...rest,
-                    ...(o.kind === 'actor' && !o.modelAssetId
-                        ? {modelAssetId: PUBLICATION_MANNEQUIN_ID}
-                        : {}),
+                    ...(o.kind === 'actor' && !o.modelAssetId ? {modelAssetId: PUBLICATION_MANNEQUIN_ID} : {})
                 }
-                if (referenceImageUrl)
-                    result.referenceImageResourceId = await image(referenceImageUrl)
+                if (referenceImageUrl) result.referenceImageResourceId = await image(referenceImageUrl)
                 if (scenery) {
                     const resourceId = packageIds.get(scenery.scenePackageMediaId)
-                    if (!resourceId) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7e2486c1'))
+                    if (!resourceId)
+                        throw new Error(
+                            translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7e2486c1')
+                        )
                     const {scenePackageMediaId: _id, ...meta} = scenery
                     result.scenery = {...meta, scenePackageResourceId: resourceId}
                 }
                 return result
-            }),
+            })
         )
         for (const [urlKey, idKey] of [
             ['panoramaUrl', 'panoramaResourceId'],
-            ['previewImageUrl', 'previewImageResourceId'],
+            ['previewImageUrl', 'previewImageResourceId']
         ] as const) {
             const value = await image(scene[urlKey])
             delete output[urlKey]
             if (value) output[idKey] = value
         }
         delete output.panoramaHistory
-        output.panoramaHistoryResourceIds = await Promise.all(
-            (scene.panoramaHistory || []).map((url) => image(url)),
-        )
+        output.panoramaHistoryResourceIds = await Promise.all((scene.panoramaHistory || []).map((url) => image(url)))
         output.cameraBookmarks = await Promise.all(
             (scene.cameraBookmarks || []).map(async (b) => {
                 const {thumbnailUrl, ...rest} = b
                 const resourceId = await image(thumbnailUrl)
                 return {
                     ...rest,
-                    ...(resourceId ? {thumbnailResourceId: resourceId} : {}),
+                    ...(resourceId ? {thumbnailResourceId: resourceId} : {})
                 }
-            }),
+            })
         )
         output.captures = await Promise.all(
             (scene.captures || []).map(async (c) => {
                 const {mediaUrl, ...rest} = c
                 return {...rest, resourceId: await image(mediaUrl)}
-            }),
+            })
         )
         if (scene.timeline) {
             const {keyframes, ...timeline} = scene.timeline
@@ -344,29 +326,42 @@ export async function prepareCanvasSceneDocument(
                 throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.a15d194b'))
             output.timeline = {
                 ...timeline,
-                pathClips: timeline.pathClips?.map(
-                    ({sessionId: _session, ...clip}) => clip,
-                ),
+                pathClips: timeline.pathClips?.map(({sessionId: _session, ...clip}) => clip)
             }
         }
-        if (modeling) output.modeling = await prepareSceneModeling(modeling, scene, async (url, kind) => {
-            if (kind === 'GLB') return model(url, 'model.glb', 'MODEL', undefined, undefined, true)
-            const id = await image(url)
-            if (!id) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.75aac1d4'))
-            return id
-        }, history => serializeScene(history, true))
+        if (modeling)
+            output.modeling = await prepareSceneModeling(
+                modeling,
+                scene,
+                async (url, kind) => {
+                    if (kind === 'GLB') return model(url, 'model.glb', 'MODEL', undefined, undefined, true)
+                    const id = await image(url)
+                    if (!id)
+                        throw new Error(
+                            translateGlobal('components.supporting.utils.canvas.canvas.scene.document.75aac1d4')
+                        )
+                    return id
+                },
+                (history) => serializeScene(history, true)
+            )
         return clean(output) as Record<string, unknown>
     }
-    const referenced = options.referencedSceneIds ?? new Set(workspace.nodes.flatMap(({data}) =>
-        !data.canvasTransient && data.directorSceneId ? [data.directorSceneId] : []))
+    const referenced =
+        options.referencedSceneIds ??
+        new Set(
+            workspace.nodes.flatMap(({data}) =>
+                !data.canvasTransient && data.directorSceneId ? [data.directorSceneId] : []
+            )
+        )
     const scenes: Record<string, unknown>[] = []
     for (const id of referenced) {
         const original = Object.hasOwn(workspace.directorScenes, id) ? workspace.directorScenes[id] : undefined
-        if (!original || original.id !== id) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.766d4226'))
-        scenes.push(options.preparedScenes?.get(id) ?? await serializeScene(original))
+        if (!original || original.id !== id)
+            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.766d4226'))
+        scenes.push(options.preparedScenes?.get(id) ?? (await serializeScene(original)))
     }
     assertCurrent()
-    return {schemaVersion: scenes.some(scene => scene.modeling) ? 2 : 1, scenes}
+    return {schemaVersion: scenes.some((scene) => scene.modeling) ? 2 : 1, scenes}
 }
 
 type Scene = DirectorSceneData
@@ -377,18 +372,12 @@ type WireObject = Omit<SceneObject, 'referenceImageUrl' | 'scenery'> & {
         scenePackageResourceId: string
     }
 }
-type WireModel = Omit<
-    NonNullable<Scene['modelAssets']>[number],
-    'url' | 'bundle'
-> & { resourceId: string }
+type WireModel = Omit<NonNullable<Scene['modelAssets']>[number], 'url' | 'bundle'> & {resourceId: string}
 type WirePackage = Omit<
     NonNullable<Scene['scenePackages']>[number],
     'url' | 'mediaId' | 'taskId' | 'sourceImageMediaIds' | 'bundle'
-> & { resourceId: string; sourceImageResourceIds?: string[] }
-type WireBookmark = Omit<
-    NonNullable<Scene['cameraBookmarks']>[number],
-    'thumbnailUrl'
-> & { thumbnailResourceId?: string }
+> & {resourceId: string; sourceImageResourceIds?: string[]}
+type WireBookmark = Omit<NonNullable<Scene['cameraBookmarks']>[number], 'thumbnailUrl'> & {thumbnailResourceId?: string}
 type WireCapture = Omit<NonNullable<Scene['captures']>[number], 'mediaUrl'> & {
     resourceId: string
 }
@@ -422,15 +411,16 @@ type WireScene = Omit<
 
 export function restoreCanvasScenes(
     document: CanvasSceneDocument | undefined,
-    resources: CanvasResource[],
+    resources: CanvasResource[]
 ): Record<string, DirectorSceneData> {
     if (!document?.scenes) return {}
-    const byId = new Map(
-        resources.map((resource) => [resource.resourceId, resource]),
-    )
+    const byId = new Map(resources.map((resource) => [resource.resourceId, resource]))
     const resource = (id: string) => {
         const value = byId.get(String(id))
-        if (!value) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f5d3621c', {p0: (id) ?? ''}))
+        if (!value)
+            throw new Error(
+                translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f5d3621c', {p0: id ?? ''})
+            )
         return value
     }
     const url = (id: string) => canvasResourceDisplayUrl(resource(id))
@@ -448,11 +438,7 @@ export function restoreCanvasScenes(
             modeling,
             ...authored
         } = structuredClone(raw) as unknown as WireScene
-        const packages = scenePackages.length
-            ? scenePackages
-            : scenePackage
-                ? [scenePackage]
-                : []
+        const packages = scenePackages.length ? scenePackages : scenePackage ? [scenePackage] : []
         const environment = decodeDirectorEnvironment(authored.environmentPreset)
         const scene: DirectorSceneData = {
             ...authored,
@@ -460,71 +446,77 @@ export function restoreCanvasScenes(
             ...(environment.weather !== 'clear' ? {weather: environment.weather} : {}),
             modelAssets: modelAssets.map((asset) => {
                 const root = byId.get(String(asset.resourceId))
-                if (!root?.bundle) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7fefd060'))
+                if (!root?.bundle)
+                    throw new Error(
+                        translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7fefd060')
+                    )
                 return {...asset, url: url(asset.resourceId), bundle: root.bundle}
             }),
-            scenePackages: packages.map(
-                ({sourceImageResourceIds = [], ...pkg}) => {
-                    const root = resource(pkg.resourceId)
-                    if (!root.bundle) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.54e6f0c1'))
-                    return {
-                        ...pkg,
-                        mediaId: pkg.resourceId,
-                        url: url(pkg.resourceId),
-                        bundle: root.bundle,
-                        sourceImageMediaIds: sourceImageResourceIds,
-                        taskId: '',
-                    }
-                },
-            ),
-            objects: objects.map(
-                ({referenceImageResourceId, scenery, ...object}) => {
-                    const part =
-                        scenery &&
-                        (({scenePackageResourceId, ...fields}) => ({
-                            ...fields,
-                            scenePackageMediaId: scenePackageResourceId,
-                        }))(scenery)
-                    return {
-                        ...object,
-                        ...(referenceImageResourceId
-                            ? {referenceImageUrl: url(referenceImageResourceId)}
-                            : {}),
-                        ...(part ? {scenery: part} : {}),
-                    }
-                },
-            ),
-            cameraBookmarks: cameraBookmarks.map(
-                ({thumbnailResourceId, ...bookmark}) => ({
-                    ...bookmark,
-                    ...(thumbnailResourceId
-                        ? {thumbnailUrl: url(thumbnailResourceId)}
-                        : {}),
-                }),
-            ),
+            scenePackages: packages.map(({sourceImageResourceIds = [], ...pkg}) => {
+                const root = resource(pkg.resourceId)
+                if (!root.bundle)
+                    throw new Error(
+                        translateGlobal('components.supporting.utils.canvas.canvas.scene.document.54e6f0c1')
+                    )
+                return {
+                    ...pkg,
+                    mediaId: pkg.resourceId,
+                    url: url(pkg.resourceId),
+                    bundle: root.bundle,
+                    sourceImageMediaIds: sourceImageResourceIds,
+                    taskId: ''
+                }
+            }),
+            objects: objects.map(({referenceImageResourceId, scenery, ...object}) => {
+                const part =
+                    scenery &&
+                    (({scenePackageResourceId, ...fields}) => ({
+                        ...fields,
+                        scenePackageMediaId: scenePackageResourceId
+                    }))(scenery)
+                return {
+                    ...object,
+                    ...(referenceImageResourceId ? {referenceImageUrl: url(referenceImageResourceId)} : {}),
+                    ...(part ? {scenery: part} : {})
+                }
+            }),
+            cameraBookmarks: cameraBookmarks.map(({thumbnailResourceId, ...bookmark}) => ({
+                ...bookmark,
+                ...(thumbnailResourceId ? {thumbnailUrl: url(thumbnailResourceId)} : {})
+            })),
             captures: captures.map(({resourceId, ...capture}) => ({
                 ...capture,
-                mediaUrl: url(resourceId),
+                mediaUrl: url(resourceId)
             })),
             ...(panoramaResourceId ? {panoramaUrl: url(panoramaResourceId)} : {}),
-            ...(previewImageResourceId
-                ? {previewImageUrl: url(previewImageResourceId)}
-                : {}),
-            panoramaHistory: panoramaHistoryResourceIds.map(url),
+            ...(previewImageResourceId ? {previewImageUrl: url(previewImageResourceId)} : {}),
+            panoramaHistory: panoramaHistoryResourceIds.map(url)
         }
         const preset = scene.viewportPrefs?.cameraPreset
         if (preset?.startsWith(observerPresetPrefix) && scene.viewportPrefs) {
             const observerPreset = preset.slice(observerPresetPrefix.length)
             scene.mainCameraPresent = false
             delete scene.mainCameraVisible
-            scene.viewportPrefs.cameraPreset = observerPreset === 'top' || observerPreset === 'front' ? observerPreset : 'persp'
+            scene.viewportPrefs.cameraPreset =
+                observerPreset === 'top' || observerPreset === 'front' ? observerPreset : 'persp'
         }
-        if (modeling) scene.modeling = restoreSceneModeling(modeling, scene, (id) => {
-            const data = resource(id).sceneDataUrl
-            if (!data) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.45a5f7f4', {p0: (id) ?? ''}))
-            return data
-        }, restoreScene)
+        if (modeling)
+            scene.modeling = restoreSceneModeling(
+                modeling,
+                scene,
+                (id) => {
+                    const data = resource(id).sceneDataUrl
+                    if (!data)
+                        throw new Error(
+                            translateGlobal('components.supporting.utils.canvas.canvas.scene.document.45a5f7f4', {
+                                p0: id ?? ''
+                            })
+                        )
+                    return data
+                },
+                restoreScene
+            )
         return scene
     }
-    return Object.fromEntries(document.scenes.map(raw => [String(raw.id), restoreScene(raw)]))
+    return Object.fromEntries(document.scenes.map((raw) => [String(raw.id), restoreScene(raw)]))
 }

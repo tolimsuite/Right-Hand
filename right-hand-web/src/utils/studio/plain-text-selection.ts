@@ -4,20 +4,13 @@ import {
     type EditorTextSelection
 } from '@/utils/quill/editor-text-selection'
 
-export function createPlainTextSelection(
-    documentText: string,
-    start: number,
-    end: number
-): EditorTextSelection | null {
+export function createPlainTextSelection(documentText: string, start: number, end: number): EditorTextSelection | null {
     const normalizedStart = Math.max(0, Math.min(start, documentText.length))
     const normalizedEnd = Math.max(normalizedStart, Math.min(end, documentText.length))
     return createEditorTextSelection(documentText, normalizedStart, normalizedEnd - normalizedStart)
 }
 
-export function readPlainTextSelectionFromElement(
-    root: HTMLElement,
-    documentText: string
-): EditorTextSelection | null {
+export function readPlainTextSelectionFromElement(root: HTMLElement, documentText: string): EditorTextSelection | null {
     const selection = window.getSelection()
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
     const range = selection.getRangeAt(0)
@@ -45,11 +38,9 @@ export type PlainTextApplyResult = 'applied' | 'stale' | 'empty'
 export function applyPlainTextReplacements(
     documentText: string,
     replacements: EditorTextReplacement[]
-): { result: PlainTextApplyResult; text: string } {
+): {result: PlainTextApplyResult; text: string} {
     if (!replacements.length) return {result: 'empty', text: documentText}
-    const sorted = [...replacements].sort(
-        (left, right) => right.selection.index - left.selection.index
-    )
+    const sorted = [...replacements].sort((left, right) => right.selection.index - left.selection.index)
     let next = documentText
     for (const item of sorted) {
         const current = next.slice(item.selection.index, item.selection.index + item.selection.length)
@@ -57,9 +48,7 @@ export function applyPlainTextReplacements(
         const replacement = item.replacement.trim()
         if (!replacement) return {result: 'empty', text: documentText}
         next =
-            next.slice(0, item.selection.index) +
-            replacement +
-            next.slice(item.selection.index + item.selection.length)
+            next.slice(0, item.selection.index) + replacement + next.slice(item.selection.index + item.selection.length)
     }
     return {result: 'applied', text: next}
 }

@@ -26,7 +26,7 @@ export function useGlobalSettingProjectHydrate() {
     const hydrateGenRef = useRef(0)
 
     const hydrateFromProjectApi = useCallback(
-        async (route: RouteLikeLocation, options?: { force?: boolean }): Promise<boolean> => {
+        async (route: RouteLikeLocation, options?: {force?: boolean}): Promise<boolean> => {
             if (shouldSkipFlowProjectScopedApis(route)) return false
 
             const projectId = resolveRouteProjectId(route.query as Record<string, unknown>)
@@ -38,15 +38,11 @@ export function useGlobalSettingProjectHydrate() {
             try {
                 await waitForCreationStoreHydrated(creationStore, route)
                 if (gen !== hydrateGenRef.current) return false
-                const detail = await hydrateCreationStoreFromProjectDetail(
-                    useCreationStore.getState(),
-                    projectId,
-                    {
-                        ...options,
-                        explicitSeriesEpisodeId: createFlowShell?.embeddedEpisodeId,
-                        shouldApply: () => gen === hydrateGenRef.current
-                    }
-                )
+                const detail = await hydrateCreationStoreFromProjectDetail(useCreationStore.getState(), projectId, {
+                    ...options,
+                    explicitSeriesEpisodeId: createFlowShell?.embeddedEpisodeId,
+                    shouldApply: () => gen === hydrateGenRef.current
+                })
                 return detail != null
             } catch (e: unknown) {
                 if (isProjectMissingApiError(e)) {
@@ -57,8 +53,12 @@ export function useGlobalSettingProjectHydrate() {
                     })
                     return false
                 }
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translate('components.supporting.hooks.use.global.setting.project.hydrate.9e2b70e1'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translate('components.supporting.hooks.use.global.setting.project.hydrate.9e2b70e1')
+                )
                 return false
             } finally {
                 if (gen === hydrateGenRef.current) {

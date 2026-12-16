@@ -29,9 +29,7 @@ export async function buildStoryboardScriptSubmitBody(
     const context = await resolveStoryScriptSaveContext(options.store, options.route)
     if (!context) return null
 
-    const sceneIds = (options.sceneIds ?? []).filter(
-        (id) => Number.isFinite(id) && id > 0
-    )
+    const sceneIds = (options.sceneIds ?? []).filter((id) => Number.isFinite(id) && id > 0)
     const selective = sceneIds.length > 0
     const settings = options.store.storyboardGenerateSettings
     const llmFields = await resolveStoryboardGenConfigLlmFields(
@@ -42,9 +40,7 @@ export async function buildStoryboardScriptSubmitBody(
         String(settings.modelCode || '').trim()
     )
     const mode = shotDensityRequestMode(settings.shotDensity)
-    const overwrite =
-        options.overwrite ??
-        (selective ? true : hasPersistedStoryboards(options.currentPanels ?? []))
+    const overwrite = options.overwrite ?? (selective ? true : hasPersistedStoryboards(options.currentPanels ?? []))
 
     return {
         projectId: context.projectId,

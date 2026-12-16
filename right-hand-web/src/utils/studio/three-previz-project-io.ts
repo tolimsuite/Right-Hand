@@ -13,16 +13,20 @@ import {
 } from './three-previz-document'
 
 function readDirectorBase(scene: unknown) {
-    return parseDirectorProjectText(JSON.stringify({
-        kind: 'studio-director-project',
-        schemaVersion: 3,
-        version: 3,
-        scene
-    }), THREE_PREVIZ_MAX_BYTES)
+    return parseDirectorProjectText(
+        JSON.stringify({
+            kind: 'studio-director-project',
+            schemaVersion: 3,
+            version: 3,
+            scene
+        }),
+        THREE_PREVIZ_MAX_BYTES
+    )
 }
 
 export async function readThreePrevizProject(file: File, current: DirectorSceneData): Promise<DirectorSceneData> {
-    if (!file.size || file.size > THREE_PREVIZ_MAX_BYTES) throw new Error(translateGlobal('components.utils.studio.three-previz-project-io.9d47d6e3'))
+    if (!file.size || file.size > THREE_PREVIZ_MAX_BYTES)
+        throw new Error(translateGlobal('components.utils.studio.three-previz-project-io.9d47d6e3'))
     const text = await file.text()
     let raw: unknown
     try {
@@ -44,7 +48,7 @@ export async function readThreePrevizProject(file: File, current: DirectorSceneD
                 editorVersion: _editor,
                 ...project
             } = source
-            const versions = project.versions.map(version => {
+            const versions = project.versions.map((version) => {
                 const layer = version.scene.directorLayer
                 if (!layer) return version
                 return {
@@ -56,7 +60,7 @@ export async function readThreePrevizProject(file: File, current: DirectorSceneD
         }
         return scene
     }
-    if (raw && typeof raw === 'object' && (raw as { format?: string }).format === 'STUDIO-3D-BOX') {
+    if (raw && typeof raw === 'object' && (raw as {format?: string}).format === 'STUDIO-3D-BOX') {
         const imported = await readPackage(file)
         const project = Object.assign(createProject(imported.title), imported)
         return {
@@ -72,5 +76,8 @@ export async function readThreePrevizProject(file: File, current: DirectorSceneD
 }
 
 export function downloadThreePrevizProject(scene: DirectorSceneData) {
-    downloadPreviz(new Blob([serializeThreePreviz(scene)], {type: 'application/json'}), `${scene.name || translateGlobal('components.utils.studio.three-previz-project-io.2c6bdb8a')}.studio-previz.json`)
+    downloadPreviz(
+        new Blob([serializeThreePreviz(scene)], {type: 'application/json'}),
+        `${scene.name || translateGlobal('components.utils.studio.three-previz-project-io.2c6bdb8a')}.studio-previz.json`
+    )
 }

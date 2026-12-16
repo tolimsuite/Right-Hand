@@ -52,9 +52,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
         }
         try {
             const rows = await fetchProjectRecordsForStoryboard(storyboardId, 'image')
-            const mapped = rows
-                .filter((r) => String(r?.fileUrl ?? '').trim())
-                .map(mapRecordRowToImageItem)
+            const mapped = rows.filter((r) => String(r?.fileUrl ?? '').trim()).map(mapRecordRowToImageItem)
             ctx.stepPanelImagesCache.set({...ctx.stepPanelImagesCache.get(), [sceneIdx]: mapped})
         } catch {
             ctx.stepPanelImagesCache.set({...ctx.stepPanelImagesCache.get(), [sceneIdx]: []})
@@ -63,14 +61,14 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
 
     function mapRecordRowToVideoItem(r: StoryboardRecordRow): any {
         const url = (r.fileUrl || '').trim()
-        const label = resolveStoryboardRecordDisplayName(r) || translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.201273e6')
+        const label =
+            resolveStoryboardRecordDisplayName(r) ||
+            translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.201273e6')
         return {
             id: String(r.id ?? ''),
             url,
             title: label,
-            source: normalizeMediaSource(
-                resolveStoryboardVideoSourceLabel({_fromServer: true, _serverRow: r})
-            ),
+            source: normalizeMediaSource(resolveStoryboardVideoSourceLabel({_fromServer: true, _serverRow: r})),
             importDate: r.createTime || undefined,
             isStoryboardVideo: r.isSelected === 1 && isOriginalStoryboardVideoRecord(r),
             _generating: isPendingStoryboardRecord(r),
@@ -82,7 +80,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
     async function fetchProjectRecordsForStoryboard(
         storyboardId: number,
         type: 'image' | 'video',
-        options?: { force?: boolean }
+        options?: {force?: boolean}
     ): Promise<StoryboardRecordRow[]> {
         const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
         if (!saveCtx) return []
@@ -101,7 +99,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
             const other = right[index]
             return (
                 String(item?.id ?? item?.url ?? item?.thumbnail ?? '') ===
-                String(other?.id ?? other?.url ?? other?.thumbnail ?? '') &&
+                    String(other?.id ?? other?.url ?? other?.thumbnail ?? '') &&
                 !!item?._generating === !!other?._generating &&
                 !!item?._localGeneratingPlaceholder === !!other?._localGeneratingPlaceholder &&
                 !!item?.isStoryboardVideo === !!other?.isStoryboardVideo
@@ -109,10 +107,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
         })
     }
 
-    async function refreshVideoRecords(
-        sceneIdx: number,
-        options?: { focusLatest?: boolean; force?: boolean }
-    ) {
+    async function refreshVideoRecords(sceneIdx: number, options?: {focusLatest?: boolean; force?: boolean}) {
         const raw = ctx.props().scenes[sceneIdx]?.storyboardId
         const id = Number(raw)
         if (!Number.isFinite(id) || id <= 0) return
@@ -151,8 +146,12 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
                 ctx.scrollVideoCanvasToIndex(sceneIdx, latestIdx)
             }
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.e4c4bacb'))
+            const err = e as {msg?: string; message?: string}
+            message.warning(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.e4c4bacb')
+            )
         }
     }
 
@@ -160,7 +159,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
     const freshInflightSceneIdxRef = useRef(-1)
     const freshWantFocusLatestRef = useRef(false)
 
-    async function refreshVideoRecordsFresh(sceneIdx: number, options?: { focusLatest?: boolean }) {
+    async function refreshVideoRecordsFresh(sceneIdx: number, options?: {focusLatest?: boolean}) {
         if (options?.focusLatest) freshWantFocusLatestRef.current = true
 
         if (freshInflightRef.current && freshInflightSceneIdxRef.current === sceneIdx) {
@@ -191,6 +190,6 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
         mapRecordRowToVideoItem,
         refreshStepPanelImagesForReference,
         refreshVideoRecords,
-        refreshVideoRecordsFresh,
+        refreshVideoRecordsFresh
     }
 }

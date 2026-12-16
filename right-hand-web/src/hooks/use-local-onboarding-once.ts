@@ -17,17 +17,18 @@ export function useLocalOnboardingOnce(key: string, enabled: boolean, open: () =
         const frame = window.requestAnimationFrame(() => {
             try {
                 window.localStorage.setItem(storageKey, 'opened')
-            } catch {
-            }
+            } catch {}
             open()
         })
         return () => window.cancelAnimationFrame(frame)
     }, [enabled, open, storageKey])
 
-    return useCallback((status: LocalOnboardingStatus) => {
-        try {
-            window.localStorage.setItem(storageKey, status)
-        } catch {
-        }
-    }, [storageKey])
+    return useCallback(
+        (status: LocalOnboardingStatus) => {
+            try {
+                window.localStorage.setItem(storageKey, status)
+            } catch {}
+        },
+        [storageKey]
+    )
 }

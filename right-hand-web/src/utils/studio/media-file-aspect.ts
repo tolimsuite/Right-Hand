@@ -4,9 +4,8 @@ export function readMediaFileAspectRatio(file: File): Promise<number | null> {
             const url = URL.createObjectURL(file)
             const img = new Image()
             img.onload = () => {
-                const ratio = img.naturalWidth > 0 && img.naturalHeight > 0
-                    ? img.naturalWidth / img.naturalHeight
-                    : null
+                const ratio =
+                    img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null
                 URL.revokeObjectURL(url)
                 resolve(ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : null)
             }
@@ -23,9 +22,8 @@ export function readMediaFileAspectRatio(file: File): Promise<number | null> {
             const video = document.createElement('video')
             video.preload = 'metadata'
             video.onloadedmetadata = () => {
-                const ratio = video.videoWidth > 0 && video.videoHeight > 0
-                    ? video.videoWidth / video.videoHeight
-                    : null
+                const ratio =
+                    video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : null
                 URL.revokeObjectURL(url)
                 resolve(ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : null)
             }

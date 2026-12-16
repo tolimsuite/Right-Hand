@@ -104,11 +104,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
         ]
     }
 
-    function clearModalStoryboardVideoLoadingUi(
-        storyboardId: number,
-        sceneIdx: number,
-        taskKind?: VideoTaskKind
-    ) {
+    function clearModalStoryboardVideoLoadingUi(storyboardId: number, sceneIdx: number, taskKind?: VideoTaskKind) {
         const sid = Number(storyboardId)
         if (!Number.isFinite(sid) || sid <= 0) return
 
@@ -202,7 +198,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
             }
         }
         const videos = ctx.props().scenes[sceneIdx]?.videos || []
-        if (!videos.some((v: { _generating?: boolean }) => !!v._generating)) return false
+        if (!videos.some((v: {_generating?: boolean}) => !!v._generating)) return false
         return Number.isFinite(storyboardId) && storyboardId > 0 && isModalVideoGenOwnerScene(sceneIdx)
     }
 
@@ -211,7 +207,9 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
         for (const k of kinds) {
             if (matchesModalTaskOverlayKey(ctx.videoGenerateTargetKey.get(), overlayKeyParts(sceneIdx, k))) {
                 ctx.videoGenerateTargetKey.set('')
-                ctx.videoGenerateProgressText.set(translate('components.steps.edit.storyboard.video.use.video.modal.session.d8b07b99'))
+                ctx.videoGenerateProgressText.set(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.session.d8b07b99')
+                )
                 return
             }
         }
@@ -243,10 +241,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
         const scrollWhenRendered = () => {
             const delay = attempt === 0 ? 0 : 32
             setTimeout(() => {
-                if (
-                    requestSeq !== videoCanvasScrollRequestSeq.current ||
-                    sceneIdx !== ctx.currentSceneIndex.get()
-                ) {
+                if (requestSeq !== videoCanvasScrollRequestSeq.current || sceneIdx !== ctx.currentSceneIndex.get()) {
                     return
                 }
                 const body = ctx.videoCanvasBodyRef.current
@@ -298,7 +293,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
 
     function suspendOtherStoryboardVideoModalFollows(keepStoryboardId: number | null) {
         const keepKey = keepStoryboardId != null && keepStoryboardId > 0 ? String(keepStoryboardId) : ''
-        const activeFollows: Array<{ tabKey: string; taskId: number }> = []
+        const activeFollows: Array<{tabKey: string; taskId: number}> = []
         for (const sid of activeStoryboardVideoModalOwnedFollowIds) {
             const task = findStoryboardVideoGenTaskInScopes(ctx.store(), sid, ctx.route())
             const tid = Number(task?.taskId)
@@ -319,8 +314,10 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
     }
 
     function storyboardVideoBizErr(e: unknown): string {
-        const x = e as { msg?: string; message?: string }
-        return x?.msg || x?.message || translate('components.steps.edit.storyboard.video.use.video.modal.session.239244d4')
+        const x = e as {msg?: string; message?: string}
+        return (
+            x?.msg || x?.message || translate('components.steps.edit.storyboard.video.use.video.modal.session.239244d4')
+        )
     }
 
     function showImageToVideoGenerateLoadingGet(): boolean {

@@ -5,10 +5,7 @@ export type ModalGenSessionScope = {
     episodeId?: number | null
 }
 
-export function modalGenSessionStorageKey(
-    baseKey: string,
-    scope?: ModalGenSessionScope | null
-): string {
+export function modalGenSessionStorageKey(baseKey: string, scope?: ModalGenSessionScope | null): string {
     const pid = scope?.projectId != null ? Number(scope.projectId) : 0
     if (!Number.isFinite(pid) || pid <= 0) return baseKey
     const epRaw = scope?.episodeId
@@ -16,8 +13,8 @@ export function modalGenSessionStorageKey(
         epRaw === null || epRaw === undefined
             ? 0
             : Number.isFinite(Number(epRaw)) && Number(epRaw) >= 0
-                ? Number(epRaw)
-                : 0
+              ? Number(epRaw)
+              : 0
     return `${baseKey}:${pid}:${ep}`
 }
 
@@ -43,11 +40,7 @@ export function modalGenSessionScopeFromScopeKey(scopeKey: string): ModalGenSess
     return {projectId: pid, episodeId: ep === 0 ? null : ep}
 }
 
-function readSessionRaw(
-    scopedKey: string,
-    legacyKey: string,
-    scope?: ModalGenSessionScope | null
-): string | null {
+function readSessionRaw(scopedKey: string, legacyKey: string, scope?: ModalGenSessionScope | null): string | null {
     if (!(typeof window !== 'undefined')) return null
     try {
         const scoped = sessionStorage.getItem(scopedKey)
@@ -75,39 +68,27 @@ function readSessionRaw(
     }
 }
 
-export function readScopedSessionItem(
-    baseKey: string,
-    scope?: ModalGenSessionScope | null
-): string | null {
+export function readScopedSessionItem(baseKey: string, scope?: ModalGenSessionScope | null): string | null {
     const scopedKey = modalGenSessionStorageKey(baseKey, scope)
     return readSessionRaw(scopedKey, baseKey, scope)
 }
 
-export function writeScopedSessionItem(
-    baseKey: string,
-    value: string,
-    scope?: ModalGenSessionScope | null
-): void {
+export function writeScopedSessionItem(baseKey: string, value: string, scope?: ModalGenSessionScope | null): void {
     if (!(typeof window !== 'undefined')) return
     try {
         sessionStorage.setItem(modalGenSessionStorageKey(baseKey, scope), value)
         if (scope?.projectId != null && Number(scope.projectId) > 0) {
             sessionStorage.removeItem(baseKey)
         }
-    } catch {
-    }
+    } catch {}
 }
 
-export function removeScopedSessionItem(
-    baseKey: string,
-    scope?: ModalGenSessionScope | null
-): void {
+export function removeScopedSessionItem(baseKey: string, scope?: ModalGenSessionScope | null): void {
     if (!(typeof window !== 'undefined')) return
     try {
         sessionStorage.removeItem(modalGenSessionStorageKey(baseKey, scope))
         if (!scope?.projectId) {
             sessionStorage.removeItem(baseKey)
         }
-    } catch {
-    }
+    } catch {}
 }

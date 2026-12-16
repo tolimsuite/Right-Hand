@@ -77,4 +77,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-base-skeleton-canvas-toolbar-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-base-skeleton-canvas-toolbar-styles',
+    OwnStyles
+)

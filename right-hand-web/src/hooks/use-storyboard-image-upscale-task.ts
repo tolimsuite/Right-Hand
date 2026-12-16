@@ -20,22 +20,18 @@ function parseUpscaleResult(raw: unknown): {
     if (raw == null) return {imageUrl: null, recordId: null}
     if (typeof raw === 'object' && !Array.isArray(raw)) {
         const o = raw as StoryboardUpscaleCompleteData
-        const imageUrl =
-            typeof o?.imageUrl === 'string' && o.imageUrl.trim() ? o.imageUrl.trim() : null
+        const imageUrl = typeof o?.imageUrl === 'string' && o.imageUrl.trim() ? o.imageUrl.trim() : null
         const ridRaw = o?.recordId ?? o?.genRecordId ?? o?.imageId
-        const recordId =
-            ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
+        const recordId = ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
         return {imageUrl, recordId}
     }
     const s = typeof raw === 'string' ? raw.trim() : ''
     if (!s) return {imageUrl: null, recordId: null}
     try {
         const o = JSON.parse(s) as StoryboardUpscaleCompleteData
-        const imageUrl =
-            typeof o?.imageUrl === 'string' && o.imageUrl.trim() ? o.imageUrl.trim() : null
+        const imageUrl = typeof o?.imageUrl === 'string' && o.imageUrl.trim() ? o.imageUrl.trim() : null
         const ridRaw = o?.recordId ?? o?.genRecordId ?? o?.imageId
-        const recordId =
-            ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
+        const recordId = ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
         return {imageUrl, recordId}
     } catch {
         return {imageUrl: null, recordId: null}
@@ -48,8 +44,7 @@ export function storyboardUpscaleResolutionForMode(mode: EnhanceImageMode): stri
 }
 
 export type StoryboardImageUpscaleTaskResult =
-    | { ok: true; imageUrl: string; recordId: number | null }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    {ok: true; imageUrl: string; recordId: number | null} | {ok: false; errorMessage: string; deferred?: boolean}
 
 function buildUpscaleSuccess(parsed: {
     imageUrl: string | null
@@ -86,7 +81,10 @@ function resultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4'))
+            errorMessage: String(
+                d.errorMessage ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4')
+            )
         }
     }
     return null
@@ -94,7 +92,7 @@ function resultFromTaskDetail(
 
 export async function followStoryboardImageUpscaleTask(payload: {
     taskId: number
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<StoryboardImageUpscaleTaskResult> {
     const taskId = Number(payload.taskId)
     const {onProgress} = payload
@@ -133,7 +131,9 @@ export async function followStoryboardImageUpscaleTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4')
+            const msg =
+                r.errorMessage ||
+                translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4')
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -144,7 +144,9 @@ export async function followStoryboardImageUpscaleTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.44e60ec3')
+                errorMessage:
+                    r.message ||
+                    translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.44e60ec3')
             }
         }
 
@@ -153,7 +155,10 @@ export async function followStoryboardImageUpscaleTask(payload: {
             errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.7ea7711b')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.27ac9c01'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.27ac9c01')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }
@@ -170,8 +175,8 @@ export async function runStoryboardImageUpscaleTask(payload: {
     resolution?: string
     mode?: EnhanceImageMode
     notifyGlobalTasks?: boolean
-    onSubmitted?: (info: { taskId: number }) => void
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onSubmitted?: (info: {taskId: number}) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<StoryboardImageUpscaleTaskResult> {
     const {genRecordId, modelCode, onProgress, onSubmitted} = payload
     const explicit = String(payload.resolution || '').trim()
@@ -194,8 +199,12 @@ export async function runStoryboardImageUpscaleTask(payload: {
         }
         onSubmitted?.({taskId})
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.8e647f41'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.8e647f41')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }

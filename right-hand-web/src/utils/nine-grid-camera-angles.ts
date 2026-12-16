@@ -13,22 +13,17 @@ const NINE_GRID_ANGLE_KEYS = [
 ] as const
 const NINE_GRID_CELL_KEY = 'components.supporting.utils.nine.grid.camera.angles.dab1e518'
 
-export const DEFAULT_NINE_GRID_ANGLE_PROMPTS: readonly string[] = new Proxy(
-    [] as readonly string[],
-    {
-        get(_target, property) {
-            const values = createDefaultNineGridAngles()
-            const value = Reflect.get(values, property)
-            return typeof value === 'function' ? value.bind(values) : value
-        }
+export const DEFAULT_NINE_GRID_ANGLE_PROMPTS: readonly string[] = new Proxy([] as readonly string[], {
+    get(_target, property) {
+        const values = createDefaultNineGridAngles()
+        const value = Reflect.get(values, property)
+        return typeof value === 'function' ? value.bind(values) : value
     }
-)
+})
 
 export const NINE_GRID_CELL_LABELS: readonly string[] = new Proxy([] as readonly string[], {
     get(_target, property) {
-        const values = createDefaultNineGridAngles().map((_, index) =>
-            translate(NINE_GRID_CELL_KEY, {p0: index + 1})
-        )
+        const values = createDefaultNineGridAngles().map((_, index) => translate(NINE_GRID_CELL_KEY, {p0: index + 1}))
         const value = Reflect.get(values, property)
         return typeof value === 'function' ? value.bind(values) : value
     }

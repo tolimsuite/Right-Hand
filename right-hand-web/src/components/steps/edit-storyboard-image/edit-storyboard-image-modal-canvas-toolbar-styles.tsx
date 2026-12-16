@@ -196,4 +196,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-canvas-toolbar-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-image/edit-storyboard-image-modal-canvas-toolbar-styles',
+    OwnStyles
+)

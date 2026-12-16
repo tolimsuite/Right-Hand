@@ -30,17 +30,20 @@ async function guardUploadFiles(files: File[]): Promise<boolean> {
 export async function uploadImageToOssWithToast(
     file: File,
     onProgress?: (percent: number) => void,
-    options?: { showLoading?: boolean }
+    options?: {showLoading?: boolean}
 ): Promise<string | null> {
     if (!(await guardUploadFiles([file]))) return null
     onProgress?.(0)
-    const close = options?.showLoading === false ? undefined : message.loading(translateGlobal('components.supporting.utils.oss.upload.8efa411e'), 0)
+    const close =
+        options?.showLoading === false
+            ? undefined
+            : message.loading(translateGlobal('components.supporting.utils.oss.upload.8efa411e'), 0)
     try {
         const r = await ossRemoteUploadSingle(file, OSS_DIR.images, onProgress)
         onProgress?.(100)
         return r.url
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.ef0a9a40'))
         return null
     } finally {
@@ -51,11 +54,14 @@ export async function uploadImageToOssWithToast(
 export async function uploadImagesToOssWithToast(files: File[]): Promise<string[] | null> {
     if (!files.length) return []
     if (!(await guardUploadFiles(files))) return null
-    const close = message.loading(translateGlobal('components.supporting.utils.oss.upload.527963d3', {p0: (files.length) ?? ''}), 0)
+    const close = message.loading(
+        translateGlobal('components.supporting.utils.oss.upload.527963d3', {p0: files.length ?? ''}),
+        0
+    )
     try {
         return await ossRemoteUploadImages(files, OSS_DIR.images)
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.ef0a9a40'))
         return null
     } finally {
@@ -75,7 +81,7 @@ export async function uploadVideoToOssWithToast(
         onProgress?.(100)
         return r.url
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.2da8f3f1'))
         return null
     } finally {
@@ -90,7 +96,7 @@ export async function uploadAudioToOssWithToast(file: File): Promise<string | nu
         const r = await ossRemoteUploadSingle(file, OSS_DIR.audio)
         return r.url
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.8ff42015'))
         return null
     } finally {
@@ -110,7 +116,7 @@ export async function uploadFileToOssWithToast(file: File, customDir: string = O
         const r = await ossRemoteUploadSingle(file, customDir)
         return r.url
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.3d39386e'))
         return null
     } finally {

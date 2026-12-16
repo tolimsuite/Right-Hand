@@ -68,18 +68,26 @@ export async function followStoryboardImageBatchGenerateTask(payload: {
             if (isOngoingUserTaskStatus(st)) {
                 return {ok: false, errorMessage: getTaskBackgroundRunningMessage()}
             }
-            if (st === 'CANCELLED') return {
-                ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3')
-            }
+            if (st === 'CANCELLED')
+                return {
+                    ok: false,
+                    errorMessage: translateGlobal(
+                        'components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3'
+                    )
+                }
             if (st === 'FAILED') {
-                const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a'))
+                const msg = String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
+                )
                 openRechargeModalFromInsufficientBalance(msg)
                 return {ok: false, errorMessage: msg}
             }
             return {
                 ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f2d63397')
+                errorMessage: translateGlobal(
+                    'components.supporting.hooks.storyboard.image.generate.task.follow.f2d63397'
+                )
             }
         }
 
@@ -99,45 +107,57 @@ export async function followStoryboardImageBatchGenerateTask(payload: {
         if (st === 'SUCCEEDED' || st === 'PARTIAL_FAILED') {
             return {ok: true, taskId, partial: st === 'PARTIAL_FAILED'}
         }
-        if (
-            isOngoingUserTaskStatus(st) &&
-            !shouldPreferSseBusinessTerminalOverOngoingDetail(r)
-        ) {
+        if (isOngoingUserTaskStatus(st) && !shouldPreferSseBusinessTerminalOverOngoingDetail(r)) {
             return {ok: false, errorMessage: getTaskBackgroundRunningMessage()}
         }
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a'))
+            const msg =
+                r.errorMessage ||
+                String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
+                )
             handleSseErrorRecharge(r.errorData, msg)
             dispatchStoryboardImageGenSseTerminal({taskId, ok: false, errorMessage: msg})
             return {ok: false, errorMessage: msg}
         }
 
         if (r.type === 'cancelled') {
-            const msg = r.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3')
+            const msg =
+                r.message ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3')
             dispatchStoryboardImageGenSseTerminal({taskId, ok: false, errorMessage: msg})
             return {ok: false, errorMessage: msg}
         }
 
         if (st === 'FAILED') {
-            const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a'))
+            const msg = String(
+                detail?.errorMessage ||
+                    translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
+            )
             openRechargeModalFromInsufficientBalance(msg)
             dispatchStoryboardImageGenSseTerminal({taskId, ok: false, errorMessage: msg})
             return {ok: false, errorMessage: msg}
         }
 
-        const batchFallbackMsg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.47a372cc'))
+        const batchFallbackMsg = String(
+            detail?.errorMessage ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.47a372cc')
+        )
         dispatchStoryboardImageGenSseTerminal({taskId, ok: false, errorMessage: batchFallbackMsg})
         return {ok: false, errorMessage: batchFallbackMsg}
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.cc054635'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.cc054635')
+        )
         try {
             const detail = await fetchUserTaskDetailOnce(taskId)
             if (isOngoingUserTaskStatus(detail?.status)) {
                 return {ok: false, errorMessage: getTaskBackgroundRunningMessage()}
             }
-        } catch {
-        }
+        } catch {}
         openRechargeModalFromInsufficientBalance(msg)
         dispatchStoryboardImageGenSseTerminal({taskId, ok: false, errorMessage: msg})
         return {ok: false, errorMessage: msg}
@@ -160,7 +180,9 @@ export async function resumeStoryboardImageGenerateTask(payload: {
         followTask: followStoryboardImageBatchGenerateTask,
         onProgress: payload.onProgress,
         progressMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.ddb55890'),
-        submitErrorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.ef3746fd')
+        submitErrorMessage: translateGlobal(
+            'components.supporting.hooks.storyboard.image.generate.task.follow.ef3746fd'
+        )
     })
 }
 
@@ -230,7 +252,9 @@ export async function followStoryboardImageGenerateTask(payload: {
             }
             return {
                 ok: false,
-                errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f2d63397')
+                errorMessage: translateGlobal(
+                    'components.supporting.hooks.storyboard.image.generate.task.follow.f2d63397'
+                )
             }
         }
 
@@ -268,14 +292,21 @@ export async function followStoryboardImageGenerateTask(payload: {
                     taskId,
                     storyboardId,
                     ok: false,
-                    errorMessage: 'errorMessage' in recovered ? recovered.errorMessage : translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
+                    errorMessage:
+                        'errorMessage' in recovered
+                            ? recovered.errorMessage
+                            : translateGlobal(
+                                  'components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a'
+                              )
                 })
             }
             return recovered
         }
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
+            const msg =
+                r.errorMessage ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.f133f05a')
             handleSseErrorRecharge(r.errorData, msg)
             dispatchStoryboardImageGenSseTerminal({
                 taskId,
@@ -287,7 +318,9 @@ export async function followStoryboardImageGenerateTask(payload: {
         }
 
         if (r.type === 'cancelled') {
-            const msg = r.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3')
+            const msg =
+                r.message ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.44e60ec3')
             dispatchStoryboardImageGenSseTerminal({
                 taskId,
                 storyboardId,
@@ -302,7 +335,9 @@ export async function followStoryboardImageGenerateTask(payload: {
             if (url) return {ok: true, taskId, recordId, imageUrl: url}
         }
 
-        const fallbackMsg = translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.47a372cc')
+        const fallbackMsg = translateGlobal(
+            'components.supporting.hooks.storyboard.image.generate.task.follow.47a372cc'
+        )
         dispatchStoryboardImageGenSseTerminal({
             taskId,
             storyboardId,
@@ -315,7 +350,10 @@ export async function followStoryboardImageGenerateTask(payload: {
             const url = await fetchRecordFileUrl(projectEpisode, storyboardId, recordId)
             if (url) return {ok: true, taskId, recordId, imageUrl: url}
         }
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.cc054635'))
+        const msg = String(
+            (e as Error)?.message ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.follow.cc054635')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         dispatchStoryboardImageGenSseTerminal({
             taskId,

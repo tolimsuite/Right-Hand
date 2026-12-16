@@ -26,11 +26,11 @@ export function StudioComposerMentionNodeView(props: NodeViewProps) {
             }}
         >
             {preview.kind === 'video' ? (
-                <video src={preview.src} muted playsInline preload="metadata" tabIndex={-1}/>
+                <video src={preview.src} muted playsInline preload="metadata" tabIndex={-1} />
             ) : preview.kind === 'image' ? (
-                <img src={preview.src} alt=""/>
+                <img src={preview.src} alt="" />
             ) : (
-                <i aria-hidden/>
+                <i aria-hidden />
             )}
             <span className="studio-composer-mention__label">{label}</span>
         </NodeViewWrapper>

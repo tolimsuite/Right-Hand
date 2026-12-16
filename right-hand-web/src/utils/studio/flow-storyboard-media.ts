@@ -21,10 +21,11 @@ export function resolvePairedStoryboardImageUrl(
     if (!sid) return undefined
     const still = nodes.find((node) => isFlowStoryboardStillNode(node.data) && sameStoryboardId(node, sid))
     if (still?.data.mediaUrl?.trim()) return still.data.mediaUrl.trim()
-    const fused = nodes.find((node) =>
-        node.data.flowBinding?.entityType === 'storyboard'
-        && sameStoryboardId(node, sid)
-        && Boolean(node.data.mediaUrl?.trim())
+    const fused = nodes.find(
+        (node) =>
+            node.data.flowBinding?.entityType === 'storyboard' &&
+            sameStoryboardId(node, sid) &&
+            Boolean(node.data.mediaUrl?.trim())
     )
     return fused?.data.mediaUrl?.trim() || undefined
 }

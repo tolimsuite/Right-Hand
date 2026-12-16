@@ -36,10 +36,13 @@ import {type ListBurstSlot, runListDedupe, stableRequestKey, unwrap} from '@/uti
 const storyboardListInflight = new Map<string, Promise<UserStoryboardListRow[]>>()
 const storyboardListBurst: ListBurstSlot<UserStoryboardListRow[]> = {current: null}
 type StoryboardListRead = Promise<UserStoryboardListRow[]>
-const storyboardListReads = new WeakMap<StoryboardListRead, {
-    result: StoryboardListRead
-    replaceWith: (replacement: StoryboardListRead) => void
-}>()
+const storyboardListReads = new WeakMap<
+    StoryboardListRead,
+    {
+        result: StoryboardListRead
+        replaceWith: (replacement: StoryboardListRead) => void
+    }
+>()
 
 export function invalidateStoryboardListCache(): void {
     storyboardListInflight.clear()
@@ -55,13 +58,13 @@ function observeStoryboardListRead(read: StoryboardListRead) {
 
     let replacement: StoryboardListRead | undefined
     let resolveReplacement!: (next: StoryboardListRead) => void
-    const redirected = new Promise<UserStoryboardListRow[]>(resolve => {
+    const redirected = new Promise<UserStoryboardListRow[]>((resolve) => {
         resolveReplacement = resolve
     })
     const observer = {
         result: Promise.race([read, redirected]).then(
-            rows => replacement ?? rows,
-            error => {
+            (rows) => replacement ?? rows,
+            (error) => {
                 if (replacement) return replacement
                 throw error
             }
@@ -77,7 +80,7 @@ function observeStoryboardListRead(read: StoryboardListRead) {
 
 export async function userStoryboardList(
     body: UserStoryboardListRequest,
-    options?: { refresh?: boolean }
+    options?: {refresh?: boolean}
 ): Promise<UserStoryboardListRow[]> {
     const key = stableRequestKey(body)
     let previousRead: StoryboardListRead | undefined
@@ -88,10 +91,7 @@ export async function userStoryboardList(
         if (storyboardListBurst.current?.key === key) storyboardListBurst.current = null
     }
     const read = runListDedupe(key, storyboardListInflight, storyboardListBurst, async () => {
-        const res = await request.post<ApiEnvelope<UserStoryboardListRow[]>>(
-            '/api/user/storyboard/list',
-            body
-        )
+        const res = await request.post<ApiEnvelope<UserStoryboardListRow[]>>('/api/user/storyboard/list', body)
         const data = unwrap(res)
         return Array.isArray(data) ? data : []
     })
@@ -151,14 +151,10 @@ export async function userStoryboardImagePromptResolve(
             body
         )
         const data = unwrap(res)
-        const references: StoryboardImagePromptReferenceItem[] = Array.isArray(data?.references)
-            ? data.references
-            : []
+        const references: StoryboardImagePromptReferenceItem[] = Array.isArray(data?.references) ? data.references : []
         const referenceImageIds = Array.isArray(data?.referenceImageIds)
             ? data.referenceImageIds
-            : references
-                .map((r) => Number(r?.imageId))
-                .filter((id) => Number.isFinite(id) && id > 0)
+            : references.map((r) => Number(r?.imageId)).filter((id) => Number.isFinite(id) && id > 0)
         const referenceImageUrls = Array.isArray(data?.referenceImageUrls)
             ? data.referenceImageUrls
             : references.map((r) => String(r?.url || '').trim()).filter(Boolean)
@@ -242,13 +238,8 @@ export async function userStoryboardUnSetFinalAudio(body: StoryboardUnSetFinalAu
     await request.post<ApiEnvelope<unknown>>('/api/user/storyboard/unSetFinalAudio', body)
 }
 
-export async function userStoryboardUpload(
-    body: StoryboardUploadRequest
-): Promise<StoryboardUploadData> {
-    const res = await request.post<ApiEnvelope<StoryboardUploadData>>(
-        '/api/user/storyboard/upload',
-        body
-    )
+export async function userStoryboardUpload(body: StoryboardUploadRequest): Promise<StoryboardUploadData> {
+    const res = await request.post<ApiEnvelope<StoryboardUploadData>>('/api/user/storyboard/upload', body)
     return unwrap(res)
 }
 

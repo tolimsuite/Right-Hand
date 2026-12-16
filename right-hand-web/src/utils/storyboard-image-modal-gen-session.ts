@@ -10,12 +10,7 @@ import {modalGenSessionMatchesLiveGenScope} from '@/utils/live-gen-scope-isolati
 export const STORYBOARD_IMAGE_MODAL_GEN_SESSION_KEY = 'storyboard-image-modal-gen-session'
 export const STORYBOARD_IMAGE_MODAL_DISMISSED_KEY = 'storyboard-image-modal-user-dismissed'
 
-export type ModalImageGenSessionTab =
-    | 'generate'
-    | 'dialogue'
-    | 'upscale'
-    | 'multiangle'
-    | 'ninegrid'
+export type ModalImageGenSessionTab = 'generate' | 'dialogue' | 'upscale' | 'multiangle' | 'ninegrid'
 
 export type ModalImageGenSession = {
     storyboardId: number
@@ -66,35 +61,26 @@ export function persistModalImageGenSession(
                 ...(extra?.imageIdx != null && Number.isFinite(extra.imageIdx)
                     ? {imageIdx: extra.imageIdx}
                     : prev?.imageIdx != null
-                        ? {imageIdx: prev.imageIdx}
-                        : {}),
+                      ? {imageIdx: prev.imageIdx}
+                      : {}),
                 ...(taskId != null ? {taskId} : {})
             } satisfies ModalImageGenSession),
             resolvedScope
         )
         removeScopedSessionItem(STORYBOARD_IMAGE_MODAL_DISMISSED_KEY, resolvedScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearModalImageGenSession(sessionScope?: ModalGenSessionScope | null) {
     removeScopedSessionItem(STORYBOARD_IMAGE_MODAL_GEN_SESSION_KEY, sessionScope)
 }
 
-export function markModalImageGenUserDismissed(
-    storyboardId: number,
-    sessionScope?: ModalGenSessionScope | null
-) {
+export function markModalImageGenUserDismissed(storyboardId: number, sessionScope?: ModalGenSessionScope | null) {
     if (!(typeof window !== 'undefined')) return
     try {
-        writeScopedSessionItem(
-            STORYBOARD_IMAGE_MODAL_DISMISSED_KEY,
-            String(storyboardId),
-            sessionScope
-        )
+        writeScopedSessionItem(STORYBOARD_IMAGE_MODAL_DISMISSED_KEY, String(storyboardId), sessionScope)
         removeScopedSessionItem(STORYBOARD_IMAGE_MODAL_GEN_SESSION_KEY, sessionScope)
-    } catch {
-    }
+    } catch {}
 }
 
 export function clearModalImageGenUserDismissed(sessionScope?: ModalGenSessionScope | null) {
@@ -107,10 +93,7 @@ export function isModalImageGenUserDismissed(
 ): boolean {
     if (!(typeof window !== 'undefined')) return false
     try {
-        return (
-            readScopedSessionItem(STORYBOARD_IMAGE_MODAL_DISMISSED_KEY, sessionScope) ===
-            String(storyboardId)
-        )
+        return readScopedSessionItem(STORYBOARD_IMAGE_MODAL_DISMISSED_KEY, sessionScope) === String(storyboardId)
     } catch {
         return false
     }
@@ -160,9 +143,7 @@ export function syncModalPanelLoadingForActiveSession(
     syncStatus(session.storyboardId)
 }
 
-export function readModalImageGenSession(
-    sessionScope?: ModalGenSessionScope | null
-): ModalImageGenSession | null {
+export function readModalImageGenSession(sessionScope?: ModalGenSessionScope | null): ModalImageGenSession | null {
     if (!(typeof window !== 'undefined')) return null
     try {
         const raw = readScopedSessionItem(STORYBOARD_IMAGE_MODAL_GEN_SESSION_KEY, sessionScope)
@@ -176,20 +157,17 @@ export function readModalImageGenSession(
             o.tab === 'dialogue'
                 ? 'dialogue'
                 : o.tab === 'generate'
-                    ? 'generate'
-                    : o.tab === 'upscale'
-                        ? 'upscale'
-                        : o.tab === 'multiangle'
-                            ? 'multiangle'
-                            : o.tab === 'ninegrid'
-                                ? 'ninegrid'
-                                : undefined
-        const imageIdx =
-            o.imageIdx != null && Number.isFinite(Number(o.imageIdx)) ? Number(o.imageIdx) : undefined
+                  ? 'generate'
+                  : o.tab === 'upscale'
+                    ? 'upscale'
+                    : o.tab === 'multiangle'
+                      ? 'multiangle'
+                      : o.tab === 'ninegrid'
+                        ? 'ninegrid'
+                        : undefined
+        const imageIdx = o.imageIdx != null && Number.isFinite(Number(o.imageIdx)) ? Number(o.imageIdx) : undefined
         const taskId =
-            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0
-                ? Number(o.taskId)
-                : undefined
+            o.taskId != null && Number.isFinite(Number(o.taskId)) && Number(o.taskId) > 0 ? Number(o.taskId) : undefined
         return {
             storyboardId,
             sceneIdx,

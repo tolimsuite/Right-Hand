@@ -43,9 +43,7 @@ export default function RightHandMark({alt, className}: RightHandMarkProps) {
     const translate = useTranslation()
     const [hoverCycle, setHoverCycle] = useState(0)
     const [hasHovered, setHasHovered] = useState(false)
-    const groupClassName = hasHovered
-        ? 'right-hand-mark__group is-hover'
-        : 'right-hand-mark__group is-intro'
+    const groupClassName = hasHovered ? 'right-hand-mark__group is-hover' : 'right-hand-mark__group is-intro'
 
     const handleHover = () => {
         setHasHovered(true)
@@ -59,32 +57,34 @@ export default function RightHandMark({alt, className}: RightHandMarkProps) {
             aria-label={alt ?? translate('app.title')}
             onMouseEnter={handleHover}
         >
-      <svg
-          className="right-hand-mark__svg"
-          viewBox="0 0 512 512"
-          width="512"
-          height="512"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-      >
-        <g key={hoverCycle} className={groupClassName}>
-          {MARK_PARTS.map((part) => (
-              <path
-                  key={part.id}
-                  className={`right-hand-mark__piece right-hand-mark__piece--${part.id}`}
-                  d={part.d}
-                  style={{
-                      '--mark-delay': `${part.delayMs}ms`,
-                      '--mark-x': `${part.offsetX}px`,
-                      '--mark-y': `${part.offsetY}px`,
-                      '--mark-rotate': `${part.rotate}deg`,
-                      '--mark-scale': part.scale
-                  } as CSSProperties}
-              />
-          ))}
-        </g>
-      </svg>
-    </span>
+            <svg
+                className="right-hand-mark__svg"
+                viewBox="0 0 512 512"
+                width="512"
+                height="512"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+            >
+                <g key={hoverCycle} className={groupClassName}>
+                    {MARK_PARTS.map((part) => (
+                        <path
+                            key={part.id}
+                            className={`right-hand-mark__piece right-hand-mark__piece--${part.id}`}
+                            d={part.d}
+                            style={
+                                {
+                                    '--mark-delay': `${part.delayMs}ms`,
+                                    '--mark-x': `${part.offsetX}px`,
+                                    '--mark-y': `${part.offsetY}px`,
+                                    '--mark-rotate': `${part.rotate}deg`,
+                                    '--mark-scale': part.scale
+                                } as CSSProperties
+                            }
+                        />
+                    ))}
+                </g>
+            </svg>
+        </span>
     )
 }

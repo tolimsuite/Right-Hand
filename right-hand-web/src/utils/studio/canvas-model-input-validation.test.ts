@@ -15,11 +15,15 @@ function model(capability: Record<string, unknown>, code = 'chat'): UserModelLis
 }
 
 describe('canvas input contracts', () => {
-    it.each(['chat', 'image_to_image', 'reference_to_video'])('enforces the active contract for %s', code => {
+    it.each(['chat', 'image_to_image', 'reference_to_video'])('enforces the active contract for %s', (code) => {
         const refs = [{resourceId: '23', mediaType: 'IMAGE' as const, title: '照片'}]
-        expect(() => validateCanvasGenerationReferenceLimits(model({maxReferenceImages: 0}, code), code, [reference], refs)).toThrow('不支持参考图')
+        expect(() =>
+            validateCanvasGenerationReferenceLimits(model({maxReferenceImages: 0}, code), code, [reference], refs)
+        ).toThrow('不支持参考图')
         for (const max of [1, -1, undefined]) {
-            expect(() => validateCanvasGenerationReferenceLimits(model({maxReferenceImages: max}, code), code, [reference], refs)).not.toThrow()
+            expect(() =>
+                validateCanvasGenerationReferenceLimits(model({maxReferenceImages: max}, code), code, [reference], refs)
+            ).not.toThrow()
         }
     })
     it('does not invent a limit when the model has none, and uses the selected language and capability limits', () => {
@@ -45,44 +49,60 @@ describe('canvas input contracts', () => {
         const m = model({maxReferenceVideos: 0}, 'text_to_video')
         m.availableCapabilities = [{code: 'reference_to_video', presentation: {maxReferenceVideos: 1}}]
         const refs = [{resourceId: '23', mediaType: 'VIDEO' as const, title: '素材'}]
-        expect(() => validateCanvasGenerationReferenceLimits(m, 'text_to_video', [reference], refs)).toThrow('不支持参考视频')
+        expect(() => validateCanvasGenerationReferenceLimits(m, 'text_to_video', [reference], refs)).toThrow(
+            '不支持参考视频'
+        )
         expect(() => validateCanvasGenerationReferenceLimits(m, 'reference_to_video', [reference], refs)).not.toThrow()
     })
     it('honors an explicit minimum and actual referenced media type', () => {
-        expect(() => validateCanvasGenerationReferenceLimits(model({minReferenceImages: 2}), 'chat', [], [])).toThrow('至少需要 2 张')
-        expect(() => validateCanvasGenerationReferenceLimits(model({allowedInputs: ['text', 'image']}), 'chat', [reference], [
-            {resourceId: '23', mediaType: 'AUDIO', title: '录音'}
-        ])).toThrow('不支持参考音频')
+        expect(() => validateCanvasGenerationReferenceLimits(model({minReferenceImages: 2}), 'chat', [], [])).toThrow(
+            '至少需要 2 张'
+        )
+        expect(() =>
+            validateCanvasGenerationReferenceLimits(
+                model({allowedInputs: ['text', 'image']}),
+                'chat',
+                [reference],
+                [{resourceId: '23', mediaType: 'AUDIO', title: '录音'}]
+            )
+        ).toThrow('不支持参考音频')
     })
     it('validates text references at the normal quotation entry point', () => {
         const node = {
-            id: 'n', data: {
-                kind: 'text', model: 'any-provider-model', composerRefs: [
-                    {id: 'r', kind: 'upload', assetId: '23', mediaKind: 'image', title: '样图'}
-                ]
+            id: 'n',
+            data: {
+                kind: 'text',
+                model: 'any-provider-model',
+                composerRefs: [{id: 'r', kind: 'upload', assetId: '23', mediaKind: 'image', title: '样图'}]
             }
         } as StudioCanvasNode
-        const quote = (limit: number) => buildStudioCanvasGenerationQuote({
-            kind: 'text', node, model: model({maxReferenceImages: limit}), prompt: '描述这张图',
-            snapshot: {
-                projectId: '1',
-                workspaceId: '2',
-                nodes: [node],
-                resource: () => ({resourceId: '23', mediaType: 'IMAGE', resourceUrl: '/test.png'}),
-                version: () => 1
-            }
-        })
+        const quote = (limit: number) =>
+            buildStudioCanvasGenerationQuote({
+                kind: 'text',
+                node,
+                model: model({maxReferenceImages: limit}),
+                prompt: '描述这张图',
+                snapshot: {
+                    projectId: '1',
+                    workspaceId: '2',
+                    nodes: [node],
+                    resource: () => ({resourceId: '23', mediaType: 'IMAGE', resourceUrl: '/test.png'}),
+                    version: () => 1
+                }
+            })
         expect(() => quote(0)).toThrow('不支持参考图')
-        expect(quote(1).references?.map(ref => ref.resourceId)).toEqual(['23'])
+        expect(quote(1).references?.map((ref) => ref.resourceId)).toEqual(['23'])
     })
     it('shows concrete reasons, suppresses stale quote errors, and clears on valid input', () => {
         const ready = {missingPrompt: false, unmatched: false, loading: false}
         expect(canvasComposerInputFeedback({...ready, idleReason: '请先选择文本模型'})).toBe('请先选择文本模型')
         expect(canvasComposerInputFeedback({...ready, missingPrompt: true})).toBe('请输入生成内容。')
-        expect(canvasComposerInputFeedback({
-            ...ready,
-            quoteError: '时长超过模型上限 30 秒'
-        })).toBe('时长超过模型上限 30 秒')
+        expect(
+            canvasComposerInputFeedback({
+                ...ready,
+                quoteError: '时长超过模型上限 30 秒'
+            })
+        ).toBe('时长超过模型上限 30 秒')
         expect(canvasComposerInputFeedback({...ready, quoteError: '旧报价错误', loading: true})).toBe('')
         expect(canvasComposerInputFeedback(ready)).toBe('')
     })

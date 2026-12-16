@@ -41,7 +41,7 @@ export async function rechargeOrderList(params?: {
     payStatus?: string
     pageNum?: number
     pageSize?: number
-}): Promise<{ total: number; rows: RechargeOrderRow[] }> {
+}): Promise<{total: number; rows: RechargeOrderRow[]}> {
     const res = (await request.post('/recharge/order/list', params ?? {})) as RechargeOrderListResponse
     const {rows, total} = extractPageRows<RechargeOrderRow>(res)
     const normalized = rows.map((row) => ({
@@ -50,8 +50,8 @@ export async function rechargeOrderList(params?: {
             typeof row.payStatus === 'string'
                 ? row.payStatus.toLowerCase()
                 : row.payStatus != null
-                    ? String(row.payStatus)
-                    : ''
+                  ? String(row.payStatus)
+                  : ''
     }))
     return {total, rows: normalized}
 }
@@ -70,15 +70,13 @@ export async function rechargeOrderCancel(orderNo: string): Promise<void> {
 export async function creditConsumeList(params?: {
     pageNum?: number
     pageSize?: number
-}): Promise<{ total: number; rows: CreditConsumeRecordRow[] }> {
+}): Promise<{total: number; rows: CreditConsumeRecordRow[]}> {
     const res = (await request.post('/api/user/credit/consume/list', params ?? {})) as CreditConsumeListResponse
     const {rows, total} = extractPageRows<CreditConsumeRecordRow>(res)
     return {total, rows}
 }
 
-export async function publicBillingDetail(
-    body: PublicBillingDetailRequest = {}
-): Promise<PublicBillingDetailData> {
+export async function publicBillingDetail(body: PublicBillingDetailRequest = {}): Promise<PublicBillingDetailData> {
     const res = await request.post<ApiEnvelope<PublicBillingDetailData>>('/api/public/billing/detail', body)
     const data = unwrap(res)
     return {

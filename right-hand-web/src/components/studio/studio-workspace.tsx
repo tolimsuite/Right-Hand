@@ -6,55 +6,59 @@ import {readCanvasHomeAssistantDraft, readCanvasHomeAssistantLaunch} from '@/uti
 import dynamic from 'next/dynamic'
 import {Button, Result} from 'antd'
 import {useStudioWorkspace} from '@/hooks/studio/use-workspace'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import {Canvas as StudioCanvas} from "@/components/canvas/canvas"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import {Canvas as StudioCanvas} from '@/components/canvas/canvas'
 import {StudioLeftPanel} from './shell/studio-left-panel'
 import {StudioRightPanel} from './shell/studio-right-panel'
-import {useCanvasModelPreload as useStudioCanvasModelPreload} from "@/hooks/studio/use-catalog"
+import {useCanvasModelPreload as useStudioCanvasModelPreload} from '@/hooks/studio/use-catalog'
 import {StudioTopbar} from './shell/studio-topbar'
-import type {Mode as StudioMode} from "@/types"
+import type {Mode as StudioMode} from '@/types'
 import {StudioFirstVisitGuide} from './studio-first-visit-guide'
 import {DirectorStageBoundary, DirectorStageLoading} from './director/director-stage-transition'
-import {usePanelPresence as useStudioPanelPresence} from "@/hooks/studio/use-panel-presence"
+import {usePanelPresence as useStudioPanelPresence} from '@/hooks/studio/use-panel-presence'
 import {StudioSkillWorkspaceProvider} from './skills/studio-skill-workspace-provider'
 import {StudioFreeThemeProvider} from './theme/studio-free-theme-provider'
 import {StudioChromeProvider} from './shell/studio-chrome-slot'
-import {CanvasLiquidOrb as StudioCanvasLiquidOrb} from "@/components/canvas/chrome/canvas-liquid-orb"
+import {CanvasLiquidOrb as StudioCanvasLiquidOrb} from '@/components/canvas/chrome/canvas-liquid-orb'
 import {StudioCanvasEmptyOrb} from './shell/studio-canvas-empty-orb'
 import {useStudioRemoteTaskRecovery} from '@/hooks/studio/use-remote-task-recovery'
 import {CanvasProjectRuntimeProvider} from './free/canvas-project-runtime-context'
 import {StudioReadOnlyTopbar} from './shell/studio-read-only-topbar'
 import {canvasPublicationHref} from '@/utils/canvas/canvas-publication-navigation'
 import type {CanvasPublicationSource} from '@/hooks/studio/use-canvas-publication-workspace'
-import {AppLoadingIndicator} from "@/components/share/feedback/app-loading-indicator"
+import {AppLoadingIndicator} from '@/components/share/feedback/app-loading-indicator'
 import {isStudioDefaultWorkspaceTitle} from '@/utils/studio/studio-compatibility'
 
 const DirectorStage = dynamic(() => import('./director/director-stage'), {
     ssr: false,
     loading: DirectorStageLoading
 })
-const StudioSmartEditEditor = dynamic(() => import("@/components/canvas/node/smart-edit/smart-edit-editor"), {ssr: false})
+const StudioSmartEditEditor = dynamic(() => import('@/components/canvas/node/smart-edit/smart-edit-editor'), {
+    ssr: false
+})
 const WORKSPACE_LOADING_MIN_MS = 680
 
 export function StudioWorkspace(props: Parameters<typeof StudioWorkspaceContent>[0]) {
     useTranslation()
     return (
         <StudioFreeThemeProvider enabled={props.studioMode === 'free'} syncWithSiteTheme={props.studioMode === 'free'}>
-            <StudioChromeProvider><StudioWorkspaceContent {...props} /></StudioChromeProvider>
+            <StudioChromeProvider>
+                <StudioWorkspaceContent {...props} />
+            </StudioChromeProvider>
         </StudioFreeThemeProvider>
     )
 }
 
 function StudioWorkspaceContent({
-                                    scopeKey,
-                                    displayTitle,
-                                    perfNodeCount,
-                                    studioMode,
-                                    projectId,
-                                    canvasProjectId,
-                                    publication,
-                                    readOnly = false
-                                }: {
+    scopeKey,
+    displayTitle,
+    perfNodeCount,
+    studioMode,
+    projectId,
+    canvasProjectId,
+    publication,
+    readOnly = false
+}: {
     scopeKey: string
     displayTitle: string
     perfNodeCount?: number
@@ -110,9 +114,15 @@ function StudioWorkspaceContent({
     }, [scopeKey, workspaceLoading])
 
     useEffect(() => {
-        if (studioMode === 'free' && hydrated && !loading && hydratedScope === scopeKey
-            && canvasProjectId && String(loadedCanvasProjectId) === canvasProjectId
-            && (readCanvasHomeAssistantLaunch(canvasProjectId) || readCanvasHomeAssistantDraft(canvasProjectId))) {
+        if (
+            studioMode === 'free' &&
+            hydrated &&
+            !loading &&
+            hydratedScope === scopeKey &&
+            canvasProjectId &&
+            String(loadedCanvasProjectId) === canvasProjectId &&
+            (readCanvasHomeAssistantLaunch(canvasProjectId) || readCanvasHomeAssistantDraft(canvasProjectId))
+        ) {
             useStudioUiStore.getState().setRightCollapsed(false)
         }
     }, [studioMode, hydrated, loading, hydratedScope, scopeKey, canvasProjectId, loadedCanvasProjectId])
@@ -138,8 +148,10 @@ function StudioWorkspaceContent({
                 aria-live="polite"
                 aria-label={translate('components.studio.studio.workspace.c85f7c96')}
             >
-                <AppLoadingIndicator label={translate('components.studio.studio.workspace.61bdf163')}
-                                     detail={translate('components.studio.studio.workspace.46ab1f26')}/>
+                <AppLoadingIndicator
+                    label={translate('components.studio.studio.workspace.61bdf163')}
+                    detail={translate('components.studio.studio.workspace.46ab1f26')}
+                />
             </div>
         )
     }
@@ -151,8 +163,11 @@ function StudioWorkspaceContent({
                     status="error"
                     title={translate('components.studio.studio.workspace.a3b26bd3')}
                     subTitle={loadError}
-                    extra={<Button type="primary"
-                                   onClick={() => window.location.reload()}>{translate('components.studio.studio.workspace.ca03b1cf')}</Button>}
+                    extra={
+                        <Button type="primary" onClick={() => window.location.reload()}>
+                            {translate('components.studio.studio.workspace.ca03b1cf')}
+                        </Button>
+                    }
                 />
             </div>
         )
@@ -163,32 +178,47 @@ function StudioWorkspaceContent({
             className={`canvas-workspace canvas-workspace--${studioMode}${effectiveReadOnly ? ' canvas-workspace--public-readonly' : ''} h-dvh w-full max-w-full overflow-hidden`}
             data-readonly-project-preview={readOnly ? 'true' : undefined}
         >
-            {effectiveReadOnly ? <StudioReadOnlyTopbar title={title} backHref={publication
-                    ? canvasPublicationHref(publication.publicationId, {history: publication.history}) : '/canvas'}/>
-                : <StudioTopbar canvasRuntime={canvasRuntime}/>}
+            {effectiveReadOnly ? (
+                <StudioReadOnlyTopbar
+                    title={title}
+                    backHref={
+                        publication
+                            ? canvasPublicationHref(publication.publicationId, {history: publication.history})
+                            : '/canvas'
+                    }
+                />
+            ) : (
+                <StudioTopbar canvasRuntime={canvasRuntime} />
+            )}
             <div className="canvas-workspace__body">
-                {!effectiveReadOnly ? <StudioLeftPanel/> : null}
-                <StudioCanvas onSave={saveNow} readOnly={effectiveReadOnly}/>
-                {!effectiveReadOnly ? <StudioRightPanel canvasProjectId={canvasProjectId}/> : null}
+                {!effectiveReadOnly ? <StudioLeftPanel /> : null}
+                <StudioCanvas onSave={saveNow} readOnly={effectiveReadOnly} />
+                {!effectiveReadOnly ? <StudioRightPanel canvasProjectId={canvasProjectId} /> : null}
             </div>
             {studioMode === 'free' && !effectiveReadOnly ? (
-                <StudioCanvasLiquidOrb key={scopeKey} scopeKey={scopeKey} panelPresent={rightPanelRendered}/>
+                <StudioCanvasLiquidOrb key={scopeKey} scopeKey={scopeKey} panelPresent={rightPanelRendered} />
             ) : null}
-            {studioMode === 'free' && !effectiveReadOnly ? <StudioCanvasEmptyOrb/> : null}
-            {!effectiveReadOnly ? <StudioFirstVisitGuide/> : null}
-            {studioMode === 'free' && !effectiveReadOnly ? <StudioSmartEditEditor scopeKey={scopeKey}/> : null}
+            {studioMode === 'free' && !effectiveReadOnly ? <StudioCanvasEmptyOrb /> : null}
+            {!effectiveReadOnly ? <StudioFirstVisitGuide /> : null}
+            {studioMode === 'free' && !effectiveReadOnly ? <StudioSmartEditEditor scopeKey={scopeKey} /> : null}
             {!effectiveReadOnly && directorOpenNodeId ? (
                 <DirectorStageBoundary key={directorOpenNodeId} onClose={closeDirector}>
-                    <DirectorStage nodeId={directorOpenNodeId}/>
+                    <DirectorStage nodeId={directorOpenNodeId} />
                 </DirectorStageBoundary>
             ) : null}
         </div>
     )
-    const scopedWorkspace = studioMode === 'free' && !effectiveReadOnly ?
-        <StudioSkillWorkspaceProvider>{workspace}</StudioSkillWorkspaceProvider> : workspace
+    const scopedWorkspace =
+        studioMode === 'free' && !effectiveReadOnly ? (
+            <StudioSkillWorkspaceProvider>{workspace}</StudioSkillWorkspaceProvider>
+        ) : (
+            workspace
+        )
     return canvasRuntime ? (
         <CanvasProjectRuntimeProvider value={canvasRuntime}>{scopedWorkspace}</CanvasProjectRuntimeProvider>
-    ) : scopedWorkspace
+    ) : (
+        scopedWorkspace
+    )
 }
 
 export function shouldApplyStudioWorkspaceDisplayTitle(

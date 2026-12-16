@@ -54,7 +54,7 @@ export const SCENE_SECTION_KEYS = new Set<string>([
 export const PROP_SECTION_KEYS = new Set<string>([
     CHARACTER_SETTING_SECTION.propSummary,
     CHARACTER_SETTING_SECTION.propVisual
- ])
+])
 
 export const CHARACTER_SECTION_KEYS = new Set<string>([
     CHARACTER_SETTING_SECTION.introduction,
@@ -65,7 +65,7 @@ export const CHARACTER_SECTION_KEYS = new Set<string>([
     CHARACTER_SETTING_SECTION.suggestedColors,
     CHARACTER_SETTING_SECTION.primaryIdentifier,
     CHARACTER_SETTING_SECTION.variantList
- ])
+])
 
 export const CHARACTER_LOCKED_SECTION_TITLES = new Set<string>([
     CHARACTER_SETTING_SECTION.introduction,
@@ -74,11 +74,12 @@ export const CHARACTER_LOCKED_SECTION_TITLES = new Set<string>([
     CHARACTER_SETTING_SECTION.personalityTags,
     CHARACTER_SETTING_SECTION.suggestedColors,
     CHARACTER_SETTING_SECTION.primaryIdentifier
- ])
+])
 
 const SECTION_TITLE_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
     (Object.entries(SECTION_KEYS) as Array<[SectionId, string]>).map(([id, key]) => [
-        CHARACTER_SETTING_SECTION[id], key
+        CHARACTER_SETTING_SECTION[id],
+        key
     ])
 )
 
@@ -126,7 +127,11 @@ function htmlToPlainPreserveLineBreaks(html: string): string {
 }
 
 function normalizeSectionTitleKey(title: string): string {
-    return title.replace(/\s+/g, ' ').trim().replace(/[：:]+$/u, '').trim()
+    return title
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[：:]+$/u, '')
+        .trim()
 }
 
 function resolveSettingSectionTitle(title: string): string | undefined {
@@ -149,16 +154,17 @@ function matchBasicFieldLabel(line: string, label: CharacterBasicFieldLabel): st
 }
 
 function resolveBasicFieldLabel(line: string): CharacterBasicFieldLabel | undefined {
-    return (Object.keys(BASIC_FIELD_KEYS) as CharacterBasicFieldLabel[]).find((label) => Boolean(matchBasicFieldLabel(line, label)))
+    return (Object.keys(BASIC_FIELD_KEYS) as CharacterBasicFieldLabel[]).find((label) =>
+        Boolean(matchBasicFieldLabel(line, label))
+    )
 }
 
 export function splitSettingHtmlBySectionTitles(html: string): Record<string, string> {
     const out: Record<string, string> = {}
     if (!html?.trim()) return out
     const reStrong = /<p[^>]*>\s*<strong[^>]*>\s*([^<]+?)\s*<\/strong>\s*<\/p>/gi
-    const reSectionSpan =
-        /<p[^>]*>\s*<span[^>]*\bscp-char-setting-section\b[^>]*>\s*([^<]+?)\s*<\/span>\s*<\/p>/gi
-    const matches: { title: string; start: number; headerEnd: number }[] = []
+    const reSectionSpan = /<p[^>]*>\s*<span[^>]*\bscp-char-setting-section\b[^>]*>\s*([^<]+?)\s*<\/span>\s*<\/p>/gi
+    const matches: {title: string; start: number; headerEnd: number}[] = []
     let m: RegExpExecArray | null
     while ((m = reStrong.exec(html)) !== null) {
         const title = resolveSettingSectionTitle(m[1])
@@ -187,14 +193,15 @@ export function splitTagLikePlain(text: string): string[] {
         .filter(Boolean)
 }
 
-export function sectionsLookStructuredFor(
-    sections: Record<string, string>,
-    keys: ReadonlySet<string>
-): boolean {
+export function sectionsLookStructuredFor(sections: Record<string, string>, keys: ReadonlySet<string>): boolean {
     return Object.keys(sections).some((k) => keys.has(k))
 }
 
-function matchCrowdSection(text: string, key: string, hasCrowd: 0 | 1): Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> | undefined {
+function matchCrowdSection(
+    text: string,
+    key: string,
+    hasCrowd: 0 | 1
+): Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> | undefined {
     for (const label of localeMessageValues(key)) {
         if (text === label) return {hasCrowd, crowdDescription: ''}
         const match = text.match(new RegExp(`^${escapeRe(label)}\\s*[：:]\\s*(.*)$`, 'u'))
@@ -209,9 +216,12 @@ export function parseSceneCrowdSection(
     const t = (text || '').trim()
     const empty: Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> = {}
     if (!t) return empty
-    return matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_present', 1)
-        ?? matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_absent', 0)
-        ?? {crowdDescription: t}
+    return (
+        matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_present', 1) ??
+        matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_absent', 0) ?? {
+            crowdDescription: t
+        }
+    )
 }
 
 export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsUpdateMainRequest> {
@@ -256,7 +266,7 @@ export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsU
                     const n = inlineRest.match(/^(\d+)$/)
                     if (n) (o as Record<string, unknown>)[key as string] = Number(n[1])
                 } else {
-                    (o as Record<string, string>)[key as string] = inlineRest
+                    ;(o as Record<string, string>)[key as string] = inlineRest
                 }
             } else {
                 let j = i + 1
@@ -265,16 +275,14 @@ export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsU
                     if (!numeric) (o as Record<string, string>)[key as string] = ''
                 } else {
                     const nextLine = lines[j]
-                    const nextIsLabel = fields.some(
-                        (f) => f.field !== field && startsFieldLabel(nextLine, f.field)
-                    )
+                    const nextIsLabel = fields.some((f) => f.field !== field && startsFieldLabel(nextLine, f.field))
                     if (nextIsLabel) {
                         if (!numeric) (o as Record<string, string>)[key as string] = ''
                     } else if (numeric) {
                         const n = nextLine.trim().match(/^(\d+)$/)
                         if (n) (o as Record<string, unknown>)[key as string] = Number(n[1])
                     } else {
-                        (o as Record<string, string>)[key as string] = nextLine.trim()
+                        ;(o as Record<string, string>)[key as string] = nextLine.trim()
                     }
                 }
             }
@@ -288,10 +296,9 @@ export function sectionsLookStructured(sections: Record<string, string>): boolea
     return sectionsLookStructuredFor(sections, CHARACTER_SECTION_KEYS)
 }
 
-export function profilePlainFromSettingHtml(html: string): { introduction: string; summary: string } {
+export function profilePlainFromSettingHtml(html: string): {introduction: string; summary: string} {
     const introduction = htmlToPlainText(html ?? '').trim()
-    const summary =
-        introduction.length > 300 ? `${introduction.slice(0, 300).trim()}…` : introduction
+    const summary = introduction.length > 300 ? `${introduction.slice(0, 300).trim()}…` : introduction
     return {introduction, summary}
 }
 
@@ -306,10 +313,7 @@ function escapeRe(s: string): string {
 }
 
 function escapeInlineHtml(s: string): string {
-    return (s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+    return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 export function decorateCharacterBasicsPlainToHtml(plain: string): string {
@@ -339,7 +343,10 @@ export function decorateCharacterBasicsPlainToHtml(plain: string): string {
                 i++
                 continue
             }
-            let val = mm[3].trim().replace(/\u200B/g, '').trim()
+            let val = mm[3]
+                .trim()
+                .replace(/\u200B/g, '')
+                .trim()
 
             if (!val) {
                 let j = i + 1
@@ -410,7 +417,12 @@ export function decorateSceneSettingHtml(html: string): string {
     if (!trimmed) return ''
     const sections = splitSettingHtmlBySectionTitles(trimmed)
     if (!sectionsLookStructuredFor(sections, SCENE_SECTION_KEYS)) return trimmed
-    const sectionOrder = [CHARACTER_SETTING_SECTION.summary, CHARACTER_SETTING_SECTION.sceneVisual, CHARACTER_SETTING_SECTION.characterPlacement, CHARACTER_SETTING_SECTION.crowd]
+    const sectionOrder = [
+        CHARACTER_SETTING_SECTION.summary,
+        CHARACTER_SETTING_SECTION.sceneVisual,
+        CHARACTER_SETTING_SECTION.characterPlacement,
+        CHARACTER_SETTING_SECTION.crowd
+    ]
     const parts: string[] = []
     for (const title of sectionOrder) {
         if (!(title in sections)) continue
@@ -456,16 +468,22 @@ export function extractScenePayloadFromSettingHtml(html: string): Partial<UserAs
         if (hasIntro && !hasSummary) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? ''))
+                profilePlainFromSettingHtml(
+                    scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? '')
+                )
             )
         } else if (hasSummary && !hasIntro) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.summary] ?? ''))
+                profilePlainFromSettingHtml(
+                    scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.summary] ?? '')
+                )
             )
         } else {
-            if (CHARACTER_SETTING_SECTION.summary in sections) payload.summary = sections[CHARACTER_SETTING_SECTION.summary] ?? ''
-            if (CHARACTER_SETTING_SECTION.sceneVisual in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? ''
+            if (CHARACTER_SETTING_SECTION.summary in sections)
+                payload.summary = sections[CHARACTER_SETTING_SECTION.summary] ?? ''
+            if (CHARACTER_SETTING_SECTION.sceneVisual in sections)
+                payload.introduction = sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? ''
         }
         if (CHARACTER_SETTING_SECTION.characterPlacement in sections) {
             const slots = (sections[CHARACTER_SETTING_SECTION.characterPlacement] ?? '')
@@ -491,16 +509,22 @@ export function extractPropPayloadFromSettingHtml(html: string): Partial<UserAss
         if (hasIntro && !hasSum) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propVisual] ?? ''))
+                profilePlainFromSettingHtml(
+                    scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propVisual] ?? '')
+                )
             )
         } else if (hasSum && !hasIntro) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propSummary] ?? ''))
+                profilePlainFromSettingHtml(
+                    scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propSummary] ?? '')
+                )
             )
         } else {
-            if (CHARACTER_SETTING_SECTION.propSummary in sections) payload.summary = sections[CHARACTER_SETTING_SECTION.propSummary] ?? ''
-            if (CHARACTER_SETTING_SECTION.propVisual in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.propVisual] ?? ''
+            if (CHARACTER_SETTING_SECTION.propSummary in sections)
+                payload.summary = sections[CHARACTER_SETTING_SECTION.propSummary] ?? ''
+            if (CHARACTER_SETTING_SECTION.propVisual in sections)
+                payload.introduction = sections[CHARACTER_SETTING_SECTION.propVisual] ?? ''
         }
         return payload
     }
@@ -512,9 +536,18 @@ function displayNameRegex(prefixKey: string, digits: string): RegExp {
     return new RegExp(`^(?:${labels})\\s*${digits}\\s*[:：]\\s*(.+)$`, 'u')
 }
 
-const CHARACTER_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_character', '\\d+')
-const SCENE_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_scene', '\\d*')
-const PROP_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_prop', '\\d*')
+const CHARACTER_DISPLAY_NAME_RE = displayNameRegex(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_character',
+    '\\d+'
+)
+const SCENE_DISPLAY_NAME_RE = displayNameRegex(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_scene',
+    '\\d*'
+)
+const PROP_DISPLAY_NAME_RE = displayNameRegex(
+    'components.supporting.utils.character.setting.profile.core.display_prefix_prop',
+    '\\d*'
+)
 
 export function parseCharacterDisplayName(full: string): string {
     const t = (full || '').trim()

@@ -29,7 +29,6 @@ import {
 import {isSinglePrimaryImageEditor, isTerminalUserTaskStatus, mapSessionTaskKind} from './scene-modal-task-parsers'
 import type {EditSceneImageModalCtx, SceneModalTaskOwner, SceneModalTaskStateApi} from './types'
 
-
 export function useSceneModalTaskStateCore(
     ctx: EditSceneImageModalCtx,
     lateOps: Pick<
@@ -51,9 +50,7 @@ export function useSceneModalTaskStateCore(
     } = lateOps
     const activeSceneModalFollowScopeKeys = useRef(new Set<string>()).current
     const sceneModalDeferredRestoreAttempts = useRef(new Map<string, number>()).current
-    const sceneModalDeferredRestoreTimers = useRef(
-        new Map<string, ReturnType<typeof setTimeout>>()
-    ).current
+    const sceneModalDeferredRestoreTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>()).current
 
     function sceneModalSessionScope() {
         return modalGenSessionScopeFromStore(ctx.store())
@@ -64,13 +61,9 @@ export function useSceneModalTaskStateCore(
     }
 
     function sceneModalTaskCleanupDecision(owner: SceneModalTaskOwner) {
-        const sessionScope =
-            modalGenSessionScopeFromScopeKey(owner.liveGenScopeKey) ?? sceneModalSessionScope()
+        const sessionScope = modalGenSessionScopeFromScopeKey(owner.liveGenScopeKey) ?? sceneModalSessionScope()
         const currentSession = readSceneImageModalGenSession(sessionScope)
-        const currentSnapshot = ctx.store().getSceneModalSseTask(
-            owner.editorScopeKey,
-            owner.liveGenScopeKey
-        )
+        const currentSnapshot = ctx.store().getSceneModalSseTask(owner.editorScopeKey, owner.liveGenScopeKey)
         const decision = decideModalTaskOwnerCleanup({
             expectedEditorScopeKey: owner.editorScopeKey,
             expectedTaskId: owner.taskId,
@@ -87,10 +80,7 @@ export function useSceneModalTaskStateCore(
         )
     }
 
-    function clearSceneModalTaskStateIfOwned(
-        owner: SceneModalTaskOwner,
-        options?: { sceneIdx?: number }
-    ): boolean {
+    function clearSceneModalTaskStateIfOwned(owner: SceneModalTaskOwner, options?: {sceneIdx?: number}): boolean {
         const {decision, sessionScope} = sceneModalTaskCleanupDecision(owner)
 
         if (decision.clearSnapshot) {
@@ -99,8 +89,7 @@ export function useSceneModalTaskStateCore(
         if (decision.clearSession) {
             clearSceneImageModalGenSession(sessionScope)
         }
-        const canClearTaskUi =
-            decision.canClearUi && owner.liveGenScopeKey === currentModalLiveGenScopeKey()
+        const canClearTaskUi = decision.canClearUi && owner.liveGenScopeKey === currentModalLiveGenScopeKey()
         if (options?.sceneIdx != null && canClearTaskUi) {
             clearSceneModalGeneratingUi(options.sceneIdx)
         }
@@ -125,7 +114,7 @@ export function useSceneModalTaskStateCore(
         const activeFollows = Object.entries(tasks)
             .map(([tabKey, snap]) => ({
                 tabKey,
-                taskId: Number((snap as { taskId?: number } | undefined)?.taskId)
+                taskId: Number((snap as {taskId?: number} | undefined)?.taskId)
             }))
             .filter((f) => Number.isFinite(f.taskId) && f.taskId > 0)
 
@@ -211,7 +200,9 @@ export function useSceneModalTaskStateCore(
         ctx.upscaleUiPhase.set('idle')
         ctx.upscaleTargetKey.set('')
         ctx.upscaleFailedMessage.set('')
-        ctx.upscaleProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.task.state.core.0970b0f4'))
+        ctx.upscaleProgressText.set(
+            translate('components.steps.edit.scene.image.use.scene.modal.task.state.core.0970b0f4')
+        )
         ctx.upscaleContext.current = null
         ctx.canvasOverlayTaskKind.set(null)
     }
@@ -258,16 +249,12 @@ export function useSceneModalTaskStateCore(
     const syncExternalGeneratingForModalScope = (sceneIdx: number) =>
         syncExternalGeneratingForModalScopeImpl(ctx, sceneIdx)
 
-    const slotHasLoadedImagesForModal = (sceneIdx: number): boolean =>
-        slotHasLoadedImagesForModalImpl(ctx, sceneIdx)
+    const slotHasLoadedImagesForModal = (sceneIdx: number): boolean => slotHasLoadedImagesForModalImpl(ctx, sceneIdx)
 
     const markExternalGeneratingCompleteForModalScope = (sceneIdx: number) =>
         markExternalGeneratingCompleteForModalScopeImpl(ctx, sceneIdx)
 
-    async function clearStaleSceneModalGeneratingState(
-        sceneIdx: number,
-        isCurrent: () => boolean = () => true
-    ) {
+    async function clearStaleSceneModalGeneratingState(sceneIdx: number, isCurrent: () => boolean = () => true) {
         const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
         if (!editorScopeKey) return
 
@@ -284,8 +271,7 @@ export function useSceneModalTaskStateCore(
                 if (detail && isTerminalUserTaskStatus(detail.status)) {
                     clearSceneModalTaskStateIfOwned(sessionOwner)
                 }
-            } catch {
-            }
+            } catch {}
         }
 
         if (!isCurrent()) return
@@ -310,7 +296,7 @@ export function useSceneModalTaskStateCore(
         const fid = ctx.resolveFormIdForSceneIndex(sceneIdx)
         if (fid != null) ids.add(fid)
         for (const img of ctx.localSceneImages.get()) {
-            const n = Number((img as { rpsFormId?: number })?.rpsFormId)
+            const n = Number((img as {rpsFormId?: number})?.rpsFormId)
             if (Number.isFinite(n) && n > 0) ids.add(n)
         }
         return [...ids]
@@ -320,9 +306,9 @@ export function useSceneModalTaskStateCore(
         isEditorScopeGeneratingExternallyImpl(ctx, sceneIdx)
 
     function resolveImageIdxByRpsImageId(imageId: number): number {
-        const idx = ctx.localSceneImages.get().findIndex(
-            (x: { rpsImageId?: number }) => Number(x?.rpsImageId) === imageId
-        )
+        const idx = ctx.localSceneImages
+            .get()
+            .findIndex((x: {rpsImageId?: number}) => Number(x?.rpsImageId) === imageId)
         return idx >= 0 ? idx : Math.max(0, ctx.currentImageIndex.get())
     }
 
@@ -331,18 +317,12 @@ export function useSceneModalTaskStateCore(
         if (key) activeSceneModalFollowScopeKeys.add(key)
     }
 
-    function hasModalFollowLock(
-        editorScopeKey: string,
-        liveGenScopeKey = currentModalLiveGenScopeKey()
-    ): boolean {
+    function hasModalFollowLock(editorScopeKey: string, liveGenScopeKey = currentModalLiveGenScopeKey()): boolean {
         const key = buildModalFollowLockKey(liveGenScopeKey, editorScopeKey)
         return !!key && activeSceneModalFollowScopeKeys.has(key)
     }
 
-    function deleteModalFollowLock(
-        editorScopeKey: string,
-        liveGenScopeKey = currentModalLiveGenScopeKey()
-    ) {
+    function deleteModalFollowLock(editorScopeKey: string, liveGenScopeKey = currentModalLiveGenScopeKey()) {
         const key = buildModalFollowLockKey(liveGenScopeKey, editorScopeKey)
         if (key) activeSceneModalFollowScopeKeys.delete(key)
     }
@@ -354,7 +334,6 @@ export function useSceneModalTaskStateCore(
         sceneModalDeferredRestoreTimers.clear()
         sceneModalDeferredRestoreAttempts.clear()
     }
-
 
     return {
         activeSceneModalFollowScopeKeys,

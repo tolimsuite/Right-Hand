@@ -1,7 +1,7 @@
 import {i18n, translate as translateGlobal} from '@/locales'
 
 export type StudioSpeechResultEvent = {
-    results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>
+    results: ArrayLike<{isFinal: boolean; 0: {transcript: string}}>
 }
 
 export type StudioSpeechRecognizer = {
@@ -11,7 +11,7 @@ export type StudioSpeechRecognizer = {
     maxAlternatives: number
     onstart: (() => void) | null
     onresult: ((event: StudioSpeechResultEvent) => void) | null
-    onerror: ((event: { error: string }) => void) | null
+    onerror: ((event: {error: string}) => void) | null
     onend: (() => void) | null
     start: () => void
     abort: () => void
@@ -55,7 +55,7 @@ function speechErrorMessage(code: string): string {
     }
 }
 
-const speechOwner: { current: StudioSpeechInputSession | null } = {current: null}
+const speechOwner: {current: StudioSpeechInputSession | null} = {current: null}
 
 export class StudioSpeechInputSession {
     private closed = false
@@ -73,22 +73,23 @@ export class StudioSpeechInputSession {
     private quickEnds = 0
     private cycleStartedAt = 0
 
-    constructor(private readonly callbacks: {
-        isCurrent: () => boolean
-        onState: (state: 'requesting' | 'connecting' | 'listening' | 'idle') => void
-        onText: (text: string, confirmed: string) => void
-        onLevel: (level: number) => void
-        onError: (message: string) => void
-        onFinish: () => void
-    }) {
-    }
+    constructor(
+        private readonly callbacks: {
+            isCurrent: () => boolean
+            onState: (state: 'requesting' | 'connecting' | 'listening' | 'idle') => void
+            onText: (text: string, confirmed: string) => void
+            onLevel: (level: number) => void
+            onError: (message: string) => void
+            onFinish: () => void
+        }
+    ) {}
 
     async start() {
         if (this.started || this.closed) return
         this.started = true
         const unavailable = studioSpeechInputUnavailableReason()
         if (unavailable) {
-            this.fail(unavailable);
+            this.fail(unavailable)
             return
         }
         speechOwner.current?.stop()
@@ -96,7 +97,10 @@ export class StudioSpeechInputSession {
         this.callbacks.onState('requesting')
         document.addEventListener('visibilitychange', this.onVisibilityChange)
         window.addEventListener('pagehide', this.onPageHide)
-        this.timer = setTimeout(() => this.fail(translateGlobal('components.utils.studio.speech-input.ae761f6f')), 30_000)
+        this.timer = setTimeout(
+            () => this.fail(translateGlobal('components.utils.studio.speech-input.ae761f6f')),
+            30_000
+        )
         try {
             this.context = new AudioContext()
             void this.context.resume().catch(() => {
@@ -104,7 +108,7 @@ export class StudioSpeechInputSession {
             })
             const stream = await navigator.mediaDevices.getUserMedia({audio: true})
             if (!this.isCurrent()) {
-                stream.getTracks().forEach((track) => track.stop());
+                stream.getTracks().forEach((track) => track.stop())
                 return
             }
             this.stream = stream
@@ -132,11 +136,15 @@ export class StudioSpeechInputSession {
         } catch (error) {
             if (!this.isCurrent()) return
             const name = error instanceof Error ? error.name : ''
-            this.fail(name === 'NotAllowedError' || name === 'SecurityError'
-                ? speechErrorMessage('not-allowed')
-                : name === 'NotFoundError' ? translateGlobal('components.utils.studio.speech-input.e2041dc5')
-                    : name === 'NotReadableError' ? translateGlobal('components.utils.studio.speech-input.80c59f10')
-                        : translateGlobal('components.utils.studio.speech-input.0e1ae882'))
+            this.fail(
+                name === 'NotAllowedError' || name === 'SecurityError'
+                    ? speechErrorMessage('not-allowed')
+                    : name === 'NotFoundError'
+                      ? translateGlobal('components.utils.studio.speech-input.e2041dc5')
+                      : name === 'NotReadableError'
+                        ? translateGlobal('components.utils.studio.speech-input.80c59f10')
+                        : translateGlobal('components.utils.studio.speech-input.0e1ae882')
+            )
         }
     }
 
@@ -150,7 +158,7 @@ export class StudioSpeechInputSession {
 
     dispose() {
         if (!this.closed) {
-            this.release();
+            this.release()
             this.callbacks.onState('idle')
         }
     }
@@ -167,7 +175,10 @@ export class StudioSpeechInputSession {
         clearTimeout(this.timer)
         this.callbacks.onState('connecting')
         this.cycleStartedAt = Date.now()
-        this.timer = setTimeout(() => this.fail(translateGlobal('components.utils.studio.speech-input.7c398105')), 12_000)
+        this.timer = setTimeout(
+            () => this.fail(translateGlobal('components.utils.studio.speech-input.7c398105')),
+            12_000
+        )
         try {
             const Recognition = recognitionConstructor()!
             const recognition = new Recognition()
@@ -231,7 +242,7 @@ export class StudioSpeechInputSession {
         this.release()
         this.callbacks.onState('idle')
         if (current) {
-            this.callbacks.onFinish();
+            this.callbacks.onFinish()
             this.callbacks.onError(message)
         }
     }
@@ -243,8 +254,7 @@ export class StudioSpeechInputSession {
         recognition.onstart = recognition.onresult = recognition.onerror = recognition.onend = null
         try {
             recognition.abort()
-        } catch {
-        }
+        } catch {}
     }
 
     private release() {
@@ -260,8 +270,7 @@ export class StudioSpeechInputSession {
         this.stream?.getTracks().forEach((track) => track.stop())
         this.source?.disconnect()
         this.analyser?.disconnect()
-        if (this.context && this.context.state !== 'closed') void this.context.close().catch(() => {
-        })
+        if (this.context && this.context.state !== 'closed') void this.context.close().catch(() => {})
         this.stream = null
         this.context = null
         this.source = null

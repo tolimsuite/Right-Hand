@@ -83,9 +83,7 @@ for (const step of CREATION_FLOW_STEPS) {
 }
 export const CREATION_FLOW_STEP_TITLE_MAP = stepTitleMap
 
-export function getCreateFlowDisplaySteps(
-    projectType: UserProjectType | null | undefined
-): CreationFlowStepMeta[] {
+export function getCreateFlowDisplaySteps(projectType: UserProjectType | null | undefined): CreationFlowStepMeta[] {
     if (projectType === 'series') {
         return CREATION_FLOW_STEPS.filter((s) => s.key !== 'global-setting')
     }

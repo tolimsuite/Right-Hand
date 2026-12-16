@@ -6,11 +6,13 @@ const VIDEO_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.201
 const DUBBING_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.f8a87792'
 const NUMBER_FORMAT_KEY = 'components.supporting.utils.storyboard.panel.title.ebf6e031'
 const SEPARATOR_KEY = 'components.supporting.utils.storyboard.panel.title.09388f8c'
-const LEGACY_PREFIXES = Array.from(new Set([
-    ...localeMessageValues(SCRIPT_PREFIX_KEY),
-    ...localeMessageValues(VIDEO_PREFIX_KEY),
-    ...localeMessageValues(DUBBING_PREFIX_KEY)
-]))
+const LEGACY_PREFIXES = Array.from(
+    new Set([
+        ...localeMessageValues(SCRIPT_PREFIX_KEY),
+        ...localeMessageValues(VIDEO_PREFIX_KEY),
+        ...localeMessageValues(DUBBING_PREFIX_KEY)
+    ])
+)
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -36,9 +38,7 @@ function storyboardTitlePrefix(index: number, prefixKey: string): string {
 function formatStoryboardTitle(index: number, prefixKey: string, suffix?: string | null): string {
     const prefix = storyboardTitlePrefix(index, prefixKey)
     const trimmedSuffix = (suffix ?? '').trim()
-    return trimmedSuffix
-        ? `${prefix}${translateGlobal(SEPARATOR_KEY)}${trimmedSuffix}`
-        : prefix
+    return trimmedSuffix ? `${prefix}${translateGlobal(SEPARATOR_KEY)}${trimmedSuffix}` : prefix
 }
 
 export function storyboardIndexLabel(index: number): string {
@@ -68,10 +68,12 @@ export function formatStoryboardVideoTitle(index: number, suffix?: string | null
 
 export function formatStoryboardDubbingTitle(index: number, suffix?: string | null): string {
     const n = index + 1
-    const s = (suffix ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.panel.title.3e28e0cd', {
-        p0: (n) ?? '',
-        p1: (n) ?? ''
-    })
+    const s =
+        (suffix ?? '').trim() ||
+        translateGlobal('components.supporting.utils.storyboard.panel.title.3e28e0cd', {
+            p0: n ?? '',
+            p1: n ?? ''
+        })
     return formatStoryboardTitle(index, DUBBING_PREFIX_KEY, s)
 }
 

@@ -33,7 +33,13 @@ export function createRecommendationEdges(input: {
     const existingTargets = new Set(input.edges.filter((edge) => edge.source === source.id).map((edge) => edge.target))
     const maxEdges = Math.max(0, input.maxEdges ?? RECOMMENDATION_EDGE_LIMIT)
     return input.nodes
-        .filter((target) => target.id !== source.id && !target.hidden && !existingTargets.has(target.id) && isFlowRecommendation(source.data.kind, target.data.kind))
+        .filter(
+            (target) =>
+                target.id !== source.id &&
+                !target.hidden &&
+                !existingTargets.has(target.id) &&
+                isFlowRecommendation(source.data.kind, target.data.kind)
+        )
         .map((target) => ({target, distance: distanceSquared(source, target)}))
         .sort((a, b) => a.distance - b.distance || a.target.id.localeCompare(b.target.id))
         .slice(0, maxEdges)

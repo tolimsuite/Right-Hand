@@ -14,25 +14,26 @@ export function useStudioStoryboardRecommendedDuration(node: StudioCanvasNode): 
         if (!Number.isSafeInteger(storyboardId) || storyboardId <= 0) return
         let active = true
         const refresh = () => {
-            void fetchUserStoryboardDetailOnce(storyboardId, {force: true}).then((row) => {
-                if (!active) return
-                const store = useStudioUiStore.getState()
-                const current = store.nodes.find((item) => item.id === node.id)
-                if (!current) return
-                const recommendedDurationSeconds = readRecommendedDurationSeconds(row)
-                if (
-                    current.data.recommendedDurationSeconds === recommendedDurationSeconds
-                    && current.data.recommendedDurationSource === row.recommendedDurationSource
-                    && current.data.recommendedDurationDescription === row.recommendedDurationDescription
-                ) return
-                store.updateNodeData(node.id, {
-                    recommendedDurationSeconds,
-                    recommendedDurationSource: row.recommendedDurationSource,
-                    recommendedDurationDescription: row.recommendedDurationDescription
+            void fetchUserStoryboardDetailOnce(storyboardId, {force: true})
+                .then((row) => {
+                    if (!active) return
+                    const store = useStudioUiStore.getState()
+                    const current = store.nodes.find((item) => item.id === node.id)
+                    if (!current) return
+                    const recommendedDurationSeconds = readRecommendedDurationSeconds(row)
+                    if (
+                        current.data.recommendedDurationSeconds === recommendedDurationSeconds &&
+                        current.data.recommendedDurationSource === row.recommendedDurationSource &&
+                        current.data.recommendedDurationDescription === row.recommendedDurationDescription
+                    )
+                        return
+                    store.updateNodeData(node.id, {
+                        recommendedDurationSeconds,
+                        recommendedDurationSource: row.recommendedDurationSource,
+                        recommendedDurationDescription: row.recommendedDurationDescription
+                    })
                 })
-            })
-                .catch(() => {
-                })
+                .catch(() => {})
         }
         refresh()
         return () => {

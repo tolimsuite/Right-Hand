@@ -25,10 +25,13 @@ export function useStudioSpeechInput(options: {
         return () => window.clearTimeout(timer)
     }, [])
 
-    useEffect(() => () => {
-        session.current?.dispose()
-        session.current = null
-    }, [options.scopeKey, options.enabled])
+    useEffect(
+        () => () => {
+            session.current?.dispose()
+            session.current = null
+        },
+        [options.scopeKey, options.enabled]
+    )
 
     const stop = useCallback(() => {
         session.current?.stop()
@@ -40,7 +43,8 @@ export function useStudioSpeechInput(options: {
         setError('')
         const currentScope = latest.current.scopeKey
         const current = new StudioSpeechInputSession({
-            isCurrent: () => latest.current.enabled && latest.current.scopeKey === currentScope && latest.current.isCurrent(),
+            isCurrent: () =>
+                latest.current.enabled && latest.current.scopeKey === currentScope && latest.current.isCurrent(),
             onState: (next) => {
                 setState(next)
                 if (next === 'idle') session.current = null

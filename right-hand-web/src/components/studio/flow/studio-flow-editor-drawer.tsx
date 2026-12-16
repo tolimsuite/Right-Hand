@@ -3,8 +3,8 @@
 import {useTranslation} from '@/locales'
 import {useCallback, useEffect, useState} from 'react'
 import {Button, Drawer} from 'antd'
-import {useCreationStore} from "@/stores/canvas/creation"
-import type {CreationStep} from "@/types/creation"
+import {useCreationStore} from '@/stores/canvas/creation'
+import type {CreationStep} from '@/types/creation'
 import type {
     CreateFlowGlobalSettingContext,
     CreateFlowShellContext,
@@ -21,7 +21,7 @@ import {
     hasImmediateProjectConfigAssetLock,
     hasProjectSceneCharacterPropAssets
 } from '@/utils/project-config-asset-guard'
-import {requestCreateFlowStepModal} from "@/utils/create-flow-step-modal-intent"
+import {requestCreateFlowStepModal} from '@/utils/create-flow-step-modal-intent'
 import {studioFlowEmbeddedRoutePath} from '@/utils/studio/flow-editor-route'
 import {ExtractAgentModal} from '@/components/steps/extract-agent-modal'
 import {ProjectGenConfigModal} from '@/components/steps/project-gen-config-modal'
@@ -46,7 +46,7 @@ export function StudioFlowEditorDrawer() {
     const routePath = studioFlowEmbeddedRoutePath(runtime.editorOpen, activeStep)
     return (
         <EmbeddedRouteLikeProvider path={routePath}>
-            <StudioFlowEditorDrawerHost/>
+            <StudioFlowEditorDrawerHost />
         </EmbeddedRouteLikeProvider>
     )
 }
@@ -83,10 +83,12 @@ function StudioFlowEditorDrawerHost() {
             return
         }
         const creation = useCreationStore.getState()
-        setAssetConfigLocked(hasImmediateProjectConfigAssetLock({
-            styleLocked: creation.formData.globalSetting.styleLocked === true,
-            sceneCharacter: creation.formData.sceneCharacter
-        }))
+        setAssetConfigLocked(
+            hasImmediateProjectConfigAssetLock({
+                styleLocked: creation.formData.globalSetting.styleLocked === true,
+                sceneCharacter: creation.formData.sceneCharacter
+            })
+        )
         let cancelled = false
         void hasProjectSceneCharacterPropAssets(pid, currentEpisodeId ?? 0, {
             styleLocked: creation.formData.globalSetting.styleLocked === true,
@@ -99,10 +101,13 @@ function StudioFlowEditorDrawerHost() {
         }
     }, [activeStep, currentEpisodeId, currentProjectId])
 
-    const goToStep = useCallback((stepIndex: number) => {
-        const step = CREATE_FLOW_STEP_ORDER[stepIndex]
-        if (step) runtime?.openEditor(step)
-    }, [runtime])
+    const goToStep = useCallback(
+        (stepIndex: number) => {
+            const step = CREATE_FLOW_STEP_ORDER[stepIndex]
+            if (step) runtime?.openEditor(step)
+        },
+        [runtime]
+    )
 
     const globalSettingContext: CreateFlowGlobalSettingContext = {
         confirmLoading: globalSetting.globalSettingConfirmLoading,
@@ -162,21 +167,24 @@ function StudioFlowEditorDrawerHost() {
     }
 
     if (!runtime) return null
-    const footer = activeStep === 'global-setting' ? (
-        <Button
-            type="primary"
-            loading={globalSetting.globalSettingConfirmLoading}
-            onClick={() => void globalSettingContext.save()}
-        >
-            {translate('components.studio.flow.studio.flow.editor.drawer.f8fabe89')}</Button>
-    ) : activeStep === 'preview' && previewBridge ? (
-        <Button
-            type="primary"
-            loading={previewBridge.exporting}
-            onClick={() => void previewBridge.exportFullVideo()}
-        >
-            {translate('components.studio.flow.studio.flow.editor.drawer.7b72bde2')}</Button>
-    ) : null
+    const footer =
+        activeStep === 'global-setting' ? (
+            <Button
+                type="primary"
+                loading={globalSetting.globalSettingConfirmLoading}
+                onClick={() => void globalSettingContext.save()}
+            >
+                {translate('components.studio.flow.studio.flow.editor.drawer.f8fabe89')}
+            </Button>
+        ) : activeStep === 'preview' && previewBridge ? (
+            <Button
+                type="primary"
+                loading={previewBridge.exporting}
+                onClick={() => void previewBridge.exportFullVideo()}
+            >
+                {translate('components.studio.flow.studio.flow.editor.drawer.7b72bde2')}
+            </Button>
+        ) : null
 
     return (
         <>

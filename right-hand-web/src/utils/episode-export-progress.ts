@@ -1,9 +1,6 @@
 export const EPISODE_EXPORT_COMPLETE_HOLD_MS = 1000
 
-export function clampEpisodeExportProgressPercent(
-    progress: unknown,
-    exportStatus?: unknown
-): number | undefined {
+export function clampEpisodeExportProgressPercent(progress: unknown, exportStatus?: unknown): number | undefined {
     if (Number(exportStatus) === 2) return 100
     const raw = Number(progress)
     if (!Number.isFinite(raw)) return undefined

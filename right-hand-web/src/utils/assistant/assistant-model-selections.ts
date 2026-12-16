@@ -3,11 +3,21 @@ import type {AssistantModelSelection} from '@/types/assistant-api'
 
 export function assistantModelSelections(value: unknown): AssistantModelSelection[] {
     if (value == null) return []
-    if (!Array.isArray(value) || value.length > 2) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.model.selections.607035b0'))
+    if (!Array.isArray(value) || value.length > 2)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.model.selections.607035b0'))
     const types = new Set<string>()
-    return value.map(item => {
-        if (!item || !['image', 'video'].includes(item.modelType) || types.has(item.modelType)
-            || typeof item.modelCode !== 'string' || !item.modelCode.trim() || item.modelCode.length > 100) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.model.selections.607035b0'))
+    return value.map((item) => {
+        if (
+            !item ||
+            !['image', 'video'].includes(item.modelType) ||
+            types.has(item.modelType) ||
+            typeof item.modelCode !== 'string' ||
+            !item.modelCode.trim() ||
+            item.modelCode.length > 100
+        )
+            throw new Error(
+                translateGlobal('components.supporting.utils.assistant.assistant.model.selections.607035b0')
+            )
         types.add(item.modelType)
         return {
             modelType: item.modelType,

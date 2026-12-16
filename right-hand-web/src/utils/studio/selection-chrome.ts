@@ -1,14 +1,9 @@
-export type SelectionChromeMode =
-    | 'none'
-    | 'singleNode'
-    | 'multiSelect'
-    | 'group'
-    | 'gridStoryboard'
+export type SelectionChromeMode = 'none' | 'singleNode' | 'multiSelect' | 'group' | 'gridStoryboard'
 
 export interface SelectionChromeInput {
     selectedNodeIds: string[]
-    nodes: Array<{ id: string; data: { kind: string; imagePurpose?: string; gridStoryboard?: unknown } }>
-    groups: Array<{ id: string; childIds: string[] }>
+    nodes: Array<{id: string; data: {kind: string; imagePurpose?: string; gridStoryboard?: unknown}}>
+    groups: Array<{id: string; childIds: string[]}>
     chromeLocked?: boolean
 }
 
@@ -19,7 +14,7 @@ function sameIdSet(a: string[], b: string[]): boolean {
     return b.every((id) => set.has(id))
 }
 
-export function findGroupBySelection<T extends { id: string; childIds: string[] }>(
+export function findGroupBySelection<T extends {id: string; childIds: string[]}>(
     groups: T[],
     selectedNodeIds: string[]
 ): T | undefined {
@@ -27,19 +22,11 @@ export function findGroupBySelection<T extends { id: string; childIds: string[] 
     return groups.find((group) => group.childIds.length >= 2 && sameIdSet(selectedNodeIds, group.childIds))
 }
 
-function isGridStoryboardNode(
-    node: SelectionChromeInput['nodes'][number] | undefined
-): boolean {
-    return Boolean(
-        node
-        && node.data.imagePurpose === 'grid_storyboard'
-        && node.data.gridStoryboard
-    )
+function isGridStoryboardNode(node: SelectionChromeInput['nodes'][number] | undefined): boolean {
+    return Boolean(node && node.data.imagePurpose === 'grid_storyboard' && node.data.gridStoryboard)
 }
 
-export function resolveSelectionChrome(
-    input: SelectionChromeInput
-): SelectionChromeMode {
+export function resolveSelectionChrome(input: SelectionChromeInput): SelectionChromeMode {
     if (input.chromeLocked) return 'none'
     const selectedIds = input.selectedNodeIds
     if (!selectedIds.length) return 'none'

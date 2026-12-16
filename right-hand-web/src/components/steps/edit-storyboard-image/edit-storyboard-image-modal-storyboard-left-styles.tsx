@@ -195,4 +195,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-storyboard-left-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-image/edit-storyboard-image-modal-storyboard-left-styles',
+    OwnStyles
+)

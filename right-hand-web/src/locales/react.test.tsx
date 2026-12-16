@@ -35,7 +35,7 @@ describe('i18n react bindings', () => {
         await act(async () => {
             root.render(
                 <I18nProvider i18n={i18n}>
-                    <LocaleProbe/>
+                    <LocaleProbe />
                 </I18nProvider>
             )
         })

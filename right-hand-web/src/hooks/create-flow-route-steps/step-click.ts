@@ -23,14 +23,14 @@ interface RunCreateFlowStepClickOptions {
 }
 
 export async function runCreateFlowStepClick({
-                                                 ctx,
-                                                 index,
-                                                 currentProjectType,
-                                                 confirmLeave,
-                                                 pushCreateStepRoute,
-                                                 handleNextStep,
-                                                 openSceneCharacterExtractModal
-                                             }: RunCreateFlowStepClickOptions): Promise<void> {
+    ctx,
+    index,
+    currentProjectType,
+    confirmLeave,
+    pushCreateStepRoute,
+    handleNextStep,
+    openSceneCharacterExtractModal
+}: RunCreateFlowStepClickOptions): Promise<void> {
     const clickState = {
         targetIndex: index,
         currentRouteIndex: getFlowStepIndex(ctx),
@@ -43,7 +43,8 @@ export async function runCreateFlowStepClick({
             stepStatusLoading: ctx.stepApiLoading.value,
             stepSubmitting: ctx.nextStepSubmitting.value
         })
-    ) return
+    )
+        return
 
     const targetKey = ctx.steps[index]?.key
     if (currentProjectType === 'series' && targetKey === 'global-setting') return

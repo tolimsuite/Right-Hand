@@ -58,9 +58,11 @@ export function studioRuntimeRunLabel(run: {
     status: string
     runId?: string | number | null
 }): string {
-    const title = run.memberCode || studioRuntimeMemberTypeCopy(
-        String(run.memberType || translateGlobal('components.utils.studio.runtime.workspace.79630067'))
-    )
+    const title =
+        run.memberCode ||
+        studioRuntimeMemberTypeCopy(
+            String(run.memberType || translateGlobal('components.utils.studio.runtime.workspace.79630067'))
+        )
     const id = run.runId == null || String(run.runId).trim() === '' ? '' : ` · ${run.runId}`
     return `${title} · ${studioRuntimeStatusCopy(run.status)}${id}`
 }

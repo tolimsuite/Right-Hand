@@ -9,7 +9,9 @@ export interface BillingModelFilters {
 }
 
 function normalizedModelType(model: ModelBillingDetailVO): string {
-    const type = String(model.modelType || '').trim().toLowerCase()
+    const type = String(model.modelType || '')
+        .trim()
+        .toLowerCase()
     return type === 'voice' ? 'audio' : type
 }
 

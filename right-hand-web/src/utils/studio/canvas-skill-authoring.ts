@@ -21,10 +21,7 @@ const packageFields = [
     'relations'
 ] as const
 
-export function skillDraftPayload(
-    draft: CanvasSkillDraft,
-    includeRevision = true
-): CanvasSkillDraft {
+export function skillDraftPayload(draft: CanvasSkillDraft, includeRevision = true): CanvasSkillDraft {
     const result = Object.fromEntries(
         packageFields.filter((key) => draft[key] !== undefined).map((key) => [key, draft[key]])
     )
@@ -62,7 +59,7 @@ export async function readSkillAuthoringFiles(files: File[]) {
         file,
         path: file.webkitRelativePath ? file.webkitRelativePath.replace(/^[^/]+\//, '') : file.name
     }))
-    const sourceFiles = withPaths.filter(item => item.path !== 'studio-skill.json')
+    const sourceFiles = withPaths.filter((item) => item.path !== 'studio-skill.json')
     if (!sourceFiles.length || sourceFiles.length > 66)
         throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.6cd77ae7'))
     const seen = new Set<string>()
@@ -74,22 +71,29 @@ export async function readSkillAuthoringFiles(files: File[]) {
             !skillReferencePathValid(path) &&
             !(files.length === 1 && /^[^/\\]+\.md$/i.test(path))
         )
-            throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.7d02be7c', {p0: (path) ?? ''}))
-        if (seen.has(path)) throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.86071172', {p0: (path) ?? ''}))
+            throw new Error(
+                translateGlobal('components.utils.studio.canvas.skill.authoring.7d02be7c', {p0: path ?? ''})
+            )
+        if (seen.has(path))
+            throw new Error(
+                translateGlobal('components.utils.studio.canvas.skill.authoring.86071172', {p0: path ?? ''})
+            )
         seen.add(path)
         total += file.size
         if (!file.size || file.size > 100 * 1024 || total > 512 * 1024)
             throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.ce8ed6ad'))
     }
-    if (files.length > 1 && !seen.has('SKILL.md')) throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.bc3498cb'))
+    if (files.length > 1 && !seen.has('SKILL.md'))
+        throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.bc3498cb'))
     const material = (
-        await Promise.all(sourceFiles.map(async ({
-                                                     file,
-                                                     path
-                                                 }) => translateGlobal('components.utils.studio.canvas.skill.authoring.55fb81f7', {
-            p0: (path) ?? '',
-            p1: (await file.text()) ?? ''
-        })))
+        await Promise.all(
+            sourceFiles.map(async ({file, path}) =>
+                translateGlobal('components.utils.studio.canvas.skill.authoring.55fb81f7', {
+                    p0: path ?? '',
+                    p1: (await file.text()) ?? ''
+                })
+            )
+        )
     ).join('\n\n')
     if (!material.trim() || material.length > 90000)
         throw new Error(translateGlobal('components.utils.studio.canvas.skill.authoring.c799d16c'))

@@ -18,9 +18,7 @@ export function createStoryboardVideoPromptSubmitFields(
     }
 
     function resolvePromptModelCode(): string {
-        return sanitizeStoryboardPromptModelCode(
-            getStore().storyboardVideoGenerateSettings.videoPromptModelCode
-        )
+        return sanitizeStoryboardPromptModelCode(getStore().storyboardVideoGenerateSettings.videoPromptModelCode)
     }
 
     async function buildVideoPromptSubmitFields(projectId: number) {
@@ -43,16 +41,13 @@ export function createStoryboardVideoPromptSubmitFields(
         }
     }
 
-    function buildVideoGenSubmitFields(options?: { genDurationSeconds?: number | null }) {
+    function buildVideoGenSubmitFields(options?: {genDurationSeconds?: number | null}) {
         const settings = getStore().storyboardVideoGenerateSettings
         const modelName = String(settings.videoModel || '').trim()
-        const passDuration = shouldPassStoryboardVideoDuration(
-            getStore().formData.globalSetting?.creationMode
-        )
+        const passDuration = shouldPassStoryboardVideoDuration(getStore().formData.globalSetting?.creationMode)
         const rawDuration = Number(options?.genDurationSeconds ?? settings.durationSeconds)
-        const durationSeconds = passDuration && Number.isInteger(rawDuration) && rawDuration > 0
-            ? rawDuration
-            : undefined
+        const durationSeconds =
+            passDuration && Number.isInteger(rawDuration) && rawDuration > 0 ? rawDuration : undefined
         const resolution = formatVideoResolutionForApi(settings.resolution)
         return {
             ...(state.manualVideoModelPick && modelName ? {genModelName: modelName} : {}),

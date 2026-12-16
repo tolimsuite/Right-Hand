@@ -1,6 +1,6 @@
 import {create} from 'zustand'
 
-const useHeroReadyStore = create<{ ready: boolean }>(() => ({ready: false}))
+const useHeroReadyStore = create<{ready: boolean}>(() => ({ready: false}))
 
 export function markHomeHeroContentReady(ready: boolean) {
     useHeroReadyStore.setState({ready})

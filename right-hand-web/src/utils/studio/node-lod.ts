@@ -20,10 +20,13 @@ export function shouldUseCanvasLod(nodeCount: number, zoom: number): boolean {
     return nodeCount >= 240 && zoom < 0.32
 }
 
-export const NODE_DEFAULT_DIMENSIONS: Record<NodeKind, {
-    width: number
-    height: number
-}> = {
+export const NODE_DEFAULT_DIMENSIONS: Record<
+    NodeKind,
+    {
+        width: number
+        height: number
+    }
+> = {
     image: EMPTY_VISUAL_NODE_DIMENSIONS,
     video: EMPTY_VISUAL_NODE_DIMENSIONS,
     frame_breakdown: {width: 304, height: 382},
@@ -65,12 +68,17 @@ export function isEmptyAspectNode(data: NodeData): boolean {
     if (data.kind === 'image') {
         return (!data.imagePurpose || data.imagePurpose === 'generic') && !data.gridStoryboardOrigin
     }
-    return data.kind === 'text'
-        && !data.documentContent?.trim()
-        && (data.status !== 'success' || !resolveScriptNodeText(data))
+    return (
+        data.kind === 'text' &&
+        !data.documentContent?.trim() &&
+        (data.status !== 'success' || !resolveScriptNodeText(data))
+    )
 }
 
-export function nodeDimensions(node: Pick<CanvasNode, 'data'>, intrinsicMediaAspectRatio?: number | null): {
+export function nodeDimensions(
+    node: Pick<CanvasNode, 'data'>,
+    intrinsicMediaAspectRatio?: number | null
+): {
     width: number
     height: number
 } {
@@ -79,40 +87,46 @@ export function nodeDimensions(node: Pick<CanvasNode, 'data'>, intrinsicMediaAsp
     const originWidth = node.data.gridStoryboardOrigin?.canvasWidth
     const originHeight = node.data.gridStoryboardOrigin?.canvasHeight
     if (
-        (node.data.kind === 'image' || node.data.kind === 'video')
-        && typeof originWidth === 'number'
-        && typeof originHeight === 'number'
-        && Number.isFinite(originWidth)
-        && Number.isFinite(originHeight)
-        && originWidth > 0
-        && originHeight > 0
+        (node.data.kind === 'image' || node.data.kind === 'video') &&
+        typeof originWidth === 'number' &&
+        typeof originHeight === 'number' &&
+        Number.isFinite(originWidth) &&
+        Number.isFinite(originHeight) &&
+        originWidth > 0 &&
+        originHeight > 0
     ) {
         return {width: Math.round(originWidth), height: Math.round(originHeight)}
     }
     if (node.data.imagePurpose === 'grid_storyboard' && node.data.gridStoryboard) {
-        const gridSize = gridStoryboardDimensions(
-            node.data.gridStoryboard.rows,
-            node.data.gridStoryboard.columns
-        )
-        const width = typeof node.data.displayWidth === 'number' && Number.isFinite(node.data.displayWidth)
-            ? Math.max(280, Math.min(960, Math.round(node.data.displayWidth)))
-            : gridSize.width
-        const height = typeof node.data.displayHeight === 'number' && Number.isFinite(node.data.displayHeight)
-            ? Math.max(GRID_STORYBOARD_MIN_HEIGHT, Math.min(GRID_STORYBOARD_MAX_HEIGHT, Math.round(node.data.displayHeight)))
-            : gridSize.height
+        const gridSize = gridStoryboardDimensions(node.data.gridStoryboard.rows, node.data.gridStoryboard.columns)
+        const width =
+            typeof node.data.displayWidth === 'number' && Number.isFinite(node.data.displayWidth)
+                ? Math.max(280, Math.min(960, Math.round(node.data.displayWidth)))
+                : gridSize.width
+        const height =
+            typeof node.data.displayHeight === 'number' && Number.isFinite(node.data.displayHeight)
+                ? Math.max(
+                      GRID_STORYBOARD_MIN_HEIGHT,
+                      Math.min(GRID_STORYBOARD_MAX_HEIGHT, Math.round(node.data.displayHeight))
+                  )
+                : gridSize.height
         return {width, height}
     }
-    if (node.data.kind === 'voice' && !node.data.flowBinding && (node.data.mediaUrl || node.data.audioEdit || node.data.mediaDerivation)) {
+    if (
+        node.data.kind === 'voice' &&
+        !node.data.flowBinding &&
+        (node.data.mediaUrl || node.data.audioEdit || node.data.mediaDerivation)
+    ) {
         return node.data.mediaUrl ? base : {...base, height: node.data.audioEdit ? 240 : 136}
     }
     if (node.data.kind === 'text' || isScriptContentNode(node.data)) {
         if (
-            node.data.kind === 'text'
-            && (node.data.textEditingEnabled || isEmptyAspectNode(node.data))
-            && typeof node.data.displayWidth === 'number'
-            && typeof node.data.displayHeight === 'number'
-            && Number.isFinite(node.data.displayWidth)
-            && Number.isFinite(node.data.displayHeight)
+            node.data.kind === 'text' &&
+            (node.data.textEditingEnabled || isEmptyAspectNode(node.data)) &&
+            typeof node.data.displayWidth === 'number' &&
+            typeof node.data.displayHeight === 'number' &&
+            Number.isFinite(node.data.displayWidth) &&
+            Number.isFinite(node.data.displayHeight)
         ) {
             return {
                 width: Math.max(240, Math.min(960, Math.round(node.data.displayWidth))),
@@ -133,26 +147,29 @@ export function nodeDimensions(node: Pick<CanvasNode, 'data'>, intrinsicMediaAsp
         return base
     }
     const cachedRatio = mediaAspectRatioCache.get(node.data.mediaUrl.trim())
-    const persistedRatio = typeof node.data.mediaAspectRatio === 'number' && node.data.mediaAspectRatio > 0
-        ? node.data.mediaAspectRatio
-        : null
+    const persistedRatio =
+        typeof node.data.mediaAspectRatio === 'number' && node.data.mediaAspectRatio > 0
+            ? node.data.mediaAspectRatio
+            : null
     const optionRatio = parseGenerationAspectRatio(node.data.generationOptions?.aspectRatio)
     const mediaRatio = intrinsicMediaAspectRatio ?? cachedRatio ?? persistedRatio ?? optionRatio
-    if ((node.data.kind === 'image' || node.data.kind === 'video' || node.data.mediaKind === 'image' || node.data.mediaKind === 'video') && mediaRatio) {
+    if (
+        (node.data.kind === 'image' ||
+            node.data.kind === 'video' ||
+            node.data.mediaKind === 'image' ||
+            node.data.mediaKind === 'video') &&
+        mediaRatio
+    ) {
         return mediaNodeDimensions(mediaRatio)
     }
     if (node.data.kind === 'image') {
         return mediaNodeDimensions(1)
     }
-    const mediaHeight = node.data.mediaKind === 'video'
-        ? 232
-        : node.data.mediaKind === 'audio'
-            ? 320
-            : 224
+    const mediaHeight = node.data.mediaKind === 'video' ? 232 : node.data.mediaKind === 'audio' ? 320 : 224
     return {width: base.width, height: Math.max(base.height, mediaHeight)}
 }
 
-export function mediaNodeDimensions(mediaAspectRatio: number): { width: number; height: number } {
+export function mediaNodeDimensions(mediaAspectRatio: number): {width: number; height: number} {
     const minimumSafeRatio = MEDIA_MIN_WIDTH / MEDIA_MAX_HEIGHT
     const maximumSafeRatio = MEDIA_MAX_WIDTH / MEDIA_MIN_HEIGHT
     const ratio = Math.min(maximumSafeRatio, Math.max(minimumSafeRatio, mediaAspectRatio))
@@ -168,7 +185,7 @@ export function mediaNodeDimensions(mediaAspectRatio: number): { width: number; 
     }
 }
 
-function gridStoryboardDimensions(rows: number, columns: number): { width: number; height: number } {
+function gridStoryboardDimensions(rows: number, columns: number): {width: number; height: number} {
     const safeRows = Math.max(1, rows)
     const safeCols = Math.max(1, columns)
     const cell = 96

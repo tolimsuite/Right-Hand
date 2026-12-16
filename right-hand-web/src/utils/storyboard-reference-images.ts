@@ -1,9 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
 import type {StoryboardReferenceImageSnapshot} from '@/types/business-api'
 
-export function normalizeStoryboardReferenceImages(
-    raw: unknown
-): StoryboardReferenceImageSnapshot[] {
+export function normalizeStoryboardReferenceImages(raw: unknown): StoryboardReferenceImageSnapshot[] {
     if (!Array.isArray(raw)) return []
     return raw
         .map((item) => {
@@ -32,8 +30,10 @@ export function getPreviewableStoryboardReferenceImages(
     return (images ?? []).filter((img) => String(img.url ?? '').trim())
 }
 
-export function resolveStoryboardReferenceImageTitle(
-    img: StoryboardReferenceImageSnapshot
-): string {
-    return String(img.name ?? '').trim() || String(img.assetName ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.reference.images.044b17cd')
+export function resolveStoryboardReferenceImageTitle(img: StoryboardReferenceImageSnapshot): string {
+    return (
+        String(img.name ?? '').trim() ||
+        String(img.assetName ?? '').trim() ||
+        translateGlobal('components.supporting.utils.storyboard.reference.images.044b17cd')
+    )
 }

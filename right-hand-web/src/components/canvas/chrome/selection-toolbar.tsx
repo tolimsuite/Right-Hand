@@ -23,8 +23,8 @@ export interface SelectionToolbarHandle {
     reposition: (selectionRect: SelectionScreenRect, viewportRect: SelectionScreenRect) => void
 }
 
-export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
-    function SelectionToolbar(_, ref) {
+export const SelectionToolbar = memo(
+    forwardRef<SelectionToolbarHandle>(function SelectionToolbar(_, ref) {
         const translate = useTranslation()
         const elementRef = useRef<HTMLDivElement>(null)
         const selectedNodeIds = useUiStore((state) => state.selectedNodeIds)
@@ -55,21 +55,29 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
                 return
             }
             setRightCollapsed(false)
-            message.info(translate('components.canvas.chrome.selection.toolbar.7ed1db17', {p0: (FLOW_BATCH_INTENT_LABELS[batchIntent]) ?? ''}))
+            message.info(
+                translate('components.canvas.chrome.selection.toolbar.7ed1db17', {
+                    p0: FLOW_BATCH_INTENT_LABELS[batchIntent] ?? ''
+                })
+            )
         }
 
-        useImperativeHandle(ref, () => ({
-            reposition(selectionRect, viewportRect) {
-                const element = elementRef.current
-                if (!element) return
-                const measured = element.getBoundingClientRect()
-                const size = {width: Math.max(measured.width, 220), height: Math.max(measured.height, 40)}
-                const position = placeSelectionToolbar(selectionRect, viewportRect, size)
-                element.style.left = `${position.left}px`
-                element.style.top = `${position.top}px`
-                element.dataset.placement = position.placement
-            }
-        }), [])
+        useImperativeHandle(
+            ref,
+            () => ({
+                reposition(selectionRect, viewportRect) {
+                    const element = elementRef.current
+                    if (!element) return
+                    const measured = element.getBoundingClientRect()
+                    const size = {width: Math.max(measured.width, 220), height: Math.max(measured.height, 40)}
+                    const position = placeSelectionToolbar(selectionRect, viewportRect, size)
+                    element.style.left = `${position.left}px`
+                    element.style.top = `${position.top}px`
+                    element.dataset.placement = position.placement
+                }
+            }),
+            []
+        )
 
         const arrangementItems = useMemo(
             () => [
@@ -85,13 +93,13 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
                 {
                     key: 'group',
                     label: translate('components.canvas.chrome.selection.toolbar.080617b9'),
-                    icon: <GroupOutlined aria-hidden/>,
+                    icon: <GroupOutlined aria-hidden />,
                     disabled: selectedNodeIds.length < 2
                 },
                 {
                     key: 'merge',
                     label: translate('components.canvas.chrome.selection.toolbar.f02335c0'),
-                    icon: <BorderOuterOutlined aria-hidden/>,
+                    icon: <BorderOuterOutlined aria-hidden />,
                     disabled: !mergeCheck.ok,
                     disabledHint: mergeCheck.ok ? undefined : gridStoryboardMergeTooltip()
                 }
@@ -101,7 +109,8 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
 
         const saveAssets = () => {
             const count = saveNodesToAssets(selectedNodeIds)
-            if (count) message.success(translate('components.canvas.chrome.selection.toolbar.4e811092', {p0: (count) ?? ''}))
+            if (count)
+                message.success(translate('components.canvas.chrome.selection.toolbar.4e811092', {p0: count ?? ''}))
             else message.info(translate('components.canvas.chrome.selection.toolbar.daa12979'))
         }
 
@@ -110,7 +119,9 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
                 ref={elementRef}
                 className="selection-toolbar canvas-glass-toolbar nodrag nowheel"
                 role="toolbar"
-                aria-label={translate('components.canvas.chrome.selection.toolbar.e53b0889', {p0: (selectedNodeIds.length) ?? ''})}
+                aria-label={translate('components.canvas.chrome.selection.toolbar.e53b0889', {
+                    p0: selectedNodeIds.length ?? ''
+                })}
                 onPointerDown={(event) => event.stopPropagation()}
             >
                 <CanvasDropdownPopover
@@ -126,19 +137,27 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
                             caret
                             expanded={arrangeOpen}
                             label={translate('components.canvas.chrome.selection.toolbar.273e1e59')}
-                            icon={<AppstoreOutlined aria-hidden/>}
+                            icon={<AppstoreOutlined aria-hidden />}
                         />
                     }
                 />
                 <CanvasToolbarButton
-                    label={hasFlowBinding ? translate('components.canvas.chrome.selection.toolbar.98510963') : translate('components.canvas.chrome.selection.toolbar.97bbfe2d')}
-                    icon={<SaveOutlined aria-hidden/>}
+                    label={
+                        hasFlowBinding
+                            ? translate('components.canvas.chrome.selection.toolbar.98510963')
+                            : translate('components.canvas.chrome.selection.toolbar.97bbfe2d')
+                    }
+                    icon={<SaveOutlined aria-hidden />}
                     disabled={hasFlowBinding}
                     onClick={saveAssets}
                 />
                 <CanvasToolbarButton
-                    label={hasFlowBinding ? translate('components.canvas.chrome.selection.toolbar.44b30347') : translate('components.canvas.chrome.selection.toolbar.eb62bb5a')}
-                    icon={<CopyOutlined aria-hidden/>}
+                    label={
+                        hasFlowBinding
+                            ? translate('components.canvas.chrome.selection.toolbar.44b30347')
+                            : translate('components.canvas.chrome.selection.toolbar.eb62bb5a')
+                    }
+                    icon={<CopyOutlined aria-hidden />}
                     disabled={hasFlowBinding}
                     onClick={() => duplicateNodes(selectedNodeIds)}
                 />
@@ -164,19 +183,25 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
                             caret
                             expanded={groupOpen}
                             label={translate('components.canvas.chrome.selection.toolbar.080617b9')}
-                            icon={<GroupOutlined aria-hidden/>}
+                            icon={<GroupOutlined aria-hidden />}
                         />
                     }
                 />
                 {canvasMode === 'flow' && selectedNodeIds.length >= 2 ? (
                     <CanvasToolbarButton
-                        label={batchIntent ? translate('components.canvas.chrome.selection.toolbar.4a224cef', {p0: (FLOW_BATCH_INTENT_LABELS[batchIntent]) ?? ''}) : translate('components.canvas.chrome.selection.toolbar.eb301343')}
-                        icon={<RobotOutlined aria-hidden/>}
+                        label={
+                            batchIntent
+                                ? translate('components.canvas.chrome.selection.toolbar.4a224cef', {
+                                      p0: FLOW_BATCH_INTENT_LABELS[batchIntent] ?? ''
+                                  })
+                                : translate('components.canvas.chrome.selection.toolbar.eb301343')
+                        }
+                        icon={<RobotOutlined aria-hidden />}
                         disabled={!batchIntent}
                         onClick={openAgentBatchPanel}
                     />
                 ) : null}
             </div>
         )
-    }
-))
+    })
+)

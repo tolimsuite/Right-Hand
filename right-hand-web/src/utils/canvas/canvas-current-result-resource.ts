@@ -17,17 +17,23 @@ function nonBlank(value: unknown): string | undefined {
     return text || undefined
 }
 
-export function canvasResourceMatchesNodeMedia(resource: CanvasResource | undefined, node: {
-    mediaUrl?: string;
-    canvasCurrentResultId?: string
-}): boolean {
+export function canvasResourceMatchesNodeMedia(
+    resource: CanvasResource | undefined,
+    node: {
+        mediaUrl?: string
+        canvasCurrentResultId?: string
+    }
+): boolean {
     if (!resource || !nonBlank(node.mediaUrl)) return false
     if (nonBlank(resource.resourceUrl) === node.mediaUrl || nonBlank(resource.displayUrl) === node.mediaUrl) return true
     const resultId = positiveId(node.canvasCurrentResultId)
-    return !!resultId && !!positiveId(resource.resourceId)
-        && String(resource.status || '').toUpperCase() === 'ACTIVE'
-        && String(resource.sourceType || '').toUpperCase() === 'MEDIA_RESULT'
-        && positiveId(resource.sourceId) === resultId
+    return (
+        !!resultId &&
+        !!positiveId(resource.resourceId) &&
+        String(resource.status || '').toUpperCase() === 'ACTIVE' &&
+        String(resource.sourceType || '').toUpperCase() === 'MEDIA_RESULT' &&
+        positiveId(resource.sourceId) === resultId
+    )
 }
 
 export function projectCanvasCurrentResult(
@@ -48,12 +54,14 @@ export function projectCanvasCurrentResult(
     if (!resultId || !resourceId) return fallback
 
     const resource = resources.get(resourceId)
-    if (!resource
-        || String(resource.mediaType).toUpperCase() !== expectedMediaType
-        || String(resource.status || '').toUpperCase() !== 'ACTIVE'
-        || String(resource.sourceType || '').toUpperCase() !== 'MEDIA_RESULT'
-        || positiveId(resource.sourceId) !== resultId
-        || !nonBlank(resource.resourceUrl)) {
+    if (
+        !resource ||
+        String(resource.mediaType).toUpperCase() !== expectedMediaType ||
+        String(resource.status || '').toUpperCase() !== 'ACTIVE' ||
+        String(resource.sourceType || '').toUpperCase() !== 'MEDIA_RESULT' ||
+        positiveId(resource.sourceId) !== resultId ||
+        !nonBlank(resource.resourceUrl)
+    ) {
         return fallback
     }
     return {result, resource, resourceId, mediaUrl: resource.displayUrl || resultUrl || resource.resourceUrl}

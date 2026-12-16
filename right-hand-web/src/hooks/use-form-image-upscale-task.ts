@@ -13,8 +13,7 @@ import {userAssetRpsFormImageUpscale} from '@/utils/business-api'
 import {isBenignTaskSseDisconnectMessage} from '@/utils/task-sse-silent-disconnect'
 
 export type FormImageUpscaleResult =
-    | { ok: true; imageUrl: string }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    {ok: true; imageUrl: string} | {ok: false; errorMessage: string; deferred?: boolean}
 
 export function upscaleApiParamsForEnhanceMode(mode: EnhanceImageMode): {
     resolution?: string
@@ -35,7 +34,7 @@ function parseResultDataImageUrl(raw: unknown): string | null {
     const s = typeof raw === 'string' ? raw.trim() : ''
     if (!s) return null
     try {
-        const o = JSON.parse(s) as { imageUrl?: string; image_url?: string; url?: string }
+        const o = JSON.parse(s) as {imageUrl?: string; image_url?: string; url?: string}
         const u = o?.imageUrl ?? o?.image_url ?? o?.url
         return typeof u === 'string' && u.trim() ? u.trim() : null
     } catch {
@@ -59,13 +58,17 @@ function resultFromTaskDetail(d: Awaited<ReturnType<typeof fetchUserTaskDetailOn
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4'))
+            errorMessage: String(
+                d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4')
+            )
         }
     }
     if (st === 'CANCELLED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3'))
+            errorMessage: String(
+                d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3')
+            )
         }
     }
     return null
@@ -76,8 +79,8 @@ export async function runFormImageUpscaleTask(payload: {
     modelCode: string
     resolution?: string
     mode?: EnhanceImageMode
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
+    onSubmitted?: (p: {taskId: number}) => void
 }): Promise<FormImageUpscaleResult> {
     const {imageId, modelCode, onProgress} = payload
     const code = String(modelCode || '').trim()
@@ -104,8 +107,12 @@ export async function runFormImageUpscaleTask(payload: {
             }
         }
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.8e647f41'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.form.image.upscale.task.8e647f41')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -121,7 +128,7 @@ export async function runFormImageUpscaleTask(payload: {
 
 export async function followFormImageUpscaleTask(payload: {
     taskId: number
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<FormImageUpscaleResult> {
     const taskId = Number(payload.taskId)
     const {onProgress} = payload
@@ -166,7 +173,8 @@ export async function followFormImageUpscaleTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4')
+            const msg =
+                r.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4')
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -177,7 +185,8 @@ export async function followFormImageUpscaleTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3')
+                errorMessage:
+                    r.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3')
             }
         }
 
@@ -186,7 +195,9 @@ export async function followFormImageUpscaleTask(payload: {
             errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.7ea7711b')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.27ac9c01'))
+        const msg = String(
+            (e as Error)?.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.27ac9c01')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

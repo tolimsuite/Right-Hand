@@ -30,14 +30,15 @@ const STOPPED_CONTENT_KEYS = [
 ] as const
 
 const STOPPED_STATUS_CONTENTS = new Set<string>(
-    [
-        ...STOPPED_CONTENT_KEYS,
-        'components.supporting.hooks.use.story.script.agent.ea21b51f'
-    ].flatMap((key) => localeMessageValues(key).map((value) => value.trim().toLowerCase()))
+    [...STOPPED_CONTENT_KEYS, 'components.supporting.hooks.use.story.script.agent.ea21b51f'].flatMap((key) =>
+        localeMessageValues(key).map((value) => value.trim().toLowerCase())
+    )
 )
 
 export function isStoppedStoryScriptAgentContent(content: string | null | undefined): boolean {
-    const value = String(content ?? '').trim().toLowerCase()
+    const value = String(content ?? '')
+        .trim()
+        .toLowerCase()
     return Boolean(value) && STOPPED_STATUS_CONTENTS.has(value)
 }
 
@@ -56,15 +57,29 @@ export function resolveStoryScriptAgentDocumentView(
     const bodyIsPlaceholder = !hasContent
 
     const view: StoryScriptAgentDocumentView = {
-        title: isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.8497e7b1') : isStopped ? translateGlobal('components.supporting.utils.story.script.agent.document.view.25ede959') : isStreaming ? (hasContent ? translateGlobal('components.supporting.utils.story.script.agent.document.view.c98d0f82') : translateGlobal('components.supporting.utils.story.script.agent.document.view.3f460800')) : translateGlobal('components.supporting.utils.story.script.agent.document.view.b420c1ad'),
+        title: isError
+            ? translateGlobal('components.supporting.utils.story.script.agent.document.view.8497e7b1')
+            : isStopped
+              ? translateGlobal('components.supporting.utils.story.script.agent.document.view.25ede959')
+              : isStreaming
+                ? hasContent
+                    ? translateGlobal('components.supporting.utils.story.script.agent.document.view.c98d0f82')
+                    : translateGlobal('components.supporting.utils.story.script.agent.document.view.3f460800')
+                : translateGlobal('components.supporting.utils.story.script.agent.document.view.b420c1ad'),
         subtitle: isStreaming
             ? hasContent
                 ? translateGlobal('components.supporting.utils.story.script.agent.document.view.00fa32b8')
                 : translateGlobal('components.supporting.utils.story.script.agent.document.view.f3f828a3')
             : isStopped
-                ? translateGlobal('components.supporting.utils.story.script.agent.document.view.9520116b')
-                : isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.2359591a') : translateGlobal('components.supporting.utils.story.script.agent.document.view.96a6eda1'),
-        bodyText: hasRenderableContent ? content : isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.3f187044') : '',
+              ? translateGlobal('components.supporting.utils.story.script.agent.document.view.9520116b')
+              : isError
+                ? translateGlobal('components.supporting.utils.story.script.agent.document.view.2359591a')
+                : translateGlobal('components.supporting.utils.story.script.agent.document.view.96a6eda1'),
+        bodyText: hasRenderableContent
+            ? content
+            : isError
+              ? translateGlobal('components.supporting.utils.story.script.agent.document.view.3f187044')
+              : '',
         bodyIsPlaceholder,
         showBody,
         showActions: !isStreaming && !isError && hasContent && input.actionsAllowed !== false

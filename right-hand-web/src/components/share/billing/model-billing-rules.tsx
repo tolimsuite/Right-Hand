@@ -1,6 +1,6 @@
 import {type Locale, type MessageParams, useLocale, useTranslation} from '@/locales'
-import type {BillingRuleItemVO, ModelBillingDetailVO} from "@/types/business-api"
-import "./model-billing-rules-styles"
+import type {BillingRuleItemVO, ModelBillingDetailVO} from '@/types/business-api'
+import './model-billing-rules-styles'
 
 type Translate = (key: string, params?: MessageParams) => string
 
@@ -43,8 +43,7 @@ function parseChoices(value: unknown): unknown[] {
         try {
             const parsed = JSON.parse(text)
             if (Array.isArray(parsed)) return parsed
-        } catch {
-        }
+        } catch {}
     }
     return [text]
 }
@@ -58,12 +57,7 @@ function displayChoice(value: unknown, translate: Translate): string {
             return key ? translate(key) : raw
         })
     const normalized = new Set(choices.map((item) => item.toUpperCase()))
-    if (
-        choices.length === 3 &&
-        normalized.has('SD') &&
-        normalized.has('1K') &&
-        normalized.has('2K')
-    ) {
+    if (choices.length === 3 && normalized.has('SD') && normalized.has('1K') && normalized.has('2K')) {
         return translate('components.share.billing.model.billing.rules.b7be4b2d')
     }
     return choices.join(translate('components.share.billing.model.billing.rules.list_separator'))
@@ -93,21 +87,67 @@ function displayRange(min: unknown, max: unknown, locale: Locale, unit = ''): st
 
 function ruleConditions(rule: BillingRuleItemVO, translate: Translate, locale: Locale): string {
     const parts: string[] = []
-    if (rule.resolution) parts.push(translate('components.share.billing.model.billing.rules.a9631e42', {p0: (displayChoice(rule.resolution, translate)) ?? ''}))
-    if (rule.generateMode) parts.push(translate('components.share.billing.model.billing.rules.a097cad2', {p0: (displayChoice(rule.generateMode, translate)) ?? ''}))
+    if (rule.resolution)
+        parts.push(
+            translate('components.share.billing.model.billing.rules.a9631e42', {
+                p0: displayChoice(rule.resolution, translate) ?? ''
+            })
+        )
+    if (rule.generateMode)
+        parts.push(
+            translate('components.share.billing.model.billing.rules.a097cad2', {
+                p0: displayChoice(rule.generateMode, translate) ?? ''
+            })
+        )
     if (rule.durationMin != null || rule.durationMax != null) {
-        parts.push(displayRange(rule.durationMin, rule.durationMax, locale, translate('components.share.billing.model.billing.rules.5de8eb9e')))
+        parts.push(
+            displayRange(
+                rule.durationMin,
+                rule.durationMax,
+                locale,
+                translate('components.share.billing.model.billing.rules.5de8eb9e')
+            )
+        )
     }
     if (rule.inputTokensMin != null || rule.inputTokensMax != null) {
-        parts.push(translate('components.share.billing.model.billing.rules.7aff1fed', {p0: (displayRange(rule.inputTokensMin, rule.inputTokensMax, locale)) ?? ''}))
+        parts.push(
+            translate('components.share.billing.model.billing.rules.7aff1fed', {
+                p0: displayRange(rule.inputTokensMin, rule.inputTokensMax, locale) ?? ''
+            })
+        )
     }
     if (rule.referenceImageCountMin != null || rule.referenceImageCountMax != null) {
-        parts.push(translate('components.share.billing.model.billing.rules.44dbc4ee', {p0: (displayRange(rule.referenceImageCountMin, rule.referenceImageCountMax, locale, translate('components.share.billing.model.billing.rules.78a9c81d'))) ?? ''}))
+        parts.push(
+            translate('components.share.billing.model.billing.rules.44dbc4ee', {
+                p0:
+                    displayRange(
+                        rule.referenceImageCountMin,
+                        rule.referenceImageCountMax,
+                        locale,
+                        translate('components.share.billing.model.billing.rules.78a9c81d')
+                    ) ?? ''
+            })
+        )
     }
     if (rule.inputVideoCountMin != null || rule.inputVideoCountMax != null) {
-        parts.push(translate('components.share.billing.model.billing.rules.b55b2b2b', {p0: (displayRange(rule.inputVideoCountMin, rule.inputVideoCountMax, locale, translate('components.share.billing.model.billing.rules.b96333e1'))) ?? ''}))
+        parts.push(
+            translate('components.share.billing.model.billing.rules.b55b2b2b', {
+                p0:
+                    displayRange(
+                        rule.inputVideoCountMin,
+                        rule.inputVideoCountMax,
+                        locale,
+                        translate('components.share.billing.model.billing.rules.b96333e1')
+                    ) ?? ''
+            })
+        )
     }
-    if (rule.audioMode) parts.push(translate('components.share.billing.model.billing.rules.fba0f49d', {p0: (displayChoice(rule.audioMode, translate)) ?? ''}))
+    if (rule.audioMode)
+        parts.push(
+            translate('components.share.billing.model.billing.rules.fba0f49d', {
+                p0: displayChoice(rule.audioMode, translate) ?? ''
+            })
+        )
 
     const known = new Set([
         'resolution',
@@ -137,46 +177,46 @@ function ruleConditions(rule: BillingRuleItemVO, translate: Translate, locale: L
     return [...new Set(parts)].join(' · ') || fallbackRuleName(rule.skuName, translate)
 }
 
-function rulePrice(
-    rule: BillingRuleItemVO,
-    creditUnit: string,
-    translate: Translate,
-    locale: Locale
-): string {
+function rulePrice(rule: BillingRuleItemVO, creditUnit: string, translate: Translate, locale: Locale): string {
     const meterType = String(rule.meterType || '').toUpperCase()
     if (meterType === 'TOKEN' || rule.inputPricePerMillion != null || rule.outputPricePerMillion != null) {
         const input = displayNumber(rule.inputPricePerMillion, locale)
         const output = displayNumber(rule.outputPricePerMillion, locale)
-        const tokenPrices = [input ? translate('components.share.billing.model.billing.rules.195b4199', {p0: (input) ?? ''}) : '', output ? translate('components.share.billing.model.billing.rules.0ed22bd0', {p0: (output) ?? ''}) : '']
+        const tokenPrices = [
+            input ? translate('components.share.billing.model.billing.rules.195b4199', {p0: input ?? ''}) : '',
+            output ? translate('components.share.billing.model.billing.rules.0ed22bd0', {p0: output ?? ''}) : ''
+        ]
             .filter(Boolean)
             .join(' / ')
-        return tokenPrices ? translate('components.share.billing.model.billing.rules.3c7a9481', {
-            p0: (tokenPrices) ?? '',
-            p1: (creditUnit) ?? ''
-        }) : translate('components.share.billing.model.billing.rules.b9f619a1')
+        return tokenPrices
+            ? translate('components.share.billing.model.billing.rules.3c7a9481', {
+                  p0: tokenPrices ?? '',
+                  p1: creditUnit ?? ''
+              })
+            : translate('components.share.billing.model.billing.rules.b9f619a1')
     }
-    if (rule.pricePerSecond != null) return translate('components.share.billing.model.billing.rules.4151daaa', {
-        p0: (displayNumber(rule.pricePerSecond, locale)) ?? '',
-        p1: (creditUnit) ?? ''
-    })
-    if (rule.packagePrice != null) return `${displayNumber(rule.packagePrice, locale)} ${creditUnit}/${rule.unitName || translate('components.share.billing.model.billing.rules.9cf071e5')}`
-    if (rule.unitPrice != null) return `${displayNumber(rule.unitPrice, locale)} ${creditUnit}/${rule.unitName || translate('components.share.billing.model.billing.rules.9cf071e5')}`
+    if (rule.pricePerSecond != null)
+        return translate('components.share.billing.model.billing.rules.4151daaa', {
+            p0: displayNumber(rule.pricePerSecond, locale) ?? '',
+            p1: creditUnit ?? ''
+        })
+    if (rule.packagePrice != null)
+        return `${displayNumber(rule.packagePrice, locale)} ${creditUnit}/${rule.unitName || translate('components.share.billing.model.billing.rules.9cf071e5')}`
+    if (rule.unitPrice != null)
+        return `${displayNumber(rule.unitPrice, locale)} ${creditUnit}/${rule.unitName || translate('components.share.billing.model.billing.rules.9cf071e5')}`
     return translate('components.share.billing.model.billing.rules.b9f619a1')
 }
 
-export function ModelBillingRules({
-                                      billing,
-                                      maxRules = 2,
-                                      className = '',
-                                      showMore = true
-                                  }: Props) {
+export function ModelBillingRules({billing, maxRules = 2, className = '', showMore = true}: Props) {
     const translate = useTranslation()
     const locale = useLocale()
     const rules = Array.isArray(billing?.rules) ? billing.rules : []
     if (!rules.length) return null
     const visible = rules.slice(0, Math.max(1, maxRules))
     const rawCreditUnit = String(billing?.creditUnit || 'Credits').trim()
-    const creditUnit = /^credits?$/i.test(rawCreditUnit) ? translate('components.share.billing.model.billing.rules.26750350') : rawCreditUnit
+    const creditUnit = /^credits?$/i.test(rawCreditUnit)
+        ? translate('components.share.billing.model.billing.rules.26750350')
+        : rawCreditUnit
     const imageInputPrice =
         billing?.inputPricing?.imageUnitPrice != null
             ? billing.inputPricing.imageUnitPrice
@@ -193,39 +233,48 @@ export function ModelBillingRules({
         <div className={['model-billing-rules', className].filter(Boolean).join(' ')}>
             {visible.map((rule, index) => (
                 <div className="model-billing-rules__row" key={rule.skuCode || `${rule.skuName || 'rule'}-${index}`}>
-          <span className="model-billing-rules__condition" title={ruleConditions(rule, translate, locale)}>
-            {ruleConditions(rule, translate, locale)}
-          </span>
+                    <span className="model-billing-rules__condition" title={ruleConditions(rule, translate, locale)}>
+                        {ruleConditions(rule, translate, locale)}
+                    </span>
                     <span className="model-billing-rules__price">{rulePrice(rule, creditUnit, translate, locale)}</span>
                 </div>
             ))}
             {showMore && rules.length > visible.length ? (
-                <span
-                    className="model-billing-rules__more">{translate('components.share.billing.model.billing.rules.5d12c4fb', {p0: rules.length - visible.length})}</span>
+                <span className="model-billing-rules__more">
+                    {translate('components.share.billing.model.billing.rules.5d12c4fb', {
+                        p0: rules.length - visible.length
+                    })}
+                </span>
             ) : null}
             {imageInputPrice != null || videoInputPrice != null ? (
                 <div className="model-billing-rules__row">
-                    <span
-                        className="model-billing-rules__condition">{translate('components.share.billing.model.billing.rules.1178876f')}</span>
+                    <span className="model-billing-rules__condition">
+                        {translate('components.share.billing.model.billing.rules.1178876f')}
+                    </span>
                     <span className="model-billing-rules__price">
-            {[
-                imageInputPrice != null
-                    ? translate('components.share.billing.model.billing.rules.cb7858a2', {
-                        p0: displayNumber(imageInputPrice, locale),
-                        p1: creditUnit,
-                        p2: Number(imageFreeCount) > 0 ? translate('components.share.billing.model.billing.rules.a77d4d3f', {p0: imageFreeCount}) : ''
-                    })
-                    : '',
-                videoInputPrice != null
-                    ? translate('components.share.billing.model.billing.rules.452dd437', {
-                        p0: (displayNumber(videoInputPrice, locale)) ?? '',
-                        p1: (creditUnit) ?? ''
-                    })
-                    : ''
-            ]
-                .filter(Boolean)
-                .join(' · ')}
-          </span>
+                        {[
+                            imageInputPrice != null
+                                ? translate('components.share.billing.model.billing.rules.cb7858a2', {
+                                      p0: displayNumber(imageInputPrice, locale),
+                                      p1: creditUnit,
+                                      p2:
+                                          Number(imageFreeCount) > 0
+                                              ? translate('components.share.billing.model.billing.rules.a77d4d3f', {
+                                                    p0: imageFreeCount
+                                                })
+                                              : ''
+                                  })
+                                : '',
+                            videoInputPrice != null
+                                ? translate('components.share.billing.model.billing.rules.452dd437', {
+                                      p0: displayNumber(videoInputPrice, locale) ?? '',
+                                      p1: creditUnit ?? ''
+                                  })
+                                : ''
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </span>
                 </div>
             ) : null}
         </div>

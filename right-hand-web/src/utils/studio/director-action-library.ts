@@ -104,10 +104,12 @@ export function sampleDirectorImportedAction(
 }
 
 export async function readDirectorActionFile(file: File): Promise<DirectorActionAsset> {
-    if (!file.size || file.size > 8 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.director-action-library.ff1eae55'))
+    if (!file.size || file.size > 8 * 1024 * 1024)
+        throw new Error(translateGlobal('components.utils.studio.director-action-library.ff1eae55'))
     const text = await file.text()
     if (/\.bvh$/i.test(file.name)) return importBvh(text, file.name)
-    if (!/\.json$/i.test(file.name)) throw new Error(translateGlobal('components.utils.studio.director-action-library.468e0c30'))
+    if (!/\.json$/i.test(file.name))
+        throw new Error(translateGlobal('components.utils.studio.director-action-library.468e0c30'))
     const data = JSON.parse(text)
     if (data.kind !== 'director-action' || data.version !== 1)
         throw new Error(translateGlobal('components.utils.studio.director-action-library.3d0e8e71'))
@@ -119,7 +121,8 @@ export async function readDirectorActionFile(file: File): Promise<DirectorAction
         loop: data.action?.loop,
         frames: data.action?.frames
     }
-    if (!validDirectorActionAsset(result)) throw new Error(translateGlobal('components.utils.studio.director-action-library.0469c2d4'))
+    if (!validDirectorActionAsset(result))
+        throw new Error(translateGlobal('components.utils.studio.director-action-library.0469c2d4'))
     return result
 }
 
@@ -145,10 +148,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
         (count - 1) * step > 60
     )
         throw new Error(translateGlobal('components.utils.studio.director-action-library.1b44ec5a'))
-    const [{BVHLoader}, THREE] = await Promise.all([
-        import('three/examples/jsm/loaders/BVHLoader.js'),
-        import('three')
-    ])
+    const [{BVHLoader}, THREE] = await Promise.all([import('three/examples/jsm/loaders/BVHLoader.js'), import('three')])
     let parsed: ReturnType<InstanceType<typeof BVHLoader>['parse']>
     try {
         parsed = new BVHLoader().parse(text)
@@ -184,11 +184,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
     const mapped = Object.entries(aliases)
         .map(([key, names]) => ({key, bone: skeleton.bones.find((b) => names.includes(boneName(b.name)))}))
         .filter((v) => v.bone)
-    if (
-        mapped.length < 6 ||
-        !mapped.some((v) => v.key === 'leftHip') ||
-        !mapped.some((v) => v.key === 'rightHip')
-    )
+    if (mapped.length < 6 || !mapped.some((v) => v.key === 'leftHip') || !mapped.some((v) => v.key === 'rightHip'))
         throw new Error(translateGlobal('components.utils.studio.director-action-library.2a64b239'))
     const duration = (count - 1) * step,
         frames = []
@@ -218,13 +214,16 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
     mixer.uncacheRoot(root)
     const asset: DirectorActionAsset = {
         id: createId('motion'),
-        name: name.replace(/\.bvh$/i, '').slice(0, 80) || translateGlobal('components.utils.studio.director-action-library.b4ffa165'),
+        name:
+            name.replace(/\.bvh$/i, '').slice(0, 80) ||
+            translateGlobal('components.utils.studio.director-action-library.b4ffa165'),
         source: 'bvh',
         duration,
         loop: true,
         frames
     }
-    if (!validDirectorActionAsset(asset)) throw new Error(translateGlobal('components.utils.studio.director-action-library.56760509'))
+    if (!validDirectorActionAsset(asset))
+        throw new Error(translateGlobal('components.utils.studio.director-action-library.56760509'))
     return asset
 }
 

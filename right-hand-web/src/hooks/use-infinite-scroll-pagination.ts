@@ -7,7 +7,7 @@ interface InfiniteScrollPaginationOptions {
     pageSize?: number
     threshold?: number
     appendDelayMs?: number
-    onError?: (error: unknown, context: { pageNum: number; reset: boolean }) => void
+    onError?: (error: unknown, context: {pageNum: number; reset: boolean}) => void
 }
 
 interface InfiniteScrollPage<T> {
@@ -76,10 +76,7 @@ export function useInfiniteScrollPagination<T>(
             const generation = gate.generation
             const nextPage = reset ? 1 : gate.pageNum + 1
             try {
-                const {rows, hasMore: more, total: nextTotal} = await fetchPageRef.current(
-                    nextPage,
-                    pageSize
-                )
+                const {rows, hasMore: more, total: nextTotal} = await fetchPageRef.current(nextPage, pageSize)
                 if (generation !== gate.generation) return
                 if (!reset) {
                     await waitInfiniteScrollAppendDelay(startedAt, appendDelayMs)

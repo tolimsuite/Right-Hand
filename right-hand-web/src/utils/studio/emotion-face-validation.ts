@@ -27,8 +27,10 @@ export function isPlausibleEmotionFace(candidate: EmotionFaceCandidate) {
     if (!landmarks.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) return false
 
     const points = landmarks.map((point) => relativePoint(point, rect))
-    if (!points.slice(0, 4).every((point) => point.x >= -0.25 && point.x <= 1.25
-        && point.y >= -0.25 && point.y <= 1.25)) return false
+    if (
+        !points.slice(0, 4).every((point) => point.x >= -0.25 && point.x <= 1.25 && point.y >= -0.25 && point.y <= 1.25)
+    )
+        return false
     const [leftEye, rightEye] = points.slice(0, 2).sort((a, b) => a.x - b.x)
     const dx = (rightEye.x - leftEye.x) * pixelAspect
     const dy = rightEye.y - leftEye.y
@@ -39,11 +41,17 @@ export function isPlausibleEmotionFace(candidate: EmotionFaceCandidate) {
         const y = point.y - (leftEye.y + rightEye.y) / 2
         return {x: (x * dx + y * dy) / eyeDistance, y: (y * dx - x * dy) / eyeDistance}
     }
-    const nose = project(points[2]), mouth = project(points[3])
-    return Math.abs(nose.x) <= Math.max(0.35, eyeDistance)
-        && nose.y >= -0.12 && nose.y <= 0.65
-        && Math.abs(mouth.x) <= Math.max(0.4, eyeDistance)
-        && mouth.y >= nose.y - 0.03 && mouth.y >= 0.08 && mouth.y <= 0.9
+    const nose = project(points[2]),
+        mouth = project(points[3])
+    return (
+        Math.abs(nose.x) <= Math.max(0.35, eyeDistance) &&
+        nose.y >= -0.12 &&
+        nose.y <= 0.65 &&
+        Math.abs(mouth.x) <= Math.max(0.4, eyeDistance) &&
+        mouth.y >= nose.y - 0.03 &&
+        mouth.y >= 0.08 &&
+        mouth.y <= 0.9
+    )
 }
 
 const overlap = (a: EmotionFaceRect, b: EmotionFaceRect) => {

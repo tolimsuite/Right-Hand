@@ -7,8 +7,16 @@ export interface StudioFlowScriptRefreshGuard {
     preserveUnsaved: boolean
 }
 
-export function canApplyStudioFlowScriptRefresh(start: StudioFlowScriptRefreshGuard, current: Omit<StudioFlowScriptRefreshGuard, 'preserveUnsaved'>): boolean {
-    return !start.preserveUnsaved && start.projectId === current.projectId && start.episodeId === current.episodeId
-        && start.requestRevision === current.requestRevision && start.editorContent === current.editorContent
-        && start.baselineRevision === current.baselineRevision
+export function canApplyStudioFlowScriptRefresh(
+    start: StudioFlowScriptRefreshGuard,
+    current: Omit<StudioFlowScriptRefreshGuard, 'preserveUnsaved'>
+): boolean {
+    return (
+        !start.preserveUnsaved &&
+        start.projectId === current.projectId &&
+        start.episodeId === current.episodeId &&
+        start.requestRevision === current.requestRevision &&
+        start.editorContent === current.editorContent &&
+        start.baselineRevision === current.baselineRevision
+    )
 }

@@ -23,10 +23,8 @@ export function buildAudioPlaceholder(audioIndex: number, displayName: string): 
     return `${promptPlaceholderPrefix('audio')}${n}[${ensureAudioNamePrefix(displayName)}]`
 }
 
-export function parseApiAudioPlaceholders(
-    plain: string
-): Array<{ audioIndex: number; name: string }> {
-    const list: Array<{ audioIndex: number; name: string }> = []
+export function parseApiAudioPlaceholders(plain: string): Array<{audioIndex: number; name: string}> {
+    const list: Array<{audioIndex: number; name: string}> = []
     const re = promptPlaceholderRegex('audio')
     let m: RegExpExecArray | null
     while ((m = re.exec(String(plain || ''))) !== null) {

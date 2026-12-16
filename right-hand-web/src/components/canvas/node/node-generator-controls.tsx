@@ -10,22 +10,16 @@ import {StudioCreditSendButton} from '@/components/studio/composer/studio-credit
 
 const {TextArea} = Input
 
-export function NodeGeneratorControls({
-                                          nodeId,
-                                          compact = false
-                                      }: {
-    nodeId: string
-    compact?: boolean
-}) {
-    return <NodeGeneratorControlsInner key={nodeId} nodeId={nodeId} compact={compact}/>
+export function NodeGeneratorControls({nodeId, compact = false}: {nodeId: string; compact?: boolean}) {
+    return <NodeGeneratorControlsInner key={nodeId} nodeId={nodeId} compact={compact} />
 }
 
-function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact: boolean }) {
+function NodeGeneratorControlsInner({nodeId, compact}: {nodeId: string; compact: boolean}) {
     const translate = useTranslation()
     const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
-    const task = useUiStore((state) => state.tasks.find(
-        (item) => item.nodeId === nodeId && (item.status === 'running' || item.status === 'queued')
-    ))
+    const task = useUiStore((state) =>
+        state.tasks.find((item) => item.nodeId === nodeId && (item.status === 'running' || item.status === 'queued'))
+    )
     const updateNodeData = useUiStore((state) => state.updateNodeData)
     const [promptDraft, setPromptDraft] = useState(node?.data.prompt ?? '')
     const {data: models, loading: modelsLoading} = useModels(node?.data.mediaKind ?? 'image')
@@ -47,11 +41,11 @@ function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact
     const credits = isFree
         ? 0
         : estimateCredits({
-            costCredits: node.data.modelCostCredits,
-            mediaKind: node.data.mediaKind,
-            count: options.count,
-            durationSeconds: options.duration
-        })
+              costCredits: node.data.modelCostCredits,
+              mediaKind: node.data.mediaKind,
+              count: options.count,
+              durationSeconds: options.duration
+          })
     const isVideo = node.data.mediaKind === 'video'
     const isAudio = node.data.mediaKind === 'audio'
     const isText = node.data.mediaKind === 'text'
@@ -62,7 +56,9 @@ function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact
     return (
         <div className={`generator nodrag nowheel${compact ? ' generator--compact' : ''}`}>
             <TextArea
-                aria-label={translate('components.canvas.node.node.generator.controls.75a33954', {p0: (node.data.title) ?? ''})}
+                aria-label={translate('components.canvas.node.node.generator.controls.75a33954', {
+                    p0: node.data.title ?? ''
+                })}
                 value={promptDraft}
                 autoSize={{minRows: compact ? 2 : 3, maxRows: compact ? 4 : 6}}
                 placeholder={translate('components.canvas.node.node.generator.controls.64ed91cd')}
@@ -107,7 +103,9 @@ function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact
                         value={options.duration ?? 5}
                         options={[3, 5, 8].map((value) => ({
                             value,
-                            label: translate('components.canvas.node.node.generator.controls.276bfdc0', {p0: (value) ?? ''})
+                            label: translate('components.canvas.node.node.generator.controls.276bfdc0', {
+                                p0: value ?? ''
+                            })
                         }))}
                         onChange={(duration) =>
                             updateNodeData(nodeId, {
@@ -121,7 +119,11 @@ function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact
                         aria-label={translate('components.canvas.node.node.generator.controls.ef082895')}
                         size="small"
                         value={options.voice ?? translate('components.canvas.node.node.generator.controls.5939ab35')}
-                        options={[translate('components.canvas.node.node.generator.controls.5939ab35'), translate('components.canvas.node.node.generator.controls.cabd12cb'), translate('components.canvas.node.node.generator.controls.5dd996af')].map((value) => ({
+                        options={[
+                            translate('components.canvas.node.node.generator.controls.5939ab35'),
+                            translate('components.canvas.node.node.generator.controls.cabd12cb'),
+                            translate('components.canvas.node.node.generator.controls.5dd996af')
+                        ].map((value) => ({
                             value,
                             label: value
                         }))}
@@ -134,7 +136,13 @@ function NodeGeneratorControlsInner({nodeId, compact}: { nodeId: string; compact
                 ) : null}
             </div>
             <div className="generator__actions">
-                <span>{task ? task.stage : isFree ? translate('components.canvas.node.node.generator.controls.1cbbbe94') : translate('components.canvas.node.node.generator.controls.92d79778', {p0: (credits) ?? ''})}</span>
+                <span>
+                    {task
+                        ? task.stage
+                        : isFree
+                          ? translate('components.canvas.node.node.generator.controls.1cbbbe94')
+                          : translate('components.canvas.node.node.generator.controls.92d79778', {p0: credits ?? ''})}
+                </span>
                 {task ? (
                     <span>{translate('components.canvas.node.node.generator.controls.6a4d599a')}</span>
                 ) : (

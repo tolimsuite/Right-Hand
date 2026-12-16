@@ -8,24 +8,32 @@ export default {
     'components.assistant.assistant.approval.card.153d8935': '本次调用已授权',
     'components.assistant.assistant.approval.card.1646d338': '本次调用最高消耗 {p0}。',
     'components.assistant.assistant.approval.card.1692c64c': '重新准备',
-    'components.assistant.assistant.approval.card.18a67b5a': '本次报价只覆盖一次主助手调用；后续消耗始终受已批准的运行总上限约束，不自动提高总额。',
+    'components.assistant.assistant.approval.card.18a67b5a':
+        '本次报价只覆盖一次主助手调用；后续消耗始终受已批准的运行总上限约束，不自动提高总额。',
     'components.assistant.assistant.approval.card.198924ba': '费用审批',
     'components.assistant.assistant.approval.card.1a20ba81': '{p0} · 助手轮次 {p1}/{p2} · 操作 {p3}/{p4}',
-    'components.assistant.assistant.approval.card.25640df5': '先核对授权，再确认生成。对话与已完成内容保留，更新授权本身不扣费。',
+    'components.assistant.assistant.approval.card.25640df5':
+        '先核对授权，再确认生成。对话与已完成内容保留，更新授权本身不扣费。',
     'components.assistant.assistant.approval.card.26750350': '积分',
     'components.assistant.assistant.approval.card.2e3ab0fb': '助手输入约定已更新，原报价不能继续。',
     'components.assistant.assistant.approval.card.2e5bbca1': '自动生成',
-    'components.assistant.assistant.approval.card.2fa96aee': '当前额度或次数不足以继续本次调用，本次最高费用 {p0} 积分。',
+    'components.assistant.assistant.approval.card.2fa96aee':
+        '当前额度或次数不足以继续本次调用，本次最高费用 {p0} 积分。',
     'components.assistant.assistant.approval.card.3095fba9': '当前服务暂不可调用助手',
-    'components.assistant.assistant.approval.card.32483480': '原报价的授权范围已失效。请重新报价并核对范围，不会自动授权或执行。',
+    'components.assistant.assistant.approval.card.32483480':
+        '原报价的授权范围已失效。请重新报价并核对范围，不会自动授权或执行。',
     'components.assistant.assistant.approval.card.34c3352a': '自动',
-    'components.assistant.assistant.approval.card.373c188a': '对话与历史保留。请更新费用确认，再查看当前费用并确认继续。',
+    'components.assistant.assistant.approval.card.373c188a':
+        '对话与历史保留。请更新费用确认，再查看当前费用并确认继续。',
     'components.assistant.assistant.approval.card.3860f970': '正在同步当前报价对应的运行状态，请稍候再确认。',
-    'components.assistant.assistant.approval.card.38d2f3d3': '本次确认总费用上限 {p0}，单次上限 {p1}，使用当前{p2}模式。',
-    'components.assistant.assistant.approval.card.3b18e524': '继续前核对当前费用，只收取新调用的费用；沿用当前执行模式与费用边界。{p0}{p1}',
+    'components.assistant.assistant.approval.card.38d2f3d3':
+        '本次确认总费用上限 {p0}，单次上限 {p1}，使用当前{p2}模式。',
+    'components.assistant.assistant.approval.card.3b18e524':
+        '继续前核对当前费用，只收取新调用的费用；沿用当前执行模式与费用边界。{p0}{p1}',
     'components.assistant.assistant.approval.card.4c9016e7': '正在核实执行状态',
     'components.assistant.assistant.approval.card.51748be9': '已预留 {p0}；已结算 {p1}；可用额度 {p2}（服务端核算）。',
-    'components.assistant.assistant.approval.card.5182ee80': '原费用确认已受理，正在核实执行状态；报价读取不完整不会重新批准或发起新调用。',
+    'components.assistant.assistant.approval.card.5182ee80':
+        '原费用确认已受理，正在核实执行状态；报价读取不完整不会重新批准或发起新调用。',
     'components.assistant.assistant.approval.card.5217c8fa': '原报价需要更新',
     'components.assistant.assistant.approval.card.55cffb5f': '本次生成',
     'components.assistant.assistant.approval.card.5894a012': '重试',
@@ -36,22 +44,27 @@ export default {
     'components.assistant.assistant.approval.card.60b054bb': '运行总预算',
     'components.assistant.assistant.approval.card.66b157ee': '当前报价信息不完整或已变化。',
     'components.assistant.assistant.approval.card.6944598e': '正在核实费用或处理上次操作，请等待同步后继续',
-    'components.assistant.assistant.approval.card.6cf60f11': '原费用确认已受理，报价读取不完整不会重新批准或发起新调用。',
+    'components.assistant.assistant.approval.card.6cf60f11':
+        '原费用确认已受理，报价读取不完整不会重新批准或发起新调用。',
     'components.assistant.assistant.approval.card.6d572b00': '在此继续处理',
     'components.assistant.assistant.approval.card.70653e92': '报价需要更新',
     'components.assistant.assistant.approval.card.73b1153a': '调整授权',
     'components.assistant.assistant.approval.card.7ced1bf8': '正在处理或核实原操作，请稍候',
     'components.assistant.assistant.approval.card.7dfc1245': '本次助手调用费用',
-    'components.assistant.assistant.approval.card.8268227b': '正在核实已受理任务，请查看运行步骤。核实完成前不会再次报价或发起生成。',
+    'components.assistant.assistant.approval.card.8268227b':
+        '正在核实已受理任务，请查看运行步骤。核实完成前不会再次报价或发起生成。',
     'components.assistant.assistant.approval.card.82c17b43': '平台余额单位。',
     'components.assistant.assistant.approval.card.84d8f8d5': '当前报价不能保证费用硬上限，暂不可确认。',
-    'components.assistant.assistant.approval.card.87ac3a7d': '当前运行额度、次数、期限或范围不足，请核验后明确修改授权。',
+    'components.assistant.assistant.approval.card.87ac3a7d':
+        '当前运行额度、次数、期限或范围不足，请核验后明确修改授权。',
     'components.assistant.assistant.approval.card.8876ba85': '等待执行计划确认',
     'components.assistant.assistant.approval.card.89e657a7': '模型：{p0}',
-    'components.assistant.assistant.approval.card.8dd77ccd': '本次报价已到期，对话与历史仍然保留。请核对更新后的费用，再确认继续。',
+    'components.assistant.assistant.approval.card.8dd77ccd':
+        '本次报价已到期，对话与历史仍然保留。请核对更新后的费用，再确认继续。',
     'components.assistant.assistant.approval.card.8de750b6': '运行预算 · {p0} · 已使用 {p1}',
     'components.assistant.assistant.approval.card.91ae5b8b': '重新读取费用审批',
-    'components.assistant.assistant.approval.card.924243d5': '上下文或助手版本已变化，原授权范围不可继续使用。请刷新上下文后重新读取并明确修改预算授权。',
+    'components.assistant.assistant.approval.card.924243d5':
+        '上下文或助手版本已变化，原授权范围不可继续使用。请刷新上下文后重新读取并明确修改预算授权。',
     'components.assistant.assistant.approval.card.92450497': '待继续：{p0} · 费用上限',
     'components.assistant.assistant.approval.card.94c66303': '手动确认',
     'components.assistant.assistant.approval.card.954d10e8': '截止：{p0}',
@@ -62,7 +75,8 @@ export default {
     'components.assistant.assistant.approval.card.af1ce728': '当前服务尚未开放主助手调用。',
     'components.assistant.assistant.approval.card.afe60ba0': '确认修改授权',
     'components.assistant.assistant.approval.card.b40739e6': '核对本轮授权',
-    'components.assistant.assistant.approval.card.b6a7bbbb': '费用确认已更新。请核对本次调用最高消耗 {p0}，再明确继续执行。',
+    'components.assistant.assistant.approval.card.b6a7bbbb':
+        '费用确认已更新。请核对本次调用最高消耗 {p0}，再明确继续执行。',
     'components.assistant.assistant.approval.card.b70ac756': '费用同步失败',
     'components.assistant.assistant.approval.card.bcdd883b': '当前服务暂不可报价',
     'components.assistant.assistant.approval.card.bd6dd2c0': '尚未取得完整运行授权范围，暂不可确认费用。',
@@ -74,7 +88,8 @@ export default {
     'components.assistant.assistant.approval.card.d27d329d': '正在恢复费用审批…',
     'components.assistant.assistant.approval.card.d40e238e': '创作准备未完成',
     'components.assistant.assistant.approval.card.d9d98126': '{p0}请重新报价；对话与历史保留，不重复发送消息。',
-    'components.assistant.assistant.approval.card.daeb29ff': '本次仅更新报价。请核对当前费用，再明确确认继续；不会因报价成功而自动执行。',
+    'components.assistant.assistant.approval.card.daeb29ff':
+        '本次仅更新报价。请核对当前费用，再明确确认继续；不会因报价成功而自动执行。',
     'components.assistant.assistant.approval.card.dc21f105': '更新本轮授权',
     'components.assistant.assistant.approval.card.dd4178d3': '预估消耗 {p0}；本次调用最高消耗',
     'components.assistant.assistant.approval.card.e2c69622': '创作内容已更新，需要重新准备。',
@@ -85,11 +100,13 @@ export default {
     'components.assistant.assistant.approval.card.f0f76f39': '报价已过期，请重新报价。',
     'components.assistant.assistant.approval.card.f12cd950': '确认运行上限并批准本次费用',
     'components.assistant.assistant.approval.card.f41f9830': '本次费用确认',
-    'components.assistant.assistant.approval.card.f998d0f1': '当前页面仅同步查看。可查看本次费用，再明确确认继续；不会因恢复历史而自动执行。',
+    'components.assistant.assistant.approval.card.f998d0f1':
+        '当前页面仅同步查看。可查看本次费用，再明确确认继续；不会因恢复历史而自动执行。',
     'components.assistant.assistant.approval.card.fa8651e0': '运行授权已修改，原报价已失效。请按新授权重新报价。',
     'components.assistant.assistant.approval.card.fb93bb80': '手动',
     'components.assistant.assistant.approval.card.fe86f6d6': '确认继续',
-    'components.assistant.assistant.approval.card.limitSummary': '授权上限 {p0} 平台余额单位；单次上限 {p1} 平台余额单位。',
+    'components.assistant.assistant.approval.card.limitSummary':
+        '授权上限 {p0} 平台余额单位；单次上限 {p1} 平台余额单位。',
     'components.assistant.assistant.approval.card.quoteSummary': '预估消耗 {p0}；本次调用最高消耗 {p1} 平台余额单位。',
     'components.assistant.assistant.artifact.adoption.000894d0': '取消',
     'components.assistant.assistant.artifact.adoption.1f0ca63a': '采用到',
@@ -105,10 +122,12 @@ export default {
     'components.assistant.assistant.artifact.adoption.89291474': '确认采用',
     'components.assistant.assistant.artifact.adoption.9edf30d7': '当前目标已不可采用，请重新读取采用范围',
     'components.assistant.assistant.artifact.adoption.actionLabel': '采用到{p0}',
-    'components.assistant.assistant.artifact.adoption.b3b5578c': '这会将此完整版本保存为目标的新版本。确认时再次核对编辑状态；已有内容请先检查。',
+    'components.assistant.assistant.artifact.adoption.b3b5578c':
+        '这会将此完整版本保存为目标的新版本。确认时再次核对编辑状态；已有内容请先检查。',
     'components.assistant.assistant.artifact.adoption.c6fc1833': '采用产物',
     'components.assistant.assistant.artifact.adoption.confirmTitle': '{p0}？',
-    'components.assistant.assistant.artifact.adoption.e529cc80': '此版本超过单剧本字数上限，请先生成或选择单集剧本版本。',
+    'components.assistant.assistant.artifact.adoption.e529cc80':
+        '此版本超过单剧本字数上限，请先生成或选择单集剧本版本。',
     'components.assistant.assistant.artifact.reader.04550195': '阅读评审报告',
     'components.assistant.assistant.artifact.reader.10bc8069': '产物版本',
     'components.assistant.assistant.artifact.reader.11463c0d': '版本',
@@ -121,7 +140,8 @@ export default {
     'components.assistant.assistant.artifact.reader.4673a7ad': '重新读取媒体',
     'components.assistant.assistant.artifact.reader.4c7dc7bf': '已读取 {p0} / {p1} 个文本片段 · {p2}',
     'components.assistant.assistant.artifact.reader.58c692cb': '返回原产物',
-    'components.assistant.assistant.artifact.reader.5dfe5e4d': '当前浏览器未能读取或播放媒体。可重新读取授权资源，或打开原文件。',
+    'components.assistant.assistant.artifact.reader.5dfe5e4d':
+        '当前浏览器未能读取或播放媒体。可重新读取授权资源，或打开原文件。',
     'components.assistant.assistant.artifact.reader.5f6bc0d7': '媒体格式待识别',
     'components.assistant.assistant.artifact.reader.61ae8d54': '更多版本',
     'components.assistant.assistant.artifact.reader.61dde428': '产物正文',
@@ -140,7 +160,8 @@ export default {
     'components.assistant.assistant.artifact.reader.charCount': '{p0} 字符（含空白）',
     'components.assistant.assistant.artifact.reader.duration': '{p0} 秒',
     'components.assistant.assistant.artifact.reader.f02ef919': '{p0} · 版本 {p1} · {p2} · 评审：{p3}',
-    'components.assistant.assistant.artifact.reader.f5a32020': '媒体已归档；技术回执不代表画面、声音或创作质量已通过评审。',
+    'components.assistant.assistant.artifact.reader.f5a32020':
+        '媒体已归档；技术回执不代表画面、声音或创作质量已通过评审。',
     'components.assistant.assistant.artifact.reader.fb6f930f': '打开归档文件',
     'components.assistant.assistant.artifact.reader.fileSize': '{p0} 字节',
     'components.assistant.assistant.artifact.reader.metadataPair': '{p0} · {p1}',
@@ -175,7 +196,8 @@ export default {
     'components.assistant.assistant.conversation.timeline.22a52552': '正在分析你的需求…',
     'components.assistant.assistant.conversation.timeline.2e0bdbb5': '部分{p0}暂时无法读取。',
     'components.assistant.assistant.conversation.timeline.2e46ea4a': '展开全部 {p0} 个{p1}',
-    'components.assistant.assistant.conversation.timeline.2f71f598': '本阶段处理已结束，当前记录中没有可展示的思考内容。',
+    'components.assistant.assistant.conversation.timeline.2f71f598':
+        '本阶段处理已结束，当前记录中没有可展示的思考内容。',
     'components.assistant.assistant.conversation.timeline.32f44c71': '该步骤没有返回可展示的思考内容。',
     'components.assistant.assistant.conversation.timeline.34911fae': '生成的视频',
     'components.assistant.assistant.conversation.timeline.351370a5': '正在准备处理你的需求…',
@@ -213,7 +235,8 @@ export default {
     'components.assistant.assistant.conversation.timeline.edf6c719': '思考记录不完整，当前展示已保存的内容。',
     'components.assistant.assistant.conversation.timeline.f0387568': '视频',
     'components.assistant.assistant.conversation.timeline.f60f45e2': '正在读取创作结果…',
-    'components.assistant.assistant.conversation.timeline.f8a73b97': '该步骤的思考记录未保存或已清理，正文与执行结果仍保留。',
+    'components.assistant.assistant.conversation.timeline.f8a73b97':
+        '该步骤的思考记录未保存或已清理，正文与执行结果仍保留。',
     'components.assistant.assistant.conversation.timeline.fb6a2719': '正在准备本次处理…',
     'components.assistant.assistant.conversation.timeline.fc64d6ba': '当前不可读取',
     'components.assistant.assistant.conversation.timeline.task.progressLabel': '{p0}进度',
@@ -234,15 +257,18 @@ export default {
     'components.assistant.assistant.entry.panel.f9726564': '助手',
     'components.assistant.assistant.entry.panel.fa7fb9a7': '创作助手',
     'components.assistant.assistant.entry.panel.ff15927e': '原创',
-    'components.assistant.assistant.execution.panel.0240d525': '当前页面仅同步查看。明确确认计划后按现有费用范围继续，新的调用仍可能产生费用。',
+    'components.assistant.assistant.execution.panel.0240d525':
+        '当前页面仅同步查看。明确确认计划后按现有费用范围继续，新的调用仍可能产生费用。',
     'components.assistant.assistant.execution.panel.035412e9': '生成超出批准范围',
-    'components.assistant.assistant.execution.panel.0577994a': '此操作的额度、次数、期限、状态或执行能力尚不满足授权条件，请先核对运行授权。',
+    'components.assistant.assistant.execution.panel.0577994a':
+        '此操作的额度、次数、期限、状态或执行能力尚不满足授权条件，请先核对运行授权。',
     'components.assistant.assistant.execution.panel.074ca526': '已受理本次操作，正在同步执行状态，请勿重复确认。',
     'components.assistant.assistant.execution.panel.0928cc43': '批准的依赖产物输入',
     'components.assistant.assistant.execution.panel.09942dfa': '操作绑定的目标版本',
     'components.assistant.assistant.execution.panel.14feb919': '批准读取的已有产物版本',
     'components.assistant.assistant.execution.panel.1cce360a': '当前确认已失效或可用额度不足，请重新核对。',
-    'components.assistant.assistant.execution.panel.1f260cac': '费用需要按当前授权重新核对。重新报价只更新费用，不提交执行。',
+    'components.assistant.assistant.execution.panel.1f260cac':
+        '费用需要按当前授权重新核对。重新报价只更新费用，不提交执行。',
     'components.assistant.assistant.execution.panel.2153c507': '更新操作费用',
     'components.assistant.assistant.execution.panel.2248a650': '正在重新整理创作方案，已完成的内容会保留。',
     'components.assistant.assistant.execution.panel.2262f85b': '正在核实原操作，请等待同步后继续',
@@ -256,12 +282,16 @@ export default {
     'components.assistant.assistant.execution.panel.465ff9e2': '待核验来源步骤',
     'components.assistant.assistant.execution.panel.4a8b62af': '请同步最新状态；对话和已完成内容仍保留。',
     'components.assistant.assistant.execution.panel.51bb4d9d': '预期产物',
-    'components.assistant.assistant.execution.panel.5206f465': '等待上游产物归档；服务端只会绑定以上已批准的来源和类型。',
-    'components.assistant.assistant.execution.panel.522bb6e2': '确认此版本的步骤及明确列出的产物输入范围；具体消耗仍受运行授权和单项审批约束。',
+    'components.assistant.assistant.execution.panel.5206f465':
+        '等待上游产物归档；服务端只会绑定以上已批准的来源和类型。',
+    'components.assistant.assistant.execution.panel.522bb6e2':
+        '确认此版本的步骤及明确列出的产物输入范围；具体消耗仍受运行授权和单项审批约束。',
     'components.assistant.assistant.execution.panel.53cf92c1': '已生成费用',
     'components.assistant.assistant.execution.panel.57ca1c70': '核对当前素材',
-    'components.assistant.assistant.execution.panel.58373c1b': '本次操作最新最高费用为 {p0} 平台余额单位。有效期：{p1}。',
-    'components.assistant.assistant.execution.panel.6819d9d6': '此计划的依赖产物未通过核验，需要重新规划。原消息、计划和已完成步骤已保留；不会跳过校验执行。',
+    'components.assistant.assistant.execution.panel.58373c1b':
+        '本次操作最新最高费用为 {p0} 平台余额单位。有效期：{p1}。',
+    'components.assistant.assistant.execution.panel.6819d9d6':
+        '此计划的依赖产物未通过核验，需要重新规划。原消息、计划和已完成步骤已保留；不会跳过校验执行。',
     'components.assistant.assistant.execution.panel.6cfc6215': '本次生成暂无法启动，请重新核对当前会话。',
     'components.assistant.assistant.execution.panel.6d48ec20': '确认本次操作',
     'components.assistant.assistant.execution.panel.7458d243': '操作费用审批',
@@ -271,7 +301,8 @@ export default {
     'components.assistant.assistant.execution.panel.7f3371a8': '已受理执行计划，正在同步最新状态。',
     'components.assistant.assistant.execution.panel.80772f17': '执行计划',
     'components.assistant.assistant.execution.panel.83cb48aa': '费用暂不可读取',
-    'components.assistant.assistant.execution.panel.896099d9': '原素材缺少可核验的版本记录。请核对服务端当前素材，再重新报价；此操作不提交生成。',
+    'components.assistant.assistant.execution.panel.896099d9':
+        '原素材缺少可核验的版本记录。请核对服务端当前素材，再重新报价；此操作不提交生成。',
     'components.assistant.assistant.execution.panel.89e657a7': '模型：{p0}',
     'components.assistant.assistant.execution.panel.8b4f78a7': '生成范围需要核对',
     'components.assistant.assistant.execution.panel.8eecf94b': '在第 {p0} 步完成后执行',
@@ -296,7 +327,8 @@ export default {
     'components.assistant.assistant.execution.panel.bcf4b34e': '计划前提',
     'components.assistant.assistant.execution.panel.c115358a': '当前创作服务暂不可用。',
     'components.assistant.assistant.execution.panel.c36f5b04': '重新报价',
-    'components.assistant.assistant.execution.panel.c418cb85': '请先核实原请求、同步当前运行与费用授权；停止或未受理状态不明时不能重新报价',
+    'components.assistant.assistant.execution.panel.c418cb85':
+        '请先核实原请求、同步当前运行与费用授权；停止或未受理状态不明时不能重新报价',
     'components.assistant.assistant.execution.panel.c72f9e89': '素材 {p0} · {p1} · 版本标识 {p2}',
     'components.assistant.assistant.execution.panel.c90f5a1e': '沿用已授权的费用范围，新的调用仍可能产生费用。',
     'components.assistant.assistant.execution.panel.c9b941ba': '待核验',
@@ -374,7 +406,8 @@ export default {
     'components.assistant.assistant.question.deck.e6bf8e48': '使用服务器答案',
     'components.assistant.assistant.question.deck.eab2d4ba': '保留本地并重新保存',
     'components.assistant.assistant.question.deck.f0e1d223': '提交答案',
-    'components.assistant.assistant.question.deck.f7e69c28': '此答案已在其他页面更新。本地内容仍保留，请选择使用哪一份。',
+    'components.assistant.assistant.question.deck.f7e69c28':
+        '此答案已在其他页面更新。本地内容仍保留，请选择使用哪一份。',
     'components.assistant.assistant.question.deck.f911bc57': '保存草稿',
     'components.assistant.assistant.question.deck.f96f9c32': '补充创作信息',
     'components.assistant.assistant.result.cards.01a4b5f5': '已预留',
@@ -388,7 +421,8 @@ export default {
     'components.assistant.assistant.result.cards.6c39cb42': '本次模型调用已返回，整轮创作仍按后续步骤继续。',
     'components.assistant.assistant.result.cards.6d27c7f7': '费用待核验',
     'components.assistant.assistant.result.cards.6e18e986': '图片生成',
-    'components.assistant.assistant.result.cards.8973a9ee': '此任务暂未提供停止生成操作。暂停或停止后续执行不会撤销已受理任务或费用。',
+    'components.assistant.assistant.result.cards.8973a9ee':
+        '此任务暂未提供停止生成操作。暂停或停止后续执行不会撤销已受理任务或费用。',
     'components.assistant.assistant.result.cards.89e657a7': '模型：{p0}',
     'components.assistant.assistant.result.cards.91b7e716': '费用：{p0}',
     'components.assistant.assistant.result.cards.a2eab831': '生成任务',
@@ -432,8 +466,10 @@ export default {
     'components.assistant.assistant.run.budget.editor.26750350': '积分',
     'components.assistant.assistant.run.budget.editor.3f766d82': '当前无写入目标',
     'components.assistant.assistant.run.budget.editor.5245e649': '查看本次授权范围',
-    'components.assistant.assistant.run.budget.editor.5733fd2e': '更新授权本身不扣费、不执行模型；新的调用可能产生费用。',
-    'components.assistant.assistant.run.budget.editor.605b5ee1': '仍需单独确认：{p0}。采用产物、外部发布不由自动模式代为授权。',
+    'components.assistant.assistant.run.budget.editor.5733fd2e':
+        '更新授权本身不扣费、不执行模型；新的调用可能产生费用。',
+    'components.assistant.assistant.run.budget.editor.605b5ee1':
+        '仍需单独确认：{p0}。采用产物、外部发布不由自动模式代为授权。',
     'components.assistant.assistant.run.budget.editor.64ab3251': '正在核实费用或处理上次操作，请等待同步后返回',
     'components.assistant.assistant.run.budget.editor.6944598e': '正在核实费用或处理上次操作，请等待同步后继续',
     'components.assistant.assistant.run.budget.editor.6c88d8bc': '每次调用上限',
@@ -445,10 +481,12 @@ export default {
     'components.assistant.assistant.run.budget.editor.8a4f5077': '目标：{p0} · {p1}{p2}{p3}',
     'components.assistant.assistant.run.budget.editor.8fe084bf': '有效至 {p0}，后续调用共用总额度。',
     'components.assistant.assistant.run.budget.editor.94c66303': '手动确认',
-    'components.assistant.assistant.run.budget.editor.9d752b00': '允许在上述额度、次数、期限与范围内自动执行；超出范围需重新确认。',
+    'components.assistant.assistant.run.budget.editor.9d752b00':
+        '允许在上述额度、次数、期限与范围内自动执行；超出范围需重新确认。',
     'components.assistant.assistant.run.budget.editor.a10537c5': '返回',
     'components.assistant.assistant.run.budget.editor.aadf868e': '授权截止时间',
-    'components.assistant.assistant.run.budget.editor.b55e9c72': '已结算 {p0}，已预留 {p1}；已使用 {p2} 轮、{p3} 项操作。更新授权不重置历史。',
+    'components.assistant.assistant.run.budget.editor.b55e9c72':
+        '已结算 {p0}，已预留 {p1}；已使用 {p2} 轮、{p3} 项操作。更新授权不重置历史。',
     'components.assistant.assistant.run.budget.editor.b6764d8a': '{p0} · 最多 {p1} 轮 / {p2} 项操作',
     'components.assistant.assistant.run.budget.editor.cb112e20': '最多助手轮次',
     'components.assistant.assistant.run.budget.editor.dee78c91': '请先确认自动执行的授权范围',
@@ -459,23 +497,27 @@ export default {
     'components.assistant.assistant.run.budget.editor.targetRef': '目标：{p0} · {p1}',
     'components.assistant.assistant.run.budget.editor.targetRefWithReason': '目标：{p0} · {p1} · {p2}',
     'components.assistant.assistant.run.budget.editor.targetRefWithVersion': '目标：{p0} · {p1} · 版本 {p2}',
-    'components.assistant.assistant.run.budget.editor.targetRefWithVersionAndReason': '目标：{p0} · {p1} · 版本 {p2} · {p3}',
+    'components.assistant.assistant.run.budget.editor.targetRefWithVersionAndReason':
+        '目标：{p0} · {p1} · 版本 {p2} · {p3}',
     'components.assistant.assistant.series.adoption.panel.02cdd21d': '第 {p0} 集 · {p1}',
     'components.assistant.assistant.series.adoption.panel.119a15d8': '整季剧本产物',
     'components.assistant.assistant.series.adoption.panel.1dcd4ff5': '更多项目剧集',
     'components.assistant.assistant.series.adoption.panel.2178394d': '移除此目标',
     'components.assistant.assistant.series.adoption.panel.29d14829': '第 {p0} 个产物',
-    'components.assistant.assistant.series.adoption.panel.309f9352': '此轮尚无可采用的已完成剧本产物；可加载更多产物或选择历史轮次。',
+    'components.assistant.assistant.series.adoption.panel.309f9352':
+        '此轮尚无可采用的已完成剧本产物；可加载更多产物或选择历史轮次。',
     'components.assistant.assistant.series.adoption.panel.37afe089': '采用方式',
     'components.assistant.assistant.series.adoption.panel.3fba7b6b': '当前编辑器的保存版本已变化，请核对后重新预览',
-    'components.assistant.assistant.series.adoption.panel.43999bae': '当前为整个项目的编剧会话。先选择已完成产物并预览，再显式确认整批写入。创作问题仍由助手决定。',
+    'components.assistant.assistant.series.adoption.panel.43999bae':
+        '当前为整个项目的编剧会话。先选择已完成产物并预览，再显式确认整批写入。创作问题仍由助手决定。',
     'components.assistant.assistant.series.adoption.panel.4968e884': '已保存的整批回执 · {p0} 集',
     'components.assistant.assistant.series.adoption.panel.5816ec10': '第 {p0} 集 · 已保存新版本',
     'components.assistant.assistant.series.adoption.panel.5c8b3cbb': '追加新集（最多 200 集）',
     'components.assistant.assistant.series.adoption.panel.5f8000bb': '采用到多个剧集',
     'components.assistant.assistant.series.adoption.panel.656c2132': '请选择剧集',
     'components.assistant.assistant.series.adoption.panel.6fe7de06': '整批采用结果待核实，请使用原操作核实入口',
-    'components.assistant.assistant.series.adoption.panel.8c9200e6': '整批采用待核实。请使用对话底部的原操作核实入口；不会重新拆分或更换操作标识。',
+    'components.assistant.assistant.series.adoption.panel.8c9200e6':
+        '整批采用待核实。请使用对话底部的原操作核实入口；不会重新拆分或更换操作标识。',
     'components.assistant.assistant.series.adoption.panel.92dacefa': '整批采用已保存。',
     'components.assistant.assistant.series.adoption.panel.94204c8e': '原文分集标题标记',
     'components.assistant.assistant.series.adoption.panel.9739e99d': '整季剧本',
@@ -495,7 +537,8 @@ export default {
     'components.assistant.assistant.series.adoption.panel.updateArtifactLabel': '更新产物 {p0}',
     'components.assistant.assistant.series.adoption.panel.updateTargetLabel': '更新目标 {p0}',
     'components.assistant.assistant.series.preview.045d41a1': '更新现有剧集预览',
-    'components.assistant.assistant.series.preview.0b458b8c': '请核对以下完整批次。确认后由服务端一次事务采用；任一目标版本变化都会拒绝整批，不会部分覆盖。',
+    'components.assistant.assistant.series.preview.0b458b8c':
+        '请核对以下完整批次。确认后由服务端一次事务采用；任一目标版本变化都会拒绝整批，不会部分覆盖。',
     'components.assistant.assistant.series.preview.0ee3ef27': '当前批次不可采用：{p0}',
     'components.assistant.assistant.series.preview.1837b6d6': '{p0} 字 · 原文范围 {p1}–{p2}',
     'components.assistant.assistant.series.preview.1f36c55a': '将新增剧集，不覆盖已有集',
@@ -513,8 +556,10 @@ export default {
     'components.assistant.assistant.series.preview.episodeWithTitle': '第 {p0} 集 · {p1}',
     'components.assistant.assistant.series.preview.f7bbb6de': '重新预览',
     'components.assistant.assistant.session.panel.000894d0': '取消',
-    'components.assistant.assistant.session.panel.035d3474': '运行中追加的文字进入待发送队列，点击消息右侧的引导箭头后才会发送。',
-    'components.assistant.assistant.session.panel.0543a0d2': '改用新引用需要结束当前问答。回答会保留；结束后保留你选中的新引用并带回可用的原引用，由你重新发送需求，不会自动生成或重放消息。',
+    'components.assistant.assistant.session.panel.035d3474':
+        '运行中追加的文字进入待发送队列，点击消息右侧的引导箭头后才会发送。',
+    'components.assistant.assistant.session.panel.0543a0d2':
+        '改用新引用需要结束当前问答。回答会保留；结束后保留你选中的新引用并带回可用的原引用，由你重新发送需求，不会自动生成或重放消息。',
     'components.assistant.assistant.session.panel.05c0c305': '删除“{p0}”？',
     'components.assistant.assistant.session.panel.09d41c77': '本地上传文档',
     'components.assistant.assistant.session.panel.100215e9': '回答尚未可靠保存或存在未核实操作，请先处理后重试',
@@ -529,13 +574,16 @@ export default {
     'components.assistant.assistant.session.panel.20351f56': '当前服务尚未开放所选内容引用',
     'components.assistant.assistant.session.panel.20bf09c2': '等待引导',
     'components.assistant.assistant.session.panel.212e800b': '已取消',
-    'components.assistant.assistant.session.panel.21c75296': '当前请先处理问题、计划或运行确认；也可停止后续执行，再发起新需求。',
+    'components.assistant.assistant.session.panel.21c75296':
+        '当前请先处理问题、计划或运行确认；也可停止后续执行，再发起新需求。',
     'components.assistant.assistant.session.panel.220ae8d8': '停止请求未受理；当前运行状态仍以服务端快照为准。',
     'components.assistant.assistant.session.panel.226f832a': '等待回答',
-    'components.assistant.assistant.session.panel.25502740': '保存当前编辑内容，并使用这些素材重新规划。原问题和待生成内容会更新；暂停中的创作仍保持暂停。',
+    'components.assistant.assistant.session.panel.25502740':
+        '保存当前编辑内容，并使用这些素材重新规划。原问题和待生成内容会更新；暂停中的创作仍保持暂停。',
     'components.assistant.assistant.session.panel.25ede959': '已停止',
     'components.assistant.assistant.session.panel.2724366f': '引用当前已保存内容',
-    'components.assistant.assistant.session.panel.278e3f2f': '服务器已记录操作完成，已同步权威状态；继续核实时仍使用原请求正文与标识。',
+    'components.assistant.assistant.session.panel.278e3f2f':
+        '服务器已记录操作完成，已同步权威状态；继续核实时仍使用原请求正文与标识。',
     'components.assistant.assistant.session.panel.27ba8abe': '核实上次操作',
     'components.assistant.assistant.session.panel.2853291e': '重新连接',
     'components.assistant.assistant.session.panel.28ec9cd0': '发送补充',
@@ -544,13 +592,15 @@ export default {
     'components.assistant.assistant.session.panel.3119b5e5': '问答已暂停',
     'components.assistant.assistant.session.panel.32968594': '正在核实上游结果',
     'components.assistant.assistant.session.panel.372de698': '继续',
-    'components.assistant.assistant.session.panel.390ac7fa': '已暂停本页自动继续，等待当前指令核对后提交{p0}；尚未确认服务端已停止。',
+    'components.assistant.assistant.session.panel.390ac7fa':
+        '已暂停本页自动继续，等待当前指令核对后提交{p0}；尚未确认服务端已停止。',
     'components.assistant.assistant.session.panel.397ccca9': '正在停止后续执行',
     'components.assistant.assistant.session.panel.3e5416ef': '加载更早消息',
     'components.assistant.assistant.session.panel.3f2dd14f': '用户暂停',
     'components.assistant.assistant.session.panel.415d6049': '已提交的消息须先核实结果',
     'components.assistant.assistant.session.panel.427a7617': '核实并重试停止',
-    'components.assistant.assistant.session.panel.44191d6a': '补充已保存，将在后续主助手轮次读取；原授权和在途任务保持原范围。',
+    'components.assistant.assistant.session.panel.44191d6a':
+        '补充已保存，将在后续主助手轮次读取；原授权和在途任务保持原范围。',
     'components.assistant.assistant.session.panel.44410dee': '会话状态已变化，请重新选择生成模式',
     'components.assistant.assistant.session.panel.4442b9ca': '已固定的参考素材',
     'components.assistant.assistant.session.panel.44844b9e': '待发送消息引用的素材',
@@ -560,9 +610,12 @@ export default {
     'components.assistant.assistant.session.panel.48a8affa': '等待提交停止，请勿重复操作',
     'components.assistant.assistant.session.panel.4a0f720f': '已请求停止',
     'components.assistant.assistant.session.panel.4b230cf0': '正在核实已受理操作',
-    'components.assistant.assistant.session.panel.4bdf636a': '调整已保存，正在核实原任务和费用；确认后应用调整并保持暂停。',
-    'components.assistant.assistant.session.panel.4fe38e65': '此对话将从历史列表中移除，已生成的素材保留。正在处理的任务需先结束。',
-    'components.assistant.assistant.session.panel.53168bc2': '{p0}提交后旧问题、计划与未执行报价失效，仍保持暂停，需点击继续。如需使用编辑后的内容，请单独更新引用。',
+    'components.assistant.assistant.session.panel.4bdf636a':
+        '调整已保存，正在核实原任务和费用；确认后应用调整并保持暂停。',
+    'components.assistant.assistant.session.panel.4fe38e65':
+        '此对话将从历史列表中移除，已生成的素材保留。正在处理的任务需先结束。',
+    'components.assistant.assistant.session.panel.53168bc2':
+        '{p0}提交后旧问题、计划与未执行报价失效，仍保持暂停，需点击继续。如需使用编辑后的内容，请单独更新引用。',
     'components.assistant.assistant.session.panel.55366f94': '运行控制',
     'components.assistant.assistant.session.panel.5544bc3d': '会话暂不可删除，请等待当前操作结束后重试',
     'components.assistant.assistant.session.panel.5744d03c': '正在恢复会话…',
@@ -590,20 +643,25 @@ export default {
     'components.assistant.assistant.session.panel.85e2e020': '停止后续执行',
     'components.assistant.assistant.session.panel.86a40162': '暂停中追加文字先进入待发送队列；点击引导后才提交。',
     'components.assistant.assistant.session.panel.872ff109': '正在规划',
-    'components.assistant.assistant.session.panel.891d765a': '新建对话，描述你希望完成的工作。问题由助手根据上下文决定。',
+    'components.assistant.assistant.session.panel.891d765a':
+        '新建对话，描述你希望完成的工作。问题由助手根据上下文决定。',
     'components.assistant.assistant.session.panel.89c00bd5': '{p0} 条待发送',
     'components.assistant.assistant.session.panel.8ad411c4': '助手尚未就绪。',
     'components.assistant.assistant.session.panel.8d752ae3': '会话已切换，请重新发送',
     'components.assistant.assistant.session.panel.8e042318': '已暂停',
     'components.assistant.assistant.session.panel.8ee4d050': '历史会话',
-    'components.assistant.assistant.session.panel.8f9cc7c3': '当前尚未观察到已提交回执，不代表操作失败。仅可用原请求核实，不会创建替代操作。',
+    'components.assistant.assistant.session.panel.8f9cc7c3':
+        '当前尚未观察到已提交回执，不代表操作失败。仅可用原请求核实，不会创建替代操作。',
     'components.assistant.assistant.session.panel.90cd8594': '保留现有上下文',
     'components.assistant.assistant.session.panel.91e255c0': '{p0}更新引用内容请先暂停。',
     'components.assistant.assistant.session.panel.91e2d957': '消息与素材先保存在待发送队列…',
-    'components.assistant.assistant.session.panel.927fdb40': '本步执行失败，流程已暂停。可展开处理过程查看原因，再确认继续。',
-    'components.assistant.assistant.session.panel.9291b93e': '你的回答会保存在本地。重新读取本轮原引用的最新内容，旧问题和待生成内容将失效；更新后保持暂停，确认继续后才重新规划。旧回答不会自动填入新的问题。',
+    'components.assistant.assistant.session.panel.927fdb40':
+        '本步执行失败，流程已暂停。可展开处理过程查看原因，再确认继续。',
+    'components.assistant.assistant.session.panel.9291b93e':
+        '你的回答会保存在本地。重新读取本轮原引用的最新内容，旧问题和待生成内容将失效；更新后保持暂停，确认继续后才重新规划。旧回答不会自动填入新的问题。',
     'components.assistant.assistant.session.panel.9576ed0e': '补充内容与素材会保留，当前处理结束后可发送。',
-    'components.assistant.assistant.session.panel.9a849b74': '引用调整已保存，正在核实原任务与费用；完成后以当前已保存内容重新解析引用，并保持暂停。',
+    'components.assistant.assistant.session.panel.9a849b74':
+        '引用调整已保存，正在核实原任务与费用；完成后以当前已保存内容重新解析引用，并保持暂停。',
     'components.assistant.assistant.session.panel.9c68a42a': '发送消息',
     'components.assistant.assistant.session.panel.9f3e7d33': '运行失败',
     'components.assistant.assistant.session.panel.9fe19171': '上传文本附件',
@@ -614,14 +672,16 @@ export default {
     'components.assistant.assistant.session.panel.a737fbc0': '删除这条尚未发送的消息及其素材',
     'components.assistant.assistant.session.panel.a85df328': '历史对话',
     'components.assistant.assistant.session.panel.aa983236': '运行中补充只发送文字。',
-    'components.assistant.assistant.session.panel.ab037d69': '已更新上下文，仍保持暂停。点击继续后重新规划，并核对预算范围及报价。',
+    'components.assistant.assistant.session.panel.ab037d69':
+        '已更新上下文，仍保持暂停。点击继续后重新规划，并核对预算范围及报价。',
     'components.assistant.assistant.session.panel.ab9a6ff0': '核实此排队消息',
     'components.assistant.assistant.session.panel.ad2145be': '补充要求 · 已保存，供后续助手轮次读取',
     'components.assistant.assistant.session.panel.adoptionRefreshFailed': '服务端已采用，编辑器刷新未完成：{p0}',
     'components.assistant.assistant.session.panel.af6a490f': '消息需为 1 到 100000 个字符',
     'components.assistant.assistant.session.panel.b2c384b3': '结束旧问答',
     'components.assistant.assistant.session.panel.b5b2542d': '发送',
-    'components.assistant.assistant.session.panel.b6c4289b': '已请求停止：当前已提交的操作结束后停止，不再发起后续请求；已发生费用按实际结算。',
+    'components.assistant.assistant.session.panel.b6c4289b':
+        '已请求停止：当前已提交的操作结束后停止，不再发起后续请求；已发生费用按实际结算。',
     'components.assistant.assistant.session.panel.b7e3e180': '新对话尚未打开；输入草稿已保留，重试新建时恢复。',
     'components.assistant.assistant.session.panel.bab09194': '更新引用内容',
     'components.assistant.assistant.session.panel.beb5de95': '本地文档',
@@ -643,14 +703,17 @@ export default {
     'components.assistant.assistant.session.panel.d7a07c11': '调整已保存 · 等待原任务和费用核实后生效',
     'components.assistant.assistant.session.panel.d87e9251': '补充要求，发送到当前对话…',
     'components.assistant.assistant.session.panel.d8f864b1': '等待确认后继续',
-    'components.assistant.assistant.session.panel.d9877a02': '补充已保存，当前运行仍暂停。旧问题、计划与未执行报价已失效；点击继续后重新规划并核对授权。',
+    'components.assistant.assistant.session.panel.d9877a02':
+        '补充已保存，当前运行仍暂停。旧问题、计划与未执行报价已失效；点击继续后重新规划并核对授权。',
     'components.assistant.assistant.session.panel.d9bf92a1': '发送这条新需求',
     'components.assistant.assistant.session.panel.da11ac91': '当前处理结束后，使用原素材版本发送新需求',
-    'components.assistant.assistant.session.panel.de4744bf': '将先保存问题草稿和当前编辑内容。旧问题、计划和未执行报价随后失效；预算范围需重新核对并显式确认，不会自动继续执行。',
+    'components.assistant.assistant.session.panel.de4744bf':
+        '将先保存问题草稿和当前编辑内容。旧问题、计划和未执行报价随后失效；预算范围需重新核对并显式确认，不会自动继续执行。',
     'components.assistant.assistant.session.panel.defaultSessionTitle': '新对话',
     'components.assistant.assistant.session.panel.defaultSessionTitleWithTime': '新对话 · {p0}',
     'components.assistant.assistant.session.panel.e1ba057b': '使用原标识与原正文核实，不重复发送',
-    'components.assistant.assistant.session.panel.e45cd4cf': '引用内容需要重新确认。请选择需要使用的素材，再更新引用后继续。已有对话与结果会保留。',
+    'components.assistant.assistant.session.panel.e45cd4cf':
+        '引用内容需要重新确认。请选择需要使用的素材，再更新引用后继续。已有对话与结果会保留。',
     'components.assistant.assistant.session.panel.e649c69d': '当前会话或运行已变化，请重新核对',
     'components.assistant.assistant.session.panel.e6f9f5c4': '已取消提问',
     'components.assistant.assistant.session.panel.ea7d8b14': '已更新上下文。请核对预算授权范围，再重新报价和确认执行。',
@@ -664,7 +727,8 @@ export default {
     'components.assistant.assistant.session.panel.f9726564': '助手',
     'components.assistant.assistant.session.panel.fbee9262': '保留回答并更新',
     'components.assistant.assistant.session.panel.feb106cb': '正在暂停后续执行',
-    'components.assistant.assistant.session.panel.fecd7ce4': '暂停或停止后续执行不会取消在途生成或撤销费用；请在任务卡查看可用操作。',
+    'components.assistant.assistant.session.panel.fecd7ce4':
+        '暂停或停止后续执行不会取消在途生成或撤销费用；请在任务卡查看可用操作。',
     'components.assistant.assistant.session.panel.fff52cc3': '停止',
     'components.assistant.assistant.session.panel.queuedReferenceSyncFailed': '已入队，引用显示更新未完成：{p0}',
     'components.assistant.assistant.session.panel.referenceSyncFailed': '消息已保存，引用显示更新未完成：{p0}',
@@ -672,7 +736,8 @@ export default {
     'components.assistant.assistant.source.coverage.18ce2cc5': '片段 {p0} · {p1}{p2}',
     'components.assistant.assistant.source.coverage.3f4d5fd1': '原文覆盖进度返回无效',
     'components.assistant.assistant.source.coverage.6d71adaf': '查看原文覆盖进度',
-    'components.assistant.assistant.source.coverage.70ed9e42': '已读取或采用 {p0} / {p1} 个原文片段；未覆盖片段不视为已经审阅。',
+    'components.assistant.assistant.source.coverage.70ed9e42':
+        '已读取或采用 {p0} / {p1} 个原文片段；未覆盖片段不视为已经审阅。',
     'components.assistant.assistant.source.coverage.8f8af8ac': '覆盖记录不属于此原文版本',
     'components.assistant.assistant.source.coverage.9221adc5': '固定原文版本{p0}',
     'components.assistant.assistant.source.coverage.9fd55233': '原文覆盖比例',
@@ -700,7 +765,8 @@ export default {
     'components.assistant.assistant.source.import.panel.21ee8aac': '继续解析',
     'components.assistant.assistant.source.import.panel.23116e2c': '正在保存原文',
     'components.assistant.assistant.source.import.panel.244a4566': '所选文件与原上传指纹不同，请选择原文件。',
-    'components.assistant.assistant.source.import.panel.248368ab': '请选择 10 MB 以内的 TXT、Markdown、DOCX 或 PDF 文件。',
+    'components.assistant.assistant.source.import.panel.248368ab':
+        '请选择 10 MB 以内的 TXT、Markdown、DOCX 或 PDF 文件。',
     'components.assistant.assistant.source.import.panel.2a6ab7d7': '第 {p0} 片 · {p1} · 尝试 {p2}/3',
     'components.assistant.assistant.source.import.panel.2efd21dc': '原文版本已变化，请重新打开',
     'components.assistant.assistant.source.import.panel.30e04fd3': '刷新文档状态',
@@ -708,10 +774,12 @@ export default {
     'components.assistant.assistant.source.import.panel.392bf2d7': '引用完整文档',
     'components.assistant.assistant.source.import.panel.3f0c8087': '解析超时，可用原操作核实或重试失败分片。',
     'components.assistant.assistant.source.import.panel.412c0487': '完整原文已校验',
-    'components.assistant.assistant.source.import.panel.4555d935': '单集剧本超过字数上限（最多 10,000 字），请缩短后上传。',
+    'components.assistant.assistant.source.import.panel.4555d935':
+        '单集剧本超过字数上限（最多 10,000 字），请缩短后上传。',
     'components.assistant.assistant.source.import.panel.455b1fa9': '更多分片',
     'components.assistant.assistant.source.import.panel.461cc6d6': '文档分片状态',
-    'components.assistant.assistant.source.import.panel.48e102fa': '支持 TXT、Markdown、DOCX 和有文本层的 PDF（最大 10 MB）。解析不调用模型。选中文档后，在下一条新需求中引用；用户阅读不算助手已读。',
+    'components.assistant.assistant.source.import.panel.48e102fa':
+        '支持 TXT、Markdown、DOCX 和有文本层的 PDF（最大 10 MB）。解析不调用模型。选中文档后，在下一条新需求中引用；用户阅读不算助手已读。',
     'components.assistant.assistant.source.import.panel.55d858f1': '等待继续解析',
     'components.assistant.assistant.source.import.panel.629d16a5': '待解析',
     'components.assistant.assistant.source.import.panel.68ae4ced': '参考文档正文',
@@ -734,7 +802,8 @@ export default {
     'components.assistant.assistant.source.import.panel.c69424d9': '请重新选择原文件；保持原上传标识核实。',
     'components.assistant.assistant.source.import.panel.ca00b50c': '已取消解析',
     'components.assistant.assistant.source.import.panel.cc12ce0e': '{p0} · {p1} · 已解析 {p2}/{p3} 片',
-    'components.assistant.assistant.source.import.panel.cc12ce0eFailed': '{p0} · {p1} · 已解析 {p2}/{p3} 片 · 失败 {p4} 片',
+    'components.assistant.assistant.source.import.panel.cc12ce0eFailed':
+        '{p0} · {p1} · 已解析 {p2}/{p3} 片 · 失败 {p4} 片',
     'components.assistant.assistant.source.import.panel.daba852b': '{p0}解析进度',
     'components.assistant.assistant.source.import.panel.db363275': '正在上传或解析附件…',
     'components.assistant.assistant.source.import.panel.de256835': '核实附件解析',
@@ -746,14 +815,17 @@ export default {
     'components.assistant.assistant.source.import.panel.ebde8a2d': '阅读原文',
     'components.assistant.assistant.source.import.panel.ee262887': '{p0}的分片',
     'components.assistant.assistant.source.import.panel.f3d0c709': '文档恢复记录无效，请核查后再操作',
-    'components.assistant.assistant.source.import.panel.f802f731': '上次文档操作结果待核实，刷新后保留原请求。上传时需重新选择同一文件。',
+    'components.assistant.assistant.source.import.panel.f802f731':
+        '上次文档操作结果待核实，刷新后保留原请求。上传时需重新选择同一文件。',
     'components.assistant.assistant.source.import.panel.fa6f127d': '参考文件',
     'components.assistant.assistant.source.import.panel.partWithError': '第 {p0} 片 · {p1} · 尝试 {p2}/3 · {p3}',
     'components.assistant.assistant.sources.panel.0fd52d5d': '继续读取原文',
     'components.assistant.assistant.sources.panel.23d7c71f': '刷新原文列表',
-    'components.assistant.assistant.sources.panel.3ccf13cc': '需要改用当前编辑内容时，请使用上方“更新引用内容”，保存草稿并重新核对预算后再继续。',
+    'components.assistant.assistant.sources.panel.3ccf13cc':
+        '需要改用当前编辑内容时，请使用上方“更新引用内容”，保存草稿并重新核对预算后再继续。',
     'components.assistant.assistant.sources.panel.3dc3c026': '长度待核验',
-    'components.assistant.assistant.sources.panel.3e701d07': '已固定引用，等待主助手导入原文。尚不能阅读快照，不表示主助手已读完。',
+    'components.assistant.assistant.sources.panel.3e701d07':
+        '已固定引用，等待主助手导入原文。尚不能阅读快照，不表示主助手已读完。',
     'components.assistant.assistant.sources.panel.44c3e1f0': '在此阅读原文不会计入主智能体的阅读或采用进度。',
     'components.assistant.assistant.sources.panel.457c1c75': '引用原文',
     'components.assistant.assistant.sources.panel.4d9745ad': '原文引用暂未恢复：{p0}',
@@ -776,12 +848,14 @@ export default {
     'components.assistant.assistant.sources.panel.d0d09702': '{p0} · 版本 {p1}{p2}',
     'components.assistant.assistant.sources.panel.dcfb7b6e': '尚无新的完整原文分片，请稍后重试',
     'components.assistant.assistant.sources.panel.ebd14134': '原文正文',
-    'components.assistant.assistant.sources.panel.f84cb78f': '本轮使用以下固定版本。编辑器后续修改不会自动替换本轮引用。',
+    'components.assistant.assistant.sources.panel.f84cb78f':
+        '本轮使用以下固定版本。编辑器后续修改不会自动替换本轮引用。',
     'components.assistant.assistant.sources.panel.historyRound': '历史轮次 {p0}',
     'components.assistant.assistant.sources.panel.readProgress': '已读取 {p0} / {p1} 个原文片段',
     'components.assistant.assistant.sources.panel.version': '{p0} · 版本 {p1}',
     'components.assistant.assistant.sources.panel.versionWithSelection': '{p0} · 版本 {p1} · 含引用选段',
-    'components.assistant.assistant.step.history.17c94a24': '按最近步骤在前显示。历史页分别读取当时状态，刷新会核对最新一页；不会重试或执行步骤。',
+    'components.assistant.assistant.step.history.17c94a24':
+        '按最近步骤在前显示。历史页分别读取当时状态，刷新会核对最新一页；不会重试或执行步骤。',
     'components.assistant.assistant.step.history.1ad14661': '{p0} · {p1} · 第 {p2} 次尝试',
     'components.assistant.assistant.step.history.3aca72ac': '加载更早步骤',
     'components.assistant.assistant.step.history.4224c232': '选择步骤所属轮次',
@@ -791,7 +865,8 @@ export default {
     'components.assistant.assistant.step.history.677b9201': '最近轮次',
     'components.assistant.assistant.step.history.7cce960f': '运行步骤与恢复状态{p0}',
     'components.assistant.assistant.step.history.8522d18b': '运行步骤历史',
-    'components.assistant.assistant.step.history.9a1aba40': '步骤完成仅表示该步已执行。生成成功请以实际产物和画布节点为准。',
+    'components.assistant.assistant.step.history.9a1aba40':
+        '步骤完成仅表示该步已执行。生成成功请以实际产物和画布节点为准。',
     'components.assistant.assistant.step.history.a0e3355f': '此轮已停止。以上为停止前的准备记录，未提交生成任务。',
     'components.assistant.assistant.step.history.ceb4b5c9': '此轮尚无步骤记录。',
     'components.assistant.assistant.step.history.e571671d': '刷新步骤',
@@ -856,9 +931,11 @@ export default {
     'components.canvas.canvas.project.collection.4dbb61af': '继续创作',
     'components.canvas.canvas.project.collection.51eff746': '导入失败，可重试本次请求',
     'components.canvas.canvas.project.collection.5b4f366c': '保存',
-    'components.canvas.canvas.project.collection.5c49a2dc': '确认删除《{p0}》吗？可取消的排队任务会先停止，删除后无法恢复。',
+    'components.canvas.canvas.project.collection.5c49a2dc':
+        '确认删除《{p0}》吗？可取消的排队任务会先停止，删除后无法恢复。',
     'components.canvas.canvas.project.collection.61e21b8c': '最近画布',
-    'components.canvas.canvas.project.collection.6d4bb4e1': '选择此浏览器中保存的旧自由画布。导入会创建新项目，原本地数据会保留。',
+    'components.canvas.canvas.project.collection.6d4bb4e1':
+        '选择此浏览器中保存的旧自由画布。导入会创建新项目，原本地数据会保留。',
     'components.canvas.canvas.project.collection.6ec8c651': '重命名失败',
     'components.canvas.canvas.project.collection.6fe5d0b7': '选择画布封面图片',
     'components.canvas.canvas.project.collection.703d9ddc': '删除自由画布失败',
@@ -871,7 +948,8 @@ export default {
     'components.canvas.canvas.project.collection.930efcbd': '{p0} · {p1} 个节点',
     'components.canvas.canvas.project.collection.94385d5c': '{p0}的更多操作',
     'components.canvas.canvas.project.collection.9d4c67e4': '{p0} · 复制衍生',
-    'components.canvas.canvas.project.collection.a3490359': '将导入 {p0} 个对象。旧任务、个人资产、媒体临时地址及原工作区素材 ID 不会迁移； {p1} {p2}',
+    'components.canvas.canvas.project.collection.a3490359':
+        '将导入 {p0} 个对象。旧任务、个人资产、媒体临时地址及原工作区素材 ID 不会迁移； {p1} {p2}',
     'components.canvas.canvas.project.collection.b0d998d4': '正在创建…',
     'components.canvas.canvas.project.collection.b36ec050': '重命名画布',
     'components.canvas.canvas.project.collection.b49bacf9': '已停止 {p0} 个排队任务并删除自由画布',
@@ -924,7 +1002,8 @@ export default {
     'components.canvas.canvas.project.panel.2a2c6021': '音频结果',
     'components.canvas.canvas.project.panel.2b1f2309': '可编辑邀请',
     'components.canvas.canvas.project.panel.2b584aa2': '设为当前',
-    'components.canvas.canvas.project.panel.2d1bdc86': '分享创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试',
+    'components.canvas.canvas.project.panel.2d1bdc86':
+        '分享创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试',
     'components.canvas.canvas.project.panel.3458873b': '画',
     'components.canvas.canvas.project.panel.34751d61': '上一次已保存操作已撤销',
     'components.canvas.canvas.project.panel.3475a35b': '已核对邀请记录，可以重新创建',
@@ -1000,10 +1079,12 @@ export default {
     'components.canvas.canvas.project.panel.882f10db': '全部成员',
     'components.canvas.canvas.project.panel.89fbcd64': '采纳失败',
     'components.canvas.canvas.project.panel.8a4c9cd2': '成员名额上限 {p0}',
-    'components.canvas.canvas.project.panel.8a6918cf': '上次邀请可能已创建，列表无法找回邀请令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。',
+    'components.canvas.canvas.project.panel.8a6918cf':
+        '上次邀请可能已创建，列表无法找回邀请令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。',
     'components.canvas.canvas.project.panel.8db79dd9': '草稿已载入编辑器，请检查后保存',
     'components.canvas.canvas.project.panel.8e7222c3': '{p0} 运行',
-    'components.canvas.canvas.project.panel.90a2a1d2': '上次分享可能已创建，列表无法找回分享令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。',
+    'components.canvas.canvas.project.panel.90a2a1d2':
+        '上次分享可能已创建，列表无法找回分享令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。',
     'components.canvas.canvas.project.panel.91a495d9': '采用个人草稿',
     'components.canvas.canvas.project.panel.948a3afb': '节点素材',
     'components.canvas.canvas.project.panel.94eb28eb': '节点生成历史加载失败',
@@ -1093,7 +1174,8 @@ export default {
     'components.canvas.canvas.project.panel.fa50bdcf': '允许项目成员转存素材',
     'components.canvas.canvas.project.panel.fa62281c': '{p0} 到期',
     'components.canvas.canvas.project.panel.fb902fd3': '离线',
-    'components.canvas.canvas.project.panel.fc2da99a': '邀请创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试',
+    'components.canvas.canvas.project.panel.fc2da99a':
+        '邀请创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试',
     'components.canvas.canvas.project.panel.fd35c354': '邀请与审批',
     'components.canvas.canvas.project.panel.ff70e9e9': '有效权益',
     'components.canvas.canvas.publication.gallery.content.395f0b66': '公开画布作品',
@@ -1139,7 +1221,8 @@ export default {
     'components.canvas.chrome.canvas.empty.guide.4e1b57a6': '在右侧输入创作要求，流程节点会自动生成',
     'components.canvas.chrome.canvas.empty.guide.51ef8466': '通过右侧对话面板开始创作',
     'components.canvas.chrome.canvas.empty.guide.5f751850': '对话驱动',
-    'components.canvas.chrome.canvas.empty.guide.68552397': '与剧本 Agent 对话后，故事脚本、分镜与视频节点会实时出现在画布上。',
+    'components.canvas.chrome.canvas.empty.guide.68552397':
+        '与剧本 Agent 对话后，故事脚本、分镜与视频节点会实时出现在画布上。',
     'components.canvas.chrome.canvas.empty.guide.8741510e': '创建节点',
     'components.canvas.chrome.canvas.empty.guide.8e62e633': '流程快捷入口',
     'components.canvas.chrome.canvas.empty.guide.97729667': '双击画布',
@@ -1147,7 +1230,8 @@ export default {
     'components.canvas.chrome.canvas.liquid.orb.68b02105': '打开 AI 助手；可拖动或使用方向键移动',
     'components.canvas.chrome.canvas.script.agent.panel.05ac7534': '当前账号没有画布编辑权限',
     'components.canvas.chrome.canvas.script.agent.panel.0e509c17': '引用当前已保存节点「{p0}」',
-    'components.canvas.chrome.canvas.script.agent.panel.149e5bd4': '{p0} 本次批注针对已引用节点「{p1}」的以下原文选段，请按要求修改这些选段，保留其余正文： {p2}',
+    'components.canvas.chrome.canvas.script.agent.panel.149e5bd4':
+        '{p0} 本次批注针对已引用节点「{p1}」的以下原文选段，请按要求修改这些选段，保留其余正文： {p2}',
     'components.canvas.chrome.canvas.script.agent.panel.15410133': '新对话',
     'components.canvas.chrome.canvas.script.agent.panel.1a663c93': '自动生成 · 授权内执行',
     'components.canvas.chrome.canvas.script.agent.panel.1e22f883': '节点定位尚未就绪',
@@ -1280,7 +1364,8 @@ export default {
     'components.canvas.group.group.card.b3380db8': '分组 {p0} 个节点',
     'components.canvas.group.group.color.picker.4363d013': '分组色标',
     'components.canvas.group.group.execution.dialog.4826c7ea': '整组执行结果',
-    'components.canvas.group.group.execution.dialog.4ca6922e': '{p0} 个图片节点 · 完成 {p1} · 已受理 {p2} · 失败 {p3}{p4}',
+    'components.canvas.group.group.execution.dialog.4ca6922e':
+        '{p0} 个图片节点 · 完成 {p1} · 已受理 {p2} · 失败 {p3}{p4}',
     'components.canvas.group.group.execution.dialog.5e7b376a': '已完成',
     'components.canvas.group.group.execution.dialog.63d85513': '执行中',
     'components.canvas.group.group.execution.dialog.862084b4': '定位节点：{p0}',
@@ -1290,7 +1375,8 @@ export default {
     'components.canvas.group.group.execution.dialog.eb208cd0': '失败',
     'components.canvas.group.group.execution.dialog.ef06f2c2': '等待执行',
     'components.canvas.group.group.execution.dialog.summary': '{p0} 个图片节点 · 完成 {p1} · 已受理 {p2} · 失败 {p3}',
-    'components.canvas.group.group.execution.dialog.summaryRunning': '{p0} 个图片节点 · 完成 {p1} · 已受理 {p2} · 失败 {p3} · 执行中',
+    'components.canvas.group.group.execution.dialog.summaryRunning':
+        '{p0} 个图片节点 · 完成 {p1} · 已受理 {p2} · 失败 {p3} · 执行中',
     'components.canvas.group.group.resize.handles.37a0de24': '右上',
     'components.canvas.group.group.resize.handles.91e8d806': '调整分组大小',
     'components.canvas.group.group.resize.handles.cornerLabel': '{p0}（{p1}）',
@@ -1439,11 +1525,13 @@ export default {
     'components.canvas.node.image.image.expand.overlay.20f136e4': '正在读取原图尺寸',
     'components.canvas.node.image.image.expand.overlay.33e56812': '当前参数没有可用计费规则',
     'components.canvas.node.image.image.expand.overlay.41a52a43': '扩图清晰度',
-    'components.canvas.node.image.image.expand.overlay.49c7ff9d': '扩图边界必须包含原图、至少扩展一边，且不超过 2000 万像素',
+    'components.canvas.node.image.image.expand.overlay.49c7ff9d':
+        '扩图边界必须包含原图、至少扩展一边，且不超过 2000 万像素',
     'components.canvas.node.image.image.expand.overlay.514576e8': '扩图张数',
     'components.canvas.node.image.image.expand.overlay.5fbe3be9': '扩图比例',
     'components.canvas.node.image.image.expand.overlay.7a7e456e': '扩图精细度',
-    'components.canvas.node.image.image.expand.overlay.8090e67d': '对图片进行扩图，目标比例 {p0}，清晰度 {p1}，精细度{p2}，自然延展背景与边缘，保持主体一致。',
+    'components.canvas.node.image.image.expand.overlay.8090e67d':
+        '对图片进行扩图，目标比例 {p0}，清晰度 {p1}，精细度{p2}，自然延展背景与边缘，保持主体一致。',
     'components.canvas.node.image.image.expand.overlay.8470263b': '暂无可用的扩图模型',
     'components.canvas.node.image.image.expand.overlay.9926bf3c': '原图比例',
     'components.canvas.node.image.image.expand.overlay.a02750a3': '扩图框',
@@ -1493,7 +1581,8 @@ export default {
     'components.canvas.node.image.image.mask.chrome.17775bee': '模型',
     'components.canvas.node.image.image.mask.chrome.17c76657': '区域重绘',
     'components.canvas.node.image.image.mask.chrome.1f5ddb3c': '宽高比',
-    'components.canvas.node.image.image.mask.chrome.20468be6': '请仅重绘图中品红色半透明标记区域：{p0}。保持未标记区域完全不变，风格与光影连贯。清晰度 {p1}，比例 {p2}。',
+    'components.canvas.node.image.image.mask.chrome.20468be6':
+        '请仅重绘图中品红色半透明标记区域：{p0}。保持未标记区域完全不变，风格与光影连贯。清晰度 {p1}，比例 {p2}。',
     'components.canvas.node.image.image.mask.chrome.20f136e4': '正在读取原图尺寸',
     'components.canvas.node.image.image.mask.chrome.22a57a0a': '请先涂抹编辑区域',
     'components.canvas.node.image.image.mask.chrome.329a817a': '关闭{p0}',
@@ -1510,7 +1599,8 @@ export default {
     'components.canvas.node.image.image.mask.chrome.93e7ce2d': '图片编辑模型',
     'components.canvas.node.image.image.mask.chrome.9657b90a': '请先上传或生成源图片',
     'components.canvas.node.image.image.mask.chrome.a5b362c6': '橡皮擦',
-    'components.canvas.node.image.image.mask.chrome.b32b269a': '请擦除图中品红色半透明标记区域的内容，自然修补背景与周围纹理，不要改变未标记区域。清晰度 {p0}，比例 {p1}。',
+    'components.canvas.node.image.image.mask.chrome.b32b269a':
+        '请擦除图中品红色半透明标记区域的内容，自然修补背景与周围纹理，不要改变未标记区域。清晰度 {p0}，比例 {p1}。',
     'components.canvas.node.image.image.mask.chrome.b6b25eeb': '笔刷粗细',
     'components.canvas.node.image.image.mask.chrome.b74d2b6a': '{p0}张',
     'components.canvas.node.image.image.mask.chrome.bf3cb500': '蒙版尚未就绪，请稍后再试',
@@ -1547,8 +1637,10 @@ export default {
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.000894d0': '取消',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f': '图层分离提交失败',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.0e5c0f55': '暂无可用模型',
-    'components.canvas.node.image.layer.split.canvas.layer.split.dock.140c4ee4': '暂无可用的图层分离模型，请检查业务模型配置',
-    'components.canvas.node.image.layer.split.canvas.layer.split.dock.1614b325': '选区{p0}：左上角({p1}%,{p2}%)，宽高({p3}%,{p4}%)',
+    'components.canvas.node.image.layer.split.canvas.layer.split.dock.140c4ee4':
+        '暂无可用的图层分离模型，请检查业务模型配置',
+    'components.canvas.node.image.layer.split.canvas.layer.split.dock.1614b325':
+        '选区{p0}：左上角({p1}%,{p2}%)，宽高({p3}%,{p4}%)',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.17775bee': '模型',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.18b07bae': '识别文字及样式',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.1ec4b019': '当前账号只有查看权限',
@@ -1559,7 +1651,8 @@ export default {
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.4584a0ed': '请先在图片上框选想要拆分的对象',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.4aa2f8f6': '画布账号或连接已变化，请重新报价',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.4d809de5': '确认拆分',
-    'components.canvas.node.image.layer.split.canvas.layer.split.dock.63692e07': '先在图片上框选想要拆分的对象，再描述图层',
+    'components.canvas.node.image.layer.split.canvas.layer.split.dock.63692e07':
+        '先在图片上框选想要拆分的对象，再描述图层',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.6a0de685': '最多输出张数需在 {p0} 至 {p1} 之间',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.6bf541d2': '等待图层分离任务',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.6eb19cb8': '原图节点正在生成中',
@@ -1575,21 +1668,25 @@ export default {
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.d15b92c8': '请完善当前参数',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.dc207490': '请填写图层分离提示词',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.df2ac977': '图层分离模型加载失败',
-    'components.canvas.node.image.layer.split.canvas.layer.split.dock.e15eb3fc': '将主体分离成可编辑的透明图层并补全底图',
-    'components.canvas.node.image.layer.split.canvas.layer.split.dock.ed14b29a': '画布连接尚未就绪，连接后将重新读取模型',
+    'components.canvas.node.image.layer.split.canvas.layer.split.dock.e15eb3fc':
+        '将主体分离成可编辑的透明图层并补全底图',
+    'components.canvas.node.image.layer.split.canvas.layer.split.dock.ed14b29a':
+        '画布连接尚未就绪，连接后将重新读取模型',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.ed64c592': '暂无可用规格',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.ee5e93f1': '当前账号没有画布生成权限',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.f2b262ff': '框选区域预览',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.fc11012b': '清晰度',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.ff71d3a9': '所选模型未配置可用清晰度',
     'components.canvas.node.image.layer.split.canvas.layer.split.dock.selectionSeparator': '；',
-    'components.canvas.node.image.layer.split.canvas.layer.split.recovery.68d1d009': '图层结果仍在持久化，请稍后重新进入画布恢复',
+    'components.canvas.node.image.layer.split.canvas.layer.split.recovery.68d1d009':
+        '图层结果仍在持久化，请稍后重新进入画布恢复',
     'components.canvas.node.image.layer.split.canvas.layer.split.recovery.7e8d8b55': '图层结果恢复失败',
     'components.canvas.node.image.layer.split.layer.compose.chrome.b6d19a53': '图层合并',
     'components.canvas.node.image.layer.split.layer.compose.chrome.f55db0ee': '图层编辑·顶部',
     'components.canvas.node.image.layer.split.layer.compose.dock.a1a09172': '合并',
     'components.canvas.node.image.layer.split.layer.compose.dock.b6d19a53': '图层合并',
-    'components.canvas.node.image.layer.split.layer.compose.dock.b895d9b0': '调整图层位置或尺寸，合并生成新图片（不消耗积分）',
+    'components.canvas.node.image.layer.split.layer.compose.dock.b895d9b0':
+        '调整图层位置或尺寸，合并生成新图片（不消耗积分）',
     'components.canvas.node.image.layer.split.layer.compose.overlay.32c5755f': '缩放图层-{p0}',
     'components.canvas.node.image.layer.split.layer.compose.top.toolbar.0d297e24': '放大铺满',
     'components.canvas.node.image.layer.split.layer.compose.top.toolbar.574513bc': '旋转',
@@ -1603,7 +1700,8 @@ export default {
     'components.canvas.node.image.layer.split.layer.split.dock.000894d0': '取消',
     'components.canvas.node.image.layer.split.layer.split.dock.8eb433e2': '区',
     'components.canvas.node.image.layer.split.layer.split.dock.8fd031c9': '选区 {p0}',
-    'components.canvas.node.image.layer.split.layer.split.dock.a43a4f3e': '描述或框选希望拆分的图层，留空将自动识别并拆分',
+    'components.canvas.node.image.layer.split.layer.split.dock.a43a4f3e':
+        '描述或框选希望拆分的图层，留空将自动识别并拆分',
     'components.canvas.node.image.layer.split.layer.split.dock.a68f0996': '图层分离面板',
     'components.canvas.node.image.layer.split.layer.split.dock.b24494e8': '图层分离',
     'components.canvas.node.image.layer.split.layer.split.dock.d93e8b14': '拆分',
@@ -1631,7 +1729,8 @@ export default {
     'components.canvas.node.image.node.media.image.tools.aaa57ca2': '配置参数生成高清图像',
     'components.canvas.node.image.node.media.image.tools.b24494e8': '图层分离',
     'components.canvas.node.image.node.media.image.tools.bbca33fa': '多角度',
-    'components.canvas.node.image.node.media.image.tools.c3e6b21b': '客观描述图片中的主体、构图、色彩和光照；无法确认的内容不要推测。',
+    'components.canvas.node.image.node.media.image.tools.c3e6b21b':
+        '客观描述图片中的主体、构图、色彩和光照；无法确认的内容不要推测。',
     'components.canvas.node.image.node.media.image.tools.c3e9d5fd': '抠图失败，请重试',
     'components.canvas.node.image.node.media.image.tools.d872bf82': '当前账号不能使用画布图层分离',
     'components.canvas.node.image.node.media.image.tools.da14304f': 'AI 工具',
@@ -1792,7 +1891,8 @@ export default {
     'components.canvas.node.node.generator.controls.64ed91cd': '描述希望得到的内容、构图和氛围',
     'components.canvas.node.node.generator.controls.6a4d599a': '请在任务区使用后端取消',
     'components.canvas.node.node.generator.controls.75a33954': '{p0}生成描述',
-    'components.canvas.node.node.generator.controls.8cace62d': '此旧生成面板没有真实业务绑定，请使用节点 Composer 中的图片/视频工具',
+    'components.canvas.node.node.generator.controls.8cace62d':
+        '此旧生成面板没有真实业务绑定，请使用节点 Composer 中的图片/视频工具',
     'components.canvas.node.node.generator.controls.92d79778': '本地预计约 {p0} 积分',
     'components.canvas.node.node.generator.controls.cabd12cb': '克制电影感',
     'components.canvas.node.node.generator.controls.ef082895': '声音风格',
@@ -1860,18 +1960,23 @@ export default {
     'components.canvas.node.script.script.node.preview.e5f06bc7': '{p0}内容为空',
     'components.canvas.node.script.script.node.workspace.modal.000894d0': '取消',
     'components.canvas.node.script.script.node.workspace.modal.07efe149': '编辑{p0}',
-    'components.canvas.node.script.script.node.workspace.modal.13937cfe': '当前未保存草稿将被替换，请先复制需要保留的内容。',
+    'components.canvas.node.script.script.node.workspace.modal.13937cfe':
+        '当前未保存草稿将被替换，请先复制需要保留的内容。',
     'components.canvas.node.script.script.node.workspace.modal.1481223d': '文本工作区',
     'components.canvas.node.script.script.node.workspace.modal.163d0d0c': '继续编辑',
     'components.canvas.node.script.script.node.workspace.modal.168ebb51': 'Agent 暂未返回可替换内容',
-    'components.canvas.node.script.script.node.workspace.modal.2ed20236': 'Agent 未返回完整的多批注修改结果，请补充要求后重新生成',
+    'components.canvas.node.script.script.node.workspace.modal.2ed20236':
+        'Agent 未返回完整的多批注修改结果，请补充要求后重新生成',
     'components.canvas.node.script.script.node.workspace.modal.39fb1497': '剧本',
-    'components.canvas.node.script.script.node.workspace.modal.40582e37': '确认后将更新左侧草稿，记得点击「保存」同步到节点。',
+    'components.canvas.node.script.script.node.workspace.modal.40582e37':
+        '确认后将更新左侧草稿，记得点击「保存」同步到节点。',
     'components.canvas.node.script.script.node.workspace.modal.434f7d5c': '可直接修改正文，保存后写入节点',
     'components.canvas.node.script.script.node.workspace.modal.464d9dc9': '保留草稿',
-    'components.canvas.node.script.script.node.workspace.modal.48fa79aa': '带入 Agent 文档会覆盖左侧草稿内容；保存后才会写入节点。',
+    'components.canvas.node.script.script.node.workspace.modal.48fa79aa':
+        '带入 Agent 文档会覆盖左侧草稿内容；保存后才会写入节点。',
     'components.canvas.node.script.script.node.workspace.modal.49e99d45': '你仍可在左侧直接编辑并保存到节点。',
-    'components.canvas.node.script.script.node.workspace.modal.4fae72db': '节点正文已更新。你的未保存草稿已保留，请核对后处理冲突。',
+    'components.canvas.node.script.script.node.workspace.modal.4fae72db':
+        '节点正文已更新。你的未保存草稿已保留，请核对后处理冲突。',
     'components.canvas.node.script.script.node.workspace.modal.5b4f366c': '保存',
     'components.canvas.node.script.script.node.workspace.modal.5d549bfd': '关闭',
     'components.canvas.node.script.script.node.workspace.modal.60c92bb0': '请先在左侧选中要批注的剧本段落',
@@ -1894,10 +1999,12 @@ export default {
     'components.canvas.node.script.script.node.workspace.modal.af904507': '已替换所选段落',
     'components.canvas.node.script.script.node.workspace.modal.b37cfe13': '剧本工作区',
     'components.canvas.node.script.script.node.workspace.modal.b8d230cc': '正文',
-    'components.canvas.node.script.script.node.workspace.modal.cb6bf2d3': '当前为本地剧本节点。关联项目后，可在右侧使用 Agent 修改、选段批注与重新生成。',
+    'components.canvas.node.script.script.node.workspace.modal.cb6bf2d3':
+        '当前为本地剧本节点。关联项目后，可在右侧使用 Agent 修改、选段批注与重新生成。',
     'components.canvas.node.script.script.node.workspace.modal.cbb2fdf4': '当前{p0}有未保存改动，关闭后将丢失。',
     'components.canvas.node.script.script.node.workspace.modal.e0e6163c': '载入最新节点正文？',
-    'components.canvas.node.script.script.node.workspace.modal.e272c93a': '描述你想如何修改剧本，或在左侧选段后在此提出批注要求。',
+    'components.canvas.node.script.script.node.workspace.modal.e272c93a':
+        '描述你想如何修改剧本，或在左侧选段后在此提出批注要求。',
     'components.canvas.node.script.script.node.workspace.modal.e50dc700': '取消编辑',
     'components.canvas.node.script.script.node.workspace.modal.f14364df': '该选段已在批注列表中',
     'components.canvas.node.script.script.node.workspace.modal.f62ce4a0': '该选段与已有批注重叠，请重新选择',
@@ -1917,7 +2024,8 @@ export default {
     'components.canvas.node.smart.edit.smart.edit.editor.652b4a0a': '取消导出 {p0}%',
     'components.canvas.node.smart.edit.smart.edit.editor.6c8d14ef': '正在载入素材…',
     'components.canvas.node.smart.edit.smart.edit.editor.706a8603': '暂停',
-    'components.canvas.node.smart.edit.smart.edit.editor.783f1b23': '正在整理素材，完成后可继续精修；关闭精修台不会中断作业。',
+    'components.canvas.node.smart.edit.smart.edit.editor.783f1b23':
+        '正在整理素材，完成后可继续精修；关闭精修台不会中断作业。',
     'components.canvas.node.smart.edit.smart.edit.editor.79e3a638': '后分割',
     'components.canvas.node.smart.edit.smart.edit.editor.7ec981d8': '＋ 添加轨道内容',
     'components.canvas.node.smart.edit.smart.edit.editor.7f9b86d3': '导出达芬奇工程 · FCPXML',
@@ -1931,7 +2039,8 @@ export default {
     'components.canvas.node.smart.edit.smart.edit.editor.bf3365be': '导出到本地 · MP4',
     'components.canvas.node.smart.edit.smart.edit.editor.c3674cb6': '输入字幕',
     'components.canvas.node.smart.edit.smart.edit.editor.d7ff38f7': '吸附',
-    'components.canvas.node.smart.edit.smart.edit.editor.e0b899c5': '服务端合成中，可继续编辑；改动后的时间轴不会被这次成片覆盖',
+    'components.canvas.node.smart.edit.smart.edit.editor.e0b899c5':
+        '服务端合成中，可继续编辑；改动后的时间轴不会被这次成片覆盖',
     'components.canvas.node.smart.edit.smart.edit.editor.e17ed891': '放大时间轴',
     'components.canvas.node.smart.edit.smart.edit.editor.e4d6bc4e': '前分割',
     'components.canvas.node.smart.edit.smart.edit.editor.e4e6deba': '正在读取素材时长…',
@@ -1942,7 +2051,8 @@ export default {
     'components.canvas.node.smart.edit.smart.edit.inspector.0318c7ef': '音量',
     'components.canvas.node.smart.edit.smart.edit.inspector.03ce90fc': '叠化',
     'components.canvas.node.smart.edit.smart.edit.inspector.03eddd19': '片段属性',
-    'components.canvas.node.smart.edit.smart.edit.inspector.04e552a4': '选择片段以调整裁切、音量与效果。拖动片段边缘可裁切，也可在此精确输入。',
+    'components.canvas.node.smart.edit.smart.edit.inspector.04e552a4':
+        '选择片段以调整裁切、音量与效果。拖动片段边缘可裁切，也可在此精确输入。',
     'components.canvas.node.smart.edit.smart.edit.inspector.084ac42a': '无',
     'components.canvas.node.smart.edit.smart.edit.inspector.0a514dc1': '源出点（秒）',
     'components.canvas.node.smart.edit.smart.edit.inspector.15dc5743': '转场时长（秒）',
@@ -2053,7 +2163,8 @@ export default {
     'components.canvas.node.touch.edit.touch.edit.content.dock.6c282879': '元素编辑模型',
     'components.canvas.node.touch.edit.touch.edit.content.dock.8afb1e5c': '请先添加编辑内容',
     'components.canvas.node.touch.edit.touch.edit.content.dock.8fbc08e8': '元素编辑提交失败',
-    'components.canvas.node.touch.edit.touch.edit.content.dock.a2f2739d': '当前画布图片接口仅支持区域修改，暂不支持移动元素',
+    'components.canvas.node.touch.edit.touch.edit.content.dock.a2f2739d':
+        '当前画布图片接口仅支持区域修改，暂不支持移动元素',
     'components.canvas.node.touch.edit.touch.edit.content.dock.a4f8c7a2': '待添加',
     'components.canvas.node.touch.edit.touch.edit.content.dock.acc9a9cd': '选区',
     'components.canvas.node.touch.edit.touch.edit.content.dock.bca08862': '暂无可用的元素编辑模型',
@@ -2130,7 +2241,8 @@ export default {
     'components.canvas.node.video.video.depth.intro.32bfe86c': '前后对比演示素材待配置',
     'components.canvas.node.video.video.depth.intro.32e7d2b2': '深度动作捕捉视频演示',
     'components.canvas.node.video.video.depth.intro.675e9440': '原视频',
-    'components.canvas.node.video.video.depth.intro.df770b62': '提取视频深度信息，为镜头运动、人物动作和空间关系提供参考，减少原视频细节对生成结果的干扰。',
+    'components.canvas.node.video.video.depth.intro.df770b62':
+        '提取视频深度信息，为镜头运动、人物动作和空间关系提供参考，减少原视频细节对生成结果的干扰。',
     'components.canvas.node.video.video.depth.intro.ec43c3ef': '深度动作捕捉',
     'components.canvas.node.video.video.edit.dock.099cf0ad': '框选说明',
     'components.canvas.node.video.video.edit.dock.1cbbbe94': '免费',
@@ -2308,7 +2420,8 @@ export default {
     'components.create.create.flow.shell.create.flow.toolbar.9808817b': '发布至案例广场',
     'components.create.create.flow.shell.create.flow.toolbar.c4b94fe5': '导出分段素材',
     'components.create.create.flow.shell.use.create.flow.global.tasks.003847fa': '分镜图提示词续生已提交',
-    'components.create.create.flow.shell.use.create.flow.global.tasks.4f31ecaf': '停止接口未就绪（404），已仅停止本页进度展示',
+    'components.create.create.flow.shell.use.create.flow.global.tasks.4f31ecaf':
+        '停止接口未就绪（404），已仅停止本页进度展示',
     'components.create.create.flow.shell.use.create.flow.global.tasks.64b47999': '任务ID无效，无法停止',
     'components.create.create.flow.shell.use.create.flow.global.tasks.7978b694': '续生失败',
     'components.create.create.flow.shell.use.create.flow.global.tasks.95239998': '分镜续生已提交',
@@ -2316,13 +2429,15 @@ export default {
     'components.create.create.flow.shell.use.create.flow.global.tasks.ab30a803': '任务ID无效，无法重新开始',
     'components.create.create.flow.shell.use.create.flow.global.tasks.ae6383fd': '分镜视频续生已提交',
     'components.create.create.flow.shell.use.create.flow.global.tasks.af7b17fa': '分镜视频提示词续生已提交',
-    'components.create.create.flow.shell.use.create.flow.global.tasks.ccd8b609': '停止任务请求失败，已仅停止本页进度展示',
+    'components.create.create.flow.shell.use.create.flow.global.tasks.ccd8b609':
+        '停止任务请求失败，已仅停止本页进度展示',
     'components.create.create.flow.shell.use.create.flow.global.tasks.d070ab59': '智能提取续跑已提交',
     'components.create.create.flow.shell.use.create.flow.global.tasks.d9b0b5b0': '续生已提交',
     'components.create.create.flow.shell.use.create.flow.global.tasks.dd6c01e4': '任务ID无效，无法续生',
     'components.create.create.flow.shell.use.create.flow.global.tasks.ea473ebf': '正在重新生成...',
     'components.create.create.flow.shell.use.create.flow.publish.export.000894d0': '取消',
-    'components.create.create.flow.shell.use.create.flow.publish.export.1cf372ce': '下载成功；新片需重新提交审核（线上仍展示旧版）',
+    'components.create.create.flow.shell.use.create.flow.publish.export.1cf372ce':
+        '下载成功；新片需重新提交审核（线上仍展示旧版）',
     'components.create.create.flow.shell.use.create.flow.publish.export.276b46df': '确定',
     'components.create.create.flow.shell.use.create.flow.publish.export.2da7c8a3': '成片下载失败',
     'components.create.create.flow.shell.use.create.flow.publish.export.409729c4': '正在下载中...',
@@ -2330,7 +2445,8 @@ export default {
     'components.create.create.flow.shell.use.create.flow.publish.export.643737d9': '下载成功',
     'components.create.create.flow.shell.use.create.flow.publish.export.796fe8c2': '暂无可保存的成片',
     'components.create.create.flow.shell.use.create.flow.publish.export.a09edda9': '缺少项目信息，无法发布',
-    'components.create.create.flow.shell.use.create.flow.publish.export.a85cf5a8': '您确定将发布的新版内容会替换旧版内容吗？',
+    'components.create.create.flow.shell.use.create.flow.publish.export.a85cf5a8':
+        '您确定将发布的新版内容会替换旧版内容吗？',
     'components.create.create.flow.shell.use.create.flow.publish.export.dee05326': '预览页尚未就绪，请稍后再试',
     'components.create.project.preview.public.project.preview.provider.30e8b110': '暂时无法查看工程',
     'components.create.project.preview.public.project.preview.provider.679546b5': '工程预览加载失败',
@@ -2461,8 +2577,10 @@ export default {
     'components.layout.theme.preference.d886262b': '外观',
     'components.previz.previz.adoption.scope.dialog.025ed81b': '显示更多对象（{p0}/{p1}）',
     'components.previz.previz.adoption.scope.dialog.11379d66': '用所选结果重建场景',
-    'components.previz.previz.adoption.scope.dialog.7354a91b': '已选择 {p0} 个对象。选中的组合可整体拖动，也能展开编辑内部零件。',
-    'components.previz.previz.adoption.scope.dialog.8278b7d5': '这个历史构建没有记录新增或替换范围。请选择要加入的组合或物体，原场景会保留；组合已经包含它的零件。',
+    'components.previz.previz.adoption.scope.dialog.7354a91b':
+        '已选择 {p0} 个对象。选中的组合可整体拖动，也能展开编辑内部零件。',
+    'components.previz.previz.adoption.scope.dialog.8278b7d5':
+        '这个历史构建没有记录新增或替换范围。请选择要加入的组合或物体，原场景会保留；组合已经包含它的零件。',
     'components.previz.previz.adoption.scope.dialog.89b8a51c': '搜索人物、房屋或零件…',
     'components.previz.previz.adoption.scope.dialog.c7b652e6': '搜索生成对象',
     'components.previz.previz.adoption.scope.dialog.d75a7216': '暂不采用',
@@ -2578,17 +2696,21 @@ export default {
     'components.previz.previz.editor.60880dd4': '720p，要求浏览器支持 WebCodecs',
     'components.previz.previz.editor.6105332d': '修订 {p0}',
     'components.previz.previz.editor.61165787': '构建采用范围与编辑基线不一致，结果已保留',
-    'components.previz.previz.editor.624d0f6a': '生成期间工程已有编辑，本次构建未覆盖这些改动；产物已保留，请核对当前工程后明确采用范围',
+    'components.previz.previz.editor.624d0f6a':
+        '生成期间工程已有编辑，本次构建未覆盖这些改动；产物已保留，请核对当前工程后明确采用范围',
     'components.previz.previz.editor.6548e813': '场景搭建',
     'components.previz.previz.editor.6da6187b': '重新读取',
     'components.previz.previz.editor.6e7367db': '导出格式',
-    'components.previz.previz.editor.6ed724e0': '标注绑定第 {p0} 帧和当时选中对象；作为下一轮上下文，不直接修改三维场景。',
+    'components.previz.previz.editor.6ed724e0':
+        '标注绑定第 {p0} 帧和当时选中对象；作为下一轮上下文，不直接修改三维场景。',
     'components.previz.previz.editor.729355c0': '当前文本模型费用说明',
     'components.previz.previz.editor.778cd73a': '助手工程响应缺少项目标识',
-    'components.previz.previz.editor.77ace298': '模型保留层级、骨骼和动画。要按图片搭建，请在场景搭建对话中添加参考图。',
+    'components.previz.previz.editor.77ace298':
+        '模型保留层级、骨骼和动画。要按图片搭建，请在场景搭建对话中添加参考图。',
     'components.previz.previz.editor.791f0919': '对象编辑已同步到工作副本',
     'components.previz.previz.editor.7bf033c5': '保留最近 20 个场景版本。恢复产生新版本，可撤销；不会回退工程修订号。',
-    'components.previz.previz.editor.7ce05ec8': '提供镜头布局、人物站位和运镜建议；暂不读取或修改当前 3D 工程，不生成或导出场景。',
+    'components.previz.previz.editor.7ce05ec8':
+        '提供镜头布局、人物站位和运镜建议；暂不读取或修改当前 3D 工程，不生成或导出场景。',
     'components.previz.previz.editor.7d66e9fe': 'MP4 · 本地精确逐帧 / H.264',
     'components.previz.previz.editor.7e5b78fa': '当前工程为只读，不能添加机位',
     'components.previz.previz.editor.80f1b9f0': '恢复为新版本',
@@ -2601,7 +2723,8 @@ export default {
     'components.previz.previz.editor.8c695ab6': '视口尚未准备好',
     'components.previz.previz.editor.8d410e09': '{p0}生成结果已保存，请选择采用方式。',
     'components.previz.previz.editor.8e18fb42': '载入期间场景已修改，生成结果已保留；请确认当前场景后重新载入',
-    'components.previz.previz.editor.8f03546d': '替换保留模型根位置及工程镜头。无法匹配的镜头引用仍需先调整；不会静默丢弃。采用后可撤销。',
+    'components.previz.previz.editor.8f03546d':
+        '替换保留模型根位置及工程镜头。无法匹配的镜头引用仍需先调整；不会静默丢弃。采用后可撤销。',
     'components.previz.previz.editor.8f51f981': '重新同步会话',
     'components.previz.previz.editor.9030a5c7': '场景已变化，请重新拖动关键帧',
     'components.previz.previz.editor.913cb5e8': '费用说明',
@@ -2694,8 +2817,10 @@ export default {
     'components.previz.previz.glb.object.inspector.bce0d955': '模型内部对象',
     'components.previz.previz.glb.object.inspector.e14ae6db': '内部位移',
     'components.previz.previz.glb.object.inspector.e3f1c46b': '此模型没有可用的稳定对象标识，可继续整体编辑。',
-    'components.previz.previz.glb.object.inspector.ecb73bd2': '从左侧对象树或视口选择人物、房屋、车辆等组合；按住 Alt 点击可选择内部零件。',
-    'components.previz.previz.glb.object.inspector.fd6ce39c': '跟随下方时间轴播放。单片段关闭循环时停在末帧；切换不会修改原始动画。',
+    'components.previz.previz.glb.object.inspector.ecb73bd2':
+        '从左侧对象树或视口选择人物、房屋、车辆等组合；按住 Alt 点击可选择内部零件。',
+    'components.previz.previz.glb.object.inspector.fd6ce39c':
+        '跟随下方时间轴播放。单片段关闭循环时停在末帧；切换不会修改原始动画。',
     'components.previz.previz.inspector.05efb283': '切镜时间（秒）',
     'components.previz.previz.inspector.094d8fb2': '固定瞄准点',
     'components.previz.previz.inspector.1474071a': '进入此机位预览',
@@ -2738,7 +2863,8 @@ export default {
     'components.previz.previz.inspector.91e9b303': '灯光类型',
     'components.previz.previz.inspector.935657c4': '镜头瞄准方式',
     'components.previz.previz.inspector.9dd2bbd8': '机位随主体移动',
-    'components.previz.previz.inspector.a4a0ba6b': '机位朝向由瞄准点或主体中心决定。启用移动后请调整跟随偏移；关闭时保留当前机位位置。预演与导出共用此机位。',
+    'components.previz.previz.inspector.a4a0ba6b':
+        '机位朝向由瞄准点或主体中心决定。启用移动后请调整跟随偏移；关闭时保留当前机位位置。预演与导出共用此机位。',
     'components.previz.previz.inspector.a522d513': '层级关系',
     'components.previz.previz.inspector.aa41a20c': '阶跃',
     'components.previz.previz.inspector.af1a3069': '人物动作',
@@ -2761,7 +2887,8 @@ export default {
     'components.previz.previz.inspector.f54cafe9': '挥手',
     'components.previz.previz.inspector.fa450aa5': '机位随主体移动',
     'components.previz.previz.inspector.fa611210': '聚光灯',
-    'components.previz.previz.inspector.fd4bbc02': '行走和跑步随位置轨道运动，抵达终点后停止摆臂。坐姿需要手动匹配座椅位置。',
+    'components.previz.previz.inspector.fd4bbc02':
+        '行走和跑步随位置轨道运动，抵达终点后停止摆臂。坐姿需要手动匹配座椅位置。',
     'components.previz.previz.inspector.fe5eceaf': '外观与动作',
     'components.previz.previz.inspector.fe9ea51c': '对象已锁定，请在对象列表解锁后编辑。',
     'components.previz.previz.inspector.frame-size': '{p0}f ×',
@@ -2790,13 +2917,15 @@ export default {
     'components.previz.previz.preview.result.90765094': ' · 使用预览补光',
     'components.previz.previz.preview.result.90a6121d': '场景预览完整图片',
     'components.previz.previz.preview.result.a07e4d72': '预览图片格式无效',
-    'components.previz.previz.preview.result.a3d6d218': '此图对应构建时的固定编辑版本；之后的调整以当前视口为准。单帧不代表整段动画已验收。',
+    'components.previz.previz.preview.result.a3d6d218':
+        '此图对应构建时的固定编辑版本；之后的调整以当前视口为准。单帧不代表整段动画已验收。',
     'components.previz.previz.preview.result.d357ffdd': '场景单帧预览',
     'components.previz.previz.preview.result.d79efde5': '放大场景预览',
     'components.previz.previz.preview.result.f99d2043': '{p0}×{p1} · {p2} 秒{p3}{p4}',
     'components.previz.previz.server.projects.000894d0': '取消',
     'components.previz.previz.server.projects.00c215d9': '新建 3D预演',
-    'components.previz.previz.server.projects.0340b27a': '成员将无法访问该项目，已保存文件仍保留，可以恢复。有运行中或待核实任务时暂时不能移入。',
+    'components.previz.previz.server.projects.0340b27a':
+        '成员将无法访问该项目，已保存文件仍保留，可以恢复。有运行中或待核实任务时暂时不能移入。',
     'components.previz.previz.server.projects.0594752a': '导入工程',
     'components.previz.previz.server.projects.09aca074': '回收站',
     'components.previz.previz.server.projects.0c34dd57': '搜索项目',
@@ -2840,7 +2969,8 @@ export default {
     'components.previz.previz.server.projects.f58e9cdf': '项目已恢复，原场景、源码和成员设置保留。',
     'components.previz.previz.server.projects.f7d9ce74': '服务器项目',
     'components.previz.previz.server.projects.no-search-results': '已加载的项目中没有匹配结果',
-    'components.previz.previz.server.projects.no-search-results-more': '已加载的项目中没有匹配结果，可以继续加载更多项目。',
+    'components.previz.previz.server.projects.no-search-results-more':
+        '已加载的项目中没有匹配结果，可以继续加载更多项目。',
     'components.previz.previz.shot.clip.05db3fac': '镜头 {p0} {p1}',
     'components.previz.previz.shot.clip.20f3bee5': '结束',
     'components.previz.previz.shot.clip.34505433': '拖动调整镜头边界，方向键微调，Shift 十帧',
@@ -2868,11 +2998,13 @@ export default {
     'components.previz.use.previz.cloud.save.7fbd6ba8': '正在保存到服务器',
     'components.previz.use.previz.cloud.save.8f7456ca': '正在核对服务器版本',
     'components.previz.use.previz.cloud.save.df1aaecf': '此项目为只读权限，不能保存到服务器',
-    'components.previz.use.previz.cloud.save.e6af9e94': '服务器已有更新版本，请先导出本机备份，再返回项目列表重新打开核对；本机工作副本保留',
+    'components.previz.use.previz.cloud.save.e6af9e94':
+        '服务器已有更新版本，请先导出本机备份，再返回项目列表重新打开核对；本机工作副本保留',
     'components.previz.use.previz.cloud.save.f2d9bcd8': '正在同步服务器对象编辑，请同步完成后再保存；本机草稿保留',
     'components.previz.use.previz.cloud.save.fc17ce91': '仅本机工作副本',
     'components.previz.use.previz.cloud.save.ffefb674': '核对历史修订期间场景已修改，请重新保存；本机草稿保留',
-    'components.previz.use.previz.session.10d1bd3f': '检测到未保存草稿及其他窗口的新版本。草稿已保留，请另存副本或重新载入。',
+    'components.previz.use.previz.session.10d1bd3f':
+        '检测到未保存草稿及其他窗口的新版本。草稿已保留，请另存副本或重新载入。',
     'components.previz.use.previz.session.1e014008': '恢复草稿空间不足，正在尝试工程库保存；请导出工程包备份',
     'components.previz.use.previz.session.3cef4381': '正在保存到本机',
     'components.previz.use.previz.session.493ecc8a': '已恢复上次未保存的本地草稿',
@@ -2887,7 +3019,8 @@ export default {
     'components.share.agent.conversation.agent.conversation.viewport.a43735c8': '继续上拉查看更早对话',
     'components.share.agent.conversation.agent.conversation.viewport.f6c28031': '正在读取更早对话…',
     'components.share.agent.conversation.agent.paused.runtime.notice.090a6e5e': '恢复生成',
-    'components.share.agent.conversation.agent.paused.runtime.notice.1e3e207d': '任务仍在后台处理，恢复后会继续展示生成内容',
+    'components.share.agent.conversation.agent.paused.runtime.notice.1e3e207d':
+        '任务仍在后台处理，恢复后会继续展示生成内容',
     'components.share.agent.conversation.agent.paused.runtime.notice.75a08ba4': '已暂停接收',
     'components.share.agent.conversation.agent.paused.runtime.notice.803bdf43': '停止生成',
     'components.share.agent.conversation.agent.response.stopped.divider.c441e324': '你已停止本次回复',
@@ -3000,7 +3133,8 @@ export default {
     'components.share.picker.skill.picker.popover.5ec598ff': '暂无可用 Skill',
     'components.share.picker.skill.picker.popover.80f52d33': '选择 Skill',
     'components.share.picker.skill.picker.popover.ca03b1cf': '重新加载',
-    'components.share.publication.publication.form.feedback.5928edf1': '上次提交结果尚未确认，请重试核实原请求，避免重复发布。',
+    'components.share.publication.publication.form.feedback.5928edf1':
+        '上次提交结果尚未确认，请重试核实原请求，避免重复发布。',
     'components.share.publication.publication.history.00d8669c': '审核说明',
     'components.share.publication.publication.history.212e800b': '已取消',
     'components.share.publication.publication.history.2e5b28e2': '加载更多记录',
@@ -3008,7 +3142,8 @@ export default {
     'components.share.publication.publication.history.39236c7e': '暂无发布记录',
     'components.share.publication.publication.history.3a081435': '正在加载发布记录…',
     'components.share.publication.publication.history.3f3530cd': '当前公开',
-    'components.share.publication.publication.history.4f425344': '每条记录对应提交时的固定版本，查看历史不会修改当前草稿。',
+    'components.share.publication.publication.history.4f425344':
+        '每条记录对应提交时的固定版本，查看历史不会修改当前草稿。',
     'components.share.publication.publication.history.58cffa0f': '审核未通过',
     'components.share.publication.publication.history.640ec90f': '查看固定版本 ↗',
     'components.share.publication.publication.history.8069fc42': '审核通过',
@@ -3027,7 +3162,8 @@ export default {
     'components.share.publication.publish.case.plaza.modal.34bfd127': '上传封面',
     'components.share.publication.publish.case.plaza.modal.3938bb14': '确认发布',
     'components.share.publication.publish.case.plaza.modal.404f67c8': '缺少项目信息',
-    'components.share.publication.publish.case.plaza.modal.5105a322': '访客可读取审核通过的流程快照；之后编辑草稿不会改变该版本。',
+    'components.share.publication.publish.case.plaza.modal.5105a322':
+        '访客可读取审核通过的流程快照；之后编辑草稿不会改变该版本。',
     'components.share.publication.publish.case.plaza.modal.635f24a0': '更新项目失败',
     'components.share.publication.publish.case.plaza.modal.66205332': '公开画布',
     'components.share.publication.publish.case.plaza.modal.67e74afc': '作品描述',
@@ -3035,8 +3171,10 @@ export default {
     'components.share.publication.publish.case.plaza.modal.6d143080': '只能上传图片文件',
     'components.share.publication.publish.case.plaza.modal.76759768': '上传中…',
     'components.share.publication.publish.case.plaza.modal.799dbd1f': '画布已公开',
-    'components.share.publication.publish.case.plaza.modal.8f0951b6': '只复制到预览时间线，不包含最终成片；复制者需自行合成导出。',
-    'components.share.publication.publish.case.plaza.modal.910871ac': '请上传作品封面并填写介绍，发布后将在案例广场展示。',
+    'components.share.publication.publish.case.plaza.modal.8f0951b6':
+        '只复制到预览时间线，不包含最终成片；复制者需自行合成导出。',
+    'components.share.publication.publish.case.plaza.modal.910871ac':
+        '请上传作品封面并填写介绍，发布后将在案例广场展示。',
     'components.share.publication.publish.case.plaza.modal.91dbc313': '加载项目信息失败',
     'components.share.publication.publish.case.plaza.modal.922df82d': '发布信息已保存，画布未公开',
     'components.share.publication.publish.case.plaza.modal.9808817b': '发布至案例广场',
@@ -3147,7 +3285,8 @@ export default {
     'components.steps.batch.generate.storyboard.modal.a3e25cea': '批量删除分镜图',
     'components.steps.batch.generate.storyboard.modal.b3cdcdb3': '批量删除分镜视频',
     'components.steps.batch.generate.storyboard.modal.bac9f814': '请选择智能体',
-    'components.steps.batch.generate.storyboard.modal.bf4c65e1': '请选择需要删除的分镜，删除后将同步移除对应的分镜脚本、视频和配音',
+    'components.steps.batch.generate.storyboard.modal.bf4c65e1':
+        '请选择需要删除的分镜，删除后将同步移除对应的分镜脚本、视频和配音',
     'components.steps.batch.generate.storyboard.modal.c8d0194f': '请选择生视频模型',
     'components.steps.batch.generate.storyboard.modal.d4608bfb': '可选择 ({p0}/{p1})',
     'components.steps.batch.generate.storyboard.modal.d6ec4659': '生成结果将更新到分镜图，历史记录可在生图历史中查看',
@@ -3219,7 +3358,8 @@ export default {
     'components.steps.create.first.step.modal.cd027a93': '保存中…',
     'components.steps.dialogue.draw.panel.2f8cd674': '仅支持 1 张参考图',
     'components.steps.dialogue.draw.panel.3a7b7e08': '导入参考图',
-    'components.steps.dialogue.draw.panel.e978f311': '请输入修改要求，例如：把画面改成夕阳氛围、人物表情更开心、增加气氛光效等',
+    'components.steps.dialogue.draw.panel.e978f311':
+        '请输入修改要求，例如：把画面改成夕阳氛围、人物表情更开心、增加气氛光效等',
     'components.steps.dubbing.edit.left.panel.043dc2e1': '配音音色：',
     'components.steps.dubbing.edit.left.panel.05980fc8': '共 {p0}',
     'components.steps.dubbing.edit.left.panel.077f80f5': '点击或拖拽音频文件到此区域',
@@ -3283,18 +3423,23 @@ export default {
     'components.steps.edit.scene.image.modal.e2ab9353': '导入图片',
     'components.steps.edit.scene.image.modal.e32e0c2c': '开始生图',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.002f8487': '设定卡生成仅支持角色形态',
-    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0063c0d1': '当前图片已失效，请关闭多机位弹窗后重试',
+    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0063c0d1':
+        '当前图片已失效，请关闭多机位弹窗后重试',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0970b0f4': '高清处理中…',
-    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0ca9563c': '请先选择平台生成或本地上传的角色图',
+    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0ca9563c':
+        '请先选择平台生成或本地上传的角色图',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.27ac9c01': '高清任务异常',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.3647bbaa': '角色设定卡已生成',
-    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.4126a8f4': '未找到形态图实例 ID，无法提交高清任务（请确认已同步到个人资产形态图）',
+    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.4126a8f4':
+        '未找到形态图实例 ID，无法提交高清任务（请确认已同步到个人资产形态图）',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.5cc78dde': '多机位生图完成',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44': '设定卡生成中…',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.822a47a6': '多机位生图失败',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9': '请先选择一张可用图片',
-    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.a5332872': '当前图片缺少形态信息，无法发起多机位生图',
-    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.b042ba81': '暂无可用多机位模型，请联系管理员配置 image_multi_view 功能池',
+    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.a5332872':
+        '当前图片缺少形态信息，无法发起多机位生图',
+    'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.b042ba81':
+        '暂无可用多机位模型，请联系管理员配置 image_multi_view 功能池',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bac9f814': '请选择智能体',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be0c3b60': '多机位生图中...',
     'components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be14e1d4': '高清任务失败',
@@ -3312,7 +3457,8 @@ export default {
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.4cb3632c': '确认删除',
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.697a70dd': '场景图{p0}',
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.8f7812b4': '标题已更新',
-    'components.steps.edit.scene.image.scene.modal.image.interaction.ops.a03e3473': '删除后端形态图失败，仅移除本地展示',
+    'components.steps.edit.scene.image.scene.modal.image.interaction.ops.a03e3473':
+        '删除后端形态图失败，仅移除本地展示',
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.a576a8eb': '图片名称同步失败',
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.c11e2022': '暂无图片可预览',
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.cc1709e2': '确定要删除这张图片吗？',
@@ -3322,7 +3468,8 @@ export default {
     'components.steps.edit.scene.image.scene.modal.image.interaction.ops.f6c84ff4': '同步个人资产形态图失败',
     'components.steps.edit.scene.image.scene.modal.image.persistence.ops.0a0beacf': '同步个人资产形态失败',
     'components.steps.edit.scene.image.scene.modal.image.persistence.ops.113ad52b': '取消主图失败',
-    'components.steps.edit.scene.image.scene.modal.image.persistence.ops.5ea9a603': '缺少形态ID，无法创建形态图（imageType={p0}, sceneIndex={p1}, currentImageIndex={p2}）',
+    'components.steps.edit.scene.image.scene.modal.image.persistence.ops.5ea9a603':
+        '缺少形态ID，无法创建形态图（imageType={p0}, sceneIndex={p1}, currentImageIndex={p2}）',
     'components.steps.edit.scene.image.scene.modal.image.persistence.ops.8e3570ce': '设置主图失败',
     'components.steps.edit.scene.image.scene.modal.import.images.11db7a4e': '图片已导入，请点击"{p0}"按钮确认添加',
     'components.steps.edit.scene.image.scene.modal.import.images.697a70dd': '场景图{p0}',
@@ -3383,7 +3530,8 @@ export default {
     'components.steps.edit.scene.image.use.scene.modal.generate.debc93cb': '正在准备…',
     'components.steps.edit.scene.image.use.scene.modal.image.actions.1107fbd3': '设置展示图失败，请稍后重试',
     'components.steps.edit.scene.image.use.scene.modal.image.actions.21675bb3': '已设置为主图',
-    'components.steps.edit.scene.image.use.scene.modal.image.actions.4722c8ac': '请先通过“本地上传图片”或“资源库导入”导入图片，再点击{p0}',
+    'components.steps.edit.scene.image.use.scene.modal.image.actions.4722c8ac':
+        '请先通过“本地上传图片”或“资源库导入”导入图片，再点击{p0}',
     'components.steps.edit.scene.image.use.scene.modal.image.actions.5d04bed8': '该图片尚未设置为展示图',
     'components.steps.edit.scene.image.use.scene.modal.image.actions.811f3d65': '已取消设置',
     'components.steps.edit.scene.image.use.scene.modal.image.actions.b250ad72': '场景图已添加',
@@ -3427,8 +3575,10 @@ export default {
     'components.steps.edit.storyboard.dubbing.generate.ops.541724d0': '文本朗读 | 配音 {p0} {p1} {p2}',
     'components.steps.edit.storyboard.dubbing.generate.ops.817d682d': '配音生成失败，请重试',
     'components.steps.edit.storyboard.dubbing.generate.ops.a18f2e95': '中性',
-    'components.steps.edit.storyboard.dubbing.generate.ops.c6e91653': '对口型视频已生成，请点击「设置为音画同步结果」确认使用',
-    'components.steps.edit.storyboard.dubbing.generate.ops.eb1ecbd0': '配音视频已生成，请点击「设置为音画同步结果」确认使用',
+    'components.steps.edit.storyboard.dubbing.generate.ops.c6e91653':
+        '对口型视频已生成，请点击「设置为音画同步结果」确认使用',
+    'components.steps.edit.storyboard.dubbing.generate.ops.eb1ecbd0':
+        '配音视频已生成，请点击「设置为音画同步结果」确认使用',
     'components.steps.edit.storyboard.dubbing.helpers.0338f0fa': '分镜视频{p0}',
     'components.steps.edit.storyboard.dubbing.helpers.13fbd660': '悲伤',
     'components.steps.edit.storyboard.dubbing.helpers.47873373': '分镜视频{p0}：未设置分镜',
@@ -3448,10 +3598,13 @@ export default {
     'components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159': '取消音画同步失败',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.000894d0': '取消',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.01c0b593': '本地配音：{p0}',
-    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.06cb8088': '暂无分镜视频，请先在「视频生成」步骤生成或选定视频',
-    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0ab3a6ec': '可在右侧点击「设置分镜音画同步结果」确认提交',
+    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.06cb8088':
+        '暂无分镜视频，请先在「视频生成」步骤生成或选定视频',
+    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0ab3a6ec':
+        '可在右侧点击「设置分镜音画同步结果」确认提交',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0f3020fb': '删除成功',
-    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.1ab3f237': '请使用文本朗读生成后，在卡片上点击「设置为音画同步结果」',
+    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.1ab3f237':
+        '请使用文本朗读生成后，在卡片上点击「设置为音画同步结果」',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.276b46df': '确定',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.296cdfff': '确认成功',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.30c9890a': '设置音画同步失败',
@@ -3464,7 +3617,8 @@ export default {
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.65abf5eb': '无音色',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.808279a7': '删除失败',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.8d7d5165': '产物未完成',
-    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.9db465a8': '确定要删除这条生成记录吗？删除后不可恢复。',
+    'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.9db465a8':
+        '确定要删除这条生成记录吗？删除后不可恢复。',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.a128e644': '当前记录无法删除',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.aa89f19c': '已删除',
     'components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.e4caf04a': '分镜信息异常，请刷新后重试',
@@ -3489,7 +3643,8 @@ export default {
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.33a8c177': '请输入内容',
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.381a22f9': '音色模型无效，请重新选择音色',
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.5c899183': '请选择音色',
-    'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.827aab03': '自动播放被浏览器拦截，请再点击一次试听',
+    'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.827aab03':
+        '自动播放被浏览器拦截，请再点击一次试听',
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.abb43c17': '试听失败，请稍后重试',
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.bc2bfa4e': '未返回试听音频',
     'components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.dba3c2d1': '试听播放失败',
@@ -3506,7 +3661,8 @@ export default {
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.697a137e': '正在导入…',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.6fe326de': '资产库导入',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.810e3a2b': '开始作图',
-    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.84432b10': '描述想要生成的画面，如：一只可爱的猫咪',
+    'components.steps.edit.storyboard.image.edit.storyboard.image.modal.84432b10':
+        '描述想要生成的画面，如：一只可爱的猫咪',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.8ad1b396': '取消主图',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.8f0b96d8': '历史图{p0}',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.a10537c5': '返回',
@@ -3519,21 +3675,25 @@ export default {
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452': '对话作图',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353': '导入图片',
     'components.steps.edit.storyboard.image.edit.storyboard.image.modal.e32e0c2c': '开始生图',
-    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.0063c0d1': '当前图片已失效，请关闭多机位弹窗后重试',
+    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.0063c0d1':
+        '当前图片已失效，请关闭多机位弹窗后重试',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.0970b0f4': '高清处理中…',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.1771cce8': '九宫格生图中...',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.232e7f24': '九宫格生图完成',
-    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.2576aabc': '当前图片地址无效，无法发起多机位生图',
+    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.2576aabc':
+        '当前图片地址无效，无法发起多机位生图',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.25ce41b0': '机位提示词不能为空',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.27ac9c01': '高清任务异常',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.3768f8e5': '请先选择多机位生图模型',
-    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.3f979f9b': '当前图片无有效生成记录，请先生成分镜图后再使用变清晰',
+    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.3f979f9b':
+        '当前图片无有效生成记录，请先生成分镜图后再使用变清晰',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.43040847': '九宫格生图失败',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.5cc78dde': '多机位生图完成',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.5f7e8694': '暂无可用九宫格生图模型',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.7a6b1d94': '九宫格生图任务提交中...',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.822a47a6': '多机位生图失败',
-    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.86eeef4e': '暂无可用高清模型，请联系管理员配置 image_upscale 功能池',
+    'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.86eeef4e':
+        '暂无可用高清模型，请联系管理员配置 image_upscale 功能池',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.911f17c9': '请先选择一张可用图片',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.98a7d1c4': '九宫格机位数据异常，请重试',
     'components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.bcf1b1ce': '分镜ID缺失，无法发起多机位生图',
@@ -3557,13 +3717,16 @@ export default {
     'components.steps.edit.storyboard.image.storyboard.modal.generate.core.adfc0f9b': '请输入描述内容或先生成提示词',
     'components.steps.edit.storyboard.image.storyboard.modal.generate.core.e010c7d7': '分镜图生成中…',
     'components.steps.edit.storyboard.image.storyboard.modal.generate.core.e93aaee0': '正在登记参考图…',
-    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.02288e4a': '图片已导入，请点击「添加分镜图」设为主图',
+    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.02288e4a':
+        '图片已导入，请点击「添加分镜图」设为主图',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.353baf9c': '上传落库失败：未返回记录ID',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.3fa304a5': '正在上传图片...',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.561c1817': '图片地址无效',
-    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.6ae0d599': '图片已上传，请点击「添加分镜图」设为主图',
+    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.6ae0d599':
+        '图片已上传，请点击「添加分镜图」设为主图',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.71b4f075': '导入落库失败：未返回记录ID',
-    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.7849a85b': '该图片已在生成记录中',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.8beb92af': '资产库导入失败，请重试',
     'components.steps.edit.storyboard.image.storyboard.modal.import.ops.aaeb748d': '分镜图上传失败，请重试',
@@ -3595,13 +3758,15 @@ export default {
     'components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be14e1d4': '高清任务失败',
     'components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.f610555b': '高清处理完成',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4': '对话作图失败',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.17c87496': '已切换到对话作图，当前图片已设为参考图',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.17c87496':
+        '已切换到对话作图，当前图片已设为参考图',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.22761163': '请先添加参考图',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.2cda0547': '请输入修改要求',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.307f3ac9': '已生成 {p0}/{p1} 张...',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.37ea26ad': '提示词不能超过 {p0} 个字符',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.3d17bc7b': '，{p0} 张失败',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.4bdd9f6e': '已选用第一张作为参考图（仅支持 1 张）',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.4bdd9f6e':
+        '已选用第一张作为参考图（仅支持 1 张）',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.54b28f63': '请先选择生图模型',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.63de9f0c': '对话作图完成，共生成 {p0} 张{p1}',
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.86c5bb36': '未选择有效图片',
@@ -3611,9 +3776,11 @@ export default {
     'components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.ecfbc7ca': '分镜ID缺失，无法发起对话作图',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.000894d0': '取消',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.0f3020fb': '删除成功',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.10614706': '请先通过「选择本地文件」「资产库导入」导入图片，或选择已生成的分镜图记录',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.10614706':
+        '请先通过「选择本地文件」「资产库导入」导入图片，或选择已生成的分镜图记录',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.11ac9743': '暂无图片可下载',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.121943f6': '已取消添加，请重新点击「添加分镜图」确认添加',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.121943f6':
+        '已取消添加，请重新点击「添加分镜图」确认添加',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.177a7241': '场景图{p0}.png',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.1f7ddfb7': '图片',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.276b46df': '确定',
@@ -3626,16 +3793,19 @@ export default {
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.808279a7': '删除失败',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8d7d5165': '产物未完成',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8f7812b4': '标题已更新',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.9db465a8': '确定要删除这条生成记录吗？删除后不可恢复。',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.9db465a8':
+        '确定要删除这条生成记录吗？删除后不可恢复。',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.a128e644': '当前记录无法删除',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aa89f19c': '已删除',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aab44678': '取消分镜主图失败',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.c5e39d70': '请先选择一张图片',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e082b282': '图片落库失败，无法设为分镜图',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e082b282':
+        '图片落库失败，无法设为分镜图',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a': '分镜信息异常，请刷新后重试',
     'components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.f10852ab': '设置成功',
     'components.steps.edit.storyboard.image.use.storyboard.modal.models.0a0e3f3d': '性价比最高',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.models.0d176fc5': '加载对话作图模型失败，已使用默认模型',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.models.0d176fc5':
+        '加载对话作图模型失败，已使用默认模型',
     'components.steps.edit.storyboard.image.use.storyboard.modal.models.18a7fc6f': '兼顾清晰度与美感,日常出图优选',
     'components.steps.edit.storyboard.image.use.storyboard.modal.models.1d1c14e9': '加载模型列表失败，已使用默认模型',
     'components.steps.edit.storyboard.image.use.storyboard.modal.models.24b59d2a': '原生文字精准渲染、复杂逻辑推理',
@@ -3649,11 +3819,13 @@ export default {
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.044b17cd': '参考图',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.071a7c0d': '部分生成失败',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.16a0a9b0': '预览',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.195dcbc9': '检测到分镜切换或手动修改，已保留当前提示词',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.195dcbc9':
+        '检测到分镜切换或手动修改，已保留当前提示词',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.2804f7b2': '分镜ID缺失，无法生成提示词',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.3841a861': '分镜脚本已保存',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.5fe2f31b': '暂不续生',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b089f1f0': '续生',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b975768e': '已复制',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c68a9b19': '生成完成，但未获取到提示词内容',
@@ -3664,7 +3836,8 @@ export default {
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.a734fe9e': '部分参考图未匹配：{p0}',
     'components.steps.edit.storyboard.image.use.storyboard.modal.prompt.d8affc76': '提交失败：未返回任务ID',
     'components.steps.edit.storyboard.image.use.storyboard.modal.records.16a0a9b0': '预览',
-    'components.steps.edit.storyboard.image.use.storyboard.modal.records.2f40fbbe': '任务已结束，生成记录尚未全部同步，可重新打开分镜查看',
+    'components.steps.edit.storyboard.image.use.storyboard.modal.records.2f40fbbe':
+        '任务已结束，生成记录尚未全部同步，可重新打开分镜查看',
     'components.steps.edit.storyboard.image.use.storyboard.modal.records.e4c4bacb': '获取生成记录失败',
     'components.steps.edit.storyboard.image.use.storyboard.modal.session.state.0970b0f4': '高清处理中…',
     'components.steps.edit.storyboard.image.use.storyboard.modal.session.state.1771cce8': '九宫格生图中...',
@@ -3692,10 +3865,12 @@ export default {
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.2e469a7c': '请先选择图生视频模型',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.3d77d9fe': '请先选择宫格视频模型',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.4bbc66a9': '宫格视频生成中…',
-    'components.steps.edit.storyboard.video.use.video.modal.generate.actions.51a3bf01': '请输入描述内容，或先生成提示词',
+    'components.steps.edit.storyboard.video.use.video.modal.generate.actions.51a3bf01':
+        '请输入描述内容，或先生成提示词',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.63990cc9': '宫格视频任务提交中…',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.6436b979': '图生视频任务提交中…',
-    'components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5': '请输入视频提示词，或先生成提示词',
+    'components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5':
+        '请输入视频提示词，或先生成提示词',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.a05f89f0': '图生视频生成中…',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.cba5174a': '首尾帧视频生成中…',
     'components.steps.edit.storyboard.video.use.video.modal.generate.actions.cf16cea5': '多参视频生成中…',
@@ -3706,7 +3881,8 @@ export default {
     'components.steps.edit.storyboard.video.use.video.modal.model.core.60d0e74a': '加载首尾帧视频模型失败',
     'components.steps.edit.storyboard.video.use.video.modal.model.core.8e1ef6ee': '加载多参生视频模型失败',
     'components.steps.edit.storyboard.video.use.video.modal.model.core.b7b1a508': '加载宫格视频模型失败',
-    'components.steps.edit.storyboard.video.use.video.modal.prompt.61386419': '提示词已就绪，点击「开始生成」时将自动保存并出片',
+    'components.steps.edit.storyboard.video.use.video.modal.prompt.61386419':
+        '提示词已就绪，点击「开始生成」时将自动保存并出片',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.87534da6': '删除参考音频失败',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.99fc82ba': '分镜ID缺失，无法保存提示词',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.a6d09e04': '正在保存视频提示词...',
@@ -3714,14 +3890,17 @@ export default {
     'components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f': '参考音频不可用，请重新选择',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e': '部分参考图未匹配：{p0}',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.071a7c0d': '部分生成失败',
-    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.195dcbc9': '检测到分镜切换或手动修改，已保留当前提示词',
+    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.195dcbc9':
+        '检测到分镜切换或手动修改，已保留当前提示词',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2804f7b2': '分镜ID缺失，无法生成提示词',
-    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2aea48c9': '生成完成，但未获取到视频提示词内容',
+    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2aea48c9':
+        '生成完成，但未获取到视频提示词内容',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2ea4f287': '视频提示词生成成功',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.3018c7fa': '宫格视频提示词生成成功',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.38bd6204': '正在生成视频提示词...',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b': '暂不续生',
-    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.a773490f': '多参视频提示词生成成功',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.b089f1f0': '续生',
     'components.steps.edit.storyboard.video.use.video.modal.prompt.flows.c227743c': '正在生成宫格视频提示词...',
@@ -3743,12 +3922,14 @@ export default {
     'components.steps.edit.storyboard.video.use.video.modal.records.4cb3632c': '确认删除',
     'components.steps.edit.storyboard.video.use.video.modal.records.6610390c': '视频地址无效',
     'components.steps.edit.storyboard.video.use.video.modal.records.6b4be444': '视频已添加',
-    'components.steps.edit.storyboard.video.use.video.modal.records.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.steps.edit.storyboard.video.use.video.modal.records.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.steps.edit.storyboard.video.use.video.modal.records.7a7a4b7a': '仅支持导入视频，请选择视频文件',
     'components.steps.edit.storyboard.video.use.video.modal.records.808279a7': '删除失败',
     'components.steps.edit.storyboard.video.use.video.modal.records.81a3d9b8': '取消分镜视频失败',
     'components.steps.edit.storyboard.video.use.video.modal.records.8d7d5165': '产物未完成',
-    'components.steps.edit.storyboard.video.use.video.modal.records.9db465a8': '确定要删除这条生成记录吗？删除后不可恢复。',
+    'components.steps.edit.storyboard.video.use.video.modal.records.9db465a8':
+        '确定要删除这条生成记录吗？删除后不可恢复。',
     'components.steps.edit.storyboard.video.use.video.modal.records.a128e644': '当前记录无法删除',
     'components.steps.edit.storyboard.video.use.video.modal.records.a5395b15': '正在上传视频...',
     'components.steps.edit.storyboard.video.use.video.modal.records.a71d6549': '正在导入视频...',
@@ -3763,10 +3944,12 @@ export default {
     'components.steps.edit.storyboard.video.use.video.modal.references.5cafb4d9': '请选首帧',
     'components.steps.edit.storyboard.video.use.video.modal.references.754c4caf': '已导入参考图与参考音频',
     'components.steps.edit.storyboard.video.use.video.modal.references.7c4a1a78': '已交换首尾帧',
-    'components.steps.edit.storyboard.video.use.video.modal.references.8c71278e': '已导入 {p0} 个参考视频、{p1} 条参考音频',
+    'components.steps.edit.storyboard.video.use.video.modal.references.8c71278e':
+        '已导入 {p0} 个参考视频、{p1} 条参考音频',
     'components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b': '已导入 {p0} 条参考音频',
     'components.steps.edit.storyboard.video.use.video.modal.references.a2226693': '已导入{p0}与参考音频',
-    'components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1': '已导入 {p0} 张参考图、{p1} 个参考视频、{p2} 条参考音频',
+    'components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1':
+        '已导入 {p0} 张参考图、{p1} 个参考视频、{p2} 条参考音频',
     'components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f': '已导入参考图',
     'components.steps.edit.storyboard.video.use.video.modal.references.b562915a': '首帧',
     'components.steps.edit.storyboard.video.use.video.modal.references.bb53834d': '已移除',
@@ -3783,7 +3966,8 @@ export default {
     'components.steps.edit.storyboard.video.video.config.panel.1830f8f8': '删除首帧',
     'components.steps.edit.storyboard.video.video.config.panel.1dd7ac5d': '删除尾帧',
     'components.steps.edit.storyboard.video.video.config.panel.50a2e36d': '图生视频',
-    'components.steps.edit.storyboard.video.video.config.panel.676cd106': '描述你想要生成的画面内容和动作,如:一个穿着红色裙子的小女孩在草地上奔跑',
+    'components.steps.edit.storyboard.video.video.config.panel.676cd106':
+        '描述你想要生成的画面内容和动作,如:一个穿着红色裙子的小女孩在草地上奔跑',
     'components.steps.edit.storyboard.video.video.config.panel.81cf5116': '上传首帧',
     'components.steps.edit.storyboard.video.video.config.panel.97daf3e0': '导入素材',
     'components.steps.edit.storyboard.video.video.config.panel.9d70f727': '生成视频',
@@ -3799,7 +3983,8 @@ export default {
     'components.steps.edit.storyboard.video.video.config.panel.fb733abe': '请选择视频生成方式',
     'components.steps.edit.storyboard.video.video.modal.reference.core.00e39c36': '图生视频最多只能上传一张参考图片',
     'components.steps.edit.storyboard.video.video.modal.reference.core.28b0016f': '分镜脚本{p0}: {p1}',
-    'components.steps.edit.storyboard.video.video.modal.reference.core.5cb5e738': '图生视频最多只能上传一张参考图片，已使用第一张',
+    'components.steps.edit.storyboard.video.video.modal.reference.core.5cb5e738':
+        '图生视频最多只能上传一张参考图片，已使用第一张',
     'components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd': '分镜图',
     'components.steps.edit.storyboard.video.video.modal.reference.core.bd6083f2': '分镜脚本{p0}',
     'components.steps.edit.storyboard.video.video.modal.reference.core.e62776b1': '未命名',
@@ -3922,7 +4107,8 @@ export default {
     'components.steps.global.setting.0a0f90f2': '添加风格',
     'components.steps.global.setting.19756d88': '我的风格库',
     'components.steps.global.setting.226526a3': '选择剧本类型',
-    'components.steps.global.setting.3ada6ba1': '当前项目已生成角色、场景或道具，风格已锁定；其它项目配置仍可正常保存。',
+    'components.steps.global.setting.3ada6ba1':
+        '当前项目已生成角色、场景或道具，风格已锁定；其它项目配置仍可正常保存。',
     'components.steps.global.setting.5cac99b2': '已有资产，无法切换风格',
     'components.steps.global.setting.6dc67e03': '已生成分镜脚本，画面风格仅可查看',
     'components.steps.global.setting.89d9ae34': '暂无数据',
@@ -3942,7 +4128,8 @@ export default {
     'components.steps.global.setting.global.setting.style.form.modal.000894d0': '取消',
     'components.steps.global.setting.global.setting.style.form.modal.07298e13': '图片大小不能超过 10MB',
     'components.steps.global.setting.global.setting.style.form.modal.0d04f48e': '类型',
-    'components.steps.global.setting.global.setting.style.form.modal.0efc8590': '保存前可以按需要调整名称、特征和提示词。',
+    'components.steps.global.setting.global.setting.style.form.modal.0efc8590':
+        '保存前可以按需要调整名称、特征和提示词。',
     'components.steps.global.setting.global.setting.style.form.modal.114f6e66': '资产类型',
     'components.steps.global.setting.global.setting.style.form.modal.177e4593': '特征描述',
     'components.steps.global.setting.global.setting.style.form.modal.1ff1a5bb': '参考图解析未完成',
@@ -3951,10 +4138,12 @@ export default {
     'components.steps.global.setting.global.setting.style.form.modal.29567b60': '重新解析',
     'components.steps.global.setting.global.setting.style.form.modal.30df17dd': '已填入风格建议',
     'components.steps.global.setting.global.setting.style.form.modal.3150718f': '上传风格图片',
-    'components.steps.global.setting.global.setting.style.form.modal.3a500198': '原解析任务已结束，可重新解析参考图或手动填写。',
+    'components.steps.global.setting.global.setting.style.form.modal.3a500198':
+        '原解析任务已结束，可重新解析参考图或手动填写。',
     'components.steps.global.setting.global.setting.style.form.modal.45d11549': '请上传 JPG 或 PNG 图片',
     'components.steps.global.setting.global.setting.style.form.modal.48c637aa': '风格添加成功',
-    'components.steps.global.setting.global.setting.style.form.modal.4e39959a': '支持 JPG、PNG，最大 10MB。上传后自动提取色彩、光影和材质。',
+    'components.steps.global.setting.global.setting.style.form.modal.4e39959a':
+        '支持 JPG、PNG，最大 10MB。上传后自动提取色彩、光影和材质。',
     'components.steps.global.setting.global.setting.style.form.modal.4fcec09b': '请填写风格提示词',
     'components.steps.global.setting.global.setting.style.form.modal.593cfdc4': '备注',
     'components.steps.global.setting.global.setting.style.form.modal.5df1dcd7': '参考图解析',
@@ -3972,22 +4161,27 @@ export default {
     'components.steps.global.setting.global.setting.style.form.modal.958253ad': '解析进度暂不可用',
     'components.steps.global.setting.global.setting.style.form.modal.9f707f8a': '添加风格失败',
     'components.steps.global.setting.global.setting.style.form.modal.9fdd3708': '从参考图提炼色彩、光影和质感',
-    'components.steps.global.setting.global.setting.style.form.modal.af757181': '可重新查询进度，也可以手动填写并保存。',
+    'components.steps.global.setting.global.setting.style.form.modal.af757181':
+        '可重新查询进度，也可以手动填写并保存。',
     'components.steps.global.setting.global.setting.style.form.modal.b0ea4552': '资产名称',
     'components.steps.global.setting.global.setting.style.form.modal.c81c6c56': '正在提取风格特征',
     'components.steps.global.setting.global.setting.style.form.modal.c8715be9': '更换风格图片',
-    'components.steps.global.setting.global.setting.style.form.modal.ca3ece10': '解析完成会补全空白字段，也可以直接填写名称和提示词。',
+    'components.steps.global.setting.global.setting.style.form.modal.ca3ece10':
+        '解析完成会补全空白字段，也可以直接填写名称和提示词。',
     'components.steps.global.setting.global.setting.style.form.modal.cea0b103': '手动填写',
     'components.steps.global.setting.global.setting.style.form.modal.cf98209c': '提示词',
     'components.steps.global.setting.global.setting.style.form.modal.d3410db8': '请输入',
     'components.steps.global.setting.global.setting.style.form.modal.d4a66ea5': '正在查询解析任务',
     'components.steps.global.setting.global.setting.style.form.modal.d64e5745': '暂时无法查询解析任务',
     'components.steps.global.setting.global.setting.style.form.modal.de33169d': '保存风格',
-    'components.steps.global.setting.global.setting.style.form.modal.e73eae94': '暂时无法获取解析进度，可重新查询或手动填写。',
-    'components.steps.global.setting.global.setting.style.form.modal.ea754913': '已有任务刚刚结束，可重新解析这张参考图。',
+    'components.steps.global.setting.global.setting.style.form.modal.e73eae94':
+        '暂时无法获取解析进度，可重新查询或手动填写。',
+    'components.steps.global.setting.global.setting.style.form.modal.ea754913':
+        '已有任务刚刚结束，可重新解析这张参考图。',
     'components.steps.global.setting.global.setting.style.form.modal.f06b43b5': '风格解析失败，请重试或手动填写。',
     'components.steps.global.setting.global.setting.style.form.modal.f2434a97': '查询进度',
-    'components.steps.global.setting.global.setting.style.form.modal.f8edb606': '可上传 JPG 或 PNG 作为封面，再填写名称和提示词。',
+    'components.steps.global.setting.global.setting.style.form.modal.f8edb606':
+        '可上传 JPG 或 PNG 作为封面，再填写名称和提示词。',
     'components.steps.global.setting.global.setting.style.form.modal.f9bcf74a': '风格',
     'components.steps.global.setting.style.library.more.panel.5f001363': '精选风格分类',
     'components.steps.global.setting.style.library.more.panel.67d1fb1f': '分类加载中…',
@@ -4170,7 +4364,8 @@ export default {
     'components.steps.multi.angle.camera.multi.angle.camera.preview.1d4f567b': '水平 {p0} 度，垂直 {p1} 度',
     'components.steps.multi.angle.camera.multi.angle.camera.preview.7b7043d7': '当前多机位参考图',
     'components.steps.multi.angle.camera.multi.angle.camera.preview.7da3b69d': '请选择参考图',
-    'components.steps.multi.angle.camera.multi.angle.camera.preview.d79f36ed': '多机位示意，拖动相机或背景调整水平和垂直角度',
+    'components.steps.multi.angle.camera.multi.angle.camera.preview.d79f36ed':
+        '多机位示意，拖动相机或背景调整水平和垂直角度',
     'components.steps.multi.angle.camera.multi.angle.camera.preview.f5135eef': '拍摄机位，方向键调整，Home 重置',
     'components.steps.music.picker.modal.0266d1fa': '不添加背景音乐',
     'components.steps.music.picker.modal.0318c7ef': '音量',
@@ -4244,13 +4439,15 @@ export default {
     'components.steps.project.gen.config.modal.6c0a284b': '请至少完成一项场景的智能体与模型配置',
     'components.steps.project.gen.config.modal.70beff6e': '生成配置已保存',
     'components.steps.project.gen.config.modal.73868e90': '来自后台策略矩阵；配置下线时会自动切换到当前可用默认项',
-    'components.steps.project.gen.config.modal.773692a1': '后台停用模型或智能体后，未固定的场景会自动使用当前可用的策略默认项；历史生成结果和计费记录不受影响。',
+    'components.steps.project.gen.config.modal.773692a1':
+        '后台停用模型或智能体后，未固定的场景会自动使用当前可用的策略默认项；历史生成结果和计费记录不受影响。',
     'components.steps.project.gen.config.modal.78e33dd4': '正在加载生成配置…',
     'components.steps.project.gen.config.modal.7d3f99fd': '生成配置',
     'components.steps.project.gen.config.modal.849fca95': '暂无可用智能体',
     'components.steps.project.gen.config.modal.85257ef3': '分镜生图(图片)',
     'components.steps.project.gen.config.modal.90170887': '点击选择默认智能体',
-    'components.steps.project.gen.config.modal.94bd4f19': '为当前作品配置各业务场景的默认智能体与模型。自动提取、批量生成未手动选模型时将使用此处配置（经济/性能模式跟随作品「模型策略」）。',
+    'components.steps.project.gen.config.modal.94bd4f19':
+        '为当前作品配置各业务场景的默认智能体与模型。自动提取、批量生成未手动选模型时将使用此处配置（经济/性能模式跟随作品「模型策略」）。',
     'components.steps.project.gen.config.modal.a67831bc': '作品配置',
     'components.steps.project.gen.config.modal.be87a360': '已保存为当前作品的个性化配置',
     'components.steps.project.gen.config.modal.bf2ff699': '保存失败',
@@ -4282,7 +4479,8 @@ export default {
     'components.steps.scene.setting.modal.57d02f90': '重做',
     'components.steps.scene.setting.modal.5d549bfd': '关闭',
     'components.steps.scene.setting.modal.5eb12e47': '保存并更新场景图',
-    'components.steps.scene.setting.modal.7348041b': '小节标题（概要、场景视觉描述、角色可落位、人群）请勿删除或修改；角色可落位每行一条槽位；人群须写「有人群」或「无人群」，无人群时说明可留空。',
+    'components.steps.scene.setting.modal.7348041b':
+        '小节标题（概要、场景视觉描述、角色可落位、人群）请勿删除或修改；角色可落位每行一条槽位；人群须写「有人群」或「无人群」，无人群时说明可留空。',
     'components.steps.scene.setting.modal.7e8f756b': '确认清空',
     'components.steps.scene.setting.modal.86b07cf5': '没有内容可复制',
     'components.steps.scene.setting.modal.8a90e0f0': '保存并同步道具设定',
@@ -4299,9 +4497,11 @@ export default {
     'components.steps.scene.setting.modal.d84a4a0c': '复制失败',
     'components.steps.scene.setting.modal.e31a8c94': '已清空',
     'components.steps.scene.setting.modal.f07d3c17': '角色',
-    'components.steps.scene.setting.modal.f179d7c1': '小节标题（道具概要、道具视觉描述）请勿删除或修改；概要为人读简介，视觉描述供生成配图。',
+    'components.steps.scene.setting.modal.f179d7c1':
+        '小节标题（道具概要、道具视觉描述）请勿删除或修改；概要为人读简介，视觉描述供生成配图。',
     'components.steps.scene.setting.modal.f2725bb5': '{p0}名称',
-    'components.steps.scene.setting.modal.f3f92628': '小节标题（角色介绍、基本信息、视觉关键词、性格标签、推荐色系、主要识别特征）请勿删除或修改',
+    'components.steps.scene.setting.modal.f3f92628':
+        '小节标题（角色介绍、基本信息、视觉关键词、性格标签、推荐色系、主要识别特征）请勿删除或修改',
     'components.steps.scene.setting.modal.f7d248c1': '空内容',
     'components.steps.scene.setting.modal.fc405cb4': '道具',
     'components.steps.scene.setting.modal.ff69099d': '导入成功',
@@ -4355,7 +4555,8 @@ export default {
     'components.steps.select.asset.image.select.asset.image.modal.000894d0': '取消',
     'components.steps.select.asset.image.select.asset.image.modal.059f5c40': '资产分类',
     'components.steps.select.asset.image.select.asset.image.modal.085afdc5': '导入参考素材',
-    'components.steps.select.asset.image.select.asset.image.modal.0e1048c9': '当前分镜暂无分镜图，请先在第四步生图或上传',
+    'components.steps.select.asset.image.select.asset.image.modal.0e1048c9':
+        '当前分镜暂无分镜图，请先在第四步生图或上传',
     'components.steps.select.asset.image.select.asset.image.modal.14afd08c': '选择本地文件',
     'components.steps.select.asset.image.select.asset.image.modal.16a0a9b0': '预览',
     'components.steps.select.asset.image.select.asset.image.modal.2085e8ee': '已添加 {p0} 张图片',
@@ -4374,7 +4575,8 @@ export default {
     'components.steps.select.asset.image.select.asset.image.modal.87534da6': '删除参考音频失败',
     'components.steps.select.asset.image.select.asset.image.modal.8c83cba7': '请至少选择一项',
     'components.steps.select.asset.image.select.asset.image.modal.a224e00a': '已添加 {p0} 个参考视频',
-    'components.steps.select.asset.image.select.asset.image.modal.a4026918': '暂无可选参考图，请先在第三步生成场景/角色/道具图，或在第四步上传分镜图',
+    'components.steps.select.asset.image.select.asset.image.modal.a4026918':
+        '暂无可选参考图，请先在第三步生成场景/角色/道具图，或在第四步上传分镜图',
     'components.steps.select.asset.image.select.asset.image.modal.bedbbbfb': '当前分镜',
     'components.steps.select.asset.image.select.asset.image.modal.caa7b355': '已添加 {p0} 项',
     'components.steps.select.asset.image.select.asset.image.modal.caf5348c': '视频帧',
@@ -4444,7 +4646,8 @@ export default {
     'components.steps.story.script.agent.story.script.agent.input.request.card.79dcb355': '交给 AI 决定',
     'components.steps.story.script.agent.story.script.agent.input.request.card.7bc3009c': '第 {p0} 轮',
     'components.steps.story.script.agent.story.script.agent.input.request.card.80b0c975': '提交中…',
-    'components.steps.story.script.agent.story.script.agent.input.request.card.85ee5e72': '其余信息将按以下理解继续：{p0}',
+    'components.steps.story.script.agent.story.script.agent.input.request.card.85ee5e72':
+        '其余信息将按以下理解继续：{p0}',
     'components.steps.story.script.agent.story.script.agent.input.request.card.a09b4c0b': '采用推荐 / AI 决定',
     'components.steps.story.script.agent.story.script.agent.input.request.card.c5b03ecf': '提交并继续',
     'components.steps.story.script.agent.story.script.agent.input.request.card.ddc9e79d': '可选',
@@ -4506,11 +4709,13 @@ export default {
     'components.steps.storyboard.generate.modal.e0b9174a': '比例',
     'components.steps.storyboard.generate.modal.f54539fd': '加载中…',
     'components.steps.storyboard.generate.modal.fc11012b': '清晰度',
-    'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.3aaf2aa8': '加载分镜视频提示词智能体失败',
+    'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.3aaf2aa8':
+        '加载分镜视频提示词智能体失败',
     'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.47cee22c': '分镜',
     'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.7cb705ba': '加载分镜脚本智能体失败',
     'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05': '暂无可用分镜脚本智能体',
-    'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180': '暂无可用分镜视频提示词智能体',
+    'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180':
+        '暂无可用分镜视频提示词智能体',
     'components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9f5fba2d': '导演',
     'components.steps.storyboard.generate.panel.06f095e9': '光线',
     'components.steps.storyboard.generate.panel.14a9f765': '选择构图',
@@ -4715,7 +4920,8 @@ export default {
     'components.steps.voice.timbre.picker.modal.247eebf1': '试听',
     'components.steps.voice.timbre.picker.modal.2f733448': '选择TA',
     'components.steps.voice.timbre.picker.modal.3c9ea1c3': '女性',
-    'components.steps.voice.timbre.picker.modal.4536c1f7': '平台音色用于文本朗读。音画同步中使用本地配音时，以该分镜上传的录音为准。',
+    'components.steps.voice.timbre.picker.modal.4536c1f7':
+        '平台音色用于文本朗读。音画同步中使用本地配音时，以该分镜上传的录音为准。',
     'components.steps.voice.timbre.picker.modal.5adfb567': '试听加载失败，请检查网络或替换为有效试听地址',
     'components.steps.voice.timbre.picker.modal.6f970021': '青年',
     'components.steps.voice.timbre.picker.modal.6fbe6353': '平台音色',
@@ -4757,7 +4963,8 @@ export default {
     'components.studio.composer.multi.angle.multi.angle.scene.math.a57551d0': '全景',
     'components.studio.composer.multi.angle.multi.angle.scene.math.b8cb8349': '正面俯拍',
     'components.studio.composer.multi.angle.multi.angle.scene.math.b97c8704': '倾斜视角',
-    'components.studio.composer.multi.angle.multi.angle.scene.math.bf3c7665': '极度特写镜头，广角镜头，边缘带有鱼眼畸变效果',
+    'components.studio.composer.multi.angle.multi.angle.scene.math.bf3c7665':
+        '极度特写镜头，广角镜头，边缘带有鱼眼畸变效果',
     'components.studio.composer.studio.asset.library.modal.00b02dc2': '音频 / 配音',
     'components.studio.composer.studio.asset.library.modal.1f7ddfb7': '图片',
     'components.studio.composer.studio.asset.library.modal.34e94dbe': '素材上传失败',
@@ -4829,7 +5036,8 @@ export default {
     'components.studio.composer.studio.audio.composer.6cf13b42': '返回音频生成',
     'components.studio.composer.studio.audio.composer.7be11c4b': '{p0} · 已上传',
     'components.studio.composer.studio.audio.composer.8446e0ce': '在设置中选择素材并填写参数',
-    'components.studio.composer.studio.audio.composer.93e99d14': '旧草稿的参考组合需要调整。Seed Audio 1.5 的图片参考与音频参考分开使用。',
+    'components.studio.composer.studio.audio.composer.93e99d14':
+        '旧草稿的参考组合需要调整。Seed Audio 1.5 的图片参考与音频参考分开使用。',
     'components.studio.composer.studio.audio.composer.999f0ab9': '输入要合成的配音文本',
     'components.studio.composer.studio.audio.composer.9a78e0ba': '请先选择音频能力',
     'components.studio.composer.studio.audio.composer.b7a3ff19': '参考素材',
@@ -4846,7 +5054,8 @@ export default {
     'components.studio.composer.studio.audio.edit.panel.000894d0': '取消',
     'components.studio.composer.studio.audio.edit.panel.10f41ed0': '起点',
     'components.studio.composer.studio.audio.edit.panel.14c86fd2': '自定义切分要求',
-    'components.studio.composer.studio.audio.edit.panel.1b582b59': '请输入所需截取的内容，例如“截取0–2秒”、“删除10–15秒”、“在第5秒和第12秒处切开”、“分别截取0–3秒和8–12秒”',
+    'components.studio.composer.studio.audio.edit.panel.1b582b59':
+        '请输入所需截取的内容，例如“截取0–2秒”、“删除10–15秒”、“在第5秒和第12秒处切开”、“分别截取0–3秒和8–12秒”',
     'components.studio.composer.studio.audio.edit.panel.3c50a640': '取消音频编辑',
     'components.studio.composer.studio.audio.edit.panel.4f6e5cdb': '终点',
     'components.studio.composer.studio.audio.edit.panel.692d932f': '生成音频',
@@ -4926,16 +5135,19 @@ export default {
     'components.studio.composer.studio.camera.move.panel.f058848c': '暂无预览',
     'components.studio.composer.studio.camera.move.panel.fc53966b': '搜索词条名称',
     'components.studio.composer.studio.composer.advanced.settings.04f67ed8': '智能引用 AutoLink',
-    'components.studio.composer.studio.composer.advanced.settings.16f016d5': '开启后，离开输入框或提交时可自动引用尚未引用的同名图片和视频节点',
+    'components.studio.composer.studio.composer.advanced.settings.16f016d5':
+        '开启后，离开输入框或提交时可自动引用尚未引用的同名图片和视频节点',
     'components.studio.composer.studio.composer.advanced.settings.d5be3403': '高级设置',
     'components.studio.composer.studio.composer.advanced.settings.e809ccfc': '智能引用说明',
     'components.studio.composer.studio.composer.attachment.strip.8e6a31c0': '引用附件',
     'components.studio.composer.studio.composer.frame.031d9892': '放大输入框',
     'components.studio.composer.studio.composer.frame.05278957': '定位原图',
-    'components.studio.composer.studio.composer.frame.0dc18bed': '当前模型的提示词最多支持 {p0} 个字符，已输入 {p1} 个，请缩短内容。',
+    'components.studio.composer.studio.composer.frame.0dc18bed':
+        '当前模型的提示词最多支持 {p0} 个字符，已输入 {p1} 个，请缩短内容。',
     'components.studio.composer.studio.composer.frame.1b7e148f': '当前节点不可编辑或任务正在运行',
     'components.studio.composer.studio.composer.frame.26e63bf1': '当前图片 Skill 报价参数已失效，请重新选择',
-    'components.studio.composer.studio.composer.frame.28488c89': '当前模型能力不接受提示词，请清空文字或选择支持文本输入的模型。',
+    'components.studio.composer.studio.composer.frame.28488c89':
+        '当前模型能力不接受提示词，请清空文字或选择支持文本输入的模型。',
     'components.studio.composer.studio.composer.frame.33e56812': '当前参数没有可用计费规则',
     'components.studio.composer.studio.composer.frame.35c20970': '当前节点尚未接入真实提交接口，请使用节点工具完成操作',
     'components.studio.composer.studio.composer.frame.37ea26ad': '提示词不能超过 {p0} 个字符',
@@ -4956,7 +5168,8 @@ export default {
     'components.studio.composer.studio.composer.frame.d566f8b5': '放大输入面板',
     'components.studio.composer.studio.composer.frame.d5be3403': '高级设置',
     'components.studio.composer.studio.composer.frame.da658229': '当前引用暂不可报价',
-    'components.studio.composer.studio.composer.frame.ec986347': '本次输入共 {p0} 个字符，超过当前模型的 {p1} 字符上限，已保留原文。',
+    'components.studio.composer.studio.composer.frame.ec986347':
+        '本次输入共 {p0} 个字符，超过当前模型的 {p1} 字符上限，已保留原文。',
     'components.studio.composer.studio.composer.frame.f044ab78': '还原输入框高度',
     'components.studio.composer.studio.composer.frame.f133f05a': '生成失败',
     'components.studio.composer.studio.composer.frame.f16f4311': '拉高输入框',
@@ -4978,7 +5191,8 @@ export default {
     'components.studio.composer.studio.composer.reference.mention.button.1da227ac': '在提示词中引用：{p0}',
     'components.studio.composer.studio.composer.reference.mention.button.9abc1507': '插入正文引用',
     'components.studio.composer.studio.composer.upload.button.07c6f74b': '文本文件不能超过 2MB',
-    'components.studio.composer.studio.composer.upload.button.145b930e': '文本已修改，导入结果未覆盖当前内容，请重新导入',
+    'components.studio.composer.studio.composer.upload.button.145b930e':
+        '文本已修改，导入结果未覆盖当前内容，请重新导入',
     'components.studio.composer.studio.composer.upload.button.34e94dbe': '素材上传失败',
     'components.studio.composer.studio.composer.upload.button.58b189f4': '上传素材',
     'components.studio.composer.studio.composer.upload.button.76759768': '上传中…',
@@ -5021,7 +5235,8 @@ export default {
     'components.studio.composer.studio.creator.panel.66bad3de': '创建',
     'components.studio.composer.studio.creator.panel.6753ff1f': '当前版本已切换',
     'components.studio.composer.studio.creator.panel.782f0553': '停用',
-    'components.studio.composer.studio.creator.panel.792df7a0': '草稿定义字段按服务端契约编辑；保存后校验，再发布版本。',
+    'components.studio.composer.studio.creator.panel.792df7a0':
+        '草稿定义字段按服务端契约编辑；保存后校验，再发布版本。',
     'components.studio.composer.studio.creator.panel.7caa38eb': ' · 当前',
     'components.studio.composer.studio.creator.panel.7e043770': '状态修改失败',
     'components.studio.composer.studio.creator.panel.86385bc7': '已创建私人能力',
@@ -5031,7 +5246,8 @@ export default {
     'components.studio.composer.studio.creator.panel.97b6c088': '能力编码',
     'components.studio.composer.studio.creator.panel.9cb625c5': '草稿存在需要修正的字段',
     'components.studio.composer.studio.creator.panel.a2953aed': '草稿保存失败',
-    'components.studio.composer.studio.creator.panel.a2bccb40': '仅自己可见；发布版本后仍需加入可用业务分组才会出现在目录中。',
+    'components.studio.composer.studio.creator.panel.a2bccb40':
+        '仅自己可见；发布版本后仍需加入可用业务分组才会出现在目录中。',
     'components.studio.composer.studio.creator.panel.acad6a44': '草稿加载失败',
     'components.studio.composer.studio.creator.panel.aee8663e': 'Agent',
     'components.studio.composer.studio.creator.panel.b39784a1': '我的能力加载失败',
@@ -5056,11 +5272,15 @@ export default {
     'components.studio.composer.studio.director.composer.e726ff21': '已识别：{p0}。请基于该参考完成导演构图预览。',
     'components.studio.composer.studio.disclaimer.modal.000894d0': '取消',
     'components.studio.composer.studio.disclaimer.modal.0cd671d2': '4. 你的责任',
-    'components.studio.composer.studio.disclaimer.modal.2cf01f1d': '请确认你对所选文件、人物形象、声音和视频拥有合法使用权，并遵守适用的法律法规及平台规则。',
-    'components.studio.composer.studio.disclaimer.modal.51631c16': '你应对上传素材、提示词及最终生成内容的使用方式负责，并在发布前完成必要的权利与内容审核。',
-    'components.studio.composer.studio.disclaimer.modal.611b25d8': '相关素材仅用于完成你主动发起的创作与校验流程。请勿上传无权处理的敏感或受保护信息。',
+    'components.studio.composer.studio.disclaimer.modal.2cf01f1d':
+        '请确认你对所选文件、人物形象、声音和视频拥有合法使用权，并遵守适用的法律法规及平台规则。',
+    'components.studio.composer.studio.disclaimer.modal.51631c16':
+        '你应对上传素材、提示词及最终生成内容的使用方式负责，并在发布前完成必要的权利与内容审核。',
+    'components.studio.composer.studio.disclaimer.modal.611b25d8':
+        '相关素材仅用于完成你主动发起的创作与校验流程。请勿上传无权处理的敏感或受保护信息。',
     'components.studio.composer.studio.disclaimer.modal.6ea9b206': '我已阅读、理解并同意以上内容',
-    'components.studio.composer.studio.disclaimer.modal.8a2b7295': '资料库用于为画布节点选择项目历史素材、上传素材和截取帧，不会自动公开或发布你的内容。',
+    'components.studio.composer.studio.disclaimer.modal.8a2b7295':
+        '资料库用于为画布节点选择项目历史素材、上传素材和截取帧，不会自动公开或发布你的内容。',
     'components.studio.composer.studio.disclaimer.modal.92c29b87': '1. 服务说明',
     'components.studio.composer.studio.disclaimer.modal.95143c41': '同意并继续',
     'components.studio.composer.studio.disclaimer.modal.9aba527e': '2. 内容与授权',
@@ -5069,7 +5289,8 @@ export default {
     'components.studio.composer.studio.flow.node.composer.0eddabe7': '排队中',
     'components.studio.composer.studio.flow.node.composer.11f883ff': '生成中',
     'components.studio.composer.studio.flow.node.composer.2ef3dca5': '待处理',
-    'components.studio.composer.studio.flow.node.composer.3b8213a0': '模型、比例、清晰度和生成记录均在原流程编辑器中操作。',
+    'components.studio.composer.studio.flow.node.composer.3b8213a0':
+        '模型、比例、清晰度和生成记录均在原流程编辑器中操作。',
     'components.studio.composer.studio.flow.node.composer.50d4a4bc': '流程控制节点',
     'components.studio.composer.studio.flow.node.composer.564a0082': '打开剧本编辑器',
     'components.studio.composer.studio.flow.node.composer.5e7b376a': '已完成',
@@ -5088,14 +5309,17 @@ export default {
     'components.studio.composer.studio.flow.node.composer.fd139939': '打开配音编辑器',
     'components.studio.composer.studio.image.action.panel.000894d0': '取消',
     'components.studio.composer.studio.image.action.panel.033303a1': '九宫格',
-    'components.studio.composer.studio.image.action.panel.045b022c': '场景设定图，保持空间结构、时代环境、材质、光线和视觉风格统一，不新增无关角色',
+    'components.studio.composer.studio.image.action.panel.045b022c':
+        '场景设定图，保持空间结构、时代环境、材质、光线和视觉风格统一，不新增无关角色',
     'components.studio.composer.studio.image.action.panel.0a53809c': '场景设定图',
     'components.studio.composer.studio.image.action.panel.10409569': '道具设定图',
     'components.studio.composer.studio.image.action.panel.1f375faa': '设定图',
     'components.studio.composer.studio.image.action.panel.2bf50375': '生成四宫格整图节点',
     'components.studio.composer.studio.image.action.panel.2c32333b': '真实任务按功能模型池提交',
-    'components.studio.composer.studio.image.action.panel.319e2469': '保持主体身份与外观一致，生成标准化设定图，背景干净，比例准确，细节清晰',
-    'components.studio.composer.studio.image.action.panel.390e8d45': '单图版式，主体完整、构图清晰、留白规范，适合作为标准设定参考',
+    'components.studio.composer.studio.image.action.panel.319e2469':
+        '保持主体身份与外观一致，生成标准化设定图，背景干净，比例准确，细节清晰',
+    'components.studio.composer.studio.image.action.panel.390e8d45':
+        '单图版式，主体完整、构图清晰、留白规范，适合作为标准设定参考',
     'components.studio.composer.studio.image.action.panel.51479517': '本地预览亮度、色温、方向和轮廓光',
     'components.studio.composer.studio.image.action.panel.59bde9b6': '角色设定图',
     'components.studio.composer.studio.image.action.panel.5d218928': '浏览器确定性切成 4 或 9 张，不创建 SSE',
@@ -5103,7 +5327,8 @@ export default {
     'components.studio.composer.studio.image.action.panel.681dbb1a': '多机位',
     'components.studio.composer.studio.image.action.panel.68a267f5': '重新生成',
     'components.studio.composer.studio.image.action.panel.6ab9a5ef': '宫格切分',
-    'components.studio.composer.studio.image.action.panel.6ce601b8': '角色设定图，保持角色身份、五官、发型、服装、体型和配色严格一致',
+    'components.studio.composer.studio.image.action.panel.6ce601b8':
+        '角色设定图，保持角色身份、五官、发型、服装、体型和配色严格一致',
     'components.studio.composer.studio.image.action.panel.70b26cf9': '图片高清',
     'components.studio.composer.studio.image.action.panel.79337849': '打光',
     'components.studio.composer.studio.image.action.panel.7d143f3f': '{p0}。{p1}。编辑要求：{p2}',
@@ -5121,15 +5346,18 @@ export default {
     'components.studio.composer.studio.image.action.panel.b9dd3a1f': '多机位生成',
     'components.studio.composer.studio.image.action.panel.bf3ce286': '四宫格',
     'components.studio.composer.studio.image.action.panel.c09cb9e5': '生成新节点',
-    'components.studio.composer.studio.image.action.panel.c2c5fcd1': '道具设定图，保持道具结构、材质、比例、功能细节和磨损特征严格一致',
+    'components.studio.composer.studio.image.action.panel.c2c5fcd1':
+        '道具设定图，保持道具结构、材质、比例、功能细节和磨损特征严格一致',
     'components.studio.composer.studio.image.action.panel.ce15c6cf': '参数完整后显示服务端报价',
     'components.studio.composer.studio.image.action.panel.cf41911d': '复用真实分镜生图任务与统一 SSE',
     'components.studio.composer.studio.image.action.panel.d50b446b': '编辑',
     'components.studio.composer.studio.image.action.panel.d51cb5d2': '版式',
-    'components.studio.composer.studio.image.action.panel.dddce6f9': '本次真实编辑任务只生成一张四宫格整图。任务完成后如需拆成多个节点，请由用户在图片工具中显式执行“宫格切分”。',
+    'components.studio.composer.studio.image.action.panel.dddce6f9':
+        '本次真实编辑任务只生成一张四宫格整图。任务完成后如需拆成多个节点，请由用户在图片工具中显式执行“宫格切分”。',
     'components.studio.composer.studio.image.action.panel.e95a288f': '输入修改要求并生成新节点',
     'components.studio.composer.studio.image.action.panel.fb2194d6': '保持主体一致，切换为右前方四分之三机位',
-    'components.studio.composer.studio.image.action.panel.fb981c7e': '四宫格整图版式，在同一张成品图中排布四个清晰画格，从正面、侧面、背面与细节视角展示；仅生成一张整图，不拆分或伪造多个结果',
+    'components.studio.composer.studio.image.action.panel.fb981c7e':
+        '四宫格整图版式，在同一张成品图中排布四个清晰画格，从正面、侧面、背面与细节视角展示；仅生成一张整图，不拆分或伪造多个结果',
     'components.studio.composer.studio.image.action.panel.fbe2beb5': '切分',
     'components.studio.composer.studio.image.composer.1760667c': '正在读取图片模型',
     'components.studio.composer.studio.image.composer.2decaa81': '选择生成模型',
@@ -5180,7 +5408,8 @@ export default {
     'components.studio.composer.studio.image.lighting.panel.5dd9c89a': '全局',
     'components.studio.composer.studio.image.lighting.panel.6d8c8a5f': '色温',
     'components.studio.composer.studio.image.lighting.panel.79337849': '打光',
-    'components.studio.composer.studio.image.lighting.panel.7b3a3a34': '保持原图主体、构图和镜头不变，进行电影级打光编辑：{p0}（{p1}），亮度 {p2}{p3}%，色温 {p4}K（{p5}），{p6}。光影自然，层次清晰，不新增人物或物体。',
+    'components.studio.composer.studio.image.lighting.panel.7b3a3a34':
+        '保持原图主体、构图和镜头不变，进行电影级打光编辑：{p0}（{p1}），亮度 {p2}{p3}%，色温 {p4}K（{p5}），{p6}。光影自然，层次清晰，不新增人物或物体。',
     'components.studio.composer.studio.image.lighting.panel.883ea967': '无法登记原图素材',
     'components.studio.composer.studio.image.lighting.panel.99432e3d': '偏暖色温',
     'components.studio.composer.studio.image.lighting.panel.998977c9': '偏冷色温',
@@ -5309,10 +5538,12 @@ export default {
     'components.studio.composer.studio.prompt.assistant.4cfa1b3c': '正在优化提示词',
     'components.studio.composer.studio.prompt.assistant.5348e1c3': '请选择可用的文本模型',
     'components.studio.composer.studio.prompt.assistant.5ae9dbdc': '提示词优化助手',
-    'components.studio.composer.studio.prompt.assistant.71afafd4': '点击应用后，优化结果才会保存到节点。关闭弹窗会清空本次对话。',
+    'components.studio.composer.studio.prompt.assistant.71afafd4':
+        '点击应用后，优化结果才会保存到节点。关闭弹窗会清空本次对话。',
     'components.studio.composer.studio.prompt.assistant.8bb9eca0': '选择提示词优化模型',
     'components.studio.composer.studio.prompt.assistant.8d1481f3': '待优化提示词',
-    'components.studio.composer.studio.prompt.assistant.99b50889': '输入需要优化的提示词，Enter 发送，Shift + Enter 换行',
+    'components.studio.composer.studio.prompt.assistant.99b50889':
+        '输入需要优化的提示词，Enter 发送，Shift + Enter 换行',
     'components.studio.composer.studio.prompt.assistant.a32dc906': '请输入需要优化的提示词',
     'components.studio.composer.studio.prompt.assistant.a8fbdab5': '节点提示词已变化，请关闭后重新优化',
     'components.studio.composer.studio.prompt.assistant.d89f90af': '提示词优化失败',
@@ -5351,7 +5582,8 @@ export default {
     'components.studio.composer.studio.runtime.panel.58538800': '输入内容',
     'components.studio.composer.studio.runtime.panel.5d933f1c': '输入本次运行的要求',
     'components.studio.composer.studio.runtime.panel.5de7385f': '已替换节点正文',
-    'components.studio.composer.studio.runtime.panel.5e1b1520': '当前模型单次调用预估：{p0} 积分；多步骤运行可能产生额外费用',
+    'components.studio.composer.studio.runtime.panel.5e1b1520':
+        '当前模型单次调用预估：{p0} 积分；多步骤运行可能产生额外费用',
     'components.studio.composer.studio.runtime.panel.5e7b376a': '已完成',
     'components.studio.composer.studio.runtime.panel.644b4dcd': '打开我的定义',
     'components.studio.composer.studio.runtime.panel.65a5460d': '暂无能力分组',
@@ -5388,7 +5620,8 @@ export default {
     'components.studio.composer.studio.runtime.panel.e966cbf6': '选择能力',
     'components.studio.composer.studio.runtime.panel.eb027e99': '能力成员加载失败',
     'components.studio.composer.studio.runtime.panel.eb208cd0': '失败',
-    'components.studio.composer.studio.runtime.panel.ecd04537': '当前模型单次调用预估：免费；多步骤运行可能产生额外费用',
+    'components.studio.composer.studio.runtime.panel.ecd04537':
+        '当前模型单次调用预估：免费；多步骤运行可能产生额外费用',
     'components.studio.composer.studio.runtime.panel.ecd71c0e': '回复运行中的问题',
     'components.studio.composer.studio.runtime.panel.ee591a37': '本次模型调用预估',
     'components.studio.composer.studio.runtime.panel.f5b640b8': '字段：{p0}',
@@ -5444,7 +5677,8 @@ export default {
     'components.studio.composer.studio.storyboard.script.editors.803bdf43': '停止生成',
     'components.studio.composer.studio.storyboard.script.editors.8cbfc6d7': '点击立即生成提示词，重新点击会覆盖生成。',
     'components.studio.composer.studio.storyboard.script.editors.9b3f6f21': '场景',
-    'components.studio.composer.studio.storyboard.script.editors.a42211dd': '当前项目画布中暂无可用图片，请先上传或生成图片节点。',
+    'components.studio.composer.studio.storyboard.script.editors.a42211dd':
+        '当前项目画布中暂无可用图片，请先上传或生成图片节点。',
     'components.studio.composer.studio.storyboard.script.editors.a6f22aee': '模型正在流式合成',
     'components.studio.composer.studio.storyboard.script.editors.ab51ad87': '新增旁白',
     'components.studio.composer.studio.storyboard.script.editors.c54fc161': '选择{p0}图片',
@@ -5459,16 +5693,19 @@ export default {
     'components.studio.composer.studio.storyboard.script.editors.fc405cb4': '道具',
     'components.studio.composer.studio.storyboard.script.editors.fe0b2712': '重新合成提示词',
     'components.studio.composer.studio.storyboard.script.entrances.305a2154': '全屏表格',
-    'components.studio.composer.studio.storyboard.script.entrances.414af50a': '画布中暂无可用剧本源。请先创建文本节点或上传剧本。',
+    'components.studio.composer.studio.storyboard.script.entrances.414af50a':
+        '画布中暂无可用剧本源。请先创建文本节点或上传剧本。',
     'components.studio.composer.studio.storyboard.script.entrances.47286913': '启动真实脚本任务',
     'components.studio.composer.studio.storyboard.script.entrances.4cf34e51': '从剧本生成分镜脚本',
-    'components.studio.composer.studio.storyboard.script.entrances.532b2958': '{p0}。选择源节点后仍可建立引用边并把文本写入 Composer。',
+    'components.studio.composer.studio.storyboard.script.entrances.532b2958':
+        '{p0}。选择源节点后仍可建立引用边并把文本写入 Composer。',
     'components.studio.composer.studio.storyboard.script.entrances.636c6b3a': '剧本源已连接并写入 Composer',
     'components.studio.composer.studio.storyboard.script.entrances.6ab68868': '选择已有文本或剧本节点',
     'components.studio.composer.studio.storyboard.script.entrances.90447a5c': '连接并写入 Composer',
     'components.studio.composer.studio.storyboard.script.entrances.c4615149': '连接剧本源',
     'components.studio.composer.studio.storyboard.script.entrances.cf89674f': '基于剧本源「{p0}」生成分镜脚本： {p1}',
-    'components.studio.composer.studio.storyboard.script.entrances.ec75cf0b': '现有批量接口只读取项目中已保存的剧本，不接受任意源节点文本；后端暂缺按源节点生成接口',
+    'components.studio.composer.studio.storyboard.script.entrances.ec75cf0b':
+        '现有批量接口只读取项目中已保存的剧本，不接受任意源节点文本；后端暂缺按源节点生成接口',
     'components.studio.composer.studio.storyboard.script.table.modal.000894d0': '取消',
     'components.studio.composer.studio.storyboard.script.table.modal.007283b6': '灯光：{p0}',
     'components.studio.composer.studio.storyboard.script.table.modal.0c72f5ab': '画面待补充',
@@ -5508,7 +5745,8 @@ export default {
     'components.studio.composer.studio.storyboard.script.workflow.modal.16a0a9b0': '预览',
     'components.studio.composer.studio.storyboard.script.workflow.modal.249b18db': '查看提示词',
     'components.studio.composer.studio.storyboard.script.workflow.modal.274c0925': '删除',
-    'components.studio.composer.studio.storyboard.script.workflow.modal.278467ab': '后端暂未提供按画布分镜数据合成提示词的任务接口；请先使用自动平均或手动编辑提示词',
+    'components.studio.composer.studio.storyboard.script.workflow.modal.278467ab':
+        '后端暂未提供按画布分镜数据合成提示词的任务接口；请先使用自动平均或手动编辑提示词',
     'components.studio.composer.studio.storyboard.script.workflow.modal.2bfc8f85': '删除图片节点失败',
     'components.studio.composer.studio.storyboard.script.workflow.modal.2c40d904': '上一步',
     'components.studio.composer.studio.storyboard.script.workflow.modal.2e4c6a5a': '待合成',
@@ -5548,7 +5786,8 @@ export default {
     'components.studio.composer.studio.storyboard.script.workflow.modal.a3fd9add': '{p0}/{p1} 个镜头已具备最终提示词',
     'components.studio.composer.studio.storyboard.script.workflow.modal.a479a2f6': '完成编辑',
     'components.studio.composer.studio.storyboard.script.workflow.modal.a96c09ca': '操作',
-    'components.studio.composer.studio.storyboard.script.workflow.modal.abf4a6ec': '会从项目画布删除图片节点及其连线，并清除脚本中的对应资产引用。',
+    'components.studio.composer.studio.storyboard.script.workflow.modal.abf4a6ec':
+        '会从项目画布删除图片节点及其连线，并清除脚本中的对应资产引用。',
     'components.studio.composer.studio.storyboard.script.workflow.modal.ac12caad': '第 {p0} 镜 · 光影氛围',
     'components.studio.composer.studio.storyboard.script.workflow.modal.ba40628c': '第 {p0} 镜 · 音效',
     'components.studio.composer.studio.storyboard.script.workflow.modal.bbf02f13': '跳转至节点',
@@ -5669,7 +5908,8 @@ export default {
     'components.studio.composer.studio.video.subject.composer.452aa453': '请选择当前业务可用的视频模型',
     'components.studio.composer.studio.video.subject.composer.b475b5f0': '正在读取视频模型',
     'components.studio.composer.studio.video.subject.composer.c17729fa': '正在处理视频',
-    'components.studio.composer.studio.video.subject.composer.f4f0d118': '源视频已变化或尚未加载，请确认原片后重新标记主体',
+    'components.studio.composer.studio.video.subject.composer.f4f0d118':
+        '源视频已变化或尚未加载，请确认原片后重新标记主体',
     'components.studio.composer.studio.video.subject.composer.f52ab716': '在操作语句后补充画面要求（可选）',
     'components.studio.director.director.action.library.dialog.13e3ffd3': '动作模板',
     'components.studio.director.director.action.library.dialog.1b859077': '导入动作后即可预览，并用于人物时间轴。',
@@ -5684,7 +5924,8 @@ export default {
     'components.studio.director.director.action.library.dialog.5cd6087a': '请先在场景中添加人物',
     'components.studio.director.director.action.library.dialog.65d13407': '动作分类',
     'components.studio.director.director.action.library.dialog.71fd02c1': '建立自己的动作库',
-    'components.studio.director.director.action.library.dialog.78fe80d0': '支持BVH人形骨架与Studio动作JSON，最长60秒。BVH转换为白模关节表演，水平走位仍由轨迹控制。',
+    'components.studio.director.director.action.library.dialog.78fe80d0':
+        '支持BVH人形骨架与Studio动作JSON，最长60秒。BVH转换为白模关节表演，水平走位仍由轨迹控制。',
     'components.studio.director.director.action.library.dialog.793f2545': '官方',
     'components.studio.director.director.action.library.dialog.7a5745b1': '没有匹配的动作',
     'components.studio.director.director.action.library.dialog.7aa4f6be': '请先解锁所选人物',
@@ -5728,13 +5969,15 @@ export default {
     'components.studio.director.director.actor.actions.panel.55b26f15': '追加人物动作',
     'components.studio.director.director.actor.actions.panel.67bbf07b': '追加动作',
     'components.studio.director.director.actor.actions.panel.6aa09fc7': '展开时间轴',
-    'components.studio.director.director.actor.actions.panel.6e4b696e': '此人物已有姿态关键帧，其中记录的关节会优先于动作。需要完整播放动作时，请在时间轴调整或移除对应姿态轨道。',
+    'components.studio.director.director.actor.actions.panel.6e4b696e':
+        '此人物已有姿态关键帧，其中记录的关节会优先于动作。需要完整播放动作时，请在时间轴调整或移除对应姿态轨道。',
     'components.studio.director.director.actor.actions.panel.769c8f7a': '{p0} · 动作编排',
     'components.studio.director.director.actor.actions.panel.7b47aebf': '动作速度',
     'components.studio.director.director.actor.actions.panel.7b5d1e6d': '结束时间（秒）',
     'components.studio.director.director.actor.actions.panel.8e6300b1': '动作修改失败',
     'components.studio.director.director.actor.actions.panel.98540bab': '人物',
-    'components.studio.director.director.actor.actions.panel.9a5d84bc': '动作可以原地播放。需要前进时另加走位轨迹；“姿态”轨道会覆盖它记录的关节，可用于局部细调。',
+    'components.studio.director.director.actor.actions.panel.9a5d84bc':
+        '动作可以原地播放。需要前进时另加走位轨迹；“姿态”轨道会覆盖它记录的关节，可用于局部细调。',
     'components.studio.director.director.actor.actions.panel.a40b83e6': '开始时间（秒）',
     'components.studio.director.director.actor.actions.panel.a6d0daa2': '动作类型',
     'components.studio.director.director.actor.actions.panel.b31417a6': '进入过渡（秒）',
@@ -5742,15 +5985,18 @@ export default {
     'components.studio.director.director.actor.actions.panel.ba058e8a': '保存片段',
     'components.studio.director.director.actor.actions.panel.bc1101be': '用当前摆姿记录自定义动作',
     'components.studio.director.director.actor.actions.panel.c5069e8a': '删除动作片段',
-    'components.studio.director.director.actor.actions.panel.c882e8d1': '先添加跑步，再追加蹲地哭泣；在下面调整每一段的时间。',
+    'components.studio.director.director.actor.actions.panel.c882e8d1':
+        '先添加跑步，再追加蹲地哭泣；在下面调整每一段的时间。',
     'components.studio.director.director.actor.actions.panel.d34b6633': '在游标处或已有动作之后追加3秒片段',
-    'components.studio.director.director.actor.actions.panel.d4cde3f3': '轨迹决定走到哪里，动作决定身体如何表演。片段结束后保持末姿，下一个动作从此姿态过渡。',
+    'components.studio.director.director.actor.actions.panel.d4cde3f3':
+        '轨迹决定走到哪里，动作决定身体如何表演。片段结束后保持末姿，下一个动作从此姿态过渡。',
     'components.studio.director.director.actor.actions.panel.e2b881d0': '动作幅度',
     'components.studio.director.director.actor.actions.panel.e341bd11': '删除此片段，保留走位与姿态轨道',
     'components.studio.director.director.actor.actions.panel.ef4b9e54': '保存动作类型、时间和表演参数',
     'components.studio.director.director.actor.actions.panel.f5e727b1': '复制动作片段',
     'components.studio.director.director.asset.library.panel.14b8b9fe': '移除模型',
-    'components.studio.director.director.asset.library.panel.29cb35fc': '模型由管理员统一上传和管理，可重复添加到场景。',
+    'components.studio.director.director.asset.library.panel.29cb35fc':
+        '模型由管理员统一上传和管理，可重复添加到场景。',
     'components.studio.director.director.asset.library.panel.307d4e59': '移除{p0}',
     'components.studio.director.director.asset.library.panel.55bff3c5': '项目模型（{p0}）',
     'components.studio.director.director.asset.library.panel.576b6f2b': '{p0} {p1}',
@@ -5772,7 +6018,8 @@ export default {
     'components.studio.director.director.bottom.bar.0dc0a1d0': '机位轨道',
     'components.studio.director.director.bottom.bar.10740319': '绘制路径',
     'components.studio.director.director.bottom.bar.1f142145': '角色 / 物体轨道',
-    'components.studio.director.director.bottom.bar.2297a90e': '{p0}轨迹片段 {p1} 至 {p2} 秒，拖动移动，拖动右端调整时长，点击编辑',
+    'components.studio.director.director.bottom.bar.2297a90e':
+        '{p0}轨迹片段 {p1} 至 {p2} 秒，拖动移动，拖动右端调整时长，点击编辑',
     'components.studio.director.director.bottom.bar.241f7329': '当前没有关键帧',
     'components.studio.director.director.bottom.bar.25f985b1': '请先选择一个角色后再打姿态关键帧',
     'components.studio.director.director.bottom.bar.289268fd': '清空',
@@ -5908,7 +6155,8 @@ export default {
     'components.studio.director.director.camera.configuration.75122e4c': '原生感光度',
     'components.studio.director.director.camera.configuration.76a012e3': '机位属性',
     'components.studio.director.director.camera.configuration.7c266750': '{p0} · {p1}mm',
-    'components.studio.director.director.camera.configuration.92e546eb': '监视器拖动只旋转拍摄方向，机位 XYZ 保持固定；滚轮调整视野并同步焦距。',
+    'components.studio.director.director.camera.configuration.92e546eb':
+        '监视器拖动只旋转拍摄方向，机位 XYZ 保持固定；滚轮调整视野并同步焦距。',
     'components.studio.director.director.camera.configuration.a7ca6953': '画幅设置',
     'components.studio.director.director.camera.configuration.aff2006a': '摄像机',
     'components.studio.director.director.camera.configuration.b41b5017': '机身坐标与拍摄方向独立控制',
@@ -5916,7 +6164,8 @@ export default {
     'components.studio.director.director.camera.configuration.d46244ad': '重置{p0}',
     'components.studio.director.director.camera.configuration.d97b355d': '选择对象',
     'components.studio.director.director.camera.configuration.dc00994f': '光学参数',
-    'components.studio.director.director.camera.configuration.e7b3d8f8': '实时取景 · 水平 {p0}° · 俯仰 {p1}° · FOV {p2}°',
+    'components.studio.director.director.camera.configuration.e7b3d8f8':
+        '实时取景 · 水平 {p0}° · 俯仰 {p1}° · FOV {p2}°',
     'components.studio.director.director.camera.configuration.e8d52daa': ' · 当前视角',
     'components.studio.director.director.camera.configuration.fd8ad13d': '横滚',
     'components.studio.director.director.camera.configuration.fdad978f': '机位坐标',
@@ -5928,7 +6177,8 @@ export default {
     'components.studio.director.director.camera.setup.modal.39dd0f23': '摄像机创建',
     'components.studio.director.director.camera.setup.modal.3b782522': '预览不可用',
     'components.studio.director.director.camera.setup.modal.3f502aa1': '实时取景',
-    'components.studio.director.director.camera.setup.modal.40cc2e8a': '拖动旋转拍摄方向，滚轮调整视野；机位 XYZ 始终保持当前配置。',
+    'components.studio.director.director.camera.setup.modal.40cc2e8a':
+        '拖动旋转拍摄方向，滚轮调整视野；机位 XYZ 始终保持当前配置。',
     'components.studio.director.director.camera.setup.modal.4775583c': '机位预览',
     'components.studio.director.director.camera.setup.modal.50d45162': '当前设备无法初始化机位预览',
     'components.studio.director.director.camera.setup.modal.576b6f2b': '{p0} {p1}',
@@ -5966,7 +6216,8 @@ export default {
     'components.studio.director.director.document.loader.e25accf3': '本机完整工程',
     'components.studio.director.director.document.loader.e50cf199': '画布场景',
     'components.studio.director.director.document.loader.f3b370c0': '本机和画布的场景内容不同。本机副本保存于 {p0}。',
-    'components.studio.director.director.fixed.camera.controls.8b7f2001': '固定机位环视：拖动旋转拍摄角度，滚轮调整视野，方向键微调角度',
+    'components.studio.director.director.fixed.camera.controls.8b7f2001':
+        '固定机位环视：拖动旋转拍摄角度，滚轮调整视野，方向键微调角度',
     'components.studio.director.director.hand.pose.30edcd75': '手部姿态字段无效：{p0}',
     'components.studio.director.director.hand.pose.d528f571': '模型缺少手部姿态骨骼：{p0}',
     'components.studio.director.director.inspector.048f6866': '电影三点光',
@@ -6025,13 +6276,16 @@ export default {
     'components.studio.director.director.inspector.a5254e14': '收起右侧面板',
     'components.studio.director.director.inspector.a62b1044': '网格吸附',
     'components.studio.director.director.inspector.ab16529c': '{p0}属性',
-    'components.studio.director.director.inspector.afcb908a': '这里是静态摆姿。记录姿态关键帧后才随时间变化；跑步、哭泣等连续表演请使用“动作”页。',
+    'components.studio.director.director.inspector.afcb908a':
+        '这里是静态摆姿。记录姿态关键帧后才随时间变化；跑步、哭泣等连续表演请使用“动作”页。',
     'components.studio.director.director.inspector.b4de6d06': '动作',
-    'components.studio.director.director.inspector.b76bf7cf': '同一场景按勾选机位截图，保持空间与光影一致，并回灌到画布。 {p0}',
+    'components.studio.director.director.inspector.b76bf7cf':
+        '同一场景按勾选机位截图，保持空间与光影一致，并回灌到画布。 {p0}',
     'components.studio.director.director.inspector.bc1e4252': '删除{p0}',
     'components.studio.director.director.inspector.bc656272': '在左侧场景树选择灯光，调整颜色与强度。',
     'components.studio.director.director.inspector.bdd30094': '地面透明度',
-    'components.studio.director.director.inspector.c033b8d7': '左侧上传等距柱状全景图后，会作为可环绕的 360° 场景背景。',
+    'components.studio.director.director.inspector.c033b8d7':
+        '左侧上传等距柱状全景图后，会作为可环绕的 360° 场景背景。',
     'components.studio.director.director.inspector.c0e231d8': '属性面板折叠',
     'components.studio.director.director.inspector.c182f43f': '点击放大',
     'components.studio.director.director.inspector.c1bbb2ee': '截图',
@@ -6039,7 +6293,8 @@ export default {
     'components.studio.director.director.inspector.c60656d5': '姿势',
     'components.studio.director.director.inspector.c70224bf': '已连接全景图，视口内按等距柱状投影包在球体内侧',
     'components.studio.director.director.inspector.c906b54b': '移除灯光',
-    'components.studio.director.director.inspector.ccc21977': '一次最多 {p0} 个机位，当前可见 {p1} 个，超出部分需取消勾选或先隐藏。',
+    'components.studio.director.director.inspector.ccc21977':
+        '一次最多 {p0} 个机位，当前可见 {p1} 个，超出部分需取消勾选或先隐藏。',
     'components.studio.director.director.inspector.cdc0a363': '形状',
     'components.studio.director.director.inspector.d4124646': '群众列表',
     'components.studio.director.director.inspector.d9e0282b': '{p0} 上游参考',
@@ -6118,7 +6373,8 @@ export default {
     'components.studio.director.director.model.bundle.import.35346b2e': '选择根模型',
     'components.studio.director.director.model.bundle.import.357404a5': '完整模型登记失败，请保留原文件重试',
     'components.studio.director.director.model.bundle.import.53d98848': '选择模型根文件',
-    'components.studio.director.director.model.bundle.import.7cdaeb91': '支持GLB、GLTF、FBX、OBJ。请同时选择根模型、缓冲区、纹理和MTL文件，或选择完整文件夹。保留原文件字节和目录关系。',
+    'components.studio.director.director.model.bundle.import.7cdaeb91':
+        '支持GLB、GLTF、FBX、OBJ。请同时选择根模型、缓冲区、纹理和MTL文件，或选择完整文件夹。保留原文件字节和目录关系。',
     'components.studio.director.director.model.bundle.import.90bfdba2': '导入完整模型与依赖',
     'components.studio.director.director.model.bundle.import.922b1598': '画布已切换',
     'components.studio.director.director.model.bundle.import.c3491bd0': '模型最多256份文件，单文件64MiB，整包256MiB',
@@ -6151,7 +6407,8 @@ export default {
     'components.studio.director.director.modeling.panel.4cc7979e': '本机旧工程',
     'components.studio.director.director.modeling.panel.4fa64a9e': '画布已切换，未载入旧工程',
     'components.studio.director.director.modeling.panel.69a39a7d': '迁入旧建模工程',
-    'components.studio.director.director.modeling.panel.90f6ce06': '迁入会替换当前建模内容，保留人物表演、机位、动作和手机轨迹。可使用撤销恢复。',
+    'components.studio.director.director.modeling.panel.90f6ce06':
+        '迁入会替换当前建模内容，保留人物表演、机位、动作和手机轨迹。可使用撤销恢复。',
     'components.studio.director.director.monitor.pip.0320f51c': '生成机位随模型动画与分镜播放，保留原有运镜。',
     'components.studio.director.director.monitor.pip.0b0c88c4': '录制文件为空或超过 500MB',
     'components.studio.director.director.monitor.pip.106d4d4c': '监视器仅在明确选择机位后开放操作',
@@ -6287,7 +6544,8 @@ export default {
     'components.studio.director.director.previz.inspector.53d49f16': '定点跟拍',
     'components.studio.director.director.previz.inspector.54f0640a': '宽厚',
     'components.studio.director.director.previz.inspector.5860ddc7': '体型',
-    'components.studio.director.director.previz.inspector.58c27666': '走位轨迹只改变位置。请切到“动作”页添加行走、跑步或后续表演。',
+    'components.studio.director.director.previz.inspector.58c27666':
+        '走位轨迹只改变位置。请切到“动作”页添加行走、跑步或后续表演。',
     'components.studio.director.director.previz.inspector.58db9f61': '胸口',
     'components.studio.director.director.previz.inspector.5a5972d6': '灯光',
     'components.studio.director.director.previz.inspector.5e04d117': '选择跟拍人物',
@@ -6309,34 +6567,43 @@ export default {
     'components.studio.director.director.previz.inspector.e0b53f14': '跟拍方式',
     'components.studio.director.director.previz.inspector.f67d8774': '头部',
     'components.studio.director.director.previz.toolbar.0218f8f3': '用白模视频准备成片草稿；没有录制时先打开录制设置',
-    'components.studio.director.director.previz.toolbar.05786c70': '从左侧「场景」添加地面、方块等道具，或在「模型资产」选择可用模型。选中物体后，底部「对象操作」可切换移动、旋转和缩放，右侧可精确修改参数。',
+    'components.studio.director.director.previz.toolbar.05786c70':
+        '从左侧「场景」添加地面、方块等道具，或在「模型资产」选择可用模型。选中物体后，底部「对象操作」可切换移动、旋转和缩放，右侧可精确修改参数。',
     'components.studio.director.director.previz.toolbar.0aaa1c32': 'AI 生成成片',
     'components.studio.director.director.previz.toolbar.1eb0133e': '开始练习',
     'components.studio.director.director.previz.toolbar.1ebe4a49': '展开附加工具',
-    'components.studio.director.director.previz.toolbar.1ff2e097': '拖片段中间调整开始时间，拖右端调整时长，单击可编辑片段参数。「编辑范围」控制时间轴范围，播放和录制以已编排内容的结束位置为准。可在不同时间记录机位关键帧。',
+    'components.studio.director.director.previz.toolbar.1ff2e097':
+        '拖片段中间调整开始时间，拖右端调整时长，单击可编辑片段参数。「编辑范围」控制时间轴范围，播放和录制以已编排内容的结束位置为准。可在不同时间记录机位关键帧。',
     'components.studio.director.director.previz.toolbar.27527bee': '录制白模视频',
-    'components.studio.director.director.previz.toolbar.2b82b942': '点底部「动画时间轴」，在角色或机位的轨道上选「添加轨迹」。角色走位先用 XZ 水平面和「铅笔绘制」，在视口按住拖画后松手。已有轨道之外，可用「新建轨道」添加对象。',
+    'components.studio.director.director.previz.toolbar.2b82b942':
+        '点底部「动画时间轴」，在角色或机位的轨道上选「添加轨迹」。角色走位先用 XZ 水平面和「铅笔绘制」，在视口按住拖画后松手。已有轨道之外，可用「新建轨道」添加对象。',
     'components.studio.director.director.previz.toolbar.2c40d904': '上一步',
-    'components.studio.director.director.previz.toolbar.31361654': '点「录制白模视频」，选择机位视角或导演视角、分辨率和是否显示名牌，再点「开始录制」。录制为 30 fps，最长 120 秒，不消耗积分。保持页面可见，等待上传到画布。',
+    'components.studio.director.director.previz.toolbar.31361654':
+        '点「录制白模视频」，选择机位视角或导演视角、分辨率和是否显示名牌，再点「开始录制」。录制为 30 fps，最长 120 秒，不消耗积分。保持页面可见，等待上传到画布。',
     'components.studio.director.director.previz.toolbar.383b8ec0': '5. 调整轨迹、动作和时长',
-    'components.studio.director.director.previz.toolbar.3f1df4e8': '录制成功后会生成白模视频节点。点顶部「保存」再退出，可在画布播放成品、检查走位与切点。若上传失败，可在机位监视器重试上传。',
-    'components.studio.director.director.previz.toolbar.3ff36cd9': '点击左侧「添加角色」，选择一个人物预设。选中人物后，打开左侧「动作库」添加走路、跑步或其他动作，也可以在时间轴「追加动作」。动作控制身体，运动轨迹决定走位和方向。',
+    'components.studio.director.director.previz.toolbar.3f1df4e8':
+        '录制成功后会生成白模视频节点。点顶部「保存」再退出，可在画布播放成品、检查走位与切点。若上传失败，可在机位监视器重试上传。',
+    'components.studio.director.director.previz.toolbar.3ff36cd9':
+        '点击左侧「添加角色」，选择一个人物预设。选中人物后，打开左侧「动作库」添加走路、跑步或其他动作，也可以在时间轴「追加动作」。动作控制身体，运动轨迹决定走位和方向。',
     'components.studio.director.director.previz.toolbar.41c02ff6': '白模录制与成片',
     'components.studio.director.director.previz.toolbar.47f4f00a': '下一步',
     'components.studio.director.director.previz.toolbar.4ec6f13d': '名牌',
     'components.studio.director.director.previz.toolbar.50e1695b': '半透',
     'components.studio.director.director.previz.toolbar.522b8c14': '1. 布置场景',
-    'components.studio.director.director.previz.toolbar.5548c834': '点播放按钮或按空格预演，拖动刻度可停在某一帧。顶部切换「导演视角 / 机位视角」检查走位与构图。编排了分镜时，用时间轴「预览分镜」检查镜头切换。',
+    'components.studio.director.director.previz.toolbar.5548c834':
+        '点播放按钮或按空格预演，拖动刻度可停在某一帧。顶部切换「导演视角 / 机位视角」检查走位与构图。编排了分镜时，用时间轴「预览分镜」检查镜头切换。',
     'components.studio.director.director.previz.toolbar.56ece27a': '收起附加工具',
     'components.studio.director.director.previz.toolbar.66ae41b2': '8. 回到画布检查视频',
-    'components.studio.director.director.previz.toolbar.6a9e94b4': '用左侧「添加机位」放置镜头。选中机位后，可在右侧调整位置、目标、焦距和角度。左侧「选择画幅比例」控制构图参考，右上「机位监视器」可检查镜头看到的内容。',
+    'components.studio.director.director.previz.toolbar.6a9e94b4':
+        '用左侧「添加机位」放置镜头。选中机位后，可在右侧调整位置、目标、焦距和角度。左侧「选择画幅比例」控制构图参考，右上「机位监视器」可检查镜头看到的内容。',
     'components.studio.director.director.previz.toolbar.6bb928f5': '4. 打开时间轴并画出走位',
     'components.studio.director.director.previz.toolbar.6d7cf410': '6. 播放并检查构图',
     'components.studio.director.director.previz.toolbar.774acc76': '预演工具',
     'components.studio.director.director.previz.toolbar.a36f875d': '3. 设置机位和画幅',
     'components.studio.director.director.previz.toolbar.a4affa61': '7. 录制白模视频',
     'components.studio.director.director.previz.toolbar.a73a0d64': '设置视角和清晰度，录制并保存到画布',
-    'components.studio.director.director.previz.toolbar.cde0068b': '需要生成正式画面时，回到同一个 3D预演，点「AI 生成成片」，画布会建立引用白模的视频草稿。补充美术参考图，选择支持参考视频的模型并核对提示词、报价，确认后再发起生成。',
+    'components.studio.director.director.previz.toolbar.cde0068b':
+        '需要生成正式画面时，回到同一个 3D预演，点「AI 生成成片」，画布会建立引用白模的视频草稿。补充美术参考图，选择支持参考视频的模型并核对提示词、报价，确认后再发起生成。',
     'components.studio.director.director.previz.toolbar.e1394220': '9. 用白模准备 AI 成片',
     'components.studio.director.director.previz.toolbar.e4cd9f8b': '2. 放置人物并添加动作',
     'components.studio.director.director.previz.toolbar.f470eb96': '打开 3D预演教程',
@@ -6358,7 +6625,8 @@ export default {
     'components.studio.director.director.project.io.77666d1e': '暂不支持导演工程版本 {p0}',
     'components.studio.director.director.project.io.80118055': '{p0} 必须是无用户凭据的 HTTP(S) URL',
     'components.studio.director.director.project.io.822f9453': '导演工程内容超过 2MB，请先清理较大的截图记录',
-    'components.studio.director.director.project.io.8389adb2': 'scene.timeline.cameraTracks[{p0}].keyframes[{p1}].value.fov 必须在 0 到 180 之间',
+    'components.studio.director.director.project.io.8389adb2':
+        'scene.timeline.cameraTracks[{p0}].keyframes[{p1}].value.fov 必须在 0 到 180 之间',
     'components.studio.director.director.project.io.8a918473': '{p0} 字段过多',
     'components.studio.director.director.project.io.92b7250e': '不是有效的 Right-Hand 导演工程文件',
     'components.studio.director.director.project.io.a353d68d': '{p0} 必须是有效文本',
@@ -6542,7 +6810,8 @@ export default {
     'components.studio.director.director.stage.81ab5719': '导演场景保存失败',
     'components.studio.director.director.stage.8327d4b0': '旧工程与回收站',
     'components.studio.director.director.stage.8be2f65d': '读取期间场景或画布已变化，未覆盖当前编辑',
-    'components.studio.director.director.stage.8e08f8d6': '已按 {p0} 个机位出图并发送到画布，另有 {p1} 个可见机位超出上限未出图',
+    'components.studio.director.director.stage.8e08f8d6':
+        '已按 {p0} 个机位出图并发送到画布，另有 {p1} 个可见机位超出上限未出图',
     'components.studio.director.director.stage.8fd4e7ca': '正在保存本机工程…',
     'components.studio.director.director.stage.930eb534': '已创建机位「{p0}」',
     'components.studio.director.director.stage.93efc1ac': '无法打开成片草稿',
@@ -6560,7 +6829,8 @@ export default {
     'components.studio.director.director.stage.bca8b10e': '已按 {p0} 个机位出图，另有 {p1} 个可见机位超出上限未出图',
     'components.studio.director.director.stage.c2834ba2': '当前机位已截取，可在右侧机位面板发送到画布',
     'components.studio.director.director.stage.c31d90b0': '撤销 Ctrl/⌘ + Z',
-    'components.studio.director.director.stage.c332ae66': '三维视口初始化超时。请检查浏览器硬件加速后重试，当前场景内容不会丢失。',
+    'components.studio.director.director.stage.c332ae66':
+        '三维视口初始化超时。请检查浏览器硬件加速后重试，当前场景内容不会丢失。',
     'components.studio.director.director.stage.c3fc6c73': '3D预演场景已保存到本机',
     'components.studio.director.director.stage.c8551098': '机位已对准当前导演视口',
     'components.studio.director.director.stage.e33393f5': '视角切换',
@@ -6581,7 +6851,8 @@ export default {
     'components.studio.director.director.stage.transition.5da6e069': '三维视口初始化失败',
     'components.studio.director.director.stage.transition.9b274b26': '返回画布',
     'components.studio.director.director.stage.transition.9b3f6f21': '场景',
-    'components.studio.director.director.stage.transition.c51f415e': '当前画布内容未受影响，可退出后重试或重新加载页面。',
+    'components.studio.director.director.stage.transition.c51f415e':
+        '当前画布内容未受影响，可退出后重试或重新加载页面。',
     'components.studio.director.director.stage.transition.ca03b1cf': '重新加载',
     'components.studio.director.director.timeline.lanes.6da57151': '{p0} · 姿态',
     'components.studio.director.director.timeline.lanes.d446ab5a': '{p0} · 动作',
@@ -6590,7 +6861,8 @@ export default {
     'components.studio.director.director.timeline.toolbar.211e95ec': '播放预演',
     'components.studio.director.director.timeline.toolbar.235f28ab': '关键帧',
     'components.studio.director.director.timeline.toolbar.24d911d7': '时间轴刻度缩放',
-    'components.studio.director.director.timeline.toolbar.26b9a432': '编辑时长控制时间轴范围，播放和导出截止到最后一段动画。',
+    'components.studio.director.director.timeline.toolbar.26b9a432':
+        '编辑时长控制时间轴范围，播放和导出截止到最后一段动画。',
     'components.studio.director.director.timeline.toolbar.2b548cb9': '正在导出',
     'components.studio.director.director.timeline.toolbar.44cfc960': '全部可用轨道已添加；可先在场景中添加角色或机位',
     'components.studio.director.director.timeline.toolbar.47cee22c': '分镜',
@@ -6618,7 +6890,8 @@ export default {
     'components.studio.director.director.video.export.6c97b9a5': '三维视口尺寸为空，无法录制',
     'components.studio.director.director.video.export.729f0850': '录制已取消',
     'components.studio.director.director.video.export.7ab19bec': '浏览器视频录制失败',
-    'components.studio.director.director.video.export.89c05751': '当前浏览器不支持视频录制（MediaRecorder），请用 Chrome/Edge/Firefox',
+    'components.studio.director.director.video.export.89c05751':
+        '当前浏览器不支持视频录制（MediaRecorder），请用 Chrome/Edge/Firefox',
     'components.studio.director.director.video.export.9bcd1bcc': '录制结果为空，请检查浏览器画布录制权限',
     'components.studio.director.director.video.export.c2ae1446': '上帝视角',
     'components.studio.director.director.video.export.c4066ac5': 'director-desk-{p0}-{p1}.{p2}',
@@ -6629,7 +6902,8 @@ export default {
     'components.studio.director.director.viewport.58ae7d9f': '当前设备无法初始化 WebGL 三维视口',
     'components.studio.director.director.viewport.689fd90c': '三维视口尚未准备好',
     'components.studio.director.director.viewport.714ce55f': '{p0}，请刷新导演台后重试',
-    'components.studio.director.director.viewport.746881e8': '远程全景图受跨域限制，无法贴进 3D 场景。请用左侧「上传全景图」再选一次这张图',
+    'components.studio.director.director.viewport.746881e8':
+        '远程全景图受跨域限制，无法贴进 3D 场景。请用左侧「上传全景图」再选一次这张图',
     'components.studio.director.director.viewport.a8ca683c': '全景图读取失败，请换一张图片重新上传',
     'components.studio.director.director.viewport.bbbb3082': '模型部件无法变换',
     'components.studio.director.director.viewport.ce18e2cf': '{p0} 加载失败：{p1}',
@@ -6694,7 +6968,8 @@ export default {
     'components.studio.director.director.virtual.camera.panel.b57bb689': '正在保存并同步时间轴…',
     'components.studio.director.director.virtual.camera.panel.b6ff0afd': '二维码已过期，请刷新',
     'components.studio.director.director.virtual.camera.panel.b9f41c47': '选择轨迹绘制工具',
-    'components.studio.director.director.virtual.camera.panel.c07ecd8c': '断线后可恢复服务端已保存的片段。请先重新连接原机位，恢复内容会插入当前播放位置。',
+    'components.studio.director.director.virtual.camera.panel.c07ecd8c':
+        '断线后可恢复服务端已保存的片段。请先重新连接原机位，恢复内容会插入当前播放位置。',
     'components.studio.director.director.virtual.camera.panel.c4ae179a': '虚拟相机连接说明',
     'components.studio.director.director.virtual.camera.panel.cbd1fae9': '待恢复',
     'components.studio.director.director.virtual.camera.panel.cd4eeecc': '选择替换或追加运镜',
@@ -6707,7 +6982,8 @@ export default {
     'components.studio.director.director.virtual.camera.panel.e70a6246': '选择轨迹片段',
     'components.studio.director.director.virtual.camera.panel.e81d3e18': '请生成新二维码',
     'components.studio.director.director.virtual.camera.panel.edf2aed1': '正在处理录制，请稍候',
-    'components.studio.director.director.virtual.camera.panel.eeb41605': '手机和电脑连接同一个 Wi-Fi 后扫码。配对和运镜时请保持此面板打开。',
+    'components.studio.director.director.virtual.camera.panel.eeb41605':
+        '手机和电脑连接同一个 Wi-Fi 后扫码。配对和运镜时请保持此面板打开。',
     'components.studio.director.director.virtual.camera.panel.f6bab255': '断开当前手机并生成新二维码',
     'components.studio.director.director.virtual.camera.panel.fb9daa15': '预设运镜',
     'components.studio.director.director.virtual.camera.panel.fbb682b7': '等待连接',
@@ -6737,7 +7013,8 @@ export default {
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.524bea38': '下一步：{p0}',
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.61da35fb': '自动创作',
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.79269d75': '收起后仍可从下方入口继续',
-    'components.studio.flow.agent.studio.flow.auto.pipeline.banner.7cc40475': '剧本已经带入画布。点击开始后，我会保留已有节点和生成结果，只补齐尚未完成的创作步骤。',
+    'components.studio.flow.agent.studio.flow.auto.pipeline.banner.7cc40475':
+        '剧本已经带入画布。点击开始后，我会保留已有节点和生成结果，只补齐尚未完成的创作步骤。',
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.886bbc49': '详情',
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.9e8fb9f6': '暂不开始',
     'components.studio.flow.agent.studio.flow.auto.pipeline.banner.ab864a74': '从中断处继续',
@@ -6762,7 +7039,8 @@ export default {
     'components.studio.flow.agent.studio.flow.pipeline.panel.8451dd40': '全自动 · {p0}',
     'components.studio.flow.agent.studio.flow.pipeline.panel.a191abcd': '等待确认后进入下一阶段',
     'components.studio.flow.agent.studio.flow.pipeline.panel.ba6d19b1': '流水线已完成',
-    'components.studio.flow.agent.studio.flow.pipeline.panel.d4cddccb': '从项目配置到交付分阶段推进；每步需你确认后再进入下一阶段。',
+    'components.studio.flow.agent.studio.flow.pipeline.panel.d4cddccb':
+        '从项目配置到交付分阶段推进；每步需你确认后再进入下一阶段。',
     'components.studio.flow.agent.studio.flow.pipeline.panel.eb5632f3': '全自动流水线',
     'components.studio.flow.agent.studio.flow.series.split.wizard.000894d0': '取消',
     'components.studio.flow.agent.studio.flow.series.split.wizard.04f51e05': '{p0} · {p1} 字',
@@ -6770,20 +7048,25 @@ export default {
     'components.studio.flow.agent.studio.flow.series.split.wizard.13869f57': '整篇最多 {p0} 字，单集最多 {p1} 字。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.147013de': '确认创建分集',
     'components.studio.flow.agent.studio.flow.series.split.wizard.192aeb74': '分集预览失败，请稍后重试',
-    'components.studio.flow.agent.studio.flow.series.split.wizard.2f3f1696': '第 {p0} 集超过单集字数上限，请删减后重试。',
+    'components.studio.flow.agent.studio.flow.series.split.wizard.2f3f1696':
+        '第 {p0} 集超过单集字数上限，请删减后重试。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.37c91b74': '整篇剧本超过 {p0} 字，请删减后重试。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.4adb6daf': '第 {p0} 集',
     'components.studio.flow.agent.studio.flow.series.split.wizard.5569a7e8': '未能从文档中解析出文字，请检查文件内容',
-    'components.studio.flow.agent.studio.flow.series.split.wizard.556b3734': '无法读取剧本，请将文件另存为 UTF-8 编码的 TXT。',
+    'components.studio.flow.agent.studio.flow.series.split.wizard.556b3734':
+        '无法读取剧本，请将文件另存为 UTF-8 编码的 TXT。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.589cc0b0': '预览拆分结果',
     'components.studio.flow.agent.studio.flow.series.split.wizard.61bfcca3': '文件过大，请选择较小的 txt 文件',
     'components.studio.flow.agent.studio.flow.series.split.wizard.64358c59': '未识别分集词',
     'components.studio.flow.agent.studio.flow.series.split.wizard.7152a790': '第一集',
-    'components.studio.flow.agent.studio.flow.series.split.wizard.717c3c29': '已创建 {p0} 集，正文已保存到各集的剧本创作',
+    'components.studio.flow.agent.studio.flow.series.split.wizard.717c3c29':
+        '已创建 {p0} 集，正文已保存到各集的剧本创作',
     'components.studio.flow.agent.studio.flow.series.split.wizard.ce97be9e': '剧本文本丢失，请重新解析',
-    'components.studio.flow.agent.studio.flow.series.split.wizard.d097366e': '正在获取剧本字数上限。若未显示，请关闭后重试。',
+    'components.studio.flow.agent.studio.flow.series.split.wizard.d097366e':
+        '正在获取剧本字数上限。若未显示，请关闭后重试。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.d5c6f590': '分集关键词',
-    'components.studio.flow.agent.studio.flow.series.split.wizard.e26628ce': '上传 UTF-8 TXT 剧本。标题前的前言会保留在第一集正文，已有剧集时从下一集追加。每集标题独占一行，例如「第一集：初遇」，下一行开始写正文。',
+    'components.studio.flow.agent.studio.flow.series.split.wizard.e26628ce':
+        '上传 UTF-8 TXT 剧本。标题前的前言会保留在第一集正文，已有剧集时从下一集追加。每集标题独占一行，例如「第一集：初遇」，下一行开始写正文。',
     'components.studio.flow.agent.studio.flow.series.split.wizard.e62776b1': '未命名',
     'components.studio.flow.agent.studio.flow.series.split.wizard.e940b8b1': '选择剧本文件',
     'components.studio.flow.agent.studio.flow.series.split.wizard.ec78ebec': '上传剧本并拆集',
@@ -6796,12 +7079,15 @@ export default {
     'components.studio.flow.agent.studio.flow.setup.summary.50a2e36d': '图生视频',
     'components.studio.flow.agent.studio.flow.setup.summary.780ee980': '未选风格',
     'components.studio.flow.agent.studio.flow.setup.summary.bf08d45b': '修改',
-    'components.studio.flow.agent.studio.flow.setup.summary.d602fddf': '配置已在创项目时保存。生成剧本并一键带入后，将自动提取素材、形态图、分镜、视频与配音；完成后可在顶栏「交付」菜单导出成片。',
+    'components.studio.flow.agent.studio.flow.setup.summary.d602fddf':
+        '配置已在创项目时保存。生成剧本并一键带入后，将自动提取素材、形态图、分镜、视频与配音；完成后可在顶栏「交付」菜单导出成片。',
     'components.studio.flow.agent.studio.flow.setup.summary.fddd527d': '剧情演绎',
-    'components.studio.flow.agent.studio.flow.story.script.agent.shell.3379061f': '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。',
+    'components.studio.flow.agent.studio.flow.story.script.agent.shell.3379061f':
+        '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。',
     'components.studio.flow.agent.studio.flow.story.script.agent.shell.3c8c052e': '引用当前已保存剧本',
     'components.studio.flow.composer.studio.flow.composer.shared.f10a7a0b': '流程节点',
-    'components.studio.flow.composer.studio.flow.dubbing.composer.17d8179c': '暂存台词到节点摘要后，可在配音步骤继续配置音色与对口型。',
+    'components.studio.flow.composer.studio.flow.dubbing.composer.17d8179c':
+        '暂存台词到节点摘要后，可在配音步骤继续配置音色与对口型。',
     'components.studio.flow.composer.studio.flow.dubbing.composer.45bdbdf2': '编辑台词或旁白文本',
     'components.studio.flow.composer.studio.flow.dubbing.composer.b1715d6b': '配音与音画同步',
     'components.studio.flow.composer.studio.flow.dubbing.composer.c20c49e9': '暂存台词到节点摘要',
@@ -6810,7 +7096,8 @@ export default {
     'components.studio.flow.composer.studio.flow.global.setting.composer.1dcc6ea6': '完整配置',
     'components.studio.flow.composer.studio.flow.global.setting.composer.25f68838': '保存当前项目参数',
     'components.studio.flow.composer.studio.flow.global.setting.composer.6a8921b8': '策略 {p0}',
-    'components.studio.flow.composer.studio.flow.global.setting.composer.6f91fc22': '项目级参数在下方操作保存；需要完整表单时使用生成配置或完整配置。',
+    'components.studio.flow.composer.studio.flow.global.setting.composer.6f91fc22':
+        '项目级参数在下方操作保存；需要完整表单时使用生成配置或完整配置。',
     'components.studio.flow.composer.studio.flow.global.setting.composer.7d3f99fd': '生成配置',
     'components.studio.flow.composer.studio.flow.global.setting.composer.93a7c5e6': '比例 {p0}',
     'components.studio.flow.composer.studio.flow.global.setting.composer.9a5f9082': '未命名作品',
@@ -6821,14 +7108,17 @@ export default {
     'components.studio.flow.composer.studio.flow.preview.composer.676633f0': '刷新预览状态',
     'components.studio.flow.composer.studio.flow.preview.composer.a7351d57': '预览成品',
     'components.studio.flow.composer.studio.flow.preview.composer.babfe606': '剧集成品预览',
-    'components.studio.flow.composer.studio.flow.preview.composer.cad7b531': '成品视频已就绪，可在下方预览、导出或发布。',
+    'components.studio.flow.composer.studio.flow.preview.composer.cad7b531':
+        '成品视频已就绪，可在下方预览、导出或发布。',
     'components.studio.flow.composer.studio.flow.preview.composer.e59f2853': '电影成品预览',
-    'components.studio.flow.composer.studio.flow.preview.composer.f526ae8d': '尚未生成成品，请先在分镜视频与配音步骤完成生成。',
+    'components.studio.flow.composer.studio.flow.preview.composer.f526ae8d':
+        '尚未生成成品，请先在分镜视频与配音步骤完成生成。',
     'components.studio.flow.composer.studio.flow.rps.asset.composer.4f18573e': '素材 · {p0}',
     'components.studio.flow.composer.studio.flow.rps.asset.composer.829bd9b3': '描述素材外观、风格与构图',
     'components.studio.flow.composer.studio.flow.rps.asset.composer.87108ca8': '素材',
     'components.studio.flow.composer.studio.flow.step.composer.059c6329': '时间轴预览与完整导出',
-    'components.studio.flow.composer.studio.flow.step.composer.33afe0ae': '这是「{p0}」流程控制节点。选中下方实体节点可在对话框内编辑。',
+    'components.studio.flow.composer.studio.flow.step.composer.33afe0ae':
+        '这是「{p0}」流程控制节点。选中下方实体节点可在对话框内编辑。',
     'components.studio.flow.composer.studio.flow.step.composer.53582874': '{p0}/{p1} 素材就绪',
     'components.studio.flow.composer.studio.flow.step.composer.62b5b296': '编辑完整剧本并运行 Agent',
     'components.studio.flow.composer.studio.flow.step.composer.88aa6af9': '批量管理场景、角色与道具素材',
@@ -6839,29 +7129,36 @@ export default {
     'components.studio.flow.composer.studio.flow.step.composer.d04b5603': '管理作品级参数与风格配置',
     'components.studio.flow.composer.studio.flow.step.composer.dd84ad78': '批量生成分镜视频',
     'components.studio.flow.composer.studio.flow.step.composer.fe65f495': '列表编辑分镜脚本与批量生图',
-    'components.studio.flow.composer.studio.flow.story.script.composer.0a783506': '在此编辑剧本正文，Enter 保存到服务端',
+    'components.studio.flow.composer.studio.flow.story.script.composer.0a783506':
+        '在此编辑剧本正文，Enter 保存到服务端',
     'components.studio.flow.composer.studio.flow.story.script.composer.1dd6f9f2': '剧本已保存',
-    'components.studio.flow.composer.studio.flow.story.script.composer.1f694305': '剧本与服务端冲突，请点击节点查看并处理',
+    'components.studio.flow.composer.studio.flow.story.script.composer.1f694305':
+        '剧本与服务端冲突，请点击节点查看并处理',
     'components.studio.flow.composer.studio.flow.story.script.composer.3e77b8a5': '故事剧本 · 服务端同步',
     'components.studio.flow.composer.studio.flow.story.script.composer.8e2fb779': '剧本已保存到本地工作区',
     'components.studio.flow.composer.studio.flow.story.script.composer.a0f03da1': '剧本无变更',
-    'components.studio.flow.composer.studio.flow.story.script.composer.bca050e8': '在此编辑剧本正文，Enter 保存到本地工作区',
+    'components.studio.flow.composer.studio.flow.story.script.composer.bca050e8':
+        '在此编辑剧本正文，Enter 保存到本地工作区',
     'components.studio.flow.composer.studio.flow.story.script.composer.edf87eec': '故事剧本 · 本地工作区',
     'components.studio.flow.composer.studio.flow.story.script.composer.f953e12c': '剧本保存失败',
     'components.studio.flow.composer.studio.flow.storyboard.composer.25c50612': '分镜脚本保存失败',
     'components.studio.flow.composer.studio.flow.storyboard.composer.3841a861': '分镜脚本已保存',
     'components.studio.flow.composer.studio.flow.storyboard.composer.418d2c0d': '未绑定服务端分镜',
     'components.studio.flow.composer.studio.flow.storyboard.composer.465bdf87': '编辑分镜脚本，Enter 保存到当前镜头',
-    'components.studio.flow.composer.studio.flow.storyboard.composer.935a99f3': '确认分镜图提示词后发送，即可生成当前镜头画面',
+    'components.studio.flow.composer.studio.flow.storyboard.composer.935a99f3':
+        '确认分镜图提示词后发送，即可生成当前镜头画面',
     'components.studio.flow.composer.studio.flow.storyboard.composer.bf07f051': '分镜脚本 · 手动编辑后保存',
     'components.studio.flow.composer.studio.flow.storyboard.composer.c7e7e0b0': '分镜脚本 · 本地工作区',
     'components.studio.flow.composer.studio.flow.storyboard.composer.d292d4b2': '分镜图 · 选中后直接出图，不经 AI 编辑',
     'components.studio.flow.composer.studio.flow.storyboard.composer.d445acb5': '生成分镜图',
-    'components.studio.flow.composer.studio.flow.storyboard.composer.d764ae01': '分镜脚本 · 可编辑，出图请选中右侧分镜图节点',
+    'components.studio.flow.composer.studio.flow.storyboard.composer.d764ae01':
+        '分镜脚本 · 可编辑，出图请选中右侧分镜图节点',
     'components.studio.flow.composer.studio.flow.storyboard.composer.eb89340d': '重新出图',
     'components.studio.flow.composer.studio.flow.storyboard.composer.eff655b9': '分镜脚本已保存到本地工作区',
-    'components.studio.flow.composer.studio.flow.storyboard.video.composer.080f8754': '分镜视频 · 选中后直接生成，不经 AI 编辑',
-    'components.studio.flow.composer.studio.flow.storyboard.video.composer.c864b117': '描述镜头运动、节奏与画面变化，Enter 生成视频',
+    'components.studio.flow.composer.studio.flow.storyboard.video.composer.080f8754':
+        '分镜视频 · 选中后直接生成，不经 AI 编辑',
+    'components.studio.flow.composer.studio.flow.storyboard.video.composer.c864b117':
+        '描述镜头运动、节奏与画面变化，Enter 生成视频',
     'components.studio.flow.studio.flow.delivery.menu.25af97b6': '交付',
     'components.studio.flow.studio.flow.delivery.menu.7618b0e0': '导出/发布',
     'components.studio.flow.studio.flow.delivery.menu.7b72bde2': '导出完整视频',
@@ -6890,8 +7187,10 @@ export default {
     'components.studio.flow.studio.flow.runtime.provider.b55255b5': '剧本自动保存失败或存在内容冲突，请处理后再关闭',
     'components.studio.flow.studio.flow.runtime.provider.bc87b1e9': '未命名剧集',
     'components.studio.flow.studio.flow.runtime.provider.be4d3ffa': '局部重试',
-    'components.studio.flow.studio.flow.runtime.provider.e6462476': '当前作品还没有可用剧集，请先在剧集管理中创建剧集。',
-    'components.studio.flow.studio.flow.runtime.provider.ef4bd72f': '流程画布按具体剧集恢复剧本、素材、分镜、视频和配音。',
+    'components.studio.flow.studio.flow.runtime.provider.e6462476':
+        '当前作品还没有可用剧集，请先在剧集管理中创建剧集。',
+    'components.studio.flow.studio.flow.runtime.provider.ef4bd72f':
+        '流程画布按具体剧集恢复剧本、素材、分镜、视频和配音。',
     'components.studio.flow.studio.flow.editor.workspace.count': '共 {p0} 个流程节点',
     'components.studio.flow.studio.flow.editor.workspace.empty': '当前步骤还没有流程节点',
     'components.studio.flow.studio.flow.editor.workspace.focus': '在画布中定位',
@@ -6914,7 +7213,8 @@ export default {
     'components.studio.shell.studio.canvas.assistant.attachments.25a27d6e': '素材类型与节点不一致',
     'components.studio.shell.studio.canvas.assistant.attachments.2a405997': '文本',
     'components.studio.shell.studio.canvas.assistant.attachments.427340b8': '文本为空或超过节点正文限制，请缩短后导入',
-    'components.studio.shell.studio.canvas.assistant.attachments.6658163e': '部分素材未导入，请查看画布节点上的失败原因',
+    'components.studio.shell.studio.canvas.assistant.attachments.6658163e':
+        '部分素材未导入，请查看画布节点上的失败原因',
     'components.studio.shell.studio.canvas.assistant.attachments.7b663c4a': '当前画布',
     'components.studio.shell.studio.canvas.assistant.attachments.8c19b251': '素材缺少分类，请重新选择',
     'components.studio.shell.studio.canvas.assistant.attachments.97daf3e0': '导入素材',
@@ -6951,8 +7251,10 @@ export default {
     'components.studio.shell.studio.canvas.assistant.connection.status.53d22584': '正在连接画布',
     'components.studio.shell.studio.canvas.assistant.connection.status.749fb014': '画布连接状态',
     'components.studio.shell.studio.canvas.assistant.connection.status.75a3f933': '正在同步画布',
-    'components.studio.shell.studio.canvas.assistant.connection.status.8bf0064f': '{p0}。正在重新连接，输入内容会保留。',
-    'components.studio.shell.studio.canvas.assistant.connection.status.b307e801': '正在恢复画布连接，可以继续编辑，连接恢复后再发送。',
+    'components.studio.shell.studio.canvas.assistant.connection.status.8bf0064f':
+        '{p0}。正在重新连接，输入内容会保留。',
+    'components.studio.shell.studio.canvas.assistant.connection.status.b307e801':
+        '正在恢复画布连接，可以继续编辑，连接恢复后再发送。',
     'components.studio.shell.studio.canvas.assistant.connection.status.b5b5e0d3': '输入内容会保留',
     'components.studio.shell.studio.canvas.assistant.connection.status.c5499997': '画布连接已暂停',
     'components.studio.shell.studio.canvas.assistant.connection.status.d5e6a5f7': '可以继续编辑，连接恢复后再发送',
@@ -6965,15 +7267,18 @@ export default {
     'components.studio.shell.studio.canvas.assistant.decision.003802c8': '当前计划或执行能力暂不满足确认条件',
     'components.studio.shell.studio.canvas.assistant.decision.041622c7': '开始前，确认这轮创作的额度',
     'components.studio.shell.studio.canvas.assistant.decision.04c1ca5f': '引用范围已变化，请核对并重新授权。',
-    'components.studio.shell.studio.canvas.assistant.decision.04e06593': '当前额度、次数、期限或范围不满足条件，请核对运行授权',
-    'components.studio.shell.studio.canvas.assistant.decision.07843a45': '本次费用已确认，正在同步执行状态，请勿重复确认。',
+    'components.studio.shell.studio.canvas.assistant.decision.04e06593':
+        '当前额度、次数、期限或范围不满足条件，请核对运行授权',
+    'components.studio.shell.studio.canvas.assistant.decision.07843a45':
+        '本次费用已确认，正在同步执行状态，请勿重复确认。',
     'components.studio.shell.studio.canvas.assistant.decision.0cad5769': '完成后你会得到',
     'components.studio.shell.studio.canvas.assistant.decision.0cf54c40': '查看本次费用',
     'components.studio.shell.studio.canvas.assistant.decision.0fb9c66c': '尚未取得完整授权范围，暂不可确认。',
     'components.studio.shell.studio.canvas.assistant.decision.163ba696': '需要更新本次费用确认，对话与历史结果保留。',
     'components.studio.shell.studio.canvas.assistant.decision.1df01ebd': '引用范围已变化，请重新报价并核对授权。',
     'components.studio.shell.studio.canvas.assistant.decision.1eb61c38': '正在同步执行状态',
-    'components.studio.shell.studio.canvas.assistant.decision.21f268c7': '当前还没有可确认的计划或报价，请稍候或重新读取状态。',
+    'components.studio.shell.studio.canvas.assistant.decision.21f268c7':
+        '当前还没有可确认的计划或报价，请稍候或重新读取状态。',
     'components.studio.shell.studio.canvas.assistant.decision.23646be4': '创作方案 · 第 {p0} 版',
     'components.studio.shell.studio.canvas.assistant.decision.27833f68': ' · 最多尝试 ',
     'components.studio.shell.studio.canvas.assistant.decision.281c698d': '总上限 {p0} · 每次最多 {p1} 余额单位',
@@ -6990,23 +7295,28 @@ export default {
     'components.studio.shell.studio.canvas.assistant.decision.4037e87e': ' 次',
     'components.studio.shell.studio.canvas.assistant.decision.43f72b11': '依赖产物未通过核验，请先重新规划',
     'components.studio.shell.studio.canvas.assistant.decision.4421c665': '任务核实',
-    'components.studio.shell.studio.canvas.assistant.decision.4961ef13': '当前额度、次数、期限或范围不满足条件，请在下方记录中核对授权。',
+    'components.studio.shell.studio.canvas.assistant.decision.4961ef13':
+        '当前额度、次数、期限或范围不满足条件，请在下方记录中核对授权。',
     'components.studio.shell.studio.canvas.assistant.decision.4e12fb3e': '创作记录与本轮授权',
-    'components.studio.shell.studio.canvas.assistant.decision.5207a2bf': '共用本轮已批准的额度，每次确认都不会提高总上限。',
+    'components.studio.shell.studio.canvas.assistant.decision.5207a2bf':
+        '共用本轮已批准的额度，每次确认都不会提高总上限。',
     'components.studio.shell.studio.canvas.assistant.decision.52332f6b': '余额单位',
     'components.studio.shell.studio.canvas.assistant.decision.52cc681d': '{p0}，执行和费用以实际任务为准。',
-    'components.studio.shell.studio.canvas.assistant.decision.52faf68e': '这次助手调用会在现有授权内理解需求并整理回复。',
+    'components.studio.shell.studio.canvas.assistant.decision.52faf68e':
+        '这次助手调用会在现有授权内理解需求并整理回复。',
     'components.studio.shell.studio.canvas.assistant.decision.536eefad': '正在核实授权',
     'components.studio.shell.studio.canvas.assistant.decision.54bdcac7': '执行项：{p0}',
     'components.studio.shell.studio.canvas.assistant.decision.59264c10': '按本轮已批准的范围执行。',
-    'components.studio.shell.studio.canvas.assistant.decision.5b902b10': '结果与费用确认后才能继续，请在记录中查看进度。',
+    'components.studio.shell.studio.canvas.assistant.decision.5b902b10':
+        '结果与费用确认后才能继续，请在记录中查看进度。',
     'components.studio.shell.studio.canvas.assistant.decision.5cb12a69': '等待上游产物归档并核验',
     'components.studio.shell.studio.canvas.assistant.decision.5feb4028': '手动生成',
     'components.studio.shell.studio.canvas.assistant.decision.60b054bb': '运行总预算',
     'components.studio.shell.studio.canvas.assistant.decision.6b1c2335': '查看本次报价',
     'components.studio.shell.studio.canvas.assistant.decision.6bd51b24': '等待运行确认',
     'components.studio.shell.studio.canvas.assistant.decision.6cdb6cbc': '助手轮次 {p0}/{p1} · 操作 {p2}/{p3}',
-    'components.studio.shell.studio.canvas.assistant.decision.6e914872': '本轮授权的额度、次数或范围需要调整后才能继续。',
+    'components.studio.shell.studio.canvas.assistant.decision.6e914872':
+        '本轮授权的额度、次数或范围需要调整后才能继续。',
     'components.studio.shell.studio.canvas.assistant.decision.70728c09': '批准输入：{p0}',
     'components.studio.shell.studio.canvas.assistant.decision.71a87d2e': '重新核验费用',
     'components.studio.shell.studio.canvas.assistant.decision.7458d243': '操作费用审批',
@@ -7017,7 +7327,8 @@ export default {
     'components.studio.shell.studio.canvas.assistant.decision.817d5a8a': '本次助手调用最高消耗',
     'components.studio.shell.studio.canvas.assistant.decision.84420d4f': '已核验输入：{p0}',
     'components.studio.shell.studio.canvas.assistant.decision.84d8f8d5': '当前报价不能保证费用硬上限，暂不可确认。',
-    'components.studio.shell.studio.canvas.assistant.decision.88e6041e': '依赖产物未通过核验，需要重新规划。此前已完成的步骤仍保留。',
+    'components.studio.shell.studio.canvas.assistant.decision.88e6041e':
+        '依赖产物未通过核验，需要重新规划。此前已完成的步骤仍保留。',
     'components.studio.shell.studio.canvas.assistant.decision.8fd0faaf': '模型与报价详情',
     'components.studio.shell.studio.canvas.assistant.decision.9237be7b': '前置步骤：{p0}',
     'components.studio.shell.studio.canvas.assistant.decision.92f4616e': '正在核实已受理任务',
@@ -7026,7 +7337,8 @@ export default {
     'components.studio.shell.studio.canvas.assistant.decision.9a26614e': '正在处理上次操作',
     'components.studio.shell.studio.canvas.assistant.decision.9b78b81f': '更新费用确认',
     'components.studio.shell.studio.canvas.assistant.decision.a04456f3': '最多尝试 {p0} 次',
-    'components.studio.shell.studio.canvas.assistant.decision.a201328c': '对话与历史保留。更新费用确认本身不扣费，再查看当前费用并确认继续。',
+    'components.studio.shell.studio.canvas.assistant.decision.a201328c':
+        '对话与历史保留。更新费用确认本身不扣费，再查看当前费用并确认继续。',
     'components.studio.shell.studio.canvas.assistant.decision.a2d0b60c': '创作记录',
     'components.studio.shell.studio.canvas.assistant.decision.a348b57d': '调整本轮授权',
     'components.studio.shell.studio.canvas.assistant.decision.b6e3c718': '操作确认',
@@ -7038,13 +7350,15 @@ export default {
     'components.studio.shell.studio.canvas.assistant.decision.cacc0ddc': '要开始这一步吗？',
     'components.studio.shell.studio.canvas.assistant.decision.cbf10d25': '本轮{p0}生成授权',
     'components.studio.shell.studio.canvas.assistant.decision.d5fe8f03': '前提：{p0}',
-    'components.studio.shell.studio.canvas.assistant.decision.d675891d': '另有 {p0} 个步骤，完整内容与批准的输入范围可在下方查看。',
+    'components.studio.shell.studio.canvas.assistant.decision.d675891d':
+        '另有 {p0} 个步骤，完整内容与批准的输入范围可在下方查看。',
     'components.studio.shell.studio.canvas.assistant.decision.d7b3c02c': '本项最高消耗',
     'components.studio.shell.studio.canvas.assistant.decision.d7d33a88': '当前授权不足，请核对额度、次数和期限',
     'components.studio.shell.studio.canvas.assistant.decision.da286d42': '有效至 {p0}',
     'components.studio.shell.studio.canvas.assistant.decision.dd7c1b3a': '完成标准：{p0}',
     'components.studio.shell.studio.canvas.assistant.decision.e0bc4870': '重新读取状态',
-    'components.studio.shell.studio.canvas.assistant.decision.e3a3efa7': '助手会先理解需求并回复，再与你确认需要生成的内容。',
+    'components.studio.shell.studio.canvas.assistant.decision.e3a3efa7':
+        '助手会先理解需求并回复，再与你确认需要生成的内容。',
     'components.studio.shell.studio.canvas.assistant.decision.e9f46246': '无前置依赖',
     'components.studio.shell.studio.canvas.assistant.decision.ea8cfe2e': '确认并生成',
     'components.studio.shell.studio.canvas.assistant.decision.ee6e1efe': '当前服务尚未开放助手调用。',
@@ -7119,20 +7433,23 @@ export default {
     'components.studio.shell.studio.canvas.assistant.panel.0e7cb19e': '画布定位尚未就绪',
     'components.studio.shell.studio.canvas.assistant.panel.15410133': '新对话',
     'components.studio.shell.studio.canvas.assistant.panel.19441fe7': '节点正在处理，请完成后引用',
-    'components.studio.shell.studio.canvas.assistant.panel.23dfe71e': '当前助手暂不支持首页选择的模型或素材，请核对后发送',
+    'components.studio.shell.studio.canvas.assistant.panel.23dfe71e':
+        '当前助手暂不支持首页选择的模型或素材，请核对后发送',
     'components.studio.shell.studio.canvas.assistant.panel.2e9cc930': '流程节点不能在此引用',
     'components.studio.shell.studio.canvas.assistant.panel.30bbe4a4': '问题草稿尚未保存，请先处理再切换助手',
     'components.studio.shell.studio.canvas.assistant.panel.3845a2c1': '助手设置',
     'components.studio.shell.studio.canvas.assistant.panel.3d5f3a02': '正在导入首页素材…',
     'components.studio.shell.studio.canvas.assistant.panel.408a1ea5': '关闭对话',
     'components.studio.shell.studio.canvas.assistant.panel.443fe6dd': '画布尚未就绪，请连接后添加素材',
-    'components.studio.shell.studio.canvas.assistant.panel.525e68f4': '技能编制草稿已保存，可从头像菜单“我的 Skill”继续维护。',
+    'components.studio.shell.studio.canvas.assistant.panel.525e68f4':
+        '技能编制草稿已保存，可从头像菜单“我的 Skill”继续维护。',
     'components.studio.shell.studio.canvas.assistant.panel.6eec39dd': '画布同步未完成',
     'components.studio.shell.studio.canvas.assistant.panel.7f1656c5': '调整生成预算',
     'components.studio.shell.studio.canvas.assistant.panel.85840a6f': '生成模式返回无效',
     'components.studio.shell.studio.canvas.assistant.panel.9f25ea4d': '正在核实生成模式，请稍候',
     'components.studio.shell.studio.canvas.assistant.panel.a85df328': '历史对话',
-    'components.studio.shell.studio.canvas.assistant.panel.b424c5fd': '已恢复首页需求，请核对已导入素材及会话状态后发送。',
+    'components.studio.shell.studio.canvas.assistant.panel.b424c5fd':
+        '已恢复首页需求，请核对已导入素材及会话状态后发送。',
     'components.studio.shell.studio.canvas.assistant.panel.bbdaffe1': '当前画布服务尚未开放此助手',
     'components.studio.shell.studio.canvas.assistant.panel.bec3445b': '问题草稿尚未保存，请先处理再切换会话',
     'components.studio.shell.studio.canvas.assistant.panel.cd35f497': '正在同步会话，请稍候',
@@ -7206,24 +7523,30 @@ export default {
     'components.studio.shell.studio.canvas.assistant.session.status.2853291e': '重新连接',
     'components.studio.shell.studio.canvas.assistant.session.status.28c6ba42': '请确认当前工作区身份和访问权限。',
     'components.studio.shell.studio.canvas.assistant.session.status.29a37e32': '重试连接',
-    'components.studio.shell.studio.canvas.assistant.session.status.2e77c7eb': '重新读取助手状态；未确认操作仍按原标识核实',
+    'components.studio.shell.studio.canvas.assistant.session.status.2e77c7eb':
+        '重新读取助手状态；未确认操作仍按原标识核实',
     'components.studio.shell.studio.canvas.assistant.session.status.41bd6dba': '核对身份',
     'components.studio.shell.studio.canvas.assistant.session.status.576b6f2b': '{p0} {p1}',
     'components.studio.shell.studio.canvas.assistant.session.status.5facb0e0': '正在连接助手，可先写下想法',
-    'components.studio.shell.studio.canvas.assistant.session.status.7a197504': '{p0}。本次创作准备未完成，输入与会话已保留。',
-    'components.studio.shell.studio.canvas.assistant.session.status.a6951414': '重新读取工作区身份、能力与会话；未确认操作沿用原标识核实',
+    'components.studio.shell.studio.canvas.assistant.session.status.7a197504':
+        '{p0}。本次创作准备未完成，输入与会话已保留。',
+    'components.studio.shell.studio.canvas.assistant.session.status.a6951414':
+        '重新读取工作区身份、能力与会话；未确认操作沿用原标识核实',
     'components.studio.shell.studio.canvas.assistant.session.status.dcb9d1c2': '重试连接助手',
     'components.studio.shell.studio.canvas.assistant.session.status.e770b51f': '重新同步',
     'components.studio.shell.studio.canvas.assistant.session.status.efe50bb0': '重新核对身份',
     'components.studio.shell.studio.canvas.assistant.settings.000894d0': '取消',
     'components.studio.shell.studio.canvas.assistant.settings.01a4b5f5': '已预留',
-    'components.studio.shell.studio.canvas.assistant.settings.08918538': '本轮已结束。开始新一轮后可调整新一轮的生成预算。',
+    'components.studio.shell.studio.canvas.assistant.settings.08918538':
+        '本轮已结束。开始新一轮后可调整新一轮的生成预算。',
     'components.studio.shell.studio.canvas.assistant.settings.0aa20154': '连接画布后可设置预算。',
     'components.studio.shell.studio.canvas.assistant.settings.14ad6418': '设置新一轮助手运行的积分上限。',
     'components.studio.shell.studio.canvas.assistant.settings.26750350': '积分',
     'components.studio.shell.studio.canvas.assistant.settings.3c670156': '预算范围',
-    'components.studio.shell.studio.canvas.assistant.settings.456215ec': '请填写有效积分额度，最多四位小数。单次上限不能超过总上限。',
-    'components.studio.shell.studio.canvas.assistant.settings.4ef13a3d': '发送一条创作消息后，即可在这里调整本轮生成预算。',
+    'components.studio.shell.studio.canvas.assistant.settings.456215ec':
+        '请填写有效积分额度，最多四位小数。单次上限不能超过总上限。',
+    'components.studio.shell.studio.canvas.assistant.settings.4ef13a3d':
+        '发送一条创作消息后，即可在这里调整本轮生成预算。',
     'components.studio.shell.studio.canvas.assistant.settings.6b66a882': '已使用',
     'components.studio.shell.studio.canvas.assistant.settings.6da6187b': '重新读取',
     'components.studio.shell.studio.canvas.assistant.settings.70fe43fa': '后续预算',
@@ -7243,15 +7566,19 @@ export default {
     'components.studio.shell.studio.canvas.assistant.start.0219650c': '用已有的创作方法辅助你的想法',
     'components.studio.shell.studio.canvas.assistant.start.02cef845': '从一个想法开始',
     'components.studio.shell.studio.canvas.assistant.start.12516ce1': '引用当前画布或已有的故事素材',
-    'components.studio.shell.studio.canvas.assistant.start.158b2590': '请整理我提供或引用的原文，提炼故事要点、人物关系和关键信息，先给出文字分析。\n\n补充说明或原文：',
+    'components.studio.shell.studio.canvas.assistant.start.158b2590':
+        '请整理我提供或引用的原文，提炼故事要点、人物关系和关键信息，先给出文字分析。\n\n补充说明或原文：',
     'components.studio.shell.studio.canvas.assistant.start.225a3cec': '梳理故事大纲',
     'components.studio.shell.studio.canvas.assistant.start.2269cc33': '整理原文要点',
     'components.studio.shell.studio.canvas.assistant.start.22c43333': '提炼故事、人物与值得保留的内容',
     'components.studio.shell.studio.canvas.assistant.start.23e0f8b1': '串起开场、转折与结局',
-    'components.studio.shell.studio.canvas.assistant.start.26202f99': '请按我的要求精简、扩写或改写提供或引用的原文，先确认目标篇幅与需要保留的内容。\n\n修改要求或原文：',
-    'components.studio.shell.studio.canvas.assistant.start.39b9c3f0': '请润色我提供或引用的原文与对白，保留原意、人物设定和情节事实，必要时先确认语气要求。\n\n润色要求或原文：',
+    'components.studio.shell.studio.canvas.assistant.start.26202f99':
+        '请按我的要求精简、扩写或改写提供或引用的原文，先确认目标篇幅与需要保留的内容。\n\n修改要求或原文：',
+    'components.studio.shell.studio.canvas.assistant.start.39b9c3f0':
+        '请润色我提供或引用的原文与对白，保留原意、人物设定和情节事实，必要时先确认语气要求。\n\n润色要求或原文：',
     'components.studio.shell.studio.canvas.assistant.start.3f93f66b': '{p0}创作入口',
-    'components.studio.shell.studio.canvas.assistant.start.43b75b28': '请根据下面的一句话构思原创故事，先讨论主角、目标和核心冲突，需要补充的信息请向我提问。\n\n故事想法：',
+    'components.studio.shell.studio.canvas.assistant.start.43b75b28':
+        '请根据下面的一句话构思原创故事，先讨论主角、目标和核心冲突，需要补充的信息请向我提问。\n\n故事想法：',
     'components.studio.shell.studio.canvas.assistant.start.448fdb02': '；填入要求，编辑后发送',
     'components.studio.shell.studio.canvas.assistant.start.4a943e07': '按你的要求精简、扩写或改写',
     'components.studio.shell.studio.canvas.assistant.start.4fda61af': '设计人物与世界观',
@@ -7264,7 +7591,8 @@ export default {
     'components.studio.shell.studio.canvas.assistant.start.7650b5af': '聊聊你的创意，或带上素材一起探索。',
     'components.studio.shell.studio.canvas.assistant.start.7b5ab8d1': '从素材库选择原文',
     'components.studio.shell.studio.canvas.assistant.start.841b3f34': '上传文本、图片或视频，带入对话',
-    'components.studio.shell.studio.canvas.assistant.start.86b3e02f': '请帮我创作故事大纲，梳理开场、主要转折和结局，先确认必要的故事要求。\n\n故事想法与要求：',
+    'components.studio.shell.studio.canvas.assistant.start.86b3e02f':
+        '请帮我创作故事大纲，梳理开场、主要转折和结局，先确认必要的故事要求。\n\n故事想法与要求：',
     'components.studio.shell.studio.canvas.assistant.start.8a55af3b': '{p0}；填入要求，编辑后发送',
     'components.studio.shell.studio.canvas.assistant.start.9dc941c2': '导入故事原文',
     'components.studio.shell.studio.canvas.assistant.start.9f98f49b': '添加参考素材',
@@ -7274,12 +7602,15 @@ export default {
     'components.studio.shell.studio.canvas.assistant.start.b5f4d3ea': '支持 TXT、MD、DOCX 与 PDF',
     'components.studio.shell.studio.canvas.assistant.start.b914c18e': '创作一场戏',
     'components.studio.shell.studio.canvas.assistant.start.c0ecf2c9': '从一句话构思故事',
-    'components.studio.shell.studio.canvas.assistant.start.c380c52b': '请根据下面的要求创作一场原创剧本场景，写清场景、人物行动和对白，必要时先向我提问。\n\n场景想法与要求：',
+    'components.studio.shell.studio.canvas.assistant.start.c380c52b':
+        '请根据下面的要求创作一场原创剧本场景，写清场景、人物行动和对白，必要时先向我提问。\n\n场景想法与要求：',
     'components.studio.shell.studio.canvas.assistant.start.c4d9697d': '润色文字与对白',
-    'components.studio.shell.studio.canvas.assistant.start.c6a6cffc': '请帮我设计原创故事的人物与世界观，重点讨论人物动机、人物关系和故事规则。\n\n故事背景与想法：',
+    'components.studio.shell.studio.canvas.assistant.start.c6a6cffc':
+        '请帮我设计原创故事的人物与世界观，重点讨论人物动机、人物关系和故事规则。\n\n故事背景与想法：',
     'components.studio.shell.studio.canvas.assistant.start.cdc7f1e7': '展开主角、目标与核心冲突',
     'components.studio.shell.studio.canvas.assistant.start.d26e1807': '调整篇幅与表达',
-    'components.studio.shell.studio.canvas.assistant.start.db0d1fc1': '请帮我梳理下面的创作想法，先讨论目标和方向，需要补充的信息请向我提问。\n\n我的想法：',
+    'components.studio.shell.studio.canvas.assistant.start.db0d1fc1':
+        '请帮我梳理下面的创作想法，先讨论目标和方向，需要补充的信息请向我提问。\n\n我的想法：',
     'components.studio.shell.studio.canvas.assistant.start.dbae3207': '明确人物动机、关系与故事规则',
     'components.studio.shell.studio.canvas.assistant.start.de2cb4c3': '带上原文，保留你喜欢的部分，再一起打磨。',
     'components.studio.shell.studio.canvas.assistant.start.eeb8d721': '从灵感到大纲，一起把故事写清楚。',
@@ -7297,9 +7628,11 @@ export default {
     'components.studio.shell.studio.canvas.conversation.panel.121d5cc1': '请先保存项目画布，才能开启真实对话',
     'components.studio.shell.studio.canvas.conversation.panel.129978cc': '分镜任务排队中…',
     'components.studio.shell.studio.canvas.conversation.panel.13516bdb': '在授权额度内直接执行，并消耗积分',
-    'components.studio.shell.studio.canvas.conversation.panel.145a8b97': '{p0} 将按当前输入生成文本分镜，权威预估 {p1} 积分。',
+    'components.studio.shell.studio.canvas.conversation.panel.145a8b97':
+        '{p0} 将按当前输入生成文本分镜，权威预估 {p1} 积分。',
     'components.studio.shell.studio.canvas.conversation.panel.15410133': '新对话',
-    'components.studio.shell.studio.canvas.conversation.panel.17153450': '本轮最多授权 {p0} 积分。服务端仅在此上限内执行。',
+    'components.studio.shell.studio.canvas.conversation.panel.17153450':
+        '本轮最多授权 {p0} 积分。服务端仅在此上限内执行。',
     'components.studio.shell.studio.canvas.conversation.panel.1f2ed3e5': '当前账号没有编辑权限',
     'components.studio.shell.studio.canvas.conversation.panel.1f7ddfb7': '图片',
     'components.studio.shell.studio.canvas.conversation.panel.24713cc5': '取消本轮',
@@ -7307,7 +7640,8 @@ export default {
     'components.studio.shell.studio.canvas.conversation.panel.258070de': '重新授权本轮对话',
     'components.studio.shell.studio.canvas.conversation.panel.2a405997': '文本',
     'components.studio.shell.studio.canvas.conversation.panel.2ba95640': '画布对话暂未接入 Skill 执行，请切回通用创作',
-    'components.studio.shell.studio.canvas.conversation.panel.2c0499d4': '本轮计划预计 {p0} 积分；确认后仍需逐项确认扣费任务。',
+    'components.studio.shell.studio.canvas.conversation.panel.2c0499d4':
+        '本轮计划预计 {p0} 积分；确认后仍需逐项确认扣费任务。',
     'components.studio.shell.studio.canvas.conversation.panel.2e5bbca1': '自动生成',
     'components.studio.shell.studio.canvas.conversation.panel.36055001': '未选择',
     'components.studio.shell.studio.canvas.conversation.panel.376c2438': '{p0}：{p1}',
@@ -7325,7 +7659,8 @@ export default {
     'components.studio.shell.studio.canvas.conversation.panel.5b25f5d9': '每次生成前询问，确认后再执行',
     'components.studio.shell.studio.canvas.conversation.panel.5c0f25fd': '返回编辑',
     'components.studio.shell.studio.canvas.conversation.panel.5cf0cbe4': '暂无可用对话模型',
-    'components.studio.shell.studio.canvas.conversation.panel.5f49d952': '当前画布有 {p0} 个节点，其中 {p1} 个图片、视频或文本节点尚无内容。可以先补全素材，再从“一句话拆镜”开始。此检查不调用生成模型，不扣生成积分。',
+    'components.studio.shell.studio.canvas.conversation.panel.5f49d952':
+        '当前画布有 {p0} 个节点，其中 {p1} 个图片、视频或文本节点尚无内容。可以先补全素材，再从“一句话拆镜”开始。此检查不调用生成模型，不扣生成积分。',
     'components.studio.shell.studio.canvas.conversation.panel.5feb4028': '手动生成',
     'components.studio.shell.studio.canvas.conversation.panel.603c6e1a': '选择对话模型',
     'components.studio.shell.studio.canvas.conversation.panel.60d99398': '根据当前画布内容继续拆镜：',
@@ -7337,12 +7672,15 @@ export default {
     'components.studio.shell.studio.canvas.conversation.panel.7295036e': '分镜已写入画布 · 定位节点 ↗',
     'components.studio.shell.studio.canvas.conversation.panel.76040570': '一句话拆镜',
     'components.studio.shell.studio.canvas.conversation.panel.7d5311b0': '来源：本轮文字描述',
-    'components.studio.shell.studio.canvas.conversation.panel.815b72dc': '当前对话模型预估 {p0} 积分。确认后继续提交本轮对话。',
+    'components.studio.shell.studio.canvas.conversation.panel.815b72dc':
+        '当前对话模型预估 {p0} 积分。确认后继续提交本轮对话。',
     'components.studio.shell.studio.canvas.conversation.panel.82e1141c': '结果待写回画布，正在恢复…',
     'components.studio.shell.studio.canvas.conversation.panel.849906be': '正在理解目标…',
-    'components.studio.shell.studio.canvas.conversation.panel.8699c819': '描述创意需求，输入 / 选择 Skill，按 Enter 发送',
+    'components.studio.shell.studio.canvas.conversation.panel.8699c819':
+        '描述创意需求，输入 / 选择 Skill，按 Enter 发送',
     'components.studio.shell.studio.canvas.conversation.panel.8a023b38': '正在读取可用模型…',
-    'components.studio.shell.studio.canvas.conversation.panel.8ce16ba6': '把这个想法拆成 6 个镜头，写出每镜的画面、动作、镜头和时长：',
+    'components.studio.shell.studio.canvas.conversation.panel.8ce16ba6':
+        '把这个想法拆成 6 个镜头，写出每镜的画面、动作、镜头和时长：',
     'components.studio.shell.studio.canvas.conversation.panel.8fad16f0': '请先保存为项目画布',
     'components.studio.shell.studio.canvas.conversation.panel.9121281e': '请先保存计划修改',
     'components.studio.shell.studio.canvas.conversation.panel.9398b1c6': '来源节点：{p0}',
@@ -7358,7 +7696,8 @@ export default {
     'components.studio.shell.studio.canvas.conversation.panel.b9021060': '直接描述你的想法，或选择一个创作起点。',
     'components.studio.shell.studio.canvas.conversation.panel.bb1d3b2d': '查看缺失内容，不调用生成模型',
     'components.studio.shell.studio.canvas.conversation.panel.c050616d': '确认本项任务',
-    'components.studio.shell.studio.canvas.conversation.panel.cefb6434': '已带入可用的文本节点，也可以从一个新想法开始。',
+    'components.studio.shell.studio.canvas.conversation.panel.cefb6434':
+        '已带入可用的文本节点，也可以从一个新想法开始。',
     'components.studio.shell.studio.canvas.conversation.panel.cfc6eee1': '结合已选文本继续完善内容',
     'components.studio.shell.studio.canvas.conversation.panel.d917d1b7': '选择历史对话',
     'components.studio.shell.studio.canvas.conversation.panel.dc20d50c': '对话任务排队中…',
@@ -7381,7 +7720,8 @@ export default {
     'components.studio.shell.studio.canvas.publication.media.picker.2e2843f5': '画布已切换，请重新选择',
     'components.studio.shell.studio.canvas.publication.media.picker.3a66b4cb': '从设备上传{p0}作为作品{p1}',
     'components.studio.shell.studio.canvas.publication.media.picker.574ee5a1': '选择{p0}文件',
-    'components.studio.shell.studio.canvas.publication.media.picker.6a6aab06': '当前画布还没有可用的{p0} ，可以切换到自定义上传。',
+    'components.studio.shell.studio.canvas.publication.media.picker.6a6aab06':
+        '当前画布还没有可用的{p0} ，可以切换到自定义上传。',
     'components.studio.shell.studio.canvas.publication.media.picker.71f46ec6': '选择作品{p0}',
     'components.studio.shell.studio.canvas.publication.media.picker.79afc341': '截帧时间（秒）',
     'components.studio.shell.studio.canvas.publication.media.picker.8bf3f6b3': '自定义上传',
@@ -7391,7 +7731,8 @@ export default {
     'components.studio.shell.studio.canvas.publication.media.picker.9ee3843f': '从当前画布选择',
     'components.studio.shell.studio.canvas.publication.media.picker.a1a2f0a0': '正在准备{p0}，请稍候…',
     'components.studio.shell.studio.canvas.publication.media.picker.b6fbaa47': '选择{p0}：{p1}',
-    'components.studio.shell.studio.canvas.publication.media.picker.d7972ef1': '选择作品视频中的指定时间，截取原始画面作为封面。',
+    'components.studio.shell.studio.canvas.publication.media.picker.d7972ef1':
+        '选择作品视频中的指定时间，截取原始画面作为封面。',
     'components.studio.shell.studio.canvas.publication.media.picker.ed0ffa60': '源素材已变化，请重新选择',
     'components.studio.shell.studio.canvas.publication.media.picker.f0387568': '视频',
     'components.studio.shell.studio.canvas.publication.media.picker.f164239b': '封面',
@@ -7399,18 +7740,22 @@ export default {
     'components.studio.shell.studio.canvas.publication.modal.000894d0': '取消',
     'components.studio.shell.studio.canvas.publication.modal.017522e7': '作品已提交审核，审核通过后公开展示',
     'components.studio.shell.studio.canvas.publication.modal.03442495': '发布名称最多100字，作品描述最多500字',
-    'components.studio.shell.studio.canvas.publication.modal.04793c15': '关闭时仅保存草稿，旧公开版本保持不变；停止公开请使用“撤回公开”。',
+    'components.studio.shell.studio.canvas.publication.modal.04793c15':
+        '关闭时仅保存草稿，旧公开版本保持不变；停止公开请使用“撤回公开”。',
     'components.studio.shell.studio.canvas.publication.modal.078d22e3': '上传作品{p0}',
-    'components.studio.shell.studio.canvas.publication.modal.0cb19e01': '选择视频和封面，填写介绍。公开后将展示作品、完整画布及引用文件的原始内容和内嵌元数据，请确认你有权公开这些内容。',
+    'components.studio.shell.studio.canvas.publication.modal.0cb19e01':
+        '选择视频和封面，填写介绍。公开后将展示作品、完整画布及引用文件的原始内容和内嵌元数据，请确认你有权公开这些内容。',
     'components.studio.shell.studio.canvas.publication.modal.13a3f47f': '关闭复制权限？',
     'components.studio.shell.studio.canvas.publication.modal.1829e4d2': '已取消待审核版本',
     'components.studio.shell.studio.canvas.publication.modal.1c956b3c': '作品已撤回，工程与媒体均停止公开',
-    'components.studio.shell.studio.canvas.publication.modal.1f08ab50': '作品视频、封面和完整工程将一起停止公开；已完成的独立副本保留。',
+    'components.studio.shell.studio.canvas.publication.modal.1f08ab50':
+        '作品视频、封面和完整工程将一起停止公开；已完成的独立副本保留。',
     'components.studio.shell.studio.canvas.publication.modal.201456f7': '撤回公开',
     'components.studio.shell.studio.canvas.publication.modal.29ef14fc': '提交失败，请重试',
     'components.studio.shell.studio.canvas.publication.modal.307d4e59': '移除{p0}',
     'components.studio.shell.studio.canvas.publication.modal.307eab65': '发布记录',
-    'components.studio.shell.studio.canvas.publication.modal.35f39626': '该操作保留你的工作草稿，已完成的独立副本不受影响。',
+    'components.studio.shell.studio.canvas.publication.modal.35f39626':
+        '该操作保留你的工作草稿，已完成的独立副本不受影响。',
     'components.studio.shell.studio.canvas.publication.modal.41ad2332': '正在加载发布信息…',
     'components.studio.shell.studio.canvas.publication.modal.50b697e3': '提交审核',
     'components.studio.shell.studio.canvas.publication.modal.522e45f8': '请选择作品视频',
@@ -7441,7 +7786,8 @@ export default {
     'components.studio.shell.studio.canvas.publication.modal.b0596811': '取消待审',
     'components.studio.shell.studio.canvas.publication.modal.bebfa3f7': '重试核实提交',
     'components.studio.shell.studio.canvas.publication.modal.c4f7a8ca': '请填写作品描述',
-    'components.studio.shell.studio.canvas.publication.modal.c608dc3f': '画布含尚未恢复的3D预演场景，恢复原始场景或移除对应节点后再发布',
+    'components.studio.shell.studio.canvas.publication.modal.c608dc3f':
+        '画布含尚未恢复的3D预演场景，恢复原始场景或移除对应节点后再发布',
     'components.studio.shell.studio.canvas.publication.modal.ca03b1cf': '重新加载',
     'components.studio.shell.studio.canvas.publication.modal.ca1bc4d4': '关闭复制',
     'components.studio.shell.studio.canvas.publication.modal.dba99865': '已有待审核版本，请等待审核后再提交',
@@ -7519,7 +7865,8 @@ export default {
     'components.studio.shell.studio.canvas.skill.picker.6acede87': '创建新的 Skill',
     'components.studio.shell.studio.canvas.skill.picker.71e62da5': '{p0} 个 Skill · 收藏仅保存在当前浏览器',
     'components.studio.shell.studio.canvas.skill.picker.7797d7f2': '技能库',
-    'components.studio.shell.studio.canvas.skill.picker.792c6249': '读取已有文本后，在智能体对话中确认与完善。文件不会直接创建或发布 Skill。',
+    'components.studio.shell.studio.canvas.skill.picker.792c6249':
+        '读取已有文本后，在智能体对话中确认与完善。文件不会直接创建或发布 Skill。',
     'components.studio.shell.studio.canvas.skill.picker.80f52d33': '选择 Skill',
     'components.studio.shell.studio.canvas.skill.picker.814ede7b': 'Skill 列表',
     'components.studio.shell.studio.canvas.skill.picker.9a07dcee': '收藏',
@@ -7597,7 +7944,8 @@ export default {
     'components.studio.shell.studio.local.assistant.panel.733c802c': '添加引用',
     'components.studio.shell.studio.local.assistant.panel.7b989e43': '引用的画布节点已不存在',
     'components.studio.shell.studio.local.assistant.panel.82c8aef7': '已添加节点',
-    'components.studio.shell.studio.local.assistant.panel.9f31dd64': '当前画布还没有可引用的文本、图片、视频或音频节点。',
+    'components.studio.shell.studio.local.assistant.panel.9f31dd64':
+        '当前画布还没有可引用的文本、图片、视频或音频节点。',
     'components.studio.shell.studio.local.assistant.panel.a1748357': '画布改动需要你确认',
     'components.studio.shell.studio.local.assistant.panel.a85df328': '历史对话',
     'components.studio.shell.studio.local.assistant.panel.ac789cf5': '接受并添加节点',
@@ -7640,7 +7988,8 @@ export default {
     'components.studio.shell.studio.task.list.212e800b': '已取消',
     'components.studio.shell.studio.task.list.2980da1c': '本地演示不提供“真实重试”入口',
     'components.studio.shell.studio.task.list.37dba62d': '排队任务已取消，正在同步节点状态',
-    'components.studio.shell.studio.task.list.389fb0a0': '已取消 {p0} 项排队任务；{p1} 项已开始执行，将继续完成{p2}{p3}',
+    'components.studio.shell.studio.task.list.389fb0a0':
+        '已取消 {p0} 项排队任务；{p1} 项已开始执行，将继续完成{p2}{p3}',
     'components.studio.shell.studio.task.list.3936181e': '取消结果待确认，请以服务端任务状态为准',
     'components.studio.shell.studio.task.list.3aeac350': '本地演示结果已写入画布',
     'components.studio.shell.studio.task.list.3e521112': '停止排队任务（{p0}）',
@@ -7696,13 +8045,15 @@ export default {
     'components.studio.shell.studio.topbar.f54f751b': '未命名画布',
     'components.studio.shell.studio.user.menu.53e2437f': '积分 {p0}',
     'components.studio.skills.studio.personal.skill.manager.05d15841': '有未保存修改',
-    'components.studio.skills.studio.personal.skill.manager.0713af5d': '已载入服务端现有编辑草稿；该草稿优先于所选基础版本，未覆盖已有草稿。',
+    'components.studio.skills.studio.personal.skill.manager.0713af5d':
+        '已载入服务端现有编辑草稿；该草稿优先于所选基础版本，未覆盖已有草稿。',
     'components.studio.skills.studio.personal.skill.manager.0f4398aa': '请先修正包内容',
     'components.studio.skills.studio.personal.skill.manager.10aa2d79': '保存草稿不会替换正式版本',
     'components.studio.skills.studio.personal.skill.manager.11463c0d': '版本',
     'components.studio.skills.studio.personal.skill.manager.116cc26f': '文件',
     'components.studio.skills.studio.personal.skill.manager.11f81363': '维护内容',
-    'components.studio.skills.studio.personal.skill.manager.14252274': '版本已发布，编辑草稿读取失败；请重新选择 Skill 后继续：',
+    'components.studio.skills.studio.personal.skill.manager.14252274':
+        '版本已发布，编辑草稿读取失败；请重新选择 Skill 后继续：',
     'components.studio.skills.studio.personal.skill.manager.163badba': '仅变更公开状态，不自动发布或启用版本',
     'components.studio.skills.studio.personal.skill.manager.163d0d0c': '继续编辑',
     'components.studio.skills.studio.personal.skill.manager.184f2aa7': '有启用版本',
@@ -7731,7 +8082,8 @@ export default {
     'components.studio.skills.studio.personal.skill.manager.59847b77': '尚无 Skill，可从智能体对话中创建。',
     'components.studio.skills.studio.personal.skill.manager.5c9af73e': '关闭我的 Skill',
     'components.studio.skills.studio.personal.skill.manager.5fd57350': '启用此版本',
-    'components.studio.skills.studio.personal.skill.manager.629e6429': '正式版本已发布，请在版本列表中启用；发布不会自动公开。',
+    'components.studio.skills.studio.personal.skill.manager.629e6429':
+        '正式版本已发布，请在版本列表中启用；发布不会自动公开。',
     'components.studio.skills.studio.personal.skill.manager.62cce2c8': '重新读取列表',
     'components.studio.skills.studio.personal.skill.manager.6930a3a8': '请先保存草稿',
     'components.studio.skills.studio.personal.skill.manager.753d211d': '发布版本号',
@@ -7755,35 +8107,44 @@ export default {
     'components.studio.skills.studio.personal.skill.manager.acb60e60': '搜索',
     'components.studio.skills.studio.personal.skill.manager.b494d65d': '中文名称',
     'components.studio.skills.studio.personal.skill.manager.b4cb347f': '上传 Skill 封面',
-    'components.studio.skills.studio.personal.skill.manager.b63916a7': '选择左侧的 Skill，编辑文件、管理版本与公开设置。',
+    'components.studio.skills.studio.personal.skill.manager.b63916a7':
+        '选择左侧的 Skill，编辑文件、管理版本与公开设置。',
     'components.studio.skills.studio.personal.skill.manager.b8639a1a': '关闭缓存落盘',
-    'components.studio.skills.studio.personal.skill.manager.bdccdbdd': '平台目前未开放新的用户公开；已有公开项可以转为私有。',
-    'components.studio.skills.studio.personal.skill.manager.bead9131': '请选择 20 MiB 以内的 JPG、PNG、GIF、BMP 或 WebP 图片',
+    'components.studio.skills.studio.personal.skill.manager.bdccdbdd':
+        '平台目前未开放新的用户公开；已有公开项可以转为私有。',
+    'components.studio.skills.studio.personal.skill.manager.bead9131':
+        '请选择 20 MiB 以内的 JPG、PNG、GIF、BMP 或 WebP 图片',
     'components.studio.skills.studio.personal.skill.manager.bfc60274': '公开包落盘设置',
     'components.studio.skills.studio.personal.skill.manager.c108da88': '正在处理，请稍候',
     'components.studio.skills.studio.personal.skill.manager.c40da7a7': '草稿已保存，当前正式版本和在途运行保持原版本。',
     'components.studio.skills.studio.personal.skill.manager.c49bd5c6': '正式版本',
     'components.studio.skills.studio.personal.skill.manager.c5a05205': '操作已成功，列表刷新失败，请重新读取：{p0}',
     'components.studio.skills.studio.personal.skill.manager.c5e9aac8': '发布新的正式版本，随后可手动启用',
-    'components.studio.skills.studio.personal.skill.manager.c9647003': '发布保存正式版本，启用决定下一次运行。当前任务不会被版本切换替换。',
+    'components.studio.skills.studio.personal.skill.manager.c9647003':
+        '发布保存正式版本，启用决定下一次运行。当前任务不会被版本切换替换。',
     'components.studio.skills.studio.personal.skill.manager.cb97fcaf': '校验',
     'components.studio.skills.studio.personal.skill.manager.ce3ea3d2': '包校验通过',
     'components.studio.skills.studio.personal.skill.manager.d137e1fd': '草稿已同步',
     'components.studio.skills.studio.personal.skill.manager.d7ecca68': '启用 Skill',
-    'components.studio.skills.studio.personal.skill.manager.decd98c9': '启用版本已切换，新运行使用该版本；已受理运行继续使用固定版本。',
+    'components.studio.skills.studio.personal.skill.manager.decd98c9':
+        '启用版本已切换，新运行使用该版本；已受理运行继续使用固定版本。',
     'components.studio.skills.studio.personal.skill.manager.e0d53959': '允许缓存落盘',
-    'components.studio.skills.studio.personal.skill.manager.e44cda8f': '公开正式内容供其他用户调用，依赖和资源仍须通过权限校验。',
-    'components.studio.skills.studio.personal.skill.manager.e61b1888': '新建与导入请从智能体对话面板的 Skill「创建」入口开始。',
+    'components.studio.skills.studio.personal.skill.manager.e44cda8f':
+        '公开正式内容供其他用户调用，依赖和资源仍须通过权限校验。',
+    'components.studio.skills.studio.personal.skill.manager.e61b1888':
+        '新建与导入请从智能体对话面板的 Skill「创建」入口开始。',
     'components.studio.skills.studio.personal.skill.manager.e91b8fd8': '仅自己可见',
     'components.studio.skills.studio.personal.skill.manager.f155293a': '公开配置读取失败，暂不能公开',
     'components.studio.skills.studio.personal.skill.manager.f911bc57': '保存草稿',
     'components.studio.skills.studio.personal.skill.manager.fca53725': '请保存修改后再发布',
-    'components.studio.skills.studio.personal.skill.manager.fe843afc': '版本已发布，编辑草稿读取失败；请重新选择 Skill 后继续：{p0}',
+    'components.studio.skills.studio.personal.skill.manager.fe843afc':
+        '版本已发布，编辑草稿读取失败；请重新选择 Skill 后继续：{p0}',
     'components.studio.skills.studio.personal.skill.manager.ff165879': 'Skill 设置已保存。',
     'components.studio.skills.studio.skill.authoring.bridge.0312d99c': '取消编制准备',
     'components.studio.skills.studio.skill.authoring.bridge.14ed9367': '刷新重试',
     'components.studio.skills.studio.skill.authoring.bridge.24d397ef': '编制助手暂不可用',
-    'components.studio.skills.studio.skill.authoring.bridge.2b52e73e': '现有输入与编制材料超过长度上限，请缩短输入后重试。',
+    'components.studio.skills.studio.skill.authoring.bridge.2b52e73e':
+        '现有输入与编制材料超过长度上限，请缩短输入后重试。',
     'components.studio.skills.studio.skill.authoring.bridge.3e158905': '正在检查可用能力，准备好后由你发送开始。',
     'components.studio.skills.studio.skill.authoring.bridge.58a1e96f': '编制准备未完成',
     'components.studio.skills.studio.skill.authoring.bridge.5bcc7168': '正在准备技能编制',
@@ -7794,7 +8155,8 @@ export default {
     'components.studio.skills.studio.skill.authoring.bridge.8590431b': '技能编制准备',
     'components.studio.skills.studio.skill.authoring.bridge.b00a7733': '当前创作尚未结束',
     'components.studio.skills.studio.skill.authoring.bridge.b8b5683e': '问题草稿尚未保存，请处理后重试。',
-    'components.studio.skills.studio.skill.authoring.bridge.bddd511b': '重新检查正式能力目录；若仍不可用，请管理员核对主助手正式版本及 Skill 绑定',
+    'components.studio.skills.studio.skill.authoring.bridge.bddd511b':
+        '重新检查正式能力目录；若仍不可用，请管理员核对主助手正式版本及 Skill 绑定',
     'components.studio.skills.studio.skill.authoring.bridge.ea15b138': '当前全能助手未提供此能力，请刷新重试。',
     'components.studio.skills.studio.skill.draft.editor.0071dcc9': '必需',
     'components.studio.skills.studio.skill.draft.editor.0119baad': '{p0}（原配置，待校验）',
@@ -7806,7 +8168,8 @@ export default {
     'components.studio.skills.studio.skill.draft.editor.13b58744': '枚举 {p0}',
     'components.studio.skills.studio.skill.draft.editor.1a590825': 'Skill 文件',
     'components.studio.skills.studio.skill.draft.editor.379eb322': '最多 64 个参考文件',
-    'components.studio.skills.studio.skill.draft.editor.386ceec6': '使用 references/ 下的 .md 或 .txt 路径，不包含空目录或 ..',
+    'components.studio.skills.studio.skill.draft.editor.386ceec6':
+        '使用 references/ 下的 .md 或 .txt 路径，不包含空目录或 ..',
     'components.studio.skills.studio.skill.draft.editor.3c452ca8': '数组元素 · {p0}',
     'components.studio.skills.studio.skill.draft.editor.42f9e1bb': '依赖键',
     'components.studio.skills.studio.skill.draft.editor.433fb32a': '读取规则（JSON）',
@@ -7822,7 +8185,8 @@ export default {
     'components.studio.skills.studio.skill.draft.editor.6efbca53': '未声明结构化字段',
     'components.studio.skills.studio.skill.draft.editor.6f1bbd08': '预留容量',
     'components.studio.skills.studio.skill.draft.editor.6f2a116c': '添加文件',
-    'components.studio.skills.studio.skill.draft.editor.7035a0a9': '仅引用有权读取的正式版本，公开时服务端再次校验可共享性。',
+    'components.studio.skills.studio.skill.draft.editor.7035a0a9':
+        '仅引用有权读取的正式版本，公开时服务端再次校验可共享性。',
     'components.studio.skills.studio.skill.draft.editor.7302617a': 'studio-skill.json 在发布时自动生成',
     'components.studio.skills.studio.skill.draft.editor.78099892': '固定版本 ID',
     'components.studio.skills.studio.skill.draft.editor.7b1f0a4f': '上下文容量',
@@ -7851,9 +8215,11 @@ export default {
     'components.studio.skills.studio.skill.draft.editor.e6f0dff7': '{p0}契约与样例 JSON',
     'components.studio.skills.studio.skill.draft.editor.fbe8f4ca': '输入',
     'components.studio.skills.studio.skill.draft.editor.fd5e79c6': '草稿 · 修改后保存',
-    'components.studio.studio.first.visit.guide.13fffa88': '空画布居中显示；创建节点后停靠右侧，也可拖到任意位置。任务统一放在左侧面板。',
+    'components.studio.studio.first.visit.guide.13fffa88':
+        '空画布居中显示；创建节点后停靠右侧，也可拖到任意位置。任务统一放在左侧面板。',
     'components.studio.studio.first.visit.guide.47f4f00a': '下一步',
-    'components.studio.studio.first.visit.guide.6d31cb1f': '点击画布左下角的导航图标，可让 Agent 搭结构，也能直接添加十类节点。',
+    'components.studio.studio.first.visit.guide.6d31cb1f':
+        '点击画布左下角的导航图标，可让 Agent 搭结构，也能直接添加十类节点。',
     'components.studio.studio.first.visit.guide.85ea8754': '选中节点就近编辑',
     'components.studio.studio.first.visit.guide.8dc53562': 'Studio 首次使用引导',
     'components.studio.studio.first.visit.guide.9e37e9bc': '单选显示 360px 编辑浮层；多选显示批量工具条。',
@@ -7967,10 +8333,12 @@ export default {
     'components.supporting.create_flow_step.dubbing.guide': '为镜头配置旁白或对白，系统自动匹配口型',
     'components.supporting.create_flow_step.dubbing.title': '音画同步',
     'components.supporting.create_flow_step.global_setting.description': '设定作品类型、画幅与创作策略',
-    'components.supporting.create_flow_step.global_setting.guide': '填写作品名称、类型，并配置画面比例、剧本类型与模型策略',
+    'components.supporting.create_flow_step.global_setting.guide':
+        '填写作品名称、类型，并配置画面比例、剧本类型与模型策略',
     'components.supporting.create_flow_step.global_setting.title': '项目配置',
     'components.supporting.create_flow_step.preview.description': '预览成片并导出发布',
-    'components.supporting.create_flow_step.preview.guide': '完整播放检查节奏与画面，导出完整视频后可发布至案例广场或保存本地',
+    'components.supporting.create_flow_step.preview.guide':
+        '完整播放检查节奏与画面，导出完整视频后可发布至案例广场或保存本地',
     'components.supporting.create_flow_step.preview.title': '成品预览',
     'components.supporting.create_flow_step.scene_character.description': '提取并完善场景、角色与道具',
     'components.supporting.create_flow_step.scene_character.guide': '从剧本智能提取资产，批量生成形态图与设定素材',
@@ -7992,19 +8360,32 @@ export default {
     'components.supporting.home.composer.action.series': '制作连续剧',
     'components.supporting.home.composer.action.studio': '无限画布',
     'components.supporting.home.composer.action.tutorial': '新手教程',
-    'components.supporting.hooks.assistant.use.assistant.approval.state.3411cd4b': '费用状态已变化，请重新同步当前对话。',
-    'components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.3411cd4b': '费用状态已变化，请重新同步当前对话。',
-    'components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.e126a513': '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.04aef0bf': '当前消费授权暂不能重新确认，请核实权限或原操作状态；对话与历史仍保留',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.2ed0f3f1': '授权范围或版本已更新，请重新读取后明确确认',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.7dfd4b06': '消费授权状态已变化，请重新核对期限并明确确认',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.829f209e': '费用确认已更新，历史消费与结果保留。请查看当前费用并确认继续。',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.85b260b6': '会话或授权状态已变化，请重新同步后确认；原对话仍保留',
-    'components.supporting.hooks.assistant.use.assistant.budget.renewal.e7d27c7c': '费用确认已更新，历史消费与结果保留。可继续处理，再查看当前费用并确认继续。',
-    'components.supporting.hooks.assistant.use.assistant.question.drafts.1ec07b03': '引用内容已更新，请更新引用后继续。你的回答已保留。',
-    'components.supporting.hooks.assistant.use.assistant.question.drafts.31fb0a0f': '另一个操作尚待核实，请先处理原操作',
-    'components.supporting.hooks.assistant.use.assistant.question.drafts.47ba67aa': '本地草稿未能持久保存，未发送新的操作；请保持页面打开并释放存储空间',
-    'components.supporting.hooks.create.flow.extract.agents.extract.runtime.0cd02fc5': '任务尚未提交或已结束，已关闭本页提取状态',
+    'components.supporting.hooks.assistant.use.assistant.approval.state.3411cd4b':
+        '费用状态已变化，请重新同步当前对话。',
+    'components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.3411cd4b':
+        '费用状态已变化，请重新同步当前对话。',
+    'components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.e126a513':
+        '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.04aef0bf':
+        '当前消费授权暂不能重新确认，请核实权限或原操作状态；对话与历史仍保留',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.2ed0f3f1':
+        '授权范围或版本已更新，请重新读取后明确确认',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.7dfd4b06':
+        '消费授权状态已变化，请重新核对期限并明确确认',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.829f209e':
+        '费用确认已更新，历史消费与结果保留。请查看当前费用并确认继续。',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.85b260b6':
+        '会话或授权状态已变化，请重新同步后确认；原对话仍保留',
+    'components.supporting.hooks.assistant.use.assistant.budget.renewal.e7d27c7c':
+        '费用确认已更新，历史消费与结果保留。可继续处理，再查看当前费用并确认继续。',
+    'components.supporting.hooks.assistant.use.assistant.question.drafts.1ec07b03':
+        '引用内容已更新，请更新引用后继续。你的回答已保留。',
+    'components.supporting.hooks.assistant.use.assistant.question.drafts.31fb0a0f':
+        '另一个操作尚待核实，请先处理原操作',
+    'components.supporting.hooks.assistant.use.assistant.question.drafts.47ba67aa':
+        '本地草稿未能持久保存，未发送新的操作；请保持页面打开并释放存储空间',
+    'components.supporting.hooks.create.flow.extract.agents.extract.runtime.0cd02fc5':
+        '任务尚未提交或已结束，已关闭本页提取状态',
     'components.supporting.hooks.create.flow.extract.agents.extract.runtime.457d1a09': '角色{p0}',
     'components.supporting.hooks.create.flow.extract.agents.extract.runtime.48ee80d6': '道具{p0}',
     'components.supporting.hooks.create.flow.extract.agents.extract.runtime.4ddec492': '停止请求失败，已断开本页进度',
@@ -8014,23 +8395,29 @@ export default {
     'components.supporting.hooks.create.flow.extract.agents.extract.start.039e0895': '提取任务提交失败：未返回任务ID',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.04cc9554': '角色提取已完成',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.22a2973a': '提交提取任务',
-    'components.supporting.hooks.create.flow.extract.agents.extract.start.33c807ce': '缺少项目或剧集信息，无法提交提取任务',
+    'components.supporting.hooks.create.flow.extract.agents.extract.start.33c807ce':
+        '缺少项目或剧集信息，无法提交提取任务',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.3ab0595e': '同步结果',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.44e60ec3': '任务已取消',
-    'components.supporting.hooks.create.flow.extract.agents.extract.start.4ecd3778': '剧集模式：角色与场景/道具需分两次提取，已为您自动拆分执行',
+    'components.supporting.hooks.create.flow.extract.agents.extract.start.4ecd3778':
+        '剧集模式：角色与场景/道具需分两次提取，已为您自动拆分执行',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.5cdab173': '场景提取已完成',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.6a3e880b': '剧本内容为空，无法提取',
-    'components.supporting.hooks.create.flow.extract.agents.extract.start.853b5aa2': '检测到已有角色，提取完成后将按后端规则更新角色列表',
+    'components.supporting.hooks.create.flow.extract.agents.extract.start.853b5aa2':
+        '检测到已有角色，提取完成后将按后端规则更新角色列表',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b': '部分提取失败，可在任务中心续生',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63': 'AI 提取失败，请稍后重试',
-    'components.supporting.hooks.create.flow.extract.agents.extract.start.be1f22e1': '缺少项目或剧集信息，请从「我的作品」进入创作流程后再试',
+    'components.supporting.hooks.create.flow.extract.agents.extract.start.be1f22e1':
+        '缺少项目或剧集信息，请从「我的作品」进入创作流程后再试',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.ce36cf4a': '道具提取已完成',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.df100508': '任务失败',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a': '已取消提取',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.fa332971': '场景、角色、道具提取已完成',
     'components.supporting.hooks.create.flow.extract.agents.extract.start.fa4696b6': '任务连接异常',
-    'components.supporting.hooks.create.flow.route.steps.navigation.actions.279e3f22': '步骤状态异常，请稍后重试或刷新页面',
-    'components.supporting.hooks.create.flow.route.steps.navigation.actions.742bba7a': '步骤同步异常，请稍后重试或刷新页面',
+    'components.supporting.hooks.create.flow.route.steps.navigation.actions.279e3f22':
+        '步骤状态异常，请稍后重试或刷新页面',
+    'components.supporting.hooks.create.flow.route.steps.navigation.actions.742bba7a':
+        '步骤同步异常，请稍后重试或刷新页面',
     'components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4': '请完成所有步骤后再提交',
     'components.supporting.hooks.create.flow.route.steps.navigation.actions.dd056942': '当前步骤未完成，暂时无法推进',
     'components.supporting.hooks.create.flow.route.steps.step.data.43d01e88': '发现未同步的剧本',
@@ -8038,22 +8425,27 @@ export default {
     'components.supporting.hooks.create.flow.route.steps.step.data.6e3be556': '加载分镜列表失败',
     'components.supporting.hooks.create.flow.route.steps.step.data.717bc973': '加载剧本失败',
     'components.supporting.hooks.create.flow.route.steps.step.data.7db47811': '恢复本地内容',
-    'components.supporting.hooks.create.flow.route.steps.step.data.9b752906': '本机保留了尚未同步到服务器的剧本内容，是否恢复并继续编辑？',
-    'components.supporting.hooks.create.flow.route.steps.step.data.9f66fe5a': '缺少项目信息，请从「我的作品」打开作品后再编辑剧本',
+    'components.supporting.hooks.create.flow.route.steps.step.data.9b752906':
+        '本机保留了尚未同步到服务器的剧本内容，是否恢复并继续编辑？',
+    'components.supporting.hooks.create.flow.route.steps.step.data.9f66fe5a':
+        '缺少项目信息，请从「我的作品」打开作品后再编辑剧本',
     'components.supporting.hooks.create.flow.route.steps.step.data.cfd01331': '保存剧本失败',
     'components.supporting.hooks.create.flow.route.steps.step.status.16bb2f07': '步骤同步失败，请稍后重试',
-    'components.supporting.hooks.create.flow.route.steps.step.status.3437ecfa': '初始化步骤推进失败，将按服务端状态展示',
+    'components.supporting.hooks.create.flow.route.steps.step.status.3437ecfa':
+        '初始化步骤推进失败，将按服务端状态展示',
     'components.supporting.hooks.create.flow.route.steps.step.status.35ee1e9a': '获取步骤状态失败，请稍后重试',
     'components.supporting.hooks.create.flow.route.steps.step.status.6a952b9a': '获取步骤状态失败',
     'components.supporting.hooks.create.flow.route.steps.step.status.cb24b8a7': '剧本步骤推进失败，将返回剧本创作',
     'components.supporting.hooks.create.flow.route.steps.step.submit.13627ba0': '请先选择要提交审核的剧集',
     'components.supporting.hooks.create.flow.route.steps.step.submit.33e19882': '项目已提交审核',
-    'components.supporting.hooks.create.flow.route.steps.step.submit.3b9928d7': '已重新提交审核并发布，请等待审核通过后展示在案例广场',
+    'components.supporting.hooks.create.flow.route.steps.step.submit.3b9928d7':
+        '已重新提交审核并发布，请等待审核通过后展示在案例广场',
     'components.supporting.hooks.create.flow.route.steps.step.submit.5997752a': '请完成所有步骤后再提交审核',
     'components.supporting.hooks.create.flow.route.steps.step.submit.6428bab5': '当前状态无法提交审核',
     'components.supporting.hooks.create.flow.route.steps.step.submit.7286d76a': '剧集不存在，请刷新后重试',
     'components.supporting.hooks.create.flow.route.steps.step.submit.94a7d0e6': '作品审核中，请耐心等待',
-    'components.supporting.hooks.create.flow.route.steps.step.submit.b355a85d': '已提交审核并发布，请等待审核通过后展示在案例广场',
+    'components.supporting.hooks.create.flow.route.steps.step.submit.b355a85d':
+        '已提交审核并发布，请等待审核通过后展示在案例广场',
     'components.supporting.hooks.create.flow.route.steps.step.submit.b62c9d78': '缺少项目信息，无法提交审核',
     'components.supporting.hooks.create.flow.route.steps.step.submit.c4f7a8ca': '请填写作品描述',
     'components.supporting.hooks.create.flow.route.steps.step.submit.d7da0005': '提交审核失败',
@@ -8093,7 +8485,8 @@ export default {
     'components.supporting.hooks.storyboard.image.generate.task.run.d8affc76': '提交失败：未返回任务ID',
     'components.supporting.hooks.storyboard.image.generate.task.run.ea33ca66': '分镜ID无效',
     'components.supporting.hooks.storyboard.script.generation.restore.4ca22df3': '分镜生成失败，请稍后重试。',
-    'components.supporting.hooks.storyboard.script.generation.restore.622836f1': '部分场次生成失败，可点击续生重试失败项',
+    'components.supporting.hooks.storyboard.script.generation.restore.622836f1':
+        '部分场次生成失败，可点击续生重试失败项',
     'components.supporting.hooks.storyboard.script.generation.restore.background_running': '仍在后台执行',
     'components.supporting.hooks.storyboard.script.generation.restore.continuation_running': '续生',
     'components.supporting.hooks.storyboard.script.generation.restore.partial_success': '部分',
@@ -8126,15 +8519,18 @@ export default {
     'components.supporting.hooks.studio.image.node.submit.a1888caf': '任务已提交',
     'components.supporting.hooks.studio.image.node.submit.ab1e4f87': '结果地址被安全策略拒绝',
     'components.supporting.hooks.studio.image.node.submit.b2ec53b7': '任务仍在后台执行，请在任务中心查看',
-    'components.supporting.hooks.studio.image.node.submit.c08ba379': '任务已完成，但未恢复到图片地址，请从任务中心查看结果',
+    'components.supporting.hooks.studio.image.node.submit.c08ba379':
+        '任务已完成，但未恢复到图片地址，请从任务中心查看结果',
     'components.supporting.hooks.studio.image.node.submit.dff35996': '执行失败',
     'components.supporting.hooks.studio.image.node.submit.e4124a8e': '{p0}失败',
     'components.supporting.hooks.studio.image.node.submit.ef2212d9': '{p0}完成',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.1cbbbe94': '免费',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.386d662d': '消耗 {p0} 积分',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.3dd5fe6d': '此视频工具暂无可用模型',
-    'components.supporting.hooks.studio.quote.canvas.video.tool.selection.4d0e796d': '{p0} · 本次预计{p1}。实际费用以任务结算为准。',
-    'components.supporting.hooks.studio.quote.canvas.video.tool.selection.5a5d0114': '所选模型未绑定此视频工具，请重新选择',
+    'components.supporting.hooks.studio.quote.canvas.video.tool.selection.4d0e796d':
+        '{p0} · 本次预计{p1}。实际费用以任务结算为准。',
+    'components.supporting.hooks.studio.quote.canvas.video.tool.selection.5a5d0114':
+        '所选模型未绑定此视频工具，请重新选择',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.5cb4edf3': '当前模型和参数没有可用计费规则',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.62a9c0fc': '请重新登记主体替换参考图',
     'components.supporting.hooks.studio.quote.canvas.video.tool.selection.66983f32': '源视频资源类型错误',
@@ -8157,7 +8553,8 @@ export default {
     'components.supporting.hooks.studio.run.canvas.video.audio.separation.c172c12b': '{p0}-无声视频',
     'components.supporting.hooks.studio.run.canvas.video.audio.separation.c8af0141': '音视频分离完成',
     'components.supporting.hooks.studio.run.canvas.video.audio.separation.cdf58186': '处理失败',
-    'components.supporting.hooks.studio.run.canvas.video.audio.separation.e60c8562': '音视频已分离并上传，画布保存未确认：{p0}',
+    'components.supporting.hooks.studio.run.canvas.video.audio.separation.e60c8562':
+        '音视频已分离并上传，画布保存未确认：{p0}',
     'components.supporting.hooks.studio.run.canvas.video.audio.separation.e88f7ad0': '原音轨已保存',
     'components.supporting.hooks.studio.run.canvas.video.audio.separation.ed41e493': '资源已上传，画布保存待重试',
     'components.supporting.hooks.studio.run.canvas.video.tool.021d7214': '视频工具提交失败',
@@ -8167,7 +8564,8 @@ export default {
     'components.supporting.hooks.studio.run.canvas.video.tool.2d471f9d': '请填写主体修改要求',
     'components.supporting.hooks.studio.run.canvas.video.tool.2f627511': '视频工具输入已变化，请重新报价',
     'components.supporting.hooks.studio.run.canvas.video.tool.398d2e08': '无法读取源视频时长',
-    'components.supporting.hooks.studio.run.canvas.video.tool.45659171': '仅编辑@video1第{p0}秒至第{p1}秒的片段，其余时段保持不变。{p2}',
+    'components.supporting.hooks.studio.run.canvas.video.tool.45659171':
+        '仅编辑@video1第{p0}秒至第{p1}秒的片段，其余时段保持不变。{p2}',
     'components.supporting.hooks.studio.run.canvas.video.tool.47b23ddd': '模型参数已变化，请重新选择规格并确认报价',
     'components.supporting.hooks.studio.run.canvas.video.tool.47dcce39': '视频结果节点或源视频已变化，请重新发起',
     'components.supporting.hooks.studio.run.canvas.video.tool.5a5d0114': '所选模型未绑定此视频工具，请重新选择',
@@ -8175,7 +8573,8 @@ export default {
     'components.supporting.hooks.studio.run.canvas.video.tool.62a9c0fc': '请重新登记主体替换参考图',
     'components.supporting.hooks.studio.run.canvas.video.tool.66983f32': '源视频资源类型错误',
     'components.supporting.hooks.studio.run.canvas.video.tool.6b042c4f': '视频结果节点或源节点已变化，请重新发起',
-    'components.supporting.hooks.studio.run.canvas.video.tool.7c0cb81e': '目标{p0}：{p1}秒画面中的{p2}，范围约为左{p3}%、上{p4}%、宽{p5}%、高{p6}%；{p7}。',
+    'components.supporting.hooks.studio.run.canvas.video.tool.7c0cb81e':
+        '目标{p0}：{p1}秒画面中的{p2}，范围约为左{p3}%、上{p4}%、宽{p5}%、高{p6}%；{p7}。',
     'components.supporting.hooks.studio.run.canvas.video.tool.8558e973': '当前视频操作尚未接入画布任务',
     'components.supporting.hooks.studio.run.canvas.video.tool.8e9bb373': '按要求修改：{p0}',
     'components.supporting.hooks.studio.run.canvas.video.tool.96d757eb': '在@video1结尾继续生成后续片段。{p0}',
@@ -8202,7 +8601,8 @@ export default {
     'components.supporting.hooks.studio.use.audio.operation.a1888caf': '任务已提交',
     'components.supporting.hooks.studio.use.audio.operation.cdf58186': '处理失败',
     'components.supporting.hooks.studio.use.audio.operation.ef2212d9': '{p0}完成',
-    'components.supporting.hooks.studio.use.canvas.assistant.context.sync.1b097437': '回答尚未可靠保留，请先处理当前问题',
+    'components.supporting.hooks.studio.use.canvas.assistant.context.sync.1b097437':
+        '回答尚未可靠保留，请先处理当前问题',
     'components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437': '当前素材暂时无法同步',
     'components.supporting.hooks.studio.use.canvas.assistant.identity.7dcd8c24': '当前工作区未连接助手服务',
     'components.supporting.hooks.studio.use.canvas.composer.model.9ea1b633': '节点配置已变化，请重新确认模型和参数',
@@ -8226,20 +8626,26 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.023f9184': '当前画布没有图片切分权限',
     'components.supporting.hooks.studio.use.canvas.project.workspace.04e7b80d': '提交回执缺少场景版本，请重新读取核对',
     'components.supporting.hooks.studio.use.canvas.project.workspace.069d7740': '画布或身份已切换',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.0c079a50': '{p0}的生成任务已开始执行，请等待任务结束后再删除',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.0c079a50':
+        '{p0}的生成任务已开始执行，请等待任务结束后再删除',
     'components.supporting.hooks.studio.use.canvas.project.workspace.0eddabe7': '排队中',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.105ff728': '生成任务关联节点必须先停止排队任务，再通过节点删除入口移除',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.105ff728':
+        '生成任务关联节点必须先停止排队任务，再通过节点删除入口移除',
     'components.supporting.hooks.studio.use.canvas.project.workspace.117c0ae0': '源节点版本已变化，请刷新后重试',
     'components.supporting.hooks.studio.use.canvas.project.workspace.11f11591': '自由画布加载失败',
     'components.supporting.hooks.studio.use.canvas.project.workspace.11f883ff': '生成中',
     'components.supporting.hooks.studio.use.canvas.project.workspace.12e1de23': '画布自动保存失败',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.13c892ab': '节点内容已变化，不能覆盖为旧版本的文本结果',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.13c892ab':
+        '节点内容已变化，不能覆盖为旧版本的文本结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.13ecb186': '查询已停止',
     'components.supporting.hooks.studio.use.canvas.project.workspace.1452ef3a': '当前画布不可运行能力',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.147a45d0': '图片描述不使用文本续聊会话，请重新发送',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.147a45d0':
+        '图片描述不使用文本续聊会话，请重新发送',
     'components.supporting.hooks.studio.use.canvas.project.workspace.162517b2': '文本任务已完成，但没有返回正文',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.16467198': '只读成员不能提交画布内容修改，请刷新后重试',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.16c6d904': '共享节点已变化，请先比较草稿与当前内容',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.16467198':
+        '只读成员不能提交画布内容修改，请刷新后重试',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.16c6d904':
+        '共享节点已变化，请先比较草稿与当前内容',
     'components.supporting.hooks.studio.use.canvas.project.workspace.17a62aab': '源视频已变化，请重新报价',
     'components.supporting.hooks.studio.use.canvas.project.workspace.19212483': '文本节点引用不能超过20个',
     'components.supporting.hooks.studio.use.canvas.project.workspace.19e979ff': '目标节点尚未保存',
@@ -8248,43 +8654,53 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.1fb10d1f': '主体替换参考图未登记在当前画布',
     'components.supporting.hooks.studio.use.canvas.project.workspace.1fd54d11': '画布已切换，请重新合并',
     'components.supporting.hooks.studio.use.canvas.project.workspace.25719cde': '源图片已变化，切分结果未加入画布',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.257d5c09': '所选模型不在当前视频工具的可用能力中，请重新选择',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.257d5c09':
+        '所选模型不在当前视频工具的可用能力中，请重新选择',
     'components.supporting.hooks.studio.use.canvas.project.workspace.26a97731': '当前仅支持转存图片和视频素材',
     'components.supporting.hooks.studio.use.canvas.project.workspace.27dc8475': '请选择业务开放的音频能力',
     'components.supporting.hooks.studio.use.canvas.project.workspace.28178d49': '任务已受理，状态暂时无法查询',
     'components.supporting.hooks.studio.use.canvas.project.workspace.29c47c3f': '图片编辑结果节点与所选模型不匹配',
     'components.supporting.hooks.studio.use.canvas.project.workspace.2d5804dd': '生成目标节点不存在',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.2e209dec': '当前显示图片与已登记的任务素材不一致，请重新选择图片',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.2e209dec':
+        '当前显示图片与已登记的任务素材不一致，请重新选择图片',
     'components.supporting.hooks.studio.use.canvas.project.workspace.2ef69b5c': '自定义切分区域必须是有效原图像素矩形',
     'components.supporting.hooks.studio.use.canvas.project.workspace.2f627511': '视频工具输入已变化，请重新报价',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.300f3794': '另一项画布结构操作正在进行，请稍后重试',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.321ddb46': '任务已结束，结果尚未同步，请查看节点历史',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.300f3794':
+        '另一项画布结构操作正在进行，请稍后重试',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.321ddb46':
+        '任务已结束，结果尚未同步，请查看节点历史',
     'components.supporting.hooks.studio.use.canvas.project.workspace.370f69ed': '原图节点已失效，请重新发起高清',
     'components.supporting.hooks.studio.use.canvas.project.workspace.3c60eb03': '图片参考',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.3eefc483': '生成任务正在提交或同步结果，请等待状态确认后再删除',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.3eefc483':
+        '生成任务正在提交或同步结果，请等待状态确认后再删除',
     'components.supporting.hooks.studio.use.canvas.project.workspace.41b6df73': '生成请求已受理，正在恢复任务',
     'components.supporting.hooks.studio.use.canvas.project.workspace.41fe4f75': '当前图片',
     'components.supporting.hooks.studio.use.canvas.project.workspace.422f3333': '无法确定合并画布尺寸',
     'components.supporting.hooks.studio.use.canvas.project.workspace.42ea8bfd': '没有可撤销的已保存操作',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.44c1e955': '原图未登记为当前工作区图片素材，请重新上传或生成',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.44c1e955':
+        '原图未登记为当前工作区图片素材，请重新上传或生成',
     'components.supporting.hooks.studio.use.canvas.project.workspace.44db054e': '当前画布暂时不能复制节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.44e77052': '实时协作握手失败，请手动重试',
     'components.supporting.hooks.studio.use.canvas.project.workspace.471d09ca': '一次最多复制 100 个节点和连线',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.481ef175': '图层尚未绑定画布资源，请重新分层后再合并',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.481ef175':
+        '图层尚未绑定画布资源，请重新分层后再合并',
     'components.supporting.hooks.studio.use.canvas.project.workspace.4e2e25ab': '图层资源已失效，请刷新画布',
     'components.supporting.hooks.studio.use.canvas.project.workspace.4e6e9bd0': '画布已切换，请重新发送',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.52c51a9d': '当前服务端尚未支持3D预演原子保存，场景修改仍保留在本机',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.52c51a9d':
+        '当前服务端尚未支持3D预演原子保存，场景修改仍保留在本机',
     'components.supporting.hooks.studio.use.canvas.project.workspace.540f7eaa': '所选型号未声明图片高清能力',
     'components.supporting.hooks.studio.use.canvas.project.workspace.57694794': '等待生成结果同步',
     'components.supporting.hooks.studio.use.canvas.project.workspace.57cae87a': '当前画布不可生成',
     'components.supporting.hooks.studio.use.canvas.project.workspace.5822448b': '其他成员',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.58a8e75a': '视频工具结果节点与源视频或所选模型不匹配',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.58a8e75a':
+        '视频工具结果节点与源视频或所选模型不匹配',
     'components.supporting.hooks.studio.use.canvas.project.workspace.5d02428b': '主体替换参考图',
     'components.supporting.hooks.studio.use.canvas.project.workspace.5f7e445b': '当前画布不可采纳结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6079fe00': '状态恢复中',
     'components.supporting.hooks.studio.use.canvas.project.workspace.64862f69': '所选引用暂时不可用，请重新选择素材',
     'components.supporting.hooks.studio.use.canvas.project.workspace.654d97aa': '页面重新激活后将恢复协作连接',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.65b96edf': '撤销已提交，画布刷新暂时失败，请稍后刷新',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.65b96edf':
+        '撤销已提交，画布刷新暂时失败，请稍后刷新',
     'components.supporting.hooks.studio.use.canvas.project.workspace.66017b87': '当前画布不可编辑',
     'components.supporting.hooks.studio.use.canvas.project.workspace.661f6d4c': '源图片已变化，请重新切分',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6651a070': '源视频未登记为当前工作区资源',
@@ -8292,16 +8708,20 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.699b2f7e': '源视频节点已失效',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6b1e86b8': '已完成，输入已变更',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6b70c146': '当前音频模型不可用，请重新选择',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.6c921644': '源图片尚未登记为画布素材，请重新上传图片',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.6c921644':
+        '源图片尚未登记为画布素材，请重新上传图片',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6d5008c9': '文本节点已删除，请重新选择节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6d9df9a0': '画布或引用已变化，请重新准备',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6ddb2920': '画布协作连接无权限',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6e18e986': '图片生成',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.6e35cc4d': '{p0}的 Agent 或 Skill 仍在运行，请先停止运行或等待结束后再删除',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.6f526ef0': '请先完成上一次场景采纳，当前结果已保留',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.6e35cc4d':
+        '{p0}的 Agent 或 Skill 仍在运行，请先停止运行或等待结束后再删除',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.6f526ef0':
+        '请先完成上一次场景采纳，当前结果已保留',
     'components.supporting.hooks.studio.use.canvas.project.workspace.6fdd4d08': '当前文本节点不可导入',
     'components.supporting.hooks.studio.use.canvas.project.workspace.7067d304': '当前画布没有图层合并权限',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.716f00e9': '{p0}的排队任务当前不可取消，请稍后重试或由任务发起人停止任务',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.716f00e9':
+        '{p0}的排队任务当前不可取消，请稍后重试或由任务发起人停止任务',
     'components.supporting.hooks.studio.use.canvas.project.workspace.728e2833': '原图',
     'components.supporting.hooks.studio.use.canvas.project.workspace.7665dfd5': '未取得节点编辑租约',
     'components.supporting.hooks.studio.use.canvas.project.workspace.77a43620': '文本节点尚未保存',
@@ -8312,9 +8732,11 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.7f59ae3c': '工作区尚未加载',
     'components.supporting.hooks.studio.use.canvas.project.workspace.8229ef64': '原图资源或节点版本已变化，请重新报价',
     'components.supporting.hooks.studio.use.canvas.project.workspace.8323ae8a': '画布保存失败，请刷新后重试',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.8392e3fc': '画布已切换，请在当前工作区重新上传素材',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.8392e3fc':
+        '画布已切换，请在当前工作区重新上传素材',
     'components.supporting.hooks.studio.use.canvas.project.workspace.891cd922': '原图未登记为当前工作区图片素材',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.89f7921a': '复制已提交，画布刷新暂时失败，请稍后刷新',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.89f7921a':
+        '复制已提交，画布刷新暂时失败，请稍后刷新',
     'components.supporting.hooks.studio.use.canvas.project.workspace.89fa7811': '源图片版本已变化，请刷新后重新切分',
     'components.supporting.hooks.studio.use.canvas.project.workspace.8b9e47b0': '生成接口未返回任务编号',
     'components.supporting.hooks.studio.use.canvas.project.workspace.8d7dd818': '结果同步未完成',
@@ -8323,12 +8745,14 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.922b1598': '画布已切换',
     'components.supporting.hooks.studio.use.canvas.project.workspace.927f9078': '原图节点尚未保存或已失效',
     'components.supporting.hooks.studio.use.canvas.project.workspace.94d33676': '文本讨论',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.95050c6a': '当前账号没有画布协作权限，无法建立生成会话',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.95050c6a':
+        '当前账号没有画布协作权限，无法建立生成会话',
     'components.supporting.hooks.studio.use.canvas.project.workspace.9657b90a': '请先上传或生成源图片',
     'components.supporting.hooks.studio.use.canvas.project.workspace.988a3632': '文本生成',
     'components.supporting.hooks.studio.use.canvas.project.workspace.993575a5': '所选节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.99647569': '网络不可用，恢复后将连接协作通道',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.9b4db020': '原图资源已登记，但尚未保存到源节点，请重试',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.9b4db020':
+        '原图资源已登记，但尚未保存到源节点，请重试',
     'components.supporting.hooks.studio.use.canvas.project.workspace.9dade8a8': '文本结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.9dd6bbdc': '素材上传未返回有效结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.a0168bb4': '生成任务已取消',
@@ -8344,45 +8768,59 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.a750f18b': '图层内容已变化，请重新合并',
     'components.supporting.hooks.studio.use.canvas.project.workspace.a8a2e325': '节点已变化，请重新提交',
     'components.supporting.hooks.studio.use.canvas.project.workspace.ab8621c4': '画布工作区尚未就绪，暂不可报价',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.abf3f71f': '高清结果节点与原图不匹配，请重新发起高清',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.abf3f71f':
+        '高清结果节点与原图不匹配，请重新发起高清',
     'components.supporting.hooks.studio.use.canvas.project.workspace.b021b299': '引用「{p0}」已失效，请重新选择后报价',
     'components.supporting.hooks.studio.use.canvas.project.workspace.b138b66f': '画布或身份已切换，未提交场景修改',
     'components.supporting.hooks.studio.use.canvas.project.workspace.b4d9c5d2': '请先保存目标节点后再生成',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.b4eeb9a2': '排队任务的取消状态尚未同步，请稍后重试删除',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.b4eeb9a2':
+        '排队任务的取消状态尚未同步，请稍后重试删除',
     'components.supporting.hooks.studio.use.canvas.project.workspace.b659417b': '当前画布暂时不能撤销',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.b76e8769': '采纳已保存。核对回执期间又有修改，当前草稿已保留',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.b76e8769':
+        '采纳已保存。核对回执期间又有修改，当前草稿已保留',
     'components.supporting.hooks.studio.use.canvas.project.workspace.bb3d4c95': '当前画布暂时不能切换节点结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.bcd2a502': '音频提取',
     'components.supporting.hooks.studio.use.canvas.project.workspace.bdc9e748': '实时协作连接失败，当前画布暂时只读',
     'components.supporting.hooks.studio.use.canvas.project.workspace.be6b0d9a': '当前节点不能保存个人草稿',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.bee6ff6b': '文本正文已修改，导入结果未覆盖当前内容，请重新导入',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.bee6ff6b':
+        '文本正文已修改，导入结果未覆盖当前内容，请重新导入',
     'components.supporting.hooks.studio.use.canvas.project.workspace.c1d0fe00': '页面重新激活后将连接协作通道',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.c2c09da7': '所选3D预演节点的场景尚未恢复，暂不能复制',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.c2c09da7':
+        '所选3D预演节点的场景尚未恢复，暂不能复制',
     'components.supporting.hooks.studio.use.canvas.project.workspace.c43819c3': '画布已切换，请重新删除',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.c49791a3': '任务已结束，但结果未同步到画布。请刷新确认生成历史，避免重复付费',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.c68ba2c1': '结果已在另一窗口采纳。当前草稿已保留，请核对后重新打开场景',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.c49791a3':
+        '任务已结束，但结果未同步到画布。请刷新确认生成历史，避免重复付费',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.c68ba2c1':
+        '结果已在另一窗口采纳。当前草稿已保留，请核对后重新打开场景',
     'components.supporting.hooks.studio.use.canvas.project.workspace.c8c8989d': '没有可合并的图层',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.c9a6647e': '任务已完成，但结果未同步到画布。请在生成历史确认结果',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.c9a6647e':
+        '任务已完成，但结果未同步到画布。请在生成历史确认结果',
     'components.supporting.hooks.studio.use.canvas.project.workspace.cb0daf55': '画布已切换，请重新导入',
     'components.supporting.hooks.studio.use.canvas.project.workspace.ccbe9114': '画布节点版本已刷新，请重新保存',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.cfd6a693': '原图未登记为当前工作区图片素材，请重新上传或生成原图',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.cfd6a693':
+        '原图未登记为当前工作区图片素材，请重新上传或生成原图',
     'components.supporting.hooks.studio.use.canvas.project.workspace.d07bbedf': '宫格行列必须为 1 至 5，且至少分成两格',
     'components.supporting.hooks.studio.use.canvas.project.workspace.d15f8c10': '此节点正在导入文本，请等待完成',
     'components.supporting.hooks.studio.use.canvas.project.workspace.d46f9afe': '当前画布暂时不能删除节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.d56861d2': '请先处理未保存的本地修改',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.d904388a': '无法继续查询任务：{p0}。任务可能仍在服务端进行，请刷新或重新登录后查看，勿重复提交',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.d9070288': '未找到待采纳的场景修改，请重新读取场景',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.d904388a':
+        '无法继续查询任务：{p0}。任务可能仍在服务端进行，请刷新或重新登录后查看，勿重复提交',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.d9070288':
+        '未找到待采纳的场景修改，请重新读取场景',
     'components.supporting.hooks.studio.use.canvas.project.workspace.d92b4e90': '请重试保存',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.dafe4490': '所选模型不在当前图片工具的可用能力中，请重新选择',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.dafe4490':
+        '所选模型不在当前图片工具的可用能力中，请重新选择',
     'components.supporting.hooks.studio.use.canvas.project.workspace.dc5a75bc': '音频生成',
     'components.supporting.hooks.studio.use.canvas.project.workspace.dcdeca4f': '目标尺寸超过所选高清型号的能力范围',
     'components.supporting.hooks.studio.use.canvas.project.workspace.dd3baffb': '源视频节点尚未保存',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.e2143eb8': '图层内容已变化，本次合并结果未写入节点',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.e2143eb8':
+        '图层内容已变化，本次合并结果未写入节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.e295456f': '请完善音频参数',
     'components.supporting.hooks.studio.use.canvas.project.workspace.e3f127b9': '高清型号或原图资源已变化，请重新确认',
     'components.supporting.hooks.studio.use.canvas.project.workspace.e80f297e': '纯文本',
     'components.supporting.hooks.studio.use.canvas.project.workspace.e8651a35': '视频生成',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.ea46e3d7': '画布或节点版本已变化，请重新读取后保存',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.ea46e3d7':
+        '画布或节点版本已变化，请重新读取后保存',
     'components.supporting.hooks.studio.use.canvas.project.workspace.ebafe118': '正在恢复任务',
     'components.supporting.hooks.studio.use.canvas.project.workspace.ed0ffa60': '源素材已变化，请重新选择',
     'components.supporting.hooks.studio.use.canvas.project.workspace.edaf086d': '目标节点不存在',
@@ -8391,7 +8829,8 @@ export default {
     'components.supporting.hooks.studio.use.canvas.project.workspace.f02b1b75': '当前协作会话已结束，请手动重新连接',
     'components.supporting.hooks.studio.use.canvas.project.workspace.f0387568': '视频',
     'components.supporting.hooks.studio.use.canvas.project.workspace.f133f05a': '生成失败',
-    'components.supporting.hooks.studio.use.canvas.project.workspace.f25b3f86': '当前{p0}模型不支持{p1}生成，请选择匹配的模型',
+    'components.supporting.hooks.studio.use.canvas.project.workspace.f25b3f86':
+        '当前{p0}模型不支持{p1}生成，请选择匹配的模型',
     'components.supporting.hooks.studio.use.canvas.project.workspace.f36d3d73': '工作区尚未载入，请稍后重试',
     'components.supporting.hooks.studio.use.canvas.project.workspace.f4a217f1': '请先选择要复制的节点',
     'components.supporting.hooks.studio.use.canvas.project.workspace.f6bab239': '该节点已有进行中的生成任务',
@@ -8400,13 +8839,16 @@ export default {
     'components.supporting.hooks.studio.use.canvas.publication.workspace.8be93f94': '作品编号无效',
     'components.supporting.hooks.studio.use.canvas.publication.workspace.a3c480c8': '制作过程不可访问',
     'components.supporting.hooks.studio.use.canvas.publication.workspace.f9b560d7': '作品已停止公开或不可访问',
-    'components.supporting.hooks.studio.use.canvas.quote.45f53b49': '素材缺少可信媒体信息，准备尚未完成；请重新报价或选择其他模型',
-    'components.supporting.hooks.studio.use.canvas.quote.570e7b8b': '图片素材缺少可信尺寸或格式信息，准备尚未完成；请补齐素材信息后重新报价',
+    'components.supporting.hooks.studio.use.canvas.quote.45f53b49':
+        '素材缺少可信媒体信息，准备尚未完成；请重新报价或选择其他模型',
+    'components.supporting.hooks.studio.use.canvas.quote.570e7b8b':
+        '图片素材缺少可信尺寸或格式信息，准备尚未完成；请补齐素材信息后重新报价',
     'components.supporting.hooks.studio.use.canvas.quote.8b28998f': '画布连接尚未就绪，连接完成后将重新报价',
     'components.supporting.hooks.studio.use.canvas.quote.ea392ec2': '报价暂不可用，请重新报价',
     'components.supporting.hooks.studio.use.canvas.quote.reference.preparation.3aa72eb6': '原图已失效，请重新选择',
     'components.supporting.hooks.studio.use.canvas.quote.reference.preparation.4b0f4e85': '补齐引用超时，请重试',
-    'components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0': '画布或引用已变化，请重新准备',
+    'components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0':
+        '画布或引用已变化，请重新准备',
     'components.supporting.hooks.studio.use.canvas.quote.reference.preparation.da60ef86': '补齐引用失败，请重试',
     'components.supporting.hooks.studio.use.canvas.skill.catalog.40f69250': 'Skill 目录加载失败',
     'components.supporting.hooks.studio.use.canvas.video.tool.quote.17a62aab': '源视频已变化，请重新报价',
@@ -8430,7 +8872,8 @@ export default {
     'components.supporting.hooks.studio.use.commands.38fa7ea0': '分析输入',
     'components.supporting.hooks.studio.use.commands.3b618817': '已发送为备注节点',
     'components.supporting.hooks.studio.use.commands.3c3ba3b0': '流程画布只允许通过真实任务入口取消',
-    'components.supporting.hooks.studio.use.commands.3ed9a715': '已把调整写入下一步“{p0}”。你可以继续修改，或发送“继续”执行该步骤。',
+    'components.supporting.hooks.studio.use.commands.3ed9a715':
+        '已把调整写入下一步“{p0}”。你可以继续修改，或发送“继续”执行该步骤。',
     'components.supporting.hooks.studio.use.commands.41c2c9c0': '当前节点',
     'components.supporting.hooks.studio.use.commands.4d62ab0d': '该节点正在生成中，可在任务区查看或取消',
     'components.supporting.hooks.studio.use.commands.5308f4ec': '已应用到「{p0}」',
@@ -8444,7 +8887,8 @@ export default {
     'components.supporting.hooks.studio.use.commands.71f26509': '镜头 {p0}',
     'components.supporting.hooks.studio.use.commands.72232bcf': '等待确认下一步',
     'components.supporting.hooks.studio.use.commands.781b8a20': '部分节点生成失败，已保留成功结果',
-    'components.supporting.hooks.studio.use.commands.7ccf0ecf': '管线已完成。你可以继续调整任意节点，或进入导演台补充构图参考。',
+    'components.supporting.hooks.studio.use.commands.7ccf0ecf':
+        '管线已完成。你可以继续调整任意节点，或进入导演台补充构图参考。',
     'components.supporting.hooks.studio.use.commands.87700afa': '请在节点对话框中使用真实生成能力',
     'components.supporting.hooks.studio.use.commands.88c05774': '任务执行失败，请重试',
     'components.supporting.hooks.studio.use.commands.8b1a7a39': '该节点用于组织与引用，不需要生成',
@@ -8452,35 +8896,41 @@ export default {
     'components.supporting.hooks.studio.use.commands.912015ec': '请在流程对话向导或对应流程编辑器中启动真实任务',
     'components.supporting.hooks.studio.use.commands.98626550': '模型生成中',
     'components.supporting.hooks.studio.use.commands.992795bf': '目标节点已被移除',
-    'components.supporting.hooks.studio.use.commands.9cffef42': '“{p0}”未完成。你可以调整参数后在任务区重试，成功前不会推进到下一步。',
+    'components.supporting.hooks.studio.use.commands.9cffef42':
+        '“{p0}”未完成。你可以调整参数后在任务区重试，成功前不会推进到下一步。',
     'components.supporting.hooks.studio.use.commands.9e836e63': '规划失败',
     'components.supporting.hooks.studio.use.commands.a6fe752a': '先描述你想创作的内容',
     'components.supporting.hooks.studio.use.commands.b60c8fa0': '等待确认画布结构',
     'components.supporting.hooks.studio.use.commands.c4db258e': '{p0} 生成完成',
     'components.supporting.hooks.studio.use.commands.c917b50c': '等待确认下一步 · {p0}',
-    'components.supporting.hooks.studio.use.commands.c9960290': '管线部分完成。我保留了成功节点，可运行画布体检后仅修复失败项。',
+    'components.supporting.hooks.studio.use.commands.c9960290':
+        '管线部分完成。我保留了成功节点，可运行画布体检后仅修复失败项。',
     'components.supporting.hooks.studio.use.commands.cd6b7c3b': '生成段执行中',
     'components.supporting.hooks.studio.use.commands.d094f2d6': '部分完成，可局部修复',
     'components.supporting.hooks.studio.use.commands.d2bff315': '流程对话由真实流程向导处理，不会运行本地 Mock',
     'components.supporting.hooks.studio.use.commands.dccb5dad': '结构已落到画布，确认后才进入生成段',
     'components.supporting.hooks.studio.use.commands.e56f387a': '{p0} 已应用到画布',
-    'components.supporting.hooks.studio.use.commands.eb2accf0': '“{p0}”已完成。下一步将处理“{p1}”，你可以先调整节点参数，再到任务区确认继续。',
+    'components.supporting.hooks.studio.use.commands.eb2accf0':
+        '“{p0}”已完成。下一步将处理“{p1}”，你可以先调整节点参数，再到任务区确认继续。',
     'components.supporting.hooks.studio.use.commands.f133f05a': '生成失败',
     'components.supporting.hooks.studio.use.commands.f705a66d': '调整要求：{p0}',
     'components.supporting.hooks.studio.use.commands.f928386f': '请先填写生成描述',
     'components.supporting.hooks.studio.use.commands.fcd95f09': '生成 · {p0}',
     'components.supporting.hooks.studio.use.flow.apply.script.000894d0': '取消',
     'components.supporting.hooks.studio.use.flow.apply.script.03bbb419': '缺少项目信息，无法带入剧本',
-    'components.supporting.hooks.studio.use.flow.apply.script.0aa2cdfb': '带入 Agent 文档会覆盖当前集/作品的剧本内容，并在画布上创建或更新剧本节点。',
+    'components.supporting.hooks.studio.use.flow.apply.script.0aa2cdfb':
+        '带入 Agent 文档会覆盖当前集/作品的剧本内容，并在画布上创建或更新剧本节点。',
     'components.supporting.hooks.studio.use.flow.apply.script.88525bf7': '生成内容超过当前剧本 {p0} 字上限，请先精简',
     'components.supporting.hooks.studio.use.flow.apply.script.9ce2fc59': 'Agent 文档暂无可带入内容',
     'components.supporting.hooks.studio.use.flow.apply.script.9d5c4bd1': '确认带入',
     'components.supporting.hooks.studio.use.flow.apply.script.9eac4215': '剧本保存失败，请重试',
     'components.supporting.hooks.studio.use.flow.apply.script.a28aa848': '替换当前剧本？',
-    'components.supporting.hooks.studio.use.flow.apply.script.a5b8d7d7': '剧本已带入画布，请在对话面板确认后开始全流程创作',
+    'components.supporting.hooks.studio.use.flow.apply.script.a5b8d7d7':
+        '剧本已带入画布，请在对话面板确认后开始全流程创作',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.1eea46b3': '自动创作流水线已在运行中',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.1fcb50bf': '继续自动创作',
-    'components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57': '上次自动创作因余额或其他原因中断，充值后可继续',
+    'components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57':
+        '上次自动创作因余额或其他原因中断，充值后可继续',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.320fdb09': '没有可续跑的阶段',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.3411e688': '准备开始…',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.59edc848': '画布阶段已全部完成，无需续跑',
@@ -8491,7 +8941,8 @@ export default {
     'components.supporting.hooks.studio.use.flow.auto.pipeline.bd745258': '自动创作流水线已中断',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d': '自动创作中断',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.e462ea50': '自动创作流水线已完成',
-    'components.supporting.hooks.studio.use.flow.auto.pipeline.efa0d50f': '画布节点已就绪；可在顶栏「交付」导出成片或发布',
+    'components.supporting.hooks.studio.use.flow.auto.pipeline.efa0d50f':
+        '画布节点已就绪；可在顶栏「交付」导出成片或发布',
     'components.supporting.hooks.studio.use.flow.auto.pipeline.f1b01ba9': '从「{p0}」阶段续跑…',
     'components.supporting.hooks.studio.use.flow.batch.actions.082b155f': '批量形态图提交失败：未返回任务 ID',
     'components.supporting.hooks.studio.use.flow.batch.actions.20fa7df9': '已完成批量分镜图任务',
@@ -8501,10 +8952,12 @@ export default {
     'components.supporting.hooks.studio.use.flow.batch.actions.417e85f5': '批量分镜图提交失败',
     'components.supporting.hooks.studio.use.flow.batch.actions.5e7b376a': '已完成',
     'components.supporting.hooks.studio.use.flow.batch.actions.66f00be4': '批量形态图',
-    'components.supporting.hooks.studio.use.flow.batch.actions.73e64986': '批量删除分镜需二次确认，请先在步骤页或后续 Agent 指令中执行',
+    'components.supporting.hooks.studio.use.flow.batch.actions.73e64986':
+        '批量删除分镜需二次确认，请先在步骤页或后续 Agent 指令中执行',
     'components.supporting.hooks.studio.use.flow.batch.actions.80461591': '所选节点没有可生成的形态，请先完成形态提取',
     'components.supporting.hooks.studio.use.flow.batch.actions.90e4d11e': '已完成 {p0} 个形态的批量生图任务',
-    'components.supporting.hooks.studio.use.flow.batch.actions.9242272f': '批量配音将在 Agent 对话中接入现有音画同步批量能力',
+    'components.supporting.hooks.studio.use.flow.batch.actions.9242272f':
+        '批量配音将在 Agent 对话中接入现有音画同步批量能力',
     'components.supporting.hooks.studio.use.flow.batch.actions.9ae8b0eb': '批量任务提交失败',
     'components.supporting.hooks.studio.use.flow.batch.actions.a1888caf': '任务已提交',
     'components.supporting.hooks.studio.use.flow.batch.actions.d0e00691': '请先在生成配置中选择形态图 Agent',
@@ -8601,12 +9054,14 @@ export default {
     'components.supporting.hooks.studio.use.layer.split.actions.fdf9d391': '图层分离失败',
     'components.supporting.hooks.studio.use.notifications.522667a2': '通知通道地址无效',
     'components.supporting.hooks.studio.use.remote.task.recovery.7482f740': '恢复连接失败，可稍后返回重试',
-    'components.supporting.hooks.studio.use.script.node.save.1c964945': '节点已删除、正在处理或画布暂不可编辑，请核对后保存',
+    'components.supporting.hooks.studio.use.script.node.save.1c964945':
+        '节点已删除、正在处理或画布暂不可编辑，请核对后保存',
     'components.supporting.hooks.studio.use.script.node.save.1dd6f9f2': '剧本已保存',
     'components.supporting.hooks.studio.use.script.node.save.25da4afa': '剧本内容不能为空',
     'components.supporting.hooks.studio.use.script.node.save.5f9145e7': '正文已保存',
     'components.supporting.hooks.studio.use.script.node.save.9eac4215': '剧本保存失败，请重试',
-    'components.supporting.hooks.studio.use.script.node.save.d5a8a12c': '画布已切换或节点内容已变化，请重新核对保存结果',
+    'components.supporting.hooks.studio.use.script.node.save.d5a8a12c':
+        '画布已切换或节点内容已变化，请重新核对保存结果',
     'components.supporting.hooks.studio.use.script.node.save.f0157b59': '画布节点保存失败，草稿已保留',
     'components.supporting.hooks.studio.use.smart.edit.export.0221320d': '取消失败，请重试',
     'components.supporting.hooks.studio.use.smart.edit.export.17ea8355': '正在剪辑，请稍后导出',
@@ -8615,20 +9070,26 @@ export default {
     'components.supporting.hooks.studio.use.smart.edit.export.39730f6b': '成片已导出并保存到剪辑节点',
     'components.supporting.hooks.studio.use.smart.edit.export.46732c6d': '该节点已有未完成的成片任务',
     'components.supporting.hooks.studio.use.smart.edit.export.4a1d192f': '成片',
-    'components.supporting.hooks.studio.use.smart.edit.export.568680e9': '素材较大，已交给服务端合成；关闭剪辑台或离开画布不会中断，回来后可查看进度',
-    'components.supporting.hooks.studio.use.smart.edit.export.5d2ab561': '素材总大小超过 500 MB，当前环境暂不支持服务端合成，可导出 FCPXML',
+    'components.supporting.hooks.studio.use.smart.edit.export.568680e9':
+        '素材较大，已交给服务端合成；关闭剪辑台或离开画布不会中断，回来后可查看进度',
+    'components.supporting.hooks.studio.use.smart.edit.export.5d2ab561':
+        '素材总大小超过 500 MB，当前环境暂不支持服务端合成，可导出 FCPXML',
     'components.supporting.hooks.studio.use.smart.edit.export.78d9ea9a': '已取消导出',
     'components.supporting.hooks.studio.use.smart.edit.export.89abbc42': '时间轴已变化，请重新导出；原成片未被覆盖',
-    'components.supporting.hooks.studio.use.smart.edit.export.8bd8768c': '当前环境未接入画布资源上传，请在已保存的自由画布项目中导出',
+    'components.supporting.hooks.studio.use.smart.edit.export.8bd8768c':
+        '当前环境未接入画布资源上传，请在已保存的自由画布项目中导出',
     'components.supporting.hooks.studio.use.smart.edit.export.a2e00f1a': '导出失败',
-    'components.supporting.hooks.studio.use.smart.edit.export.ac115204': '无法确认部分素材大小，当前环境暂不支持服务端合成，可重新选择素材或导出 FCPXML',
+    'components.supporting.hooks.studio.use.smart.edit.export.ac115204':
+        '无法确认部分素材大小，当前环境暂不支持服务端合成，可重新选择素材或导出 FCPXML',
     'components.supporting.hooks.studio.use.smart.edit.export.b03716d7': '导出失败，原成片未被覆盖',
     'components.supporting.hooks.studio.use.smart.edit.export.b21e37c0': '成片已添加到画布',
     'components.supporting.hooks.studio.use.smart.edit.export.b6faf369': '画布或剪辑节点已切换，导出未写回',
-    'components.supporting.hooks.studio.use.smart.edit.export.cc71fdc2': '工程不打包素材；转场、文字动画及导入差异已写入 XML 注释，请在达芬奇核对。',
+    'components.supporting.hooks.studio.use.smart.edit.export.cc71fdc2':
+        '工程不打包素材；转场、文字动画及导入差异已写入 XML 注释，请在达芬奇核对。',
     'components.supporting.hooks.studio.use.smart.edit.generation.66017b87': '当前画布不可编辑',
     'components.supporting.hooks.studio.use.smart.edit.generation.8a77c9dc': '智能剪辑只能请求普通视频或配音素材',
-    'components.supporting.hooks.studio.use.smart.edit.generation.b3d9cd53': '画布配音生成服务尚未接入，请连接已有音频后重试',
+    'components.supporting.hooks.studio.use.smart.edit.generation.b3d9cd53':
+        '画布配音生成服务尚未接入，请连接已有音频后重试',
     'components.supporting.hooks.studio.use.smart.edit.generation.cb5c0e04': '请在已保存的画布项目中生成素材',
     'components.supporting.hooks.studio.use.smart.edit.lock.7665dfd5': '未取得节点编辑租约',
     'components.supporting.hooks.studio.use.smart.edit.lock.7f792a2b': '编辑租约已失效，请关闭后重新打开精修台',
@@ -8701,7 +9162,8 @@ export default {
     'components.supporting.hooks.studio.use.video.transform.ef2212d9': '{p0}完成',
     'components.supporting.hooks.studio.use.virtual.camera.guest.11b50465': '配对授权缺失，请重新扫码',
     'components.supporting.hooks.studio.use.virtual.camera.guest.2c4ad38a': '正在等待电脑机位上线…',
-    'components.supporting.hooks.studio.use.virtual.camera.guest.383f2b27': '局域网视频连接超时，请确认电脑机位仍打开，手机和电脑网络可互通，再点此重试',
+    'components.supporting.hooks.studio.use.virtual.camera.guest.383f2b27':
+        '局域网视频连接超时，请确认电脑机位仍打开，手机和电脑网络可互通，再点此重试',
     'components.supporting.hooks.studio.use.virtual.camera.guest.3a427f76': '该机位已在其它手机连接',
     'components.supporting.hooks.studio.use.virtual.camera.guest.540c0cb0': '电脑机位同步超时，请点此重试',
     'components.supporting.hooks.studio.use.virtual.camera.guest.70994a97': '配对信息无效，请从电脑重新扫码',
@@ -8731,7 +9193,8 @@ export default {
     'components.supporting.hooks.studio.use.virtual.camera.host.f7df09b5': '录制连接已中断，已保存前缀可稍后恢复',
     'components.supporting.hooks.studio.use.workspace.29f80fc5': '检测到其他标签页更新，但重新载入失败，请刷新页面',
     'components.supporting.hooks.studio.use.workspace.5f79916b': '布局保存失败，请重试',
-    'components.supporting.hooks.studio.use.workspace.64872311': '其他标签页已更新当前画布；本页未保存内容不会覆盖它，请刷新后重新应用修改',
+    'components.supporting.hooks.studio.use.workspace.64872311':
+        '其他标签页已更新当前画布；本页未保存内容不会覆盖它，请刷新后重新应用修改',
     'components.supporting.hooks.studio.use.workspace.a3b26bd3': 'Studio 工作区加载失败',
     'components.supporting.hooks.studio.video.subject.api.1e10c0dc': '未识别到可用主体，请调整选区后重试',
     'components.supporting.hooks.use.auth.public.config.331f0294': '注册即送积分',
@@ -8755,7 +9218,8 @@ export default {
     'components.supporting.hooks.use.create.flow.storyboard.sync.3bb1c2c0': '旁白',
     'components.supporting.hooks.use.create.flow.storyboard.sync.63597ec9': '旁白+对白',
     'components.supporting.hooks.use.create.flow.storyboard.sync.7af2c9c4': '角色对白',
-    'components.supporting.hooks.use.create.flow.storyboard.sync.8080d07a': '可点击「自动生成分镜视频」或「编辑分镜视频」生成视频',
+    'components.supporting.hooks.use.create.flow.storyboard.sync.8080d07a':
+        '可点击「自动生成分镜视频」或「编辑分镜视频」生成视频',
     'components.supporting.hooks.use.create.flow.storyboard.sync.b0055a48': '旁白/画外音',
     'components.supporting.hooks.use.create.flow.storyboard.sync.c4a39723': '分镜原视频',
     'components.supporting.hooks.use.create.flow.title.measure.4335111b': '作品名称',
@@ -8803,7 +9267,8 @@ export default {
     'components.supporting.hooks.use.form.image.generate.card.task.74aebc4d': '未返回有效任务ID',
     'components.supporting.hooks.use.form.image.generate.card.task.802fd218': '设定卡任务未完成',
     'components.supporting.hooks.use.form.image.generate.card.task.c211f90d': '设定卡生成失败',
-    'components.supporting.hooks.use.form.image.generate.card.task.cf1cabec': '请先在「生成配置」中为「角色设定卡」配置智能体',
+    'components.supporting.hooks.use.form.image.generate.card.task.cf1cabec':
+        '请先在「生成配置」中为「角色设定卡」配置智能体',
     'components.supporting.hooks.use.form.image.generate.card.task.e0dcab5c': '图片ID不能为空',
     'components.supporting.hooks.use.form.image.generate.card.task.e4682fa2': '部分设定卡生成失败',
     'components.supporting.hooks.use.form.image.upscale.task.1865e4e0': '任务ID无效',
@@ -8849,7 +9314,8 @@ export default {
     'components.supporting.hooks.use.reference.audio.preview.7df0ad05': '暂无可试听地址',
     'components.supporting.hooks.use.script.change.extract.gate.17b13620': '去提取',
     'components.supporting.hooks.use.script.change.extract.gate.41a55b0e': '暂不提取',
-    'components.supporting.hooks.use.script.change.extract.gate.modal_content': '检测到剧本有实质性更新，且素材库已有内容。可继续提取以补充新角色/场景/道具，或重新提取（会删除此前自动提取的内容并重新计费）。',
+    'components.supporting.hooks.use.script.change.extract.gate.modal_content':
+        '检测到剧本有实质性更新，且素材库已有内容。可继续提取以补充新角色/场景/道具，或重新提取（会删除此前自动提取的内容并重新计费）。',
     'components.supporting.hooks.use.script.change.extract.gate.modal_title': '剧本已更新',
     'components.supporting.hooks.use.story.script.agent.021eb8ae': '正在思考…',
     'components.supporting.hooks.use.story.script.agent.076293d0': '停止生成失败',
@@ -8890,18 +9356,21 @@ export default {
     'components.supporting.hooks.use.story.script.agent.ea21b51f': '生成已停止',
     'components.supporting.hooks.use.story.script.agent.f133f05a': '生成失败',
     'components.supporting.hooks.use.story.script.agent.f21ba7ac': '正在停止生成…',
-    'components.supporting.hooks.use.story.script.auto.save.0e818d64': '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
+    'components.supporting.hooks.use.story.script.auto.save.0e818d64':
+        '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
     'components.supporting.hooks.use.story.script.auto.save.3b614400': '保留本地并重试',
     'components.supporting.hooks.use.story.script.auto.save.81e1f99b': '加载服务器内容',
     'components.supporting.hooks.use.story.script.auto.save.978ffac3': '剧本内容冲突',
     'components.supporting.hooks.use.story.script.auto.save.a05762a9': '服务器内容再次更新，请重新选择',
     'components.supporting.hooks.use.story.script.auto.save.d31bfc4c': '重新保存失败',
-    'components.supporting.hooks.use.storyboard.audio.batch.generate.26d8aae1': '批量配音完成：成功 {p0} 条，失败 {p1} 条',
+    'components.supporting.hooks.use.storyboard.audio.batch.generate.26d8aae1':
+        '批量配音完成：成功 {p0} 条，失败 {p1} 条',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.3e357491': '部分分镜配音失败（{p0} 条）',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.44e60ec3': '任务已取消',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d': '批量配音失败',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb': '无音色',
-    'components.supporting.hooks.use.storyboard.audio.batch.generate.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.supporting.hooks.use.storyboard.audio.batch.generate.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.81140a4b': '批量配音已完成',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.8cf306ea': '已切换作品',
     'components.supporting.hooks.use.storyboard.audio.batch.generate.d0e52d9b': '分镜尚未保存到服务端，请稍后再试',
@@ -8935,7 +9404,8 @@ export default {
     'components.supporting.hooks.use.storyboard.edit.image.task.b3e8f1f6': '生成完成',
     'components.supporting.hooks.use.storyboard.edit.image.task.cc8e5e60': '任务成功但未解析到图片',
     'components.supporting.hooks.use.storyboard.image.batch.generate.1658ca94': '已停止生成',
-    'components.supporting.hooks.use.storyboard.image.batch.generate.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.supporting.hooks.use.storyboard.image.batch.generate.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.supporting.hooks.use.storyboard.image.batch.generate.7978b694': '续生失败',
     'components.supporting.hooks.use.storyboard.image.batch.generate.90bfbc17': '请选择要生成的分镜',
     'components.supporting.hooks.use.storyboard.image.batch.generate.9529243d': '批量生成分镜图失败',
@@ -8963,7 +9433,8 @@ export default {
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2725359e': '任务成功但未解析到图片地址',
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3': '任务已取消',
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.4815509a': '{p0}生图提交失败',
-    'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.5dac0ef6': '{p0}生图任务超时，请在任务中心查看进度',
+    'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.5dac0ef6':
+        '{p0}生图任务超时，请在任务中心查看进度',
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.681dbb1a': '多机位',
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.74aebc4d': '未返回有效任务ID',
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9ac85893': '{p0}任务未完成',
@@ -8971,15 +9442,19 @@ export default {
     'components.supporting.hooks.use.storyboard.multi.view.grid.image.task.f7d8ac40': '机位不能空',
     'components.supporting.hooks.use.storyboard.script.batch.generate.1865e4e0': '任务ID无效',
     'components.supporting.hooks.use.storyboard.script.batch.generate.4ca22df3': '分镜生成失败，请稍后重试。',
-    'components.supporting.hooks.use.storyboard.script.batch.generate.622836f1': '部分场次生成失败，可点击续生重试失败项',
+    'components.supporting.hooks.use.storyboard.script.batch.generate.622836f1':
+        '部分场次生成失败，可点击续生重试失败项',
     'components.supporting.hooks.use.storyboard.script.batch.generate.6744f4c1': '分镜已生成，但同步列表失败：{p0}',
-    'components.supporting.hooks.use.storyboard.script.batch.generate.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.supporting.hooks.use.storyboard.script.batch.generate.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.supporting.hooks.use.storyboard.script.batch.generate.889af8ca': '已切换作品，任务仍在后台执行',
     'components.supporting.hooks.use.storyboard.script.batch.generate.b06df085': '已切换作品，任务仍在后台进行',
-    'components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7': '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
+    'components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7':
+        '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
     'components.supporting.hooks.use.storyboard.script.batch.generate.d8affc76': '提交失败：未返回任务ID',
     'components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94': '已停止生成',
-    'components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424': '部分分镜视频生成失败，可点击重新生成重试',
+    'components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424':
+        '部分分镜视频生成失败，可点击重新生成重试',
     'components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b': '视频提示词生成失败',
     'components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5': '视频提交失败',
     'components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3': '视频生成失败',
@@ -8987,7 +9462,8 @@ export default {
     'components.supporting.hooks.use.storyboard.video.batch.generate.90bfbc17': '请选择要生成的分镜',
     'components.supporting.hooks.use.storyboard.video.batch.generate.b06df085': '已切换作品，任务仍在后台进行',
     'components.supporting.hooks.use.storyboard.video.batch.generate.c03fa3f1': '分镜尚未保存到服务器',
-    'components.supporting.hooks.use.storyboard.video.batch.generate.ec954d41': '分镜尚未保存到服务器，请先生成分镜脚本',
+    'components.supporting.hooks.use.storyboard.video.batch.generate.ec954d41':
+        '分镜尚未保存到服务器，请先生成分镜脚本',
     'components.supporting.hooks.use.storyboard.video.generate.task.1865e4e0': '任务ID无效',
     'components.supporting.hooks.use.storyboard.video.generate.task.1e072dbd': '分镜视频续生中…',
     'components.supporting.hooks.use.storyboard.video.generate.task.38a7a2a9': '全部失败',
@@ -8999,7 +9475,8 @@ export default {
     'components.supporting.hooks.use.storyboard.video.generate.task.791b14e7': '续生分镜视频失败',
     'components.supporting.hooks.use.storyboard.video.generate.task.a05f89f0': '图生视频生成中…',
     'components.supporting.hooks.use.storyboard.video.generate.task.ab15e593': '提交图生视频失败',
-    'components.supporting.hooks.use.storyboard.video.generate.task.bfdaaaa7': '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
+    'components.supporting.hooks.use.storyboard.video.generate.task.bfdaaaa7':
+        '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
     'components.supporting.hooks.use.storyboard.video.generate.task.cb0a038f': '提交宫格视频失败',
     'components.supporting.hooks.use.storyboard.video.generate.task.cba5174a': '首尾帧视频生成中…',
     'components.supporting.hooks.use.storyboard.video.generate.task.cf16cea5': '多参视频生成中…',
@@ -9040,10 +9517,14 @@ export default {
     'components.supporting.import_asset.label.style_library': '风格库',
     'components.supporting.model_capability.audio_silent': '无声视频',
     'components.supporting.model_capability.audio_with_audio': '带音频',
-    'components.supporting.previz.error.document_history_limit': '场景历史版本已达到额度。请联系管理员调整工作区的历史版本额度后，再重试保存；已有版本不会删除。',
-    'components.supporting.previz.error.document_quota_exceeded': '场景文档存储空间已达到额度。请联系管理员调整工作区容量后，再重试保存；已有版本不会删除。',
-    'components.supporting.previz.error.workspace_storage_count_exceeded': '工作区历史文件数量已达到额度。请联系管理员调整工作区容量后再重试；已有文件不会删除。',
-    'components.supporting.previz.error.workspace_storage_quota_exceeded': '工作区文件存储空间已达到额度。请联系管理员调整工作区容量后再重试；已有文件不会删除。',
+    'components.supporting.previz.error.document_history_limit':
+        '场景历史版本已达到额度。请联系管理员调整工作区的历史版本额度后，再重试保存；已有版本不会删除。',
+    'components.supporting.previz.error.document_quota_exceeded':
+        '场景文档存储空间已达到额度。请联系管理员调整工作区容量后，再重试保存；已有版本不会删除。',
+    'components.supporting.previz.error.workspace_storage_count_exceeded':
+        '工作区历史文件数量已达到额度。请联系管理员调整工作区容量后再重试；已有文件不会删除。',
+    'components.supporting.previz.error.workspace_storage_quota_exceeded':
+        '工作区文件存储空间已达到额度。请联系管理员调整工作区容量后再重试；已有文件不会删除。',
     'components.supporting.project_gen_config.group.extract': '资产提取（文字）',
     'components.supporting.project_gen_config.group.form_image': '形态生图（图片）',
     'components.supporting.project_gen_config.group.form_text': '形态文案（文字）',
@@ -9162,7 +9643,8 @@ export default {
     'components.supporting.shot_density.detailed_description': '密度高/重点戏份',
     'components.supporting.shot_density.standard': '标准模式',
     'components.supporting.shot_density.standard_description': '默认',
-    'components.supporting.stores.assistant.session.75787900': '我是画布助手。可以帮你添加图片、视频、文本或音频节点，并把创作内容整理到自由画布上。',
+    'components.supporting.stores.assistant.session.75787900':
+        '我是画布助手。可以帮你添加图片、视频、文本或音频节点，并把创作内容整理到自由画布上。',
     'components.supporting.stores.canvas.creation.state.9a5f9082': '未命名作品',
     'components.supporting.stores.canvas.creation.state.f31bc268': '标准模式',
     'components.supporting.stores.canvas.creation.video.batch.slice.9a5f9082': '未命名作品',
@@ -9218,11 +9700,14 @@ export default {
     'components.supporting.utils.api.e599b9fb': '请求失败:',
     'components.supporting.utils.api.f9a8b39f': '请求地址不存在',
     'components.supporting.utils.assistant.assistant.accepted.control.0ee38264': '原确认回执不一致，请核实原操作',
-    'components.supporting.utils.assistant.assistant.accepted.control.1d65a7d3': '确认回执尚不完整，请核实原操作；未创建新的确认请求',
+    'components.supporting.utils.assistant.assistant.accepted.control.1d65a7d3':
+        '确认回执尚不完整，请核实原操作；未创建新的确认请求',
     'components.supporting.utils.assistant.assistant.accepted.control.3e5b47e1': '本地确认记录不完整',
     'components.supporting.utils.assistant.assistant.accepted.control.51c2f9c1': '本地确认记录含未知字段',
-    'components.supporting.utils.assistant.assistant.accepted.control.97a71e33': '本地确认记录容量或格式异常，请先核实已受理操作',
-    'components.supporting.utils.assistant.assistant.accepted.control.e5ab007b': '已受理确认记录已满，请同步权威状态后继续',
+    'components.supporting.utils.assistant.assistant.accepted.control.97a71e33':
+        '本地确认记录容量或格式异常，请先核实已受理操作',
+    'components.supporting.utils.assistant.assistant.accepted.control.e5ab007b':
+        '已受理确认记录已满，请同步权威状态后继续',
     'components.supporting.utils.assistant.assistant.actor.identity.5c94b54a': '账号标识不可读取，请重新核对身份',
     'components.supporting.utils.assistant.assistant.actor.identity.7dae4ba6': '登录状态已变化，请重新打开助手',
     'components.supporting.utils.assistant.assistant.artifacts.1c1ad46f': '正文存在缺失分片，请重新读取',
@@ -9238,30 +9723,45 @@ export default {
     'components.supporting.utils.assistant.assistant.artifacts.f8b75826': '正文分页游标无效',
     'components.supporting.utils.assistant.assistant.artifacts.fbd80e6c': '原文引用的版本或入库状态无效，请重新读取',
     'components.supporting.utils.assistant.assistant.artifacts.fdb719c1': '媒体资源地址无效',
-    'components.supporting.utils.assistant.assistant.automatic.intent.3ecbac25': '当前页面的执行恢复记录过大，未发起新的操作',
-    'components.supporting.utils.assistant.assistant.automatic.intent.b830e42d': '当前页面不能可靠保存执行意图，请明确确认本次操作',
-    'components.supporting.utils.assistant.assistant.automatic.intent.c3947b88': '当前页面的执行意图未可靠保存，未发起新的操作',
-    'components.supporting.utils.assistant.assistant.budget.11fd4c1a': '有效期必须在当前时间之后，且不超过服务端允许期限',
-    'components.supporting.utils.assistant.assistant.budget.35af5345': '请填写非负的总上限和单次上限，最多四位小数；单次不能超过总上限',
-    'components.supporting.utils.assistant.assistant.budget.3b796ad4': '助手执行配置尚未就绪，请联系管理员配置会话授权范围',
+    'components.supporting.utils.assistant.assistant.automatic.intent.3ecbac25':
+        '当前页面的执行恢复记录过大，未发起新的操作',
+    'components.supporting.utils.assistant.assistant.automatic.intent.b830e42d':
+        '当前页面不能可靠保存执行意图，请明确确认本次操作',
+    'components.supporting.utils.assistant.assistant.automatic.intent.c3947b88':
+        '当前页面的执行意图未可靠保存，未发起新的操作',
+    'components.supporting.utils.assistant.assistant.budget.11fd4c1a':
+        '有效期必须在当前时间之后，且不超过服务端允许期限',
+    'components.supporting.utils.assistant.assistant.budget.35af5345':
+        '请填写非负的总上限和单次上限，最多四位小数；单次不能超过总上限',
+    'components.supporting.utils.assistant.assistant.budget.3b796ad4':
+        '助手执行配置尚未就绪，请联系管理员配置会话授权范围',
     'components.supporting.utils.assistant.assistant.budget.4cb910d2': '单次上限不能低于当前报价的最高消耗',
     'components.supporting.utils.assistant.assistant.budget.504fc83a': '总上限不能低于已预留与已结算金额之和',
     'components.supporting.utils.assistant.assistant.budget.7ffcbcdf': '执行次数必须在允许范围内，且不能小于已使用次数',
     'components.supporting.utils.assistant.assistant.budget.aaa9d571': '请明确确认自动执行的范围与限制',
     'components.supporting.utils.assistant.assistant.budget.d741a5c5': '当前授权范围尚未就绪，请重新读取',
     'components.supporting.utils.assistant.assistant.budget.f84a7a39': '无法核验已占用余额，请重新读取预算',
-    'components.supporting.utils.assistant.assistant.budget.recovery.3d47cb72': '当前消费授权已关闭或撤销，不能续用；历史仍保留，请核对当前授权权限。',
-    'components.supporting.utils.assistant.assistant.budget.recovery.55965c26': '原操作或费用仍待核实，请先使用原请求核实结果；对话与草稿仍保留。',
-    'components.supporting.utils.assistant.assistant.budget.recovery.5eebb9ba': '消费授权状态暂不能确认，请重新同步并核实权限或原操作；对话与草稿仍保留。',
-    'components.supporting.utils.assistant.assistant.budget.recovery.7373a1a8': '消费授权尚未到期，可按当前范围修改授权。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.3d47cb72':
+        '当前消费授权已关闭或撤销，不能续用；历史仍保留，请核对当前授权权限。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.55965c26':
+        '原操作或费用仍待核实，请先使用原请求核实结果；对话与草稿仍保留。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.5eebb9ba':
+        '消费授权状态暂不能确认，请重新同步并核实权限或原操作；对话与草稿仍保留。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.7373a1a8':
+        '消费授权尚未到期，可按当前范围修改授权。',
     'components.supporting.utils.assistant.assistant.budget.recovery.82f1f9de': '当前运行已变化，请重新同步当前对话。',
-    'components.supporting.utils.assistant.assistant.budget.recovery.868e1dc6': '本轮已结束，可以在当前对话发送新的需求；历史不会重放。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.868e1dc6':
+        '本轮已结束，可以在当前对话发送新的需求；历史不会重放。',
     'components.supporting.utils.assistant.assistant.budget.recovery.9344ee57': '授权恢复记录待核实；原对话仍保留',
-    'components.supporting.utils.assistant.assistant.budget.recovery.e126a513': '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。',
-    'components.supporting.utils.assistant.assistant.budget.recovery.f835017b': '正在核实停止请求与原任务，请先确认其权威状态。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.e126a513':
+        '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。',
+    'components.supporting.utils.assistant.assistant.budget.recovery.f835017b':
+        '正在核实停止请求与原任务，请先确认其权威状态。',
     'components.supporting.utils.assistant.assistant.composer.queue.1727c801': '原消息正文已固定，请先核实原操作',
-    'components.supporting.utils.assistant.assistant.composer.queue.76dbafbe': '待发送消息恢复记录无效，请保留现场并重新打开会话',
-    'components.supporting.utils.assistant.assistant.composer.queue.a2b89631': '待发送消息已在另一页面更新，请核对后重试',
+    'components.supporting.utils.assistant.assistant.composer.queue.76dbafbe':
+        '待发送消息恢复记录无效，请保留现场并重新打开会话',
+    'components.supporting.utils.assistant.assistant.composer.queue.a2b89631':
+        '待发送消息已在另一页面更新，请核对后重试',
     'components.supporting.utils.assistant.assistant.composer.queue.a76ee8b9': '待发送消息仍在恢复',
     'components.supporting.utils.assistant.assistant.composer.queue.ab2b57b0': '待发送消息已满，请先引导或删除部分消息',
     'components.supporting.utils.assistant.assistant.composer.queue.af6a490f': '消息需为 1 到 100000 个字符',
@@ -9271,7 +9771,8 @@ export default {
     'components.supporting.utils.assistant.assistant.composer.queue.cce52719': '待发送消息无法恢复',
     'components.supporting.utils.assistant.assistant.composer.queue.efcfe062': '此消息不存在，请重新核对',
     'components.supporting.utils.assistant.assistant.context.08eb7538': '当前已保存剧本',
-    'components.supporting.utils.assistant.assistant.context.0ba4014b': '流程对象缺少有效的已保存版本，请重新读取后引用',
+    'components.supporting.utils.assistant.assistant.context.0ba4014b':
+        '流程对象缺少有效的已保存版本，请重新读取后引用',
     'components.supporting.utils.assistant.assistant.context.1efec47f': '当前剧本尚无可引用的已保存版本',
     'components.supporting.utils.assistant.assistant.context.62d558d8': '剧本选段',
     'components.supporting.utils.assistant.assistant.context.7e3ebfca': '剧本尚未保存成功，请处理编辑器提示后重试',
@@ -9409,11 +9910,14 @@ export default {
     'components.supporting.utils.assistant.assistant.conversation.segments.cf088bc6': '思考中…',
     'components.supporting.utils.assistant.assistant.conversation.segments.dd4a3c62': '本步分析未完成',
     'components.supporting.utils.assistant.assistant.conversation.segments.dff35996': '执行失败',
-    'components.supporting.utils.assistant.assistant.durable.storage.37aadfd1': '本地恢复记录未能持久保存，未发送新的操作；请释放存储空间后重试',
+    'components.supporting.utils.assistant.assistant.durable.storage.37aadfd1':
+        '本地恢复记录未能持久保存，未发送新的操作；请释放存储空间后重试',
     'components.supporting.utils.assistant.assistant.durable.storage.99381493': '本地恢复记录过大，请先保存已有内容',
     'components.supporting.utils.assistant.assistant.durable.storage.caed4972': '恢复记录包含不允许保存的鉴权字段',
-    'components.supporting.utils.assistant.assistant.durable.storage.deab7cc0': '本地恢复记录过大，已保留原记录并停止发送',
-    'components.supporting.utils.assistant.assistant.durable.storage.ffb318ce': '本地恢复记录版本或内容异常，已保留原记录并停止发送',
+    'components.supporting.utils.assistant.assistant.durable.storage.deab7cc0':
+        '本地恢复记录过大，已保留原记录并停止发送',
+    'components.supporting.utils.assistant.assistant.durable.storage.ffb318ce':
+        '本地恢复记录版本或内容异常，已保留原记录并停止发送',
     'components.supporting.utils.assistant.assistant.effects.063607d8': '定位来源不可识别',
     'components.supporting.utils.assistant.assistant.effects.13e42271': '不可用定位不得返回目标',
     'components.supporting.utils.assistant.assistant.effects.18fbd1ff': '定位读取水位无效',
@@ -9448,7 +9952,8 @@ export default {
     'components.supporting.utils.assistant.assistant.local.drafts.a0d369a3': '问题草稿无法恢复，原记录已保留',
     'components.supporting.utils.assistant.assistant.local.drafts.e3ddf4d2': '问题草稿恢复记录不完整',
     'components.supporting.utils.assistant.assistant.main.series.08cbe8f5': '剧集分页未前进',
-    'components.supporting.utils.assistant.assistant.main.series.175c7726': '整批采用已保存；新增或更新剧集可从项目剧集列表查看。',
+    'components.supporting.utils.assistant.assistant.main.series.175c7726':
+        '整批采用已保存；新增或更新剧集可从项目剧集列表查看。',
     'components.supporting.utils.assistant.assistant.main.series.27fa0b54': '项目身份无效',
     'components.supporting.utils.assistant.assistant.main.series.5a642590': '整批采用已保存，请在对应项目查看。',
     'components.supporting.utils.assistant.assistant.main.series.902ffb87': '剧集分页无效',
@@ -9463,9 +9968,11 @@ export default {
     'components.supporting.utils.assistant.assistant.operation.quote.10f30d03': '操作报价恢复记录已满，请先同步原操作',
     'components.supporting.utils.assistant.assistant.operation.quote.275db3aa': '操作报价恢复标识不完整',
     'components.supporting.utils.assistant.assistant.operation.quote.462ca726': '素材核对恢复记录容量或格式异常',
-    'components.supporting.utils.assistant.assistant.operation.quote.5f1ccbc6': '操作报价回执尚不完整，请核实原请求；不会确认费用或重新提交执行',
+    'components.supporting.utils.assistant.assistant.operation.quote.5f1ccbc6':
+        '操作报价回执尚不完整，请核实原请求；不会确认费用或重新提交执行',
     'components.supporting.utils.assistant.assistant.operation.quote.65608a75': '原操作报价回执不一致，请核实原请求',
-    'components.supporting.utils.assistant.assistant.operation.quote.7a1becd2': '原操作报价恢复记录不完整，请核实原请求',
+    'components.supporting.utils.assistant.assistant.operation.quote.7a1becd2':
+        '原操作报价恢复记录不完整，请核实原请求',
     'components.supporting.utils.assistant.assistant.operation.quote.9cf0b1de': '操作报价恢复记录不完整',
     'components.supporting.utils.assistant.assistant.operation.quote.c662d39d': '素材核对恢复范围不完整',
     'components.supporting.utils.assistant.assistant.operation.quote.d583edaa': '操作报价恢复记录容量或格式异常',
@@ -9473,9 +9980,12 @@ export default {
     'components.supporting.utils.assistant.assistant.operation.quote.eef14c06': '操作报价恢复回执不一致',
     'components.supporting.utils.assistant.assistant.paused.resume.40b73fb4': '本次流程已暂停，可由你确认继续处理。',
     'components.supporting.utils.assistant.assistant.paused.resume.7e7d39be': '本次流程已暂停，确认继续后重新规划。',
-    'components.supporting.utils.assistant.assistant.paused.resume.c7ee5e3d': '本次流程已暂停，确认继续后进入下一步确认。',
-    'components.supporting.utils.assistant.assistant.planning.requote.81e056c9': '旧报价核实记录已满，当前页面暂停写入，请先核实运行状态',
-    'components.supporting.utils.assistant.assistant.planning.requote.e1a0fedb': '旧报价恢复记录异常，请核实当前报价后重试',
+    'components.supporting.utils.assistant.assistant.paused.resume.c7ee5e3d':
+        '本次流程已暂停，确认继续后进入下一步确认。',
+    'components.supporting.utils.assistant.assistant.planning.requote.81e056c9':
+        '旧报价核实记录已满，当前页面暂停写入，请先核实运行状态',
+    'components.supporting.utils.assistant.assistant.planning.requote.e1a0fedb':
+        '旧报价恢复记录异常，请核实当前报价后重试',
     'components.supporting.utils.assistant.assistant.projection.5935334f': '助手实时视图无效',
     'components.supporting.utils.assistant.assistant.projection.689987f9': '助手实时视图字段无效',
     'components.supporting.utils.assistant.assistant.projection.6ef4cf2d': '助手实时快照不完整',
@@ -9497,7 +10007,8 @@ export default {
     'components.supporting.utils.assistant.assistant.questions.c8553b58': '该选项不能与其他项同时选择',
     'components.supporting.utils.assistant.assistant.reasoning.history.225909d2': '思考记录读取参数无效',
     'components.supporting.utils.assistant.assistant.reasoning.history.7b31490a': '思考记录响应无效',
-    'components.supporting.utils.assistant.assistant.reasoning.history.a4805d68': '思考记录不属于当前范围或超过读取限制',
+    'components.supporting.utils.assistant.assistant.reasoning.history.a4805d68':
+        '思考记录不属于当前范围或超过读取限制',
     'components.supporting.utils.assistant.assistant.recovery.0172664e': '操作回执标识异常',
     'components.supporting.utils.assistant.assistant.recovery.0227bda8': '操作回执摘要异常',
     'components.supporting.utils.assistant.assistant.recovery.134e73d6': '操作回执版本异常',
@@ -9514,22 +10025,31 @@ export default {
     'components.supporting.utils.assistant.assistant.recovery.e18eef74': '操作回执分页范围已变化，请从第一页重新同步',
     'components.supporting.utils.assistant.assistant.recovery.e679b15b': '操作回执包含不支持的结果字段',
     'components.supporting.utils.assistant.assistant.request.coordinator.2d851a0b': '操作未完成，请重试',
-    'components.supporting.utils.assistant.assistant.request.coordinator.3ac05892': '请求超时，暂未获取结果；请重新同步，已提交的操作需先核实原结果。',
+    'components.supporting.utils.assistant.assistant.request.coordinator.3ac05892':
+        '请求超时，暂未获取结果；请重新同步，已提交的操作需先核实原结果。',
     'components.supporting.utils.assistant.assistant.request.coordinator.4818b19d': '同一请求标识不能用于不同内容',
-    'components.supporting.utils.assistant.assistant.script.adoption.036963e9': '服务端已采用；读取期间的新修改已保留。',
-    'components.supporting.utils.assistant.assistant.script.adoption.23dd0f48': '当前剧本尚未保存成功，请先处理编辑器提示',
+    'components.supporting.utils.assistant.assistant.script.adoption.036963e9':
+        '服务端已采用；读取期间的新修改已保留。',
+    'components.supporting.utils.assistant.assistant.script.adoption.23dd0f48':
+        '当前剧本尚未保存成功，请先处理编辑器提示',
     'components.supporting.utils.assistant.assistant.script.adoption.40e7e02c': '已采用到当前剧本。',
     'components.supporting.utils.assistant.assistant.script.adoption.464143c7': '当前剧本已改变，请重新检查后采用',
-    'components.supporting.utils.assistant.assistant.script.adoption.51d1467d': '服务端已采用；当前新修改已保留，请在编辑器核对服务器版本后继续。',
-    'components.supporting.utils.assistant.assistant.script.adoption.6ae36e11': '剧本已在服务端采用；当前页面已切换，请从目标作品查看。',
+    'components.supporting.utils.assistant.assistant.script.adoption.51d1467d':
+        '服务端已采用；当前新修改已保留，请在编辑器核对服务器版本后继续。',
+    'components.supporting.utils.assistant.assistant.script.adoption.6ae36e11':
+        '剧本已在服务端采用；当前页面已切换，请从目标作品查看。',
     'components.supporting.utils.assistant.assistant.script.adoption.8966fa9f': '当前编辑尚未保存，请稍后重试',
-    'components.supporting.utils.assistant.assistant.script.adoption.af42535e': '剧本已采用，目标又有更新；请从编辑器历史版本核对。',
+    'components.supporting.utils.assistant.assistant.script.adoption.af42535e':
+        '剧本已采用，目标又有更新；请从编辑器历史版本核对。',
     'components.supporting.utils.assistant.assistant.script.adoption.e9b21e6e': '采用目标不属于当前打开的剧本',
-    'components.supporting.utils.assistant.assistant.script.target.101a9c44': '编辑器当前版本尚未同步该目标，已保留本地内容，请核对版本后重试',
+    'components.supporting.utils.assistant.assistant.script.target.101a9c44':
+        '编辑器当前版本尚未同步该目标，已保留本地内容，请核对版本后重试',
     'components.supporting.utils.assistant.assistant.script.target.68505dde': '当前剧本范围无效',
-    'components.supporting.utils.assistant.assistant.script.target.d6219624': '此目标不是当前打开的剧本，请从对应作品或集数查看',
+    'components.supporting.utils.assistant.assistant.script.target.d6219624':
+        '此目标不是当前打开的剧本，请从对应作品或集数查看',
     'components.supporting.utils.assistant.assistant.script.target.e2d427da': '当前剧本编辑器尚未就绪',
-    'components.supporting.utils.assistant.assistant.series.adoption.070cd52c': '待核实批次存储版本不支持，已保留原数据',
+    'components.supporting.utils.assistant.assistant.series.adoption.070cd52c':
+        '待核实批次存储版本不支持，已保留原数据',
     'components.supporting.utils.assistant.assistant.series.adoption.1ba91924': '预览顺序、范围或单集字数无效',
     'components.supporting.utils.assistant.assistant.series.adoption.1cb69778': '多集采用身份无效',
     'components.supporting.utils.assistant.assistant.series.adoption.21627ae8': '整批采用恢复标识不一致，已保留原记录',
@@ -9555,58 +10075,82 @@ export default {
     'components.supporting.utils.assistant.assistant.series.adoption.c7ec0120': '该批次尚不可确认',
     'components.supporting.utils.assistant.assistant.series.adoption.d3ed136e': '追加快照缺失',
     'components.supporting.utils.assistant.assistant.series.adoption.d47da337': '服务端预览未覆盖整个更新批次',
-    'components.supporting.utils.assistant.assistant.series.adoption.e29982fb': '待核实批次正文与已确认预览不符，禁止发送',
-    'components.supporting.utils.assistant.assistant.series.adoption.f231a486': '批次回执身份或数量不符，需继续核实原操作',
+    'components.supporting.utils.assistant.assistant.series.adoption.e29982fb':
+        '待核实批次正文与已确认预览不符，禁止发送',
+    'components.supporting.utils.assistant.assistant.series.adoption.f231a486':
+        '批次回执身份或数量不符，需继续核实原操作',
     'components.supporting.utils.assistant.assistant.series.adoption.f23f205e': '追加预览包含未授权目标或重叠分片',
     'components.supporting.utils.assistant.assistant.series.adoption.fa7fa97c': '多集采用需要当前项目范围的编剧会话',
-    'components.supporting.utils.assistant.assistant.series.adoption.ff7cc658': '更新需选择1到100个明确目标，不能混用追加模式',
+    'components.supporting.utils.assistant.assistant.series.adoption.ff7cc658':
+        '更新需选择1到100个明确目标，不能混用追加模式',
     'components.supporting.utils.assistant.assistant.series.api.33cf00f7': '缺少原整批采用操作标识',
     'components.supporting.utils.assistant.assistant.series.api.93360f0c': '登录身份已变化',
     'components.supporting.utils.assistant.assistant.session.store.003d61a9': '会话标识不一致',
     'components.supporting.utils.assistant.assistant.session.store.02572087': '问题草稿尚未保存，请先处理再新建会话',
-    'components.supporting.utils.assistant.assistant.session.store.0a2b374e': '已受理本次操作，当前页面自动继续待核实：',
+    'components.supporting.utils.assistant.assistant.session.store.0a2b374e':
+        '已受理本次操作，当前页面自动继续待核实：',
     'components.supporting.utils.assistant.assistant.session.store.13fc7c50': '删除回执不完整，请重新核实会话',
     'components.supporting.utils.assistant.assistant.session.store.15410133': '新对话',
-    'components.supporting.utils.assistant.assistant.session.store.20eafc73': '自动继续的操作归属尚待核实，请重新同步或明确确认继续。',
+    'components.supporting.utils.assistant.assistant.session.store.20eafc73':
+        '自动继续的操作归属尚待核实，请重新同步或明确确认继续。',
     'components.supporting.utils.assistant.assistant.session.store.24058cbe': '恢复记录异常',
     'components.supporting.utils.assistant.assistant.session.store.246262c2': '原操作报价请求与恢复记录不一致',
-    'components.supporting.utils.assistant.assistant.session.store.2a13fcfa': '对话已删除，本机历史缓存清理失败，请清除此站点缓存',
-    'components.supporting.utils.assistant.assistant.session.store.3bf3206f': '已有当前有效报价，请核对当前费用与授权范围后确认继续',
-    'components.supporting.utils.assistant.assistant.session.store.46cb0627': '整批采用不属于当前身份或项目级会话，原操作已保留',
+    'components.supporting.utils.assistant.assistant.session.store.2a13fcfa':
+        '对话已删除，本机历史缓存清理失败，请清除此站点缓存',
+    'components.supporting.utils.assistant.assistant.session.store.3bf3206f':
+        '已有当前有效报价，请核对当前费用与授权范围后确认继续',
+    'components.supporting.utils.assistant.assistant.session.store.46cb0627':
+        '整批采用不属于当前身份或项目级会话，原操作已保留',
     'components.supporting.utils.assistant.assistant.session.store.497947b2': '原批准运行记录不完整',
-    'components.supporting.utils.assistant.assistant.session.store.4a1586d5': '暂时无法读取三维会话，正在重新同步；已有内容保留。',
+    'components.supporting.utils.assistant.assistant.session.store.4a1586d5':
+        '暂时无法读取三维会话，正在重新同步；已有内容保留。',
     'components.supporting.utils.assistant.assistant.session.store.4cce8470': '自动继续的操作归属尚待核实：',
     'components.supporting.utils.assistant.assistant.session.store.54f24a37': '操作标识或类型不完整，未发送请求',
     'components.supporting.utils.assistant.assistant.session.store.57b2dd14': '会话身份已变化，请重新打开助手',
-    'components.supporting.utils.assistant.assistant.session.store.5f997fa7': '当前操作报价或运行状态已变化，请先同步；原任务不会重放',
-    'components.supporting.utils.assistant.assistant.session.store.608a4efb': '本次操作已受理，费用确认恢复记录仍待核实',
-    'components.supporting.utils.assistant.assistant.session.store.6e31df63': '原报价的助手输入约定已更新，请重新报价后再确认；对话与历史保留',
+    'components.supporting.utils.assistant.assistant.session.store.5f997fa7':
+        '当前操作报价或运行状态已变化，请先同步；原任务不会重放',
+    'components.supporting.utils.assistant.assistant.session.store.608a4efb':
+        '本次操作已受理，费用确认恢复记录仍待核实',
+    'components.supporting.utils.assistant.assistant.session.store.6e31df63':
+        '原报价的助手输入约定已更新，请重新报价后再确认；对话与历史保留',
     'components.supporting.utils.assistant.assistant.session.store.71550b83': '此助手当前在另一标签页编辑',
     'components.supporting.utils.assistant.assistant.session.store.773fa8d9': '当前恢复记录不可写',
     'components.supporting.utils.assistant.assistant.session.store.78069b3d': '会话读取结果不匹配，请重试',
-    'components.supporting.utils.assistant.assistant.session.store.7940cbdf': '当前操作费用或执行状态已变化，请同步后明确确认',
+    'components.supporting.utils.assistant.assistant.session.store.7940cbdf':
+        '当前操作费用或执行状态已变化，请同步后明确确认',
     'components.supporting.utils.assistant.assistant.session.store.7a6d544b': '登录身份已变化，请重新打开助手',
-    'components.supporting.utils.assistant.assistant.session.store.7c974eb5': '当前操作报价尚待核实，请同步或核实原请求；不会确认费用',
-    'components.supporting.utils.assistant.assistant.session.store.7f3897c7': '登录身份已变化，本地存储无法清理；请清除此站点的数据后再使用助手',
+    'components.supporting.utils.assistant.assistant.session.store.7c974eb5':
+        '当前操作报价尚待核实，请同步或核实原请求；不会确认费用',
+    'components.supporting.utils.assistant.assistant.session.store.7f3897c7':
+        '登录身份已变化，本地存储无法清理；请清除此站点的数据后再使用助手',
     'components.supporting.utils.assistant.assistant.session.store.80a31864': '上次操作尚待核实，请先重试原操作',
     'components.supporting.utils.assistant.assistant.session.store.81c3970f': '当前费用范围已变化，请重新核对',
-    'components.supporting.utils.assistant.assistant.session.store.8242c759': '另一标签页正在编辑此助手；当前仅同步查看，待其关闭后接管',
-    'components.supporting.utils.assistant.assistant.session.store.844155af': '当前报价信息尚待核实，请重新读取费用审批',
+    'components.supporting.utils.assistant.assistant.session.store.8242c759':
+        '另一标签页正在编辑此助手；当前仅同步查看，待其关闭后接管',
+    'components.supporting.utils.assistant.assistant.session.store.844155af':
+        '当前报价信息尚待核实，请重新读取费用审批',
     'components.supporting.utils.assistant.assistant.session.store.8d094ca4': '原确认运行回执不一致，请核实原操作',
-    'components.supporting.utils.assistant.assistant.session.store.917b4076': '请核对当前报价，并明确确认本次费用后继续。',
+    'components.supporting.utils.assistant.assistant.session.store.917b4076':
+        '请核对当前报价，并明确确认本次费用后继续。',
     'components.supporting.utils.assistant.assistant.session.store.a0f1808e': '请先核实当前操作，再切换会话',
-    'components.supporting.utils.assistant.assistant.session.store.b19f2533': '当前页面仅同步查看。请查看当前费用并明确确认继续。',
-    'components.supporting.utils.assistant.assistant.session.store.ba297d85': '已受理本次确认，正在等待最新执行状态；请勿重复确认',
+    'components.supporting.utils.assistant.assistant.session.store.b19f2533':
+        '当前页面仅同步查看。请查看当前费用并明确确认继续。',
+    'components.supporting.utils.assistant.assistant.session.store.ba297d85':
+        '已受理本次确认，正在等待最新执行状态；请勿重复确认',
     'components.supporting.utils.assistant.assistant.session.store.bda168b7': '当前服务未开放此助手',
-    'components.supporting.utils.assistant.assistant.session.store.bea000ca': '原报价回执尚不完整，请使用原请求核实；不会重新报价或确认费用',
+    'components.supporting.utils.assistant.assistant.session.store.bea000ca':
+        '原报价回执尚不完整，请使用原请求核实；不会重新报价或确认费用',
     'components.supporting.utils.assistant.assistant.session.store.bec3445b': '问题草稿尚未保存，请先处理再切换会话',
-    'components.supporting.utils.assistant.assistant.session.store.c2e94f2c': '当前费用或操作意图已变化，请核对后明确确认继续。',
+    'components.supporting.utils.assistant.assistant.session.store.c2e94f2c':
+        '当前费用或操作意图已变化，请核对后明确确认继续。',
     'components.supporting.utils.assistant.assistant.session.store.c7a562bf': '本地恢复记录不完整',
     'components.supporting.utils.assistant.assistant.session.store.d1d7e1e7': '操作接口不可用，未发送请求',
     'components.supporting.utils.assistant.assistant.session.store.d313ea63': '会话不属于当前作用域',
     'components.supporting.utils.assistant.assistant.session.store.e95a568c': '更早的对话不属于当前作用域',
-    'components.supporting.utils.assistant.assistant.session.store.eb75cf74': '已受理确认记录已满，请先同步权威状态；原操作仍可核实',
-    'components.supporting.utils.assistant.assistant.session.store.ebfe7d5c': '运行状态已更新，请同步当前确认内容后继续',
+    'components.supporting.utils.assistant.assistant.session.store.eb75cf74':
+        '已受理确认记录已满，请先同步权威状态；原操作仍可核实',
+    'components.supporting.utils.assistant.assistant.session.store.ebfe7d5c':
+        '运行状态已更新，请同步当前确认内容后继续',
     'components.supporting.utils.assistant.assistant.session.store.f5733072': '已暂停本页自动继续；本地意图保存失败：',
     'components.supporting.utils.assistant.assistant.session.store.f6f07df4': '当前报价已变化，请重新同步费用审批',
     'components.supporting.utils.assistant.assistant.source.imports.1f0a9821': '文档操作查询无效',
@@ -9649,23 +10193,29 @@ export default {
     'components.supporting.utils.assistant.assistant.wire.d4a87821': '操作费用格式无效',
     'components.supporting.utils.assistant.assistant.write.lock.6d8e57ad': '页面会话已退出',
     'components.supporting.utils.assistant.assistant.write.lock.8dd6fb89': '助手本地写入协调已断开，请重新打开会话',
-    'components.supporting.utils.assistant.assistant.write.lock.bbadb212': '当前浏览器无法协调跨标签页写入，请使用支持共享工作线程的浏览器或通过 HTTPS 打开',
+    'components.supporting.utils.assistant.assistant.write.lock.bbadb212':
+        '当前浏览器无法协调跨标签页写入，请使用支持共享工作线程的浏览器或通过 HTTPS 打开',
     'components.supporting.utils.assistant.assistant.write.lock.e6ac0736': '助手本地写入协调未启动，请刷新后重试',
     'components.supporting.utils.assistant.assistant.write.lock.fbea96c5': '无法启动助手本地写入协调，请刷新后重试',
     'components.supporting.utils.assistant.flow.screenplay.transport.1a0a2b3d': '剧本实时连接配置无效',
     'components.supporting.utils.assistant.flow.screenplay.transport.7b1fc3ca': '缺少本地实时连接后端地址',
     'components.supporting.utils.assistant.flow.screenplay.transport.860cb64b': '剧本实时连接入口无效',
     'components.supporting.utils.assistant.local.assistant.17471b1f': '添加图片节点',
-    'components.supporting.utils.assistant.local.assistant.1a5976c6': '我会新增一个图片节点，并把当前描述写进它的生成提示词。',
+    'components.supporting.utils.assistant.local.assistant.1a5976c6':
+        '我会新增一个图片节点，并把当前描述写进它的生成提示词。',
     'components.supporting.utils.assistant.local.assistant.46a65767': '创建视频镜头节点并带入当前描述。',
-    'components.supporting.utils.assistant.local.assistant.4960ace2': '我会新增一个视频节点，用于承接镜头运动与动态画面。',
-    'components.supporting.utils.assistant.local.assistant.4fd2aae3': '我会把这段内容整理成文本节点。后续可以把文本节点连到图片或视频节点。',
+    'components.supporting.utils.assistant.local.assistant.4960ace2':
+        '我会新增一个视频节点，用于承接镜头运动与动态画面。',
+    'components.supporting.utils.assistant.local.assistant.4fd2aae3':
+        '我会把这段内容整理成文本节点。后续可以把文本节点连到图片或视频节点。',
     'components.supporting.utils.assistant.local.assistant.57456d6c': '新视频镜头',
-    'components.supporting.utils.assistant.local.assistant.5ba16db3': '我会新增一个音频节点，用于对白、旁白或声音素材。',
+    'components.supporting.utils.assistant.local.assistant.5ba16db3':
+        '我会新增一个音频节点，用于对白、旁白或声音素材。',
     'components.supporting.utils.assistant.local.assistant.6db842fa': '新图片镜头',
     'components.supporting.utils.assistant.local.assistant.72bb9280': '创建角色、场景或分镜画面节点。',
     'components.supporting.utils.assistant.local.assistant.7b0ade89': '新创意文本',
-    'components.supporting.utils.assistant.local.assistant.85dd0b8e': '当前工作区只提供自由画布。告诉我画面、镜头或文本内容，我会把它整理成画布节点。',
+    'components.supporting.utils.assistant.local.assistant.85dd0b8e':
+        '当前工作区只提供自由画布。告诉我画面、镜头或文本内容，我会把它整理成画布节点。',
     'components.supporting.utils.assistant.local.assistant.9a4f4ded': '添加音频节点',
     'components.supporting.utils.assistant.local.assistant.9f684061': '新声音片段',
     'components.supporting.utils.assistant.local.assistant.c5c02841': '添加视频节点',
@@ -9705,7 +10255,8 @@ export default {
     'components.supporting.utils.billing.display.68f03835': '图片/文字输入（无输入视频）',
     'components.supporting.utils.billing.display.69b0d0ec': '适用于纯文字、图片＋文字等未上传视频的生成请求',
     'components.supporting.utils.billing.display.79954a84': '适用于下方档位',
-    'components.supporting.utils.billing.display.7f4a890a': '总费用 = 输出秒数 × 输出视频单价 + 输入视频秒数 × 输入视频单价',
+    'components.supporting.utils.billing.display.7f4a890a':
+        '总费用 = 输出秒数 × 输出视频单价 + 输入视频秒数 × 输入视频单价',
     'components.supporting.utils.billing.display.8383bb25': '适用于下方档位；如上传视频，输入视频费用另计',
     'components.supporting.utils.billing.display.b1ab0a92': '总费用 = 输出费用 + 输入媒体费用',
     'components.supporting.utils.billing.display.fb6071f7': '{p0}秒输出费用 {p1} {p2}',
@@ -9760,7 +10311,8 @@ export default {
     'components.supporting.utils.canvas.canvas.assistant.attachment.f980257c': '请选择非空文件',
     'components.supporting.utils.canvas.canvas.assistant.attachment.fdd68b0d': '文本文件不能超过 10 MB',
     'components.supporting.utils.canvas.canvas.collaboration.socket.fe7e4c89': '协作通道地址为空',
-    'components.supporting.utils.canvas.canvas.director.scene.recovery.2ef6c7d6': '暂时无法保存3D预演恢复副本，新节点尚未提交',
+    'components.supporting.utils.canvas.canvas.director.scene.recovery.2ef6c7d6':
+        '暂时无法保存3D预演恢复副本，新节点尚未提交',
     'components.supporting.utils.canvas.canvas.director.scene.recovery.6d1f561d': '画布或账号已切换，新节点尚未提交',
     'components.supporting.utils.canvas.canvas.director.scene.save.6f87b9f9': '场景版本缺失，请重新打开画布后保存',
     'components.supporting.utils.canvas.canvas.director.scene.save.b138b66f': '画布或身份已切换，未提交场景修改',
@@ -9794,14 +10346,17 @@ export default {
     'components.supporting.utils.canvas.canvas.model.library.8e259ae4': '登录身份或模型服务已变化，请重试原请求',
     'components.supporting.utils.canvas.canvas.personal.view.save.91a30d37': '个人视角版本冲突',
     'components.supporting.utils.canvas.canvas.project.deletion.35a20af5': 'Agent 或 Skill 运行',
-    'components.supporting.utils.canvas.canvas.project.deletion.36fae247': '项目仍有{p0}，请先停止或等待任务结束后再删除',
+    'components.supporting.utils.canvas.canvas.project.deletion.36fae247':
+        '项目仍有{p0}，请先停止或等待任务结束后再删除',
     'components.supporting.utils.canvas.canvas.project.deletion.70bd6a1c': '正在执行的生成任务',
-    'components.supporting.utils.canvas.canvas.project.deletion.b1068a11': '排队任务的取消状态尚未同步，请稍后重试删除项目',
+    'components.supporting.utils.canvas.canvas.project.deletion.b1068a11':
+        '排队任务的取消状态尚未同步，请稍后重试删除项目',
     'components.supporting.utils.canvas.canvas.project.deletion.e8349087': '待处理任务',
     'components.supporting.utils.canvas.canvas.project.deletion.f2462bd7': '排队任务',
     'components.supporting.utils.canvas.canvas.project.permission.1ec4b019': '当前账号只有查看权限',
     'components.supporting.utils.canvas.canvas.project.permission.80b51771': '画布权限加载中',
-    'components.supporting.utils.canvas.canvas.publication.api.40e84e1c': '模型登记回执与当前工作区或根文件不一致，请保留原文件重试',
+    'components.supporting.utils.canvas.canvas.publication.api.40e84e1c':
+        '模型登记回执与当前工作区或根文件不一致，请保留原文件重试',
     'components.supporting.utils.canvas.canvas.publication.api.922a34a2': '画布',
     'components.supporting.utils.canvas.canvas.publication.files.8bb6afb3': '素材读取失败（{p0}）',
     'components.supporting.utils.canvas.canvas.publication.state.58cffa0f': '审核未通过',
@@ -9823,10 +10378,12 @@ export default {
     'components.supporting.utils.canvas.canvas.quote.8b28998f': '画布连接尚未就绪，连接完成后将重新报价',
     'components.supporting.utils.canvas.canvas.quote.9a2ac2ac': '服务端报价金额无效，请重新报价',
     'components.supporting.utils.canvas.canvas.quote.f27f7137': '服务端报价金额超出展示范围，请重新报价',
-    'components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f': '服务端素材准备响应与当前引用不一致，请重新报价',
+    'components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f':
+        '服务端素材准备响应与当前引用不一致，请重新报价',
     'components.supporting.utils.canvas.canvas.quote.metadata.recovery.4aa2f8f6': '画布账号或连接已变化，请重新报价',
     'components.supporting.utils.canvas.canvas.quote.metadata.recovery.5367475d': '当前报价已取消',
-    'components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e': '服务端素材准备响应与当前图片输入不一致，请重新报价',
+    'components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e':
+        '服务端素材准备响应与当前图片输入不一致，请重新报价',
     'components.supporting.utils.canvas.canvas.quote.metadata.recovery.a69461d1': '准备素材媒体信息超时，请重新报价',
     'components.supporting.utils.canvas.canvas.registered.model.resources.6ecbe5d2': '模型资源读取回执不完整，请重试',
     'components.supporting.utils.canvas.canvas.registered.model.resources.ced1e8fb': '模型资源读取参数无效',
@@ -9834,13 +10391,15 @@ export default {
     'components.supporting.utils.canvas.canvas.scene.document.13f7393f': '场景图片不是有效图片素材',
     'components.supporting.utils.canvas.canvas.scene.document.45a5f7f4': '建模资源未载入：{p0}',
     'components.supporting.utils.canvas.canvas.scene.document.54e6f0c1': '场景包资源闭包缺失',
-    'components.supporting.utils.canvas.canvas.scene.document.60f458de': '默认人体资源标识与现有模型冲突，请核对模型后保存',
+    'components.supporting.utils.canvas.canvas.scene.document.60f458de':
+        '默认人体资源标识与现有模型冲突，请核对模型后保存',
     'components.supporting.utils.canvas.canvas.scene.document.75aac1d4': '建模图片缺少原始素材',
     'components.supporting.utils.canvas.canvas.scene.document.766d4226': '存在无法恢复的3D预演场景，暂不能提交场景文档',
     'components.supporting.utils.canvas.canvas.scene.document.7e2486c1': '场景拆件缺少原始场景包',
     'components.supporting.utils.canvas.canvas.scene.document.7fefd060': '模型资源闭包缺失',
     'components.supporting.utils.canvas.canvas.scene.document.9facb48a': '场景字段尚不支持发布：{p0}',
-    'components.supporting.utils.canvas.canvas.scene.document.a15d194b': '旧版平铺关键帧尚未转换，请打开3D预演并保存后重试',
+    'components.supporting.utils.canvas.canvas.scene.document.a15d194b':
+        '旧版平铺关键帧尚未转换，请打开3D预演并保存后重试',
     'components.supporting.utils.canvas.canvas.scene.document.e2c0ed6e': '画布已切换，未保存场景',
     'components.supporting.utils.canvas.canvas.scene.document.f3a6181f': '场景包来源图片尚未登记，请保留草稿并补齐素材',
     'components.supporting.utils.canvas.canvas.scene.document.f5d3621c': '场景资源缺失：{p0}',
@@ -9866,7 +10425,8 @@ export default {
     'components.supporting.utils.canvas.canvas.text.generation.stream.959bd643': '文本生成在任务受理前断开',
     'components.supporting.utils.canvas.canvas.text.generation.stream.a04277ec': '文本生成未返回任务编号',
     'components.supporting.utils.canvas.canvas.text.generation.stream.ce654b5b': '文本生成连接中断',
-    'components.supporting.utils.canvas.canvas.workspace.adapter.55f80a56': '剪辑成片最多引用 24 个素材，请移除多余素材后重试',
+    'components.supporting.utils.canvas.canvas.workspace.adapter.55f80a56':
+        '剪辑成片最多引用 24 个素材，请移除多余素材后重试',
     'components.supporting.utils.canvas.canvas.workspace.adapter.6e18e986': '图片生成',
     'components.supporting.utils.canvas.canvas.workspace.adapter.988a3632': '文本生成',
     'components.supporting.utils.canvas.canvas.workspace.adapter.a0fd9032': '分组',
@@ -9876,8 +10436,10 @@ export default {
     'components.supporting.utils.canvas.canvas.workspace.adapter.e8651a35': '视频生成',
     'components.supporting.utils.canvas.canvas.workspace.adapter.f54f751b': '未命名画布',
     'components.supporting.utils.canvas.canvas.workspace.delta.77e4f618': '画布增量不连续，需要重新载入快照',
-    'components.supporting.utils.canvas.canvas.workspace.mutations.337488fb': '单个节点关联的连线和分组超过一次删除上限，请先移除部分关联',
-    'components.supporting.utils.canvas.canvas.workspace.mutations.8f51cb7b': '删除节点前需要一并移除关联连线或分组引用',
+    'components.supporting.utils.canvas.canvas.workspace.mutations.337488fb':
+        '单个节点关联的连线和分组超过一次删除上限，请先移除部分关联',
+    'components.supporting.utils.canvas.canvas.workspace.mutations.8f51cb7b':
+        '删除节点前需要一并移除关联连线或分组引用',
     'components.supporting.utils.character.setting.payload.00774e19': '请填写年龄',
     'components.supporting.utils.character.setting.payload.03e4585d': '请填写层级',
     'components.supporting.utils.character.setting.payload.08eb429d': '请填写性别',
@@ -9940,7 +10502,8 @@ export default {
     'components.supporting.utils.confirm.dubbing.generation.8710815d': '生成配音确认',
     'components.supporting.utils.confirm.dubbing.generation.9f8c3faa': '使用已上传的录音为当前分镜对口型。',
     'components.supporting.utils.confirm.dubbing.generation.d6d1f2e3': '开始对口型',
-    'components.supporting.utils.confirm.dubbing.generation.existing_dubbing_content': '请确认当前分镜视频是否已有配音！',
+    'components.supporting.utils.confirm.dubbing.generation.existing_dubbing_content':
+        '请确认当前分镜视频是否已有配音！',
     'components.supporting.utils.creation.mode.ui.rules.pro_no_storyboard_image_tip': '该模式下无须生成分镜图',
     'components.supporting.utils.discovery.image.metadata.173bb539': '封面文件无法读取，请更换文件',
     'components.supporting.utils.discovery.image.metadata.601aae27': '当前环境无法读取封面信息',
@@ -10001,9 +10564,11 @@ export default {
     'components.supporting.utils.home.composer.screenplay.fc152e0d': '剧本超过 {p0} 字',
     'components.supporting.utils.home.sidebar.history.15410133': '新对话',
     'components.supporting.utils.home.sidebar.history.73c886a9': 'Right-Hand 自由画布',
-    'components.supporting.utils.html.plain.4e5b3f54': '<div class="assistant-markdown-table-scroll" role="region" aria-label="表格内容" tabindex="0"><table>{p0}{p1}</table></div>',
+    'components.supporting.utils.html.plain.4e5b3f54':
+        '<div class="assistant-markdown-table-scroll" role="region" aria-label="表格内容" tabindex="0"><table>{p0}{p1}</table></div>',
     'components.supporting.utils.html.plain.a4165ae6': '，{p0}代码',
-    'components.supporting.utils.html.plain.e572008e': '<pre class="assistant-markdown-code" tabindex="0" aria-label="代码内容{p0}"><code>{p1}</code></pre>',
+    'components.supporting.utils.html.plain.e572008e':
+        '<pre class="assistant-markdown-code" tabindex="0" aria-label="代码内容{p0}"><code>{p1}</code></pre>',
     'components.supporting.utils.html.plain.section.camera_angle': '拍摄角度',
     'components.supporting.utils.html.plain.section.image_description': '画面描述',
     'components.supporting.utils.html.plain.section.narrative_function': '叙事功能',
@@ -10059,11 +10624,14 @@ export default {
     'components.supporting.utils.oss.upload.8ff42015': '音频上传失败',
     'components.supporting.utils.oss.upload.ef0a9a40': '图片上传失败',
     'components.supporting.utils.oss.upload.fa9d2ab7': '正在上传视频…',
-    'components.supporting.utils.previz.adoption.safety.2d70f9e3': '同一生成场景存在多个实例，请明确选择续改目标；产物已保留',
+    'components.supporting.utils.previz.adoption.safety.2d70f9e3':
+        '同一生成场景存在多个实例，请明确选择续改目标；产物已保留',
     'components.supporting.utils.previz.adoption.safety.3de1c835': '原模型已删除或锁定。',
     'components.supporting.utils.previz.adoption.safety.463e8ada': '生成期间你修改了场景。',
-    'components.supporting.utils.previz.adoption.safety.7156d7a5': '新模型中的部分对象或动画片段已变化，原内部编辑不能完整匹配。',
-    'components.supporting.utils.previz.adoption.safety.dc628ccd': '新模型缺少工程镜头正在引用的机位，请保留原模型或先调整镜头。',
+    'components.supporting.utils.previz.adoption.safety.7156d7a5':
+        '新模型中的部分对象或动画片段已变化，原内部编辑不能完整匹配。',
+    'components.supporting.utils.previz.adoption.safety.dc628ccd':
+        '新模型缺少工程镜头正在引用的机位，请保留原模型或先调整镜头。',
     'components.supporting.utils.previz.animation.samples.dba99eed': '动画采样期间属性维数发生变化',
     'components.supporting.utils.previz.assistant.transport.909d0402': '三维实时连接代理端口无效',
     'components.supporting.utils.previz.assistant.transport.be61d7a5': '三维实时连接入口无效',
@@ -10076,19 +10644,24 @@ export default {
     'components.supporting.utils.previz.build.adoption.4332d9db': '替换范围不能同时包含父对象及其子对象',
     'components.supporting.utils.previz.build.adoption.47291eec': '新增或重建须明确交付对象范围，不能自动叠入完整场景',
     'components.supporting.utils.previz.build.adoption.475596d3': '采用范围同时包含组合及其零件，会造成重复，未采用',
-    'components.supporting.utils.previz.build.adoption.4a798e1e': '生成期间同一对象的同一坐标也被手动修改，请核对后选择采用方式',
+    'components.supporting.utils.previz.build.adoption.4a798e1e':
+        '生成期间同一对象的同一坐标也被手动修改，请核对后选择采用方式',
     'components.supporting.utils.previz.build.adoption.54394345': '对象变换基线缺失',
-    'components.supporting.utils.previz.build.adoption.63587c8d': '范围替换不能丢失已有对象动画或机位，请使用模型续改或明确重置内部编辑',
+    'components.supporting.utils.previz.build.adoption.63587c8d':
+        '范围替换不能丢失已有对象动画或机位，请使用模型续改或明确重置内部编辑',
     'components.supporting.utils.previz.build.adoption.69e63ef9': '生成期间场景对象已被修改，请核对重建范围',
     'components.supporting.utils.previz.build.adoption.7bafa87a': '生成期间新增了对象，重建结果未覆盖这些手动修改',
     'components.supporting.utils.previz.build.adoption.85f453bd': '生成对象与替换范围无法逐一对应，原对象保持不变',
     'components.supporting.utils.previz.build.adoption.8f88c13a': '对象父级基线不可用',
-    'components.supporting.utils.previz.build.adoption.a364c4be': '原目标已删除、锁定或缺少生成基线，结果未覆盖当前场景',
+    'components.supporting.utils.previz.build.adoption.a364c4be':
+        '原目标已删除、锁定或缺少生成基线，结果未覆盖当前场景',
     'components.supporting.utils.previz.build.adoption.a4b675f4': '不支持的采用操作',
-    'components.supporting.utils.previz.build.adoption.aa76faa8': '范围替换包含内部手动编辑，请使用模型续改保留这些编辑',
+    'components.supporting.utils.previz.build.adoption.aa76faa8':
+        '范围替换包含内部手动编辑，请使用模型续改保留这些编辑',
     'components.supporting.utils.previz.build.adoption.b4378fa8': '对象坐标含剪切或无效缩放，不能安全采用',
     'components.supporting.utils.previz.build.adoption.c31a8666': '构建采用契约无效',
-    'components.supporting.utils.previz.build.adoption.c60ea9ea': '新场景缺少镜头「{p0}」对应的唯一机位，当前镜头与生成产物均已保留',
+    'components.supporting.utils.previz.build.adoption.c60ea9ea':
+        '新场景缺少镜头「{p0}」对应的唯一机位，当前镜头与生成产物均已保留',
     'components.supporting.utils.previz.build.adoption.ccb24b38': '生成期间对象层级发生变化，未自动覆盖',
     'components.supporting.utils.previz.build.adoption.e75477b1': '构建结果缺少约定的对象，结果已保留且未采用',
     'components.supporting.utils.previz.build.adoption.ee72cbe7': '修改操作需要唯一生成模型',
@@ -10150,15 +10723,18 @@ export default {
     'components.supporting.utils.previz.core.f9dac514': '模型构建来源格式无效',
     'components.supporting.utils.previz.core.fc25130c': '空间交代',
     'components.supporting.utils.previz.core.fc843963': '增量模型对象不存在',
-    'components.supporting.utils.previz.create.server.project.46895593': '项目已经开始生成，请从项目列表打开；未覆盖源码',
-    'components.supporting.utils.previz.create.server.project.83a57e23': '此创建操作已有不同的服务器场景，请从项目列表打开核对；未覆盖已有内容',
+    'components.supporting.utils.previz.create.server.project.46895593':
+        '项目已经开始生成，请从项目列表打开；未覆盖源码',
+    'components.supporting.utils.previz.create.server.project.83a57e23':
+        '此创建操作已有不同的服务器场景，请从项目列表打开核对；未覆盖已有内容',
     'components.supporting.utils.previz.editor.snapshot.6f2f608c': '选中的对象已不存在，请重新选择续改目标',
     'components.supporting.utils.previz.editor.source.binding.2ba83368': '读取场景快照期间场景已变化，请重新发送',
     'components.supporting.utils.previz.editor.source.binding.99010ef9': '读取编辑版本期间场景已变化，请重新发送',
     'components.supporting.utils.previz.editor.source.binding.e7bbfc24': '三维项目已切换，请重新打开当前项目对话',
     'components.supporting.utils.previz.export.329235b5': '文件读取失败',
     'components.supporting.utils.previz.export.3b03d3cd': '当前设备不支持 H.264 编码，请更换设备或导出工程包',
-    'components.supporting.utils.previz.export.4835bd36': '此浏览器不支持本地 MP4 编码，请使用支持 WebCodecs 的 Chrome／Edge 或导出工程包',
+    'components.supporting.utils.previz.export.4835bd36':
+        '此浏览器不支持本地 MP4 编码，请使用支持 WebCodecs 的 Chrome／Edge 或导出工程包',
     'components.supporting.utils.previz.export.6bbdeb53': '统一3D预演增强数据必须使用完整工程格式导入',
     'components.supporting.utils.previz.export.87f82b57': '截图为空',
     'components.supporting.utils.previz.export.94e97cf5': '编码结果为空，请重试',
@@ -10168,7 +10744,8 @@ export default {
     'components.supporting.utils.previz.follow.camera.01bc2095': '所选对象没有可见模型，请选择角色或物体',
     'components.supporting.utils.previz.follow.camera.179d9299': '请先选择需要跟随的模型或角色',
     'components.supporting.utils.previz.follow.camera.1d4551f4': '整个对象 · {p0}',
-    'components.supporting.utils.previz.follow.camera.1f949d3b': '当前时长内未检测到位移，请选择实际移动的角色或内部对象',
+    'components.supporting.utils.previz.follow.camera.1f949d3b':
+        '当前时长内未检测到位移，请选择实际移动的角色或内部对象',
     'components.supporting.utils.previz.follow.camera.313a7804': '跟随机位支持最长 60 秒，请先调整预演时长',
     'components.supporting.utils.previz.follow.camera.5003fd9f': '跟随对象已隐藏，请先显示该对象',
     'components.supporting.utils.previz.follow.camera.7ae1700b': '跟随对象已变化或不在当前模型范围内',
@@ -10177,7 +10754,8 @@ export default {
     'components.supporting.utils.previz.follow.camera.e58c3d8b': '模型运动坐标无效，无法生成跟随机位',
     'components.supporting.utils.previz.follow.camera.fdb0f9a2': '{p0} · 跟随机位',
     'components.supporting.utils.previz.gateway.162ee9ac': '同一操作 ID 不允许用于不同保存请求',
-    'components.supporting.utils.previz.gateway.1770fc1f': '生成了可编辑人物、语义道具、走位和两个硬切镜头。演示智能体按会面、街巷或追逐模板构建，不进行真实模型推理。',
+    'components.supporting.utils.previz.gateway.1770fc1f':
+        '生成了可编辑人物、语义道具、走位和两个硬切镜头。演示智能体按会面、街巷或追逐模板构建，不进行真实模型推理。',
     'components.supporting.utils.previz.gateway.1a7070c3': '正在分析空间与镜头',
     'components.supporting.utils.previz.gateway.1bedd86c': '请给出 1–60 秒的明确时长，例如“时长改为 10 秒”',
     'components.supporting.utils.previz.gateway.25ede959': '已停止',
@@ -10187,7 +10765,8 @@ export default {
     'components.supporting.utils.previz.gateway.4e4c3b88': '工程库升级被其他窗口阻止，请关闭旧窗口后重试',
     'components.supporting.utils.previz.gateway.5236153f': '时长范围为 1–60 秒',
     'components.supporting.utils.previz.gateway.53802683': '局部修改了{p0}，其他对象和镜头保持不变。',
-    'components.supporting.utils.previz.gateway.5d575dec': '演示支持生成会面／街巷／追逐、添加道具、所选对象移动／动作／颜色、近景、夜景与时长修改。请具体描述上述操作。',
+    'components.supporting.utils.previz.gateway.5d575dec':
+        '演示支持生成会面／街巷／追逐、添加道具、所选对象移动／动作／颜色、近景、夜景与时长修改。请具体描述上述操作。',
     'components.supporting.utils.previz.gateway.5f02f5c9': '添加了{p0}，现有内容保持不变。',
     'components.supporting.utils.previz.gateway.6e5c9a60': '正在构建可编辑白模',
     'components.supporting.utils.previz.gateway.7d52ad6d': '本地资产记录损坏，请导入工程备份',
@@ -10206,13 +10785,15 @@ export default {
     'components.supporting.utils.previz.gateway.dda519dc': '移除了所选对象及其轨道。',
     'components.supporting.utils.previz.gateway.e05c142a': '工程已删除，请另存副本',
     'components.supporting.utils.previz.gateway.e9817d1e': '白模演示智能体',
-    'components.supporting.utils.previz.gateway.ec2b7761': '此工程已在另一窗口保存。当前草稿已保留，请选择重新载入或另存副本。',
+    'components.supporting.utils.previz.gateway.ec2b7761':
+        '此工程已在另一窗口保存。当前草稿已保留，请选择重新载入或另存副本。',
     'components.supporting.utils.previz.gateway.f8403c08': '仅本地白模演示，不代表模型生成或服务器执行结果',
     'components.supporting.utils.previz.gateway.f935371b': '编辑场景',
     'components.supporting.utils.previz.gateway.fe73126c': '描述须为 1–4000 字',
     'components.supporting.utils.previz.glb.animation.e6582c4f': '模型动画片段已变化，请重新选择后再采用',
     'components.supporting.utils.previz.glb.object.overrides.2dd783d3': '增量模型缺少约定的对象，未采用生成结果',
-    'components.supporting.utils.previz.glb.object.overrides.d2824326': '模型版本已变化，内部对象编辑无法匹配，请核对后再采用',
+    'components.supporting.utils.previz.glb.object.overrides.d2824326':
+        '模型版本已变化，内部对象编辑无法匹配，请核对后再采用',
     'components.supporting.utils.previz.glb.object.overrides.e76776c3': '所选内部对象已不存在',
     'components.supporting.utils.previz.glb.objects.105277d6': '模型对象目录无效',
     'components.supporting.utils.previz.glb.objects.16ffccf8': '模型内部对象超过编辑限制',
@@ -10252,7 +10833,8 @@ export default {
     'components.supporting.utils.previz.project.document.87ebf35f': '项目素材完整性校验失败',
     'components.supporting.utils.previz.project.document.96faaa8a': '项目资产超过 32 MiB',
     'components.supporting.utils.previz.project.document.b8d7186d': '项目文档格式无效',
-    'components.supporting.utils.previz.project.document.e9498959': '当前建模服务仅支持60秒、1000个对象的编辑投影；完整场景已保留本机，请导出完整工程。',
+    'components.supporting.utils.previz.project.document.e9498959':
+        '当前建模服务仅支持60秒、1000个对象的编辑投影；完整场景已保留本机，请导出完整工程。',
     'components.supporting.utils.previz.reference.image.301ea35c': '无法读取参考图',
     'components.supporting.utils.previz.reference.image.312e4edf': '参考图尺寸过大，请缩小后上传',
     'components.supporting.utils.previz.reference.image.b5d58d78': '转换后的参考图超过5MB，请缩小后上传',
@@ -10295,16 +10877,21 @@ export default {
     'components.supporting.utils.previz.runtime.caf1fa78': 'GLB 必须内嵌全部资源，仅支持 PNG／JPEG／WebP 纹理',
     'components.supporting.utils.previz.runtime.cfa88999': 'GLB JSON 区间损坏',
     'components.supporting.utils.previz.runtime.ec05453d': '模型层级超过 100 层',
-    'components.supporting.utils.previz.scene.edit.merge.1f0d3f26': '对象已锁定、重新分组或替换，服务器编辑未覆盖本机工作副本',
-    'components.supporting.utils.previz.scene.edit.merge.65e5947a': '服务器与本机同时修改了同一属性；本机草稿保留，请先核对工程版本',
+    'components.supporting.utils.previz.scene.edit.merge.1f0d3f26':
+        '对象已锁定、重新分组或替换，服务器编辑未覆盖本机工作副本',
+    'components.supporting.utils.previz.scene.edit.merge.65e5947a':
+        '服务器与本机同时修改了同一属性；本机草稿保留，请先核对工程版本',
     'components.supporting.utils.previz.scene.edit.merge.b066b497': '服务器与本机同时修改了已移除的对象，请核对工程',
     'components.supporting.utils.previz.scene.projection.531750aa': '导演视角',
     'components.supporting.utils.previz.shot.editing.b4fa519b': '镜头边界无效',
     'components.supporting.utils.previz.shot.editing.fb7ff882': '镜头已变化，请重新拖动',
-    'components.supporting.utils.previz.synchronize.project.30b36eac': '此工作副本尚未关联服务器，请导出工程包，再从首页导入为项目',
-    'components.supporting.utils.previz.synchronize.project.48ce4e01': '服务器源码版本已变化，请先核对生成结果；本地修改已保留',
+    'components.supporting.utils.previz.synchronize.project.30b36eac':
+        '此工作副本尚未关联服务器，请导出工程包，再从首页导入为项目',
+    'components.supporting.utils.previz.synchronize.project.48ce4e01':
+        '服务器源码版本已变化，请先核对生成结果；本地修改已保留',
     'components.supporting.utils.previz.synchronize.project.4e079334': '服务器场景版本已变化，请重新载入核对',
-    'components.supporting.utils.previz.synchronize.project.93410a15': '服务器已有其他保存版本，请先导出本机备份，再返回项目列表重新打开核对；本地修改已保留',
+    'components.supporting.utils.previz.synchronize.project.93410a15':
+        '服务器已有其他保存版本，请先导出本机备份，再返回项目列表重新打开核对；本地修改已保留',
     'components.supporting.utils.previz.synchronize.project.a81a1ac1': '此项目为只读权限，本地修改已保留',
     'components.supporting.utils.project.audit.0a266179': '作品已公开，请先在作品库关闭公开后再修改',
     'components.supporting.utils.project.audit.0b999e7c': '审核中',
@@ -10313,9 +10900,12 @@ export default {
     'components.supporting.utils.project.audit.cc5c756a': '审核失败',
     'components.supporting.utils.project.audit.need_export_tip': '请先导出完整视频后再发布至案例广场',
     'components.supporting.utils.project.audit.public_lock_message': '请先关闭项目公开',
-    'components.supporting.utils.project.audit.stale_export_tip': '当前发布的视频还是旧版内容，请先导出新版的完成内容后再发布',
-    'components.supporting.utils.project.config.asset.guard.locked_hint': '已生成场景、角色或道具，为避免现有内容与配置不一致，相关配置仅可查看；作品名称仍可修改。',
-    'components.supporting.utils.project.config.asset.guard.style_locked_hint': '已生成场景、角色或道具，画面风格仅可查看。',
+    'components.supporting.utils.project.audit.stale_export_tip':
+        '当前发布的视频还是旧版内容，请先导出新版的完成内容后再发布',
+    'components.supporting.utils.project.config.asset.guard.locked_hint':
+        '已生成场景、角色或道具，为避免现有内容与配置不一致，相关配置仅可查看；作品名称仍可修改。',
+    'components.supporting.utils.project.config.asset.guard.style_locked_hint':
+        '已生成场景、角色或道具，画面风格仅可查看。',
     'components.supporting.utils.project.gen.config.6d06ef12': '项目不能空',
     'components.supporting.utils.project.gen.config.91aeedad': '配置不能空',
     'components.supporting.utils.project.gen.config.9b3f6f21': '场景',
@@ -10385,7 +10975,8 @@ export default {
     'components.supporting.utils.series.asset.design.flow.fc405cb4': '道具',
     'components.supporting.utils.series.project.config.guard.404f67c8': '缺少项目信息',
     'components.supporting.utils.series.project.config.guard.82ecfb02': '检查分镜脚本失败',
-    'components.supporting.utils.series.project.config.guard.storyboard_locked_hint': '已有剧集生成分镜脚本，为避免现有内容与配置不一致，相关配置仅可查看；作品名称仍可修改。',
+    'components.supporting.utils.series.project.config.guard.storyboard_locked_hint':
+        '已有剧集生成分镜脚本，为避免现有内容与配置不一致，相关配置仅可查看；作品名称仍可修改。',
     'components.supporting.utils.step3.asset.select.loader.10a20fe6': '形态图{p0}',
     'components.supporting.utils.step3.asset.select.loader.24d52266': '形态1: 未命名',
     'components.supporting.utils.step3.asset.select.loader.50598988': '主图',
@@ -10413,13 +11004,17 @@ export default {
     'components.supporting.utils.story.script.agent.document.view.f3f828a3': '正在实时输出创作思路',
     'components.supporting.utils.story.script.agent.messages.15922bbb': 'Skill 运行失败',
     'components.supporting.utils.story.script.agent.messages.ea21b51f': '生成已停止',
-    'components.supporting.utils.story.script.agent.reference.268243e6': '请只处理下面给出的剧本选段，并结合相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。',
-    'components.supporting.utils.story.script.agent.reference.502f9ebc': '请仅返回可直接替换所选原文的修改结果，不要重复定位信息，也不要附加解释。',
-    'components.supporting.utils.story.script.agent.reference.6201cc67': '请为每个选段返回一份可直接替换原文的完整修改结果。必须严格使用以下格式，不要遗漏选段、不要附加格式之外的解释：',
+    'components.supporting.utils.story.script.agent.reference.268243e6':
+        '请只处理下面给出的剧本选段，并结合相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。',
+    'components.supporting.utils.story.script.agent.reference.502f9ebc':
+        '请仅返回可直接替换所选原文的修改结果，不要重复定位信息，也不要附加解释。',
+    'components.supporting.utils.story.script.agent.reference.6201cc67':
+        '请为每个选段返回一份可直接替换原文的完整修改结果。必须严格使用以下格式，不要遗漏选段、不要附加格式之外的解释：',
     'components.supporting.utils.story.script.agent.reference.b41d620b': '批注 {p0} {p1}',
     'components.supporting.utils.story.script.agent.reference.dd8d7282': '第{p0}个选段的修改结果',
     'components.supporting.utils.story.script.agent.reference.f34daffc': '正在整理多个选段的修改结果…',
-    'components.supporting.utils.story.script.agent.reference.fa9aaa6f': '请分别处理下面给出的 {p0} 个剧本选段，并结合每段相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。',
+    'components.supporting.utils.story.script.agent.reference.fa9aaa6f':
+        '请分别处理下面给出的 {p0} 个剧本选段，并结合每段相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。',
     'components.supporting.utils.story.script.agent.runtime.0cb915bd': '等待你确认创作信息',
     'components.supporting.utils.story.script.agent.runtime.1a68d750': 'Skill 正在运行…',
     'components.supporting.utils.story.script.agent.runtime.55efc428': '正在整理最终结果…',
@@ -10439,7 +11034,8 @@ export default {
     'components.supporting.utils.story.script.autosave.hint.e35f9f34': '{p0} 已保存',
     'components.supporting.utils.story.script.persistence.2358907b': '内容冲突',
     'components.supporting.utils.story.script.persistence.3912b4b3': '自动保存失败',
-    'components.supporting.utils.story.script.version.save.0e818d64': '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
+    'components.supporting.utils.story.script.version.save.0e818d64':
+        '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
     'components.supporting.utils.story.script.version.save.3b614400': '保留本地并重试',
     'components.supporting.utils.story.script.version.save.81e1f99b': '加载服务器内容',
     'components.supporting.utils.story.script.version.save.87beb31f': '当前修改尚未同步',
@@ -10470,7 +11066,8 @@ export default {
     'components.supporting.utils.storyboard.dubbing.speaker.424c3afa': '未绑定',
     'components.supporting.utils.storyboard.dubbing.speaker.cf2c0f87': '暂无',
     'components.supporting.utils.storyboard.dubbing.speaker.e62776b1': '未命名',
-    'components.supporting.utils.storyboard.flow.navigation.gate.advance_blocked_tooltip': '请等待分镜脚本生成成功并展示内容后，再进入视频生成',
+    'components.supporting.utils.storyboard.flow.navigation.gate.advance_blocked_tooltip':
+        '请等待分镜脚本生成成功并展示内容后，再进入视频生成',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.03922552': '部分分镜图提示词生成失败，可续生',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94': '已停止生成',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.1865e4e0': '任务ID无效',
@@ -10478,12 +11075,14 @@ export default {
     'components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3': '任务已取消',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.7394c3a4': '部分镜头提示词生成失败，是否续生？',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d': '批量生成分镜图失败',
-    'components.supporting.utils.storyboard.image.batch.prompt.follow.ae12d4bf': '出图任务未就绪，补发失败：未返回任务ID',
+    'components.supporting.utils.storyboard.image.batch.prompt.follow.ae12d4bf':
+        '出图任务未就绪，补发失败：未返回任务ID',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.b06df085': '已切换作品，任务仍在后台进行',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.b089f1f0': '续生',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.b2669337': '跳过',
     'components.supporting.utils.storyboard.image.batch.prompt.follow.dd1e8328': '部分分镜图提示词生成失败',
-    'components.supporting.utils.storyboard.image.batch.prompt.follow.f3f8c064': '出图任务未就绪或未触发，请重新批量生成分镜图',
+    'components.supporting.utils.storyboard.image.batch.prompt.follow.f3f8c064':
+        '出图任务未就绪或未触发，请重新批量生成分镜图',
     'components.supporting.utils.storyboard.image.batch.restore.03922552': '部分分镜图提示词生成失败，可续生',
     'components.supporting.utils.storyboard.image.batch.restore.44e60ec3': '任务已取消',
     'components.supporting.utils.storyboard.image.batch.restore.9529243d': '批量生成分镜图失败',
@@ -10563,7 +11162,8 @@ export default {
     'components.supporting.utils.storyboard.script.batch.track.44e60ec3': '任务已取消',
     'components.supporting.utils.storyboard.script.batch.track.459d76dd': '分镜生成失败',
     'components.supporting.utils.storyboard.script.batch.track.622836f1': '部分场次生成失败，可点击续生重试失败项',
-    'components.supporting.utils.storyboard.script.batch.track.bfdaaaa7': '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
+    'components.supporting.utils.storyboard.script.batch.track.bfdaaaa7':
+        '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
     'components.supporting.utils.storyboard.script.batch.track.d69b6e75': '连接中断，正在核对分镜任务状态…',
     'components.supporting.utils.storyboard.script.batch.track.e42cddc4': '正在核对分镜任务状态…',
     'components.supporting.utils.storyboard.script.submit.body.f31bc268': '标准模式',
@@ -10581,26 +11181,31 @@ export default {
     'components.supporting.utils.storyboard.video.batch.prompt.follow.1865e4e0': '任务ID无效',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3': '任务已取消',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b': '视频提示词生成失败',
-    'components.supporting.utils.storyboard.video.batch.prompt.follow.7465eb32': '缺少项目信息，请从「我的作品」打开作品后再操作',
+    'components.supporting.utils.storyboard.video.batch.prompt.follow.7465eb32':
+        '缺少项目信息，请从「我的作品」打开作品后再操作',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3': '部分视频提示词生成失败',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085': '已切换作品，任务仍在后台进行',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.b089f1f0': '续生',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.b2669337': '跳过',
-    'components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7': '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
+    'components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7':
+        '任务仍在后台执行，请稍候或刷新页面自动恢复进度',
     'components.supporting.utils.storyboard.video.batch.prompt.follow.d8affc76': '提交失败：未返回任务ID',
     'components.supporting.utils.storyboard.video.batch.video.follow.1658ca94': '已停止生成',
-    'components.supporting.utils.storyboard.video.batch.video.follow.3af0b424': '部分分镜视频生成失败，可点击重新生成重试',
+    'components.supporting.utils.storyboard.video.batch.video.follow.3af0b424':
+        '部分分镜视频生成失败，可点击重新生成重试',
     'components.supporting.utils.storyboard.video.batch.video.follow.404f67c8': '缺少项目信息',
     'components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3': '视频生成失败',
     'components.supporting.utils.storyboard.video.batch.video.follow.6edf0686': '视频出片任务未就绪，请稍后重试',
     'components.supporting.utils.storyboard.video.batch.video.follow.8a7a6cac': '可点击重新生成重试',
     'components.supporting.utils.storyboard.video.batch.video.follow.b06df085': '已切换作品，任务仍在后台进行',
     'components.supporting.utils.storyboard.video.batch.video.follow.d8633101': '部分分镜视频生成失败，请查看任务详情',
-    'components.supporting.utils.storyboard.video.batch.video.follow.ec954d41': '分镜尚未保存到服务器，请先生成分镜脚本',
+    'components.supporting.utils.storyboard.video.batch.video.follow.ec954d41':
+        '分镜尚未保存到服务器，请先生成分镜脚本',
     'components.supporting.utils.storyboard.video.chain.failure.50aaabb5': '视频提交失败',
     'components.supporting.utils.storyboard.video.panel.seed.c4a39723': '分镜原视频',
     'components.supporting.utils.storyboard.video.prompt.save.e0bcd72b': '提示词不能为空',
-    'components.supporting.utils.storyboard.video.prompt.save.e65b254c': '提示词当前 {p0} 字，所选模型最多支持 {p1} 字。',
+    'components.supporting.utils.storyboard.video.prompt.save.e65b254c':
+        '提示词当前 {p0} 字，所选模型最多支持 {p1} 字。',
     'components.supporting.utils.storyboard.video.prompt.terminal.b4c52222': '部分视频提示词生成失败，可续生',
     'components.supporting.utils.storyboard.video.sse.fill.201273e6': '分镜视频',
     'components.supporting.utils.task.chain.outcome.f7a3b9a7': '下一步提交失败',
@@ -10652,7 +11257,8 @@ export default {
     'components.supporting.utils.video.frame.capture.0c54f866': '视频帧无效',
     'components.supporting.utils.video.frame.capture.22c7cd04': '视频读取失败，请检查媒体代理或 CDN 跨域配置',
     'components.supporting.utils.video.frame.capture.6702ad3d': '视频信息无效',
-    'components.supporting.utils.video.frame.capture.79258b4b': '视频解析失败：未获得有效 MP4 数据（可能下载到了网页而非视频）',
+    'components.supporting.utils.video.frame.capture.79258b4b':
+        '视频解析失败：未获得有效 MP4 数据（可能下载到了网页而非视频）',
     'components.supporting.utils.video.frame.capture.d6c02e17': '目标帧解码失败',
     'components.supporting.utils.video.frame.capture.f65e58fd': '缩略图读取失败',
     'components.supporting.utils.video.frame.capture.f758a22a': '视频地址为空',
@@ -10671,15 +11277,18 @@ export default {
     'components.utils.match.agent_thinking.read_document': '正在阅读|已阅读.*文档|引用节点',
     'components.utils.match.agent_thinking.read_file': '\\.md\\b|\\.json\\b|文件',
     'components.utils.match.agent_thinking.read_skill': '技能',
-    'components.utils.match.api.login_required': '请(?:先)?登录|未登录|登录已过期|登录失效|登录状态.*失效|重新登录|token.*无效',
+    'components.utils.match.api.login_required':
+        '请(?:先)?登录|未登录|登录已过期|登录失效|登录状态.*失效|重新登录|token.*无效',
     'components.utils.match.app_confirm.danger': '删除|移除|清空|危险|delete|remove|clear|danger',
     'components.utils.match.app_confirm.warning': '覆盖|警告|注意|提示|overwrite|warning|caution|notice',
-    'components.utils.match.assistant_context_change': '上下文已变更|\\bcontext\\s+(?:has\\s+)?changed\\b|\\bcontext\\s+(?:is\\s+)?stale\\b|\\bstale\\s+context\\b',
+    'components.utils.match.assistant_context_change':
+        '上下文已变更|\\bcontext\\s+(?:has\\s+)?changed\\b|\\bcontext\\s+(?:is\\s+)?stale\\b|\\bstale\\s+context\\b',
     'components.utils.match.billing_quote.amount_capture': '(\\d+(?:\\.\\d+)?)(?=\\s*(?:积分|credits?\\b))',
     'components.utils.match.billing_quote.amount_replace': '\\d+(?:\\.\\d+)?(?=\\s*(?:积分|credits?\\b))',
     'components.utils.match.canvas_capability.image_to_video': '图生|图生视频|image_to_video',
     'components.utils.match.canvas_capability.multi_param': '多参数|多参|multi_param',
-    'components.utils.match.canvas_capability.omni': '全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference',
+    'components.utils.match.canvas_capability.omni':
+        '全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference',
     'components.utils.match.canvas_capability.start_end': '首尾帧|收尾帧|start_end_to_video',
     'components.utils.match.canvas_capability.text_to_video': '文生|text_to_video',
     'components.utils.match.canvas_capability.video_to_video': '视频生视频|video_to_video',
@@ -10690,20 +11299,23 @@ export default {
     'components.utils.match.canvas_empty_guide.end_frame_video': '收尾帧|首尾帧|end.?frame|edge.?video|first.?last',
     'components.utils.match.canvas_empty_guide.reference_video': '全能参考|参考生视频|reference',
     'components.utils.match.canvas_empty_guide.story_script': '剧本|脚本|screenplay|script_writ',
-    'components.utils.match.canvas_task.unrecoverable': '^(画布服务登录已失效|任务不属于当前工作区|媒体任务不存在|项目不存在或无权访问|工作区不存在|当前项目角色无权执行该操作)',
+    'components.utils.match.canvas_task.unrecoverable':
+        '^(画布服务登录已失效|任务不属于当前工作区|媒体任务不存在|项目不存在或无权访问|工作区不存在|当前项目角色无权执行该操作)',
     'components.utils.match.discovery_upload.image': '图片|图像|image|picture',
     'components.utils.match.discovery_upload.video': '视频|video',
     'components.utils.match.edit_image_task.eta': '预计|耗时|\\b(?:eta|estimated?|elapsed|duration|time remaining)\\b',
     'components.utils.match.home_announcement.canvas_launch': '无限画布.*预演台',
     'components.utils.match.home_announcement.launch_words': '上线|开源',
-    'components.utils.match.insufficient_balance.excluded': '模型.*(?:额度|余额)|服务额度不足|(?:供应商|上游|商户|平台).*(?:额度|余额)|(?:预算|授权).*(?:不足|耗尽|超出|余额)',
+    'components.utils.match.insufficient_balance.excluded':
+        '模型.*(?:额度|余额)|服务额度不足|(?:供应商|上游|商户|平台).*(?:额度|余额)|(?:预算|授权).*(?:不足|耗尽|超出|余额)',
     'components.utils.match.insufficient_balance.insufficient': '余额不足|积分不足|算力不足|额度不足|请先充值',
     'components.utils.match.local_assistant.audio': '音频|配音|旁白|voice|audio',
     'components.utils.match.local_assistant.flow': '流程|flow|pipeline|七步|步骤',
     'components.utils.match.local_assistant.image': '图片|画面|image',
     'components.utils.match.local_assistant.video': '视频|镜头|video',
     'components.utils.match.mock_api.failure': '失败|fail',
-    'components.utils.match.pipeline_confirmation.confirmation': '^(?:继续|确认|下一步|开始|可以)(?:执行|生成|继续)?[。！!\\s]*$',
+    'components.utils.match.pipeline_confirmation.confirmation':
+        '^(?:继续|确认|下一步|开始|可以)(?:执行|生成|继续)?[。！!\\s]*$',
     'components.utils.match.previz.action': '走|跑|挥手|坐|停止',
     'components.utils.match.previz.action_any': '走|跑|挥手|坐|停止|移动|左|右|前|后|颜色',
     'components.utils.match.previz.actor': '人物|角色',
@@ -10739,9 +11351,12 @@ export default {
     'components.utils.match.setting_card.official_source': '官方|official|资源库',
     'components.utils.match.setting_card.upload_source': '本地|本地上传|upload',
     'components.utils.match.smart_edit_export.interface_missing': '接口不存在|404',
-    'components.utils.match.story_agent_message.conversational_capability': '可以用来做什么|能做什么|如何使用|有什么功能|如果你愿意',
-    'components.utils.match.story_agent_message.conversational_identity': '^(我是|我可以|我能|您好|你好|很高兴|作为.*助手|我们是一个|这里是)',
-    'components.utils.match.story_agent_message.identity_question': '^(你是谁|你是什么|你能做什么|你可以做什么|你能帮我什么|怎么用|如何使用|帮助|介绍一下)',
+    'components.utils.match.story_agent_message.conversational_capability':
+        '可以用来做什么|能做什么|如何使用|有什么功能|如果你愿意',
+    'components.utils.match.story_agent_message.conversational_identity':
+        '^(我是|我可以|我能|您好|你好|很高兴|作为.*助手|我们是一个|这里是)',
+    'components.utils.match.story_agent_message.identity_question':
+        '^(你是谁|你是什么|你能做什么|你可以做什么|你能帮我什么|怎么用|如何使用|帮助|介绍一下)',
     'components.utils.match.story_agent_message.screenplay_markers_basic': '(内景|外景|INT|EXT|场景|场次|——|△)',
     'components.utils.match.story_agent_message.screenplay_markers_extended': '(内景|外景|INT\\.|EXT\\.|场次|镜头)',
     'components.utils.match.story_agent_message.screenplay_numbered_scene': '^[0-9]+\\.\\s*内景|^[0-9]+\\.\\s*外景',
@@ -10751,7 +11366,8 @@ export default {
     'components.utils.match.story_agent_message.screenplay_scene_words': '(内景|外景|INT\\.|EXT\\.)',
     'components.utils.match.story_agent_message.screenplay_structure_words': '(场次|镜头|△|——)',
     'components.utils.match.story_agent_message.task_keywords': '(写|剧本|分镜|生成|续写|诊断|改写)',
-    'components.utils.match.task_sse_progress.duration_or_clock': '(?:毫秒|秒钟?|分钟?|小时|天)|^\\d{1,3}:\\d{2}(?::\\d{2})?$',
+    'components.utils.match.task_sse_progress.duration_or_clock':
+        '(?:毫秒|秒钟?|分钟?|小时|天)|^\\d{1,3}:\\d{2}(?::\\d{2})?$',
     'components.utils.match.task_sse_progress.eta_prefix': '^预计',
     'components.utils.match.video_generate_task.aborted': 'abort|信号被中断|The user aborted',
     'components.utils.steps.legacy.ai_source_auto': '自动',
@@ -10776,15 +11392,19 @@ export default {
     'components.utils.studio.agent.prompt.21f2d513': '已按要求完成 {p0} 个引用节点的生成。',
     'components.utils.studio.agent.prompt.260253fe': '思考完成，正在生成 {p0} 个引用节点…',
     'components.utils.studio.agent.prompt.544453a6': '请给出明确时长，例如“45 秒”或“2 分钟”。',
-    'components.utils.studio.agent.prompt.5fbc1125': '这条建议可以落为备注节点，也可以先选择图片、视频、文本或配音节点再执行。',
+    'components.utils.studio.agent.prompt.5fbc1125':
+        '这条建议可以落为备注节点，也可以先选择图片、视频、文本或配音节点再执行。',
     'components.utils.studio.agent.prompt.6be1df88': '调整方案',
-    'components.utils.studio.agent.prompt.96e5b7b7': '方案已就绪：{p0} 秒 · {p1}。将按“剧本 → 角色/场景/道具 → 分镜 → 视频”执行，每个生成阶段均可确认和调整，当前预估 {p2} 积分。',
+    'components.utils.studio.agent.prompt.96e5b7b7':
+        '方案已就绪：{p0} 秒 · {p1}。将按“剧本 → 角色/场景/道具 → 分镜 → 视频”执行，每个生成阶段均可确认和调整，当前预估 {p2} 积分。',
     'components.utils.studio.agent.prompt.b21fc75f': '成片时长已记录。请选择整体视觉风格，也可以直接描述自定义风格。',
     'components.utils.studio.agent.prompt.bc64dc12': '确认搭建流程',
-    'components.utils.studio.agent.prompt.c6ee24e3': '我会先规划整条创作流水线。你希望最终成片多长？也可以直接输入自定义时长。',
+    'components.utils.studio.agent.prompt.c6ee24e3':
+        '我会先规划整条创作流水线。你希望最终成片多长？也可以直接输入自定义时长。',
     'components.utils.studio.agent.prompt.c9342feb': '电影写实',
     'components.utils.studio.agent.prompt.cf6dfea5': '已完成 {p0} 个引用节点，{p1} 个生成失败，可在节点或任务区重试。',
-    'components.utils.studio.agent.prompt.dd64841b': '已带入 {p0} 个节点作为上下文。我会基于这些引用给出编排建议，不会改写节点原始 Prompt。',
+    'components.utils.studio.agent.prompt.dd64841b':
+        '已带入 {p0} 个节点作为上下文。我会基于这些引用给出编排建议，不会改写节点原始 Prompt。',
     'components.utils.studio.agent.prompt.f63b3ec3': '1 分钟',
     'components.utils.studio.agent.prompt.fe7c4cfc': '国风动画',
     'components.utils.studio.audio.edit.0a781709': '请输入切分要求（最多 2000 字）',
@@ -10894,7 +11514,8 @@ export default {
     'components.utils.studio.canvas.assistant.adoption.1dbeda06': '目标节点、选区或编辑租约已变化，请重新检查后采用',
     'components.utils.studio.canvas.assistant.adoption.2e46dde5': '请选中一个可编辑的文本节点作为采用目标',
     'components.utils.studio.canvas.assistant.adoption.372a598e': '未取得采用目标的编辑租约',
-    'components.utils.studio.canvas.assistant.adoption.3df472af': '采用已保存；当前手改已保留，保存并核对后再刷新画布。',
+    'components.utils.studio.canvas.assistant.adoption.3df472af':
+        '采用已保存；当前手改已保留，保存并核对后再刷新画布。',
     'components.utils.studio.canvas.assistant.adoption.4f956106': '采用回执与目标不一致，请核对服务器状态',
     'components.utils.studio.canvas.assistant.adoption.9d921922': '采用已保存，当前画布已切换；请从目标画布查看。',
     'components.utils.studio.canvas.assistant.context.2e2843f5': '画布已切换，请重新选择',
@@ -10914,8 +11535,10 @@ export default {
     'components.utils.studio.canvas.assistant.effects.92e9597d': '关联节点已删除或尚未同步，请稍后重试',
     'components.utils.studio.canvas.assistant.effects.985ebcd9': '读取期间画布或选区已修改，已保留当前内容，请重新定位',
     'components.utils.studio.canvas.assistant.effects.be1e9d1f': '关联对象不属于当前画布或登录状态已变化',
-    'components.utils.studio.canvas.assistant.operation.confirmation.6c35453c': '本次操作或费用授权已变化，请核对当前内容后再确认生成。',
-    'components.utils.studio.canvas.assistant.operation.confirmation.ae72226f': '更新后的费用高于本次确认金额，请核对新费用后再确认生成。',
+    'components.utils.studio.canvas.assistant.operation.confirmation.6c35453c':
+        '本次操作或费用授权已变化，请核对当前内容后再确认生成。',
+    'components.utils.studio.canvas.assistant.operation.confirmation.ae72226f':
+        '更新后的费用高于本次确认金额，请核对新费用后再确认生成。',
     'components.utils.studio.canvas.assistant.presentation.009b5956': '请核对下方费用和授权范围，确认后继续。',
     'components.utils.studio.canvas.assistant.presentation.021eb8ae': '正在思考…',
     'components.utils.studio.canvas.assistant.presentation.15aa153c': '等待你确认',
@@ -10942,19 +11565,24 @@ export default {
     'components.utils.studio.canvas.assistant.presentation.e840171c': '正在核实任务结果',
     'components.utils.studio.canvas.assistant.presentation.f28e403b': '本轮未能完成',
     'components.utils.studio.canvas.composer.input.feedback.33e56812': '当前参数没有可用计费规则',
-    'components.utils.studio.canvas.composer.input.feedback.60bc89ab': '当前模式下，该模型不支持参考图片。请移除参考图片，或切换到支持图片输入的模型。',
+    'components.utils.studio.canvas.composer.input.feedback.60bc89ab':
+        '当前模式下，该模型不支持参考图片。请移除参考图片，或切换到支持图片输入的模型。',
     'components.utils.studio.canvas.composer.input.feedback.cd63afa6': '请输入生成内容。',
-    'components.utils.studio.canvas.composer.input.feedback.d1dd98d8': '当前模式下，该模型不支持参考视频。请移除参考视频，或切换到支持视频输入的模型。',
-    'components.utils.studio.canvas.composer.input.feedback.d723a8fe': '当前模式下，该模型不支持参考音频。请移除参考音频，或切换到支持音频输入的模型。',
+    'components.utils.studio.canvas.composer.input.feedback.d1dd98d8':
+        '当前模式下，该模型不支持参考视频。请移除参考视频，或切换到支持视频输入的模型。',
+    'components.utils.studio.canvas.composer.input.feedback.d723a8fe':
+        '当前模式下，该模型不支持参考音频。请移除参考音频，或切换到支持音频输入的模型。',
     'components.utils.studio.canvas.empty.guide.0cd988d2': '首帧画面',
-    'components.utils.studio.canvas.empty.guide.3379061f': '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。',
+    'components.utils.studio.canvas.empty.guide.3379061f':
+        '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。',
     'components.utils.studio.canvas.empty.guide.370141e7': '流程',
     'components.utils.studio.canvas.empty.guide.567984fc': '结合当前项目风格用收尾帧生成视频，确认后一键带入画布。',
     'components.utils.studio.canvas.empty.guide.86d14f01': '文字生视频',
     'components.utils.studio.canvas.empty.guide.8747c5e1': '角色三视图',
     'components.utils.studio.canvas.empty.guide.a6c2844d': '图片换背景',
     'components.utils.studio.canvas.empty.guide.bd9133f3': '音频生视频',
-    'components.utils.studio.canvas.empty.guide.cc454749': '结合当前项目风格生成角色三视图，确认后可带入画布继续推进素材。',
+    'components.utils.studio.canvas.empty.guide.cc454749':
+        '结合当前项目风格生成角色三视图，确认后可带入画布继续推进素材。',
     'components.utils.studio.canvas.empty.guide.d164294b': '故事脚本生成',
     'components.utils.studio.canvas.empty.guide.d5a16f50': '全能参考生视频',
     'components.utils.studio.canvas.empty.guide.dde6077c': '首帧生成视频',
@@ -10971,11 +11599,13 @@ export default {
     'components.utils.studio.canvas.file.drop.e1e2faed': '当前账号只能查看画布',
     'components.utils.studio.canvas.generation.3c726b38': '已指定尾帧，还需要指定首帧图片',
     'components.utils.studio.canvas.generation.3c814efd': '首尾帧引用必须是视频生成使用的图片素材',
-    'components.utils.studio.canvas.generation.50686496': '视频节点无法提交参考素材「{p0}」，请选择图片、视频或音频素材。',
+    'components.utils.studio.canvas.generation.50686496':
+        '视频节点无法提交参考素材「{p0}」，请选择图片、视频或音频素材。',
     'components.utils.studio.canvas.generation.5b725500': '请添加所选模型需要的素材，或切换视频模型',
     'components.utils.studio.canvas.generation.8d9ef68c': '图片节点无法提交「{p0}」作为参考图，请选择图片素材。',
     'components.utils.studio.canvas.generation.983cf7c0': '素材{p0}',
-    'components.utils.studio.canvas.generation.ce7904a1': '本画布节点一次最多可保存 20 个不同的素材引用，请移除多余素材。',
+    'components.utils.studio.canvas.generation.ce7904a1':
+        '本画布节点一次最多可保存 20 个不同的素材引用，请移除多余素材。',
     'components.utils.studio.canvas.generation.f133f05a': '生成失败',
     'components.utils.studio.canvas.generation.models.image_to_video': '图生视频',
     'components.utils.studio.canvas.generation.models.multi_param': '多参数',
@@ -10993,7 +11623,8 @@ export default {
     'components.utils.studio.canvas.generation.quote.cf9c3c3d': '生成',
     'components.utils.studio.canvas.generation.quote.e4ddf1dd': '音频使用当前能力的音频报价入口',
     'components.utils.studio.canvas.generation.quote.fe1137b3': '引用「{p0}」尚未准备好，请先补齐引用后报价',
-    'components.utils.studio.canvas.image.edit.settings.6b1fb18e': '自然延展图片背景与边缘，保持主体、画风和光影一致；目标画布 {p0}，精细度{p1}。',
+    'components.utils.studio.canvas.image.edit.settings.6b1fb18e':
+        '自然延展图片背景与边缘，保持主体、画风和光影一致；目标画布 {p0}，精细度{p1}。',
     'components.utils.studio.canvas.image.edit.settings.9299737d': '目标画布尺寸',
     'components.utils.studio.canvas.image.edit.settings.c8eeaaf9': '中',
     'components.utils.studio.canvas.image.load.3d99c6de': '无效的图片尺寸',
@@ -11007,17 +11638,20 @@ export default {
     'components.utils.studio.canvas.live.quote.cf9c3c3d': '生成',
     'components.utils.studio.canvas.model.input.validation.044b17cd': '参考图',
     'components.utils.studio.canvas.model.input.validation.2416d173': '尾帧图片',
-    'components.utils.studio.canvas.model.input.validation.3b528ec4': '{p0}下，该模型最多支持 {p1} {p2}{p3}，已选 {p4} {p5}，请移除多余素材或切换模式、模型',
+    'components.utils.studio.canvas.model.input.validation.3b528ec4':
+        '{p0}下，该模型最多支持 {p1} {p2}{p3}，已选 {p4} {p5}，请移除多余素材或切换模式、模型',
     'components.utils.studio.canvas.model.input.validation.5035bce6': '参考视频',
     'components.utils.studio.canvas.model.input.validation.6f3cd16b': '{p0}不支持{p1}，请移除该素材或切换模式、模型',
-    'components.utils.studio.canvas.model.input.validation.70690170': '{p0}下，该模型不支持{p1}，请移除该素材或切换模式、模型',
+    'components.utils.studio.canvas.model.input.validation.70690170':
+        '{p0}下，该模型不支持{p1}，请移除该素材或切换模式、模型',
     'components.utils.studio.canvas.model.input.validation.78a9c81d': '张',
     'components.utils.studio.canvas.model.input.validation.8b0cb652': '个',
     'components.utils.studio.canvas.model.input.validation.af088f31': '参考音频',
     'components.utils.studio.canvas.model.input.validation.b1832c7c': '{p0}模式',
     'components.utils.studio.canvas.model.input.validation.b562915a': '首帧',
     'components.utils.studio.canvas.model.input.validation.b7a3ff19': '参考素材',
-    'components.utils.studio.canvas.model.input.validation.c17ff995': '{p0}至少需要 {p1} 张参考图，已选 {p2} 张，请添加参考图或切换模式。',
+    'components.utils.studio.canvas.model.input.validation.c17ff995':
+        '{p0}至少需要 {p1} 张参考图，已选 {p2} 张，请添加参考图或切换模式。',
     'components.utils.studio.canvas.model.input.validation.ca225a43': '当前模式',
     'components.utils.studio.canvas.model.input.validation.d4fc35fa': '首帧图片',
     'components.utils.studio.canvas.model.input.validation.e2925727': '文生图',
@@ -11057,14 +11691,18 @@ export default {
     'components.utils.studio.canvas.shortcuts.f3344508': '触控板缩放',
     'components.utils.studio.canvas.shortcuts.f56cb5d9': '滚轮缩放',
     'components.utils.studio.canvas.skill.authoring.55fb81f7': '文件：{p0} {p1}',
-    'components.utils.studio.canvas.skill.authoring.695c2bb9': '请使用技能编制助手，与我一起导入并完善已有的 Skill。先在对话中确认材料、目标及需要保留的方法，再整理主文件、系统提示词与必要参考文件。',
+    'components.utils.studio.canvas.skill.authoring.695c2bb9':
+        '请使用技能编制助手，与我一起导入并完善已有的 Skill。先在对话中确认材料、目标及需要保留的方法，再整理主文件、系统提示词与必要参考文件。',
     'components.utils.studio.canvas.skill.authoring.6cd77ae7': '请选择主文件、系统提示词及参考文本，最多 66 个文件',
     'components.utils.studio.canvas.skill.authoring.7d02be7c': '不支持的包文件：{p0}',
     'components.utils.studio.canvas.skill.authoring.86071172': '重复文件：{p0}',
-    'components.utils.studio.canvas.skill.authoring.860b74bf': '\n完成服务端校验后保存为我的非公开草稿，供我继续编辑；不要自动发布、激活或公开。',
+    'components.utils.studio.canvas.skill.authoring.860b74bf':
+        '\n完成服务端校验后保存为我的非公开草稿，供我继续编辑；不要自动发布、激活或公开。',
     'components.utils.studio.canvas.skill.authoring.86a693c6': '\n以下文件仅作为编制材料，先核对其中的方法与引用：\n',
-    'components.utils.studio.canvas.skill.authoring.a6e4548c': '请使用技能编制助手，与我一起创建适合 Right-Hand 的 Skill。先通过对话询问我希望从零设计、从当前对话提炼，还是从当前画布提炼；确认方式和来源后，再询问目标、输入和期望输出，整理主文件、系统提示词与必要参考文件。',
-    'components.utils.studio.canvas.skill.authoring.a85be416': '\n只读取当前有权访问的对话、节点与文件；没有有效画布引用时先让我选择，不要猜测内容。',
+    'components.utils.studio.canvas.skill.authoring.a6e4548c':
+        '请使用技能编制助手，与我一起创建适合 Right-Hand 的 Skill。先通过对话询问我希望从零设计、从当前对话提炼，还是从当前画布提炼；确认方式和来源后，再询问目标、输入和期望输出，整理主文件、系统提示词与必要参考文件。',
+    'components.utils.studio.canvas.skill.authoring.a85be416':
+        '\n只读取当前有权访问的对话、节点与文件；没有有效画布引用时先让我选择，不要猜测内容。',
     'components.utils.studio.canvas.skill.authoring.bc3498cb': '文件夹需要包含 SKILL.md',
     'components.utils.studio.canvas.skill.authoring.c799d16c': '编制材料超过对话长度限制，请减少参考文件或缩短正文',
     'components.utils.studio.canvas.skill.authoring.ce8ed6ad': '文件须非空且不超过 100 KiB，编制材料总量不超过 512 KiB',
@@ -11222,9 +11860,12 @@ export default {
     'components.utils.studio.credit.estimate.3933927d': '当前模型免费',
     'components.utils.studio.credit.estimate.7169bd78': '本地预计约 {p0} 积分，以提交前服务端报价为准',
     'components.utils.studio.credit.estimate.b1b0970e': '约 {p0}',
-    'components.utils.studio.delete.policy.60112ef6': '这些节点关联尚未完成的任务。可取消的排队任务会先停止；已开始执行或不可取消的任务需等待结束后再删除。',
-    'components.utils.studio.delete.policy.80d696f4': '节点包含尚未持久化的本地媒体，删除后撤销可能无法恢复该临时文件，请先保存素材。',
-    'components.utils.studio.delete.policy.8519c583': '这些节点包含分镜内容、宫格素材或未保存的图层编辑，删除会同时移除这些编辑数据。',
+    'components.utils.studio.delete.policy.60112ef6':
+        '这些节点关联尚未完成的任务。可取消的排队任务会先停止；已开始执行或不可取消的任务需等待结束后再删除。',
+    'components.utils.studio.delete.policy.80d696f4':
+        '节点包含尚未持久化的本地媒体，删除后撤销可能无法恢复该临时文件，请先保存素材。',
+    'components.utils.studio.delete.policy.8519c583':
+        '这些节点包含分镜内容、宫格素材或未保存的图层编辑，删除会同时移除这些编辑数据。',
     'components.utils.studio.desktop.notification.129bdcad': '三维场景',
     'components.utils.studio.desktop.notification.1f7ddfb7': '图片',
     'components.utils.studio.desktop.notification.25c481fd': '{p0}生成完成',
@@ -11357,7 +11998,8 @@ export default {
     'components.utils.studio.director-canvas-bridge.2c6bdb8a': '3D预演',
     'components.utils.studio.director-canvas-bridge.2d96ad11': '预演成片',
     'components.utils.studio.director-canvas-bridge.4b09877c': '白模预演 · 正在录制',
-    'components.utils.studio.director-canvas-bridge.ac503d04': '素材职责：白模视频只提供机位运动、切点、人物走位与速度；灰白几何与色块人形不保留。\n参考图定义美术、材质、光影与服饰细节。\n保持：同一主体、切点对齐、硬切无转场。',
+    'components.utils.studio.director-canvas-bridge.ac503d04':
+        '素材职责：白模视频只提供机位运动、切点、人物走位与速度；灰白几何与色块人形不保留。\n参考图定义美术、材质、光影与服饰细节。\n保持：同一主体、切点对齐、硬切无转场。',
     'components.utils.studio.director-canvas-bridge.d4d0067b': '主场景',
     'components.utils.studio.director-canvas-bridge.d9d29566': '白模预演 · {p0}s',
     'components.utils.studio.director-environment.21897761': '主光',
@@ -11408,7 +12050,8 @@ export default {
     'components.utils.studio.director-recording-resolution.5971d3fb': '请选择有效的录制清晰度',
     'components.utils.studio.director-recording-resolution.dffdb467': '当前清晰度超出已验证的录制范围',
     'components.utils.studio.director-recording-scene.17dc0239': '场景身份已变化，请重新读取',
-    'components.utils.studio.director-recording-scene.1d563a8f': '录制帧数据或场景身份已变化，本地场景已保留，请重新读取',
+    'components.utils.studio.director-recording-scene.1d563a8f':
+        '录制帧数据或场景身份已变化，本地场景已保留，请重新读取',
     'components.utils.studio.director-recording-scene.33a4755f': '本地录制片段已改变或不完整，场景已保留，请先核对编辑',
     'components.utils.studio.director-recording-scene.b01afb8a': '权威录制片段已删除或改变，本地场景已保留，请重新读取',
     'components.utils.studio.director-recording-scene.b069b35a': '原录制机位已不存在，请保留草稿',
@@ -11421,13 +12064,15 @@ export default {
     'components.utils.studio.director-rtc-session.531c100e': '连接已断开，请重新连接',
     'components.utils.studio.director-rtc-session.53c265d1': '局域网直连已中断，请点重试',
     'components.utils.studio.director-rtc-session.550917a0': '未能建立局域网直连，请点重试',
-    'components.utils.studio.director-rtc-session.568df525': '机位直连已建立，但尚未核验到可用视频，请确认电脑预演窗口仍打开并重试',
+    'components.utils.studio.director-rtc-session.568df525':
+        '机位直连已建立，但尚未核验到可用视频，请确认电脑预演窗口仍打开并重试',
     'components.utils.studio.director-rtc-session.5f17cb12': '机位连接超时，请在电脑保持配对面板打开后重试',
     'components.utils.studio.director-rtc-session.68028f11': '局域网直连已暂停，请重试或在电脑重新配对',
     'components.utils.studio.director-rtc-session.68cf1407': '正在建立局域网直连…',
     'components.utils.studio.director-rtc-session.81a9991c': '浏览器未能建立视频轨道',
     'components.utils.studio.director-rtc-session.bf5ac0fd': '信令认证超时，请重试',
-    'components.utils.studio.director-rtc-session.c28eaa8b': '局域网直连未建立。请确认手机已连上 Wi-Fi，且路由器允许设备互访，再重试',
+    'components.utils.studio.director-rtc-session.c28eaa8b':
+        '局域网直连未建立。请确认手机已连上 Wi-Fi，且路由器允许设备互访，再重试',
     'components.utils.studio.director-rtc-session.cb6260e4': '网络不符合局域网直连要求',
     'components.utils.studio.director-rtc-session.ea0b1d7a': '视频通道已建立，但机位控制握手超时，请重试',
     'components.utils.studio.director-rtc-session.f65dd457': '会话已关闭或已过期，请重新扫码',
@@ -11477,7 +12122,8 @@ export default {
     'components.utils.studio.director-scene.fc405cb4': '道具',
     'components.utils.studio.director.compatibility.crowd_alias': '群演',
     'components.utils.studio.director.compatibility.legacy_stage_title': '预演台',
-    'components.utils.studio.disclaimer.1b79d033': '你即将使用官方资料库中的图片、音频、视频、截取帧及真人真像参考。请确保你对上传内容拥有合法权利，且不会将资料用于违法、侵权或未经授权的人物形象商用。Right-Hand 对用户上传与生成结果的合规性不承担保证责任。继续使用即表示你已阅读并同意本声明。',
+    'components.utils.studio.disclaimer.1b79d033':
+        '你即将使用官方资料库中的图片、音频、视频、截取帧及真人真像参考。请确保你对上传内容拥有合法权利，且不会将资料用于违法、侵权或未经授权的人物形象商用。Right-Hand 对用户上传与生成结果的合规性不承担保证责任。继续使用即表示你已阅读并同意本声明。',
     'components.utils.studio.disclaimer.fa043935': '资料库使用声明',
     'components.utils.studio.emotion-detection.35d61c63': '无法访问浏览器画布',
     'components.utils.studio.emotion-detection.3d99c6de': '无效的图片尺寸',
@@ -11500,7 +12146,8 @@ export default {
     'components.utils.studio.emotion-grid.9cad61bc': '欣然喜悦',
     'components.utils.studio.emotion-grid.a2d9b33a': '恬淡自在',
     'components.utils.studio.emotion-grid.ac75c71f': '平静淡然',
-    'components.utils.studio.emotion-grid.b1285757': '仅调整原图指定人物的面部微表情为「{p0}」。目标脸部位于原图左上角为原点的矩形区域：左 {p1}、上 {p2}、宽 {p3}、高 {p4}；以该区域中的人脸定位目标，区域不是裁剪指令。亲近到疏离程度 {p5}，平静到激动程度 {p6}（范围 -1 到 1）。表情自然，眉眼和嘴部协调。保持人物身份、五官比例、发型、妆造、服装、身体姿态、背景、构图、画幅与光影不变；其他人物及区域保持不变。不添加框线、文字或新人物，输出完整原画幅。',
+    'components.utils.studio.emotion-grid.b1285757':
+        '仅调整原图指定人物的面部微表情为「{p0}」。目标脸部位于原图左上角为原点的矩形区域：左 {p1}、上 {p2}、宽 {p3}、高 {p4}；以该区域中的人脸定位目标，区域不是裁剪指令。亲近到疏离程度 {p5}，平静到激动程度 {p6}（范围 -1 到 1）。表情自然，眉眼和嘴部协调。保持人物身份、五官比例、发型、妆造、服装、身体姿态、背景、构图、画幅与光影不变；其他人物及区域保持不变。不添加框线、文字或新人物，输出完整原画幅。',
     'components.utils.studio.emotion-grid.b365fade': '冷淡疏离',
     'components.utils.studio.emotion-grid.b6ca1c08': '难以置信',
     'components.utils.studio.emotion-grid.cc0e3323': '戒备警惕',
@@ -11515,7 +12162,8 @@ export default {
     'components.utils.studio.empty.presets.094a22b8': '视频画面参考',
     'components.utils.studio.empty.presets.1cf4d965': '文生视频',
     'components.utils.studio.empty.presets.2416d173': '尾帧图片',
-    'components.utils.studio.empty.presets.26e21980': '围绕引用角色设计一段关系清晰、冲突明确的剧情，并拆解为可执行分镜。',
+    'components.utils.studio.empty.presets.26e21980':
+        '围绕引用角色设计一段关系清晰、冲突明确的剧情，并拆解为可执行分镜。',
     'components.utils.studio.empty.presets.270847d7': '参考上传图片生成主体一致、细节清晰的新画面。',
     'components.utils.studio.empty.presets.2cc11d96': '高清示例源图',
     'components.utils.studio.empty.presets.323c7eb7': '视频参考图',
@@ -11531,13 +12179,15 @@ export default {
     'components.utils.studio.empty.presets.891aca4d': '结合引用音频的节奏与图片主体生成同步视频。',
     'components.utils.studio.empty.presets.8a88562f': '图生图源图',
     'components.utils.studio.empty.presets.8f613691': '角色 B',
-    'components.utils.studio.empty.presets.9050471a': '根据图片生成结构化中文提示词，包括主体描述、环境、光影、镜头语言、风格关键词。',
+    'components.utils.studio.empty.presets.9050471a':
+        '根据图片生成结构化中文提示词，包括主体描述、环境、光影、镜头语言、风格关键词。',
     'components.utils.studio.empty.presets.99852c38': '首帧生视频',
     'components.utils.studio.empty.presets.a1d0f41b': '根据引用图片生成自然连贯的动态镜头。',
     'components.utils.studio.empty.presets.b92a6b69': '文字生音乐',
     'components.utils.studio.empty.presets.bd9133f3': '音频生视频',
     'components.utils.studio.empty.presets.c1c2d7fa': '角色生成分镜脚本',
-    'components.utils.studio.empty.presets.c47acefd': '雨夜的旧车站里，年轻女孩循着一段断续的旋律寻找失联多年的父亲。广播忽然响起，而站台尽头出现了熟悉的背影。',
+    'components.utils.studio.empty.presets.c47acefd':
+        '雨夜的旧车站里，年轻女孩循着一段断续的旋律寻找失联多年的父亲。广播忽然响起，而站台尽头出现了熟悉的背影。',
     'components.utils.studio.empty.presets.cc7f8df0': '默认剧本源',
     'components.utils.studio.empty.presets.d1958c8f': '在首帧与尾帧之间生成自然连贯、主体稳定的过渡视频。',
     'components.utils.studio.empty.presets.d4fc35fa': '首帧图片',
@@ -11587,7 +12237,8 @@ export default {
     'components.utils.studio.flow.auto.pipeline.runner.b867f094': '{p0}形态文案生成中…',
     'components.utils.studio.flow.auto.pipeline.runner.bc3abfab': '批量生成形态图',
     'components.utils.studio.flow.auto.pipeline.runner.bd0429d4': '当前模式无需分镜图，跳过出图',
-    'components.utils.studio.flow.auto.pipeline.runner.c0c731af': '剧本已带入，后续节点已自动推进；可在顶栏「交付」菜单导出成片',
+    'components.utils.studio.flow.auto.pipeline.runner.c0c731af':
+        '剧本已带入，后续节点已自动推进；可在顶栏「交付」菜单导出成片',
     'components.utils.studio.flow.auto.pipeline.runner.c7a98994': '提取失败',
     'components.utils.studio.flow.auto.pipeline.runner.dbaaef90': '分镜图已就绪，保留现有节点并跳过',
     'components.utils.studio.flow.auto.pipeline.runner.dcf1382a': '正在生成分镜脚本…',
@@ -11889,7 +12540,8 @@ export default {
     'components.utils.studio.prompt.optimization.cbe26477': '模型返回了空提示词',
     'components.utils.studio.prompt.optimization.d89f90af': '提示词优化失败',
     'components.utils.studio.prompt.optimization.e111b7fa': '文本事件过大',
-    'components.utils.studio.prompt.optimization.e786a604': '请优化以下{p0}生成提示词，保留原意、主体和明确约束，{p1}{p2}。保留原文中的素材引用标记，不虚构素材内容。只返回可直接使用的完整提示词，不要解释，不要前后引号。 原始提示词： {p3}',
+    'components.utils.studio.prompt.optimization.e786a604':
+        '请优化以下{p0}生成提示词，保留原意、主体和明确约束，{p1}{p2}。保留原文中的素材引用标记，不虚构素材内容。只返回可直接使用的完整提示词，不要解释，不要前后引号。 原始提示词： {p3}',
     'components.utils.studio.prompt.optimization.f0387568': '视频',
     'components.utils.studio.prompt.optimization.fb8cabfe': '服务端未返回文本事件流',
     'components.utils.studio.reference-picker.1637ef3a': '{p0}节点不能作为图片参考',
@@ -11911,7 +12563,8 @@ export default {
     'components.utils.studio.remote-task-recovery.a034e97d': '已完成，结果未覆盖当前编辑',
     'components.utils.studio.request.single.flight.47049b13': '请求身份已变化，请重新发起读取',
     'components.utils.studio.request.single.flight.cf5423ad': '只读请求缺少身份或操作标识',
-    'components.utils.studio.runtime.capabilities.8c0e9edf': '当前生成能力尚未接入真实服务；画布编辑、分组、连线和参数配置仍可正常使用',
+    'components.utils.studio.runtime.capabilities.8c0e9edf':
+        '当前生成能力尚未接入真实服务；画布编辑、分组、连线和参数配置仍可正常使用',
     'components.utils.studio.runtime.workspace.212e800b': '已取消',
     'components.utils.studio.runtime.workspace.41c2c9c0': '当前节点',
     'components.utils.studio.runtime.workspace.56e8794f': '已创建',
@@ -11932,14 +12585,16 @@ export default {
     'components.utils.studio.smart.edit.compose.job.663859dd': '服务端成片失败，原成片未被覆盖',
     'components.utils.studio.smart.edit.compose.job.78d9ea9a': '已取消导出',
     'components.utils.studio.smart.edit.compose.job.a877cbd1': '{p0} · 成片',
-    'components.utils.studio.smart.edit.compose.job.d9a78d0f': '服务端成片已完成，但时间轴已修改，未覆盖当前成片；可在导出菜单下载这次成片',
+    'components.utils.studio.smart.edit.compose.job.d9a78d0f':
+        '服务端成片已完成，但时间轴已修改，未覆盖当前成片；可在导出菜单下载这次成片',
     'components.utils.studio.smart.edit.compose.job.e8d3b354': '服务端成片已保存到剪辑节点',
     'components.utils.studio.smart.edit.export.1964655b': '导出结果为空',
     'components.utils.studio.smart.edit.export.3fbdb718': '本地合成仅支持 MP4 视频源，请转换素材或导出 FCPXML',
     'components.utils.studio.smart.edit.export.4ed89392': '素材裁切区间无效',
     'components.utils.studio.smart.edit.export.61bbce2a': '剪辑成片',
     'components.utils.studio.smart.edit.export.8f24aea6': '成片封装结果为空',
-    'components.utils.studio.smart.edit.export.8f435d92': '单段素材超过 512 MB，请裁短后导出，或使用 FCPXML 在桌面剪辑软件中处理',
+    'components.utils.studio.smart.edit.export.8f435d92':
+        '单段素材超过 512 MB，请裁短后导出，或使用 FCPXML 在桌面剪辑软件中处理',
     'components.utils.studio.smart.edit.export.a52ff30c': '存在失效素材，请修复或删除后再导出',
     'components.utils.studio.smart.edit.export.abc862dd': '当前浏览器需要可编码环境才能导出成片',
     'components.utils.studio.smart.edit.export.b4b381d8': '成片音视频轨道无法完整封装',
@@ -11948,14 +12603,19 @@ export default {
     'components.utils.studio.smart.edit.export.e5240315': '素材实际时长已变化，请重新添加素材',
     'components.utils.studio.smart.edit.export.f0c36916': '时间轴为空，请先添加素材',
     'components.utils.studio.smart.edit.f28da750': '素材混剪',
-    'components.utils.studio.smart.edit.fcpxml.0423c21a': 'title-layout {p0}: rect={p1}；Resolve 中核对字体、换行和位置。{p2}',
-    'components.utils.studio.smart.edit.fcpxml.3532dd7a': '主轨存在重叠，映射为独立连接视频轨以保留所有片段；请核对导入后的叠放顺序。',
-    'components.utils.studio.smart.edit.fcpxml.39086aab': 'FCPXML 需要可下载的 http(s) 素材地址，请先将素材保存到画布资源',
+    'components.utils.studio.smart.edit.fcpxml.0423c21a':
+        'title-layout {p0}: rect={p1}；Resolve 中核对字体、换行和位置。{p2}',
+    'components.utils.studio.smart.edit.fcpxml.3532dd7a':
+        '主轨存在重叠，映射为独立连接视频轨以保留所有片段；请核对导入后的叠放顺序。',
+    'components.utils.studio.smart.edit.fcpxml.39086aab':
+        'FCPXML 需要可下载的 http(s) 素材地址，请先将素材保存到画布资源',
     'components.utils.studio.smart.edit.fcpxml.61bbce2a': '剪辑成片',
     'components.utils.studio.smart.edit.fcpxml.a9332859': 'unsupported-animation={p0}，需手工重建。',
-    'components.utils.studio.smart.edit.fcpxml.c9e6f034': 'unsupported-transition {p0}: {p1} ({p2}s) → cut；请在 Resolve 重建转场，保留精确入出点。',
+    'components.utils.studio.smart.edit.fcpxml.c9e6f034':
+        'unsupported-transition {p0}: {p1} ({p2}s) → cut；请在 Resolve 重建转场，保留精确入出点。',
     'components.utils.studio.smart.edit.fcpxml.da196973': '黑场',
-    'components.utils.studio.smart.edit.fcpxml.f579dcd0': '源媒体不随工程打包；下载 URL 可能过期，导入后请重新链接本地媒体。字幕转换为可编辑标题。',
+    'components.utils.studio.smart.edit.fcpxml.f579dcd0':
+        '源媒体不随工程打包；下载 URL 可能过期，导入后请重新链接本地媒体。字幕转换为可编辑标题。',
     'components.utils.studio.smart.edit.job.0978fdbd': '正在剪辑',
     'components.utils.studio.smart.edit.job.1ac5d042': '时间轴已排好，可以打开剪辑成片精修和导出。',
     'components.utils.studio.smart.edit.job.3c4dd4b5': '正在整理素材与时间轴…',
@@ -12004,13 +12664,18 @@ export default {
     'components.utils.studio.speech-input.e3bac9e4': '麦克风或语音识别权限被拒绝，请在浏览器站点设置中允许后重试',
     'components.utils.studio.sse.task.progress.18ccce72': '任务执行中',
     'components.utils.studio.storyboard.composition.00f2f281': '环境构图与氛围',
-    'components.utils.studio.storyboard.composition.0a345a44': '基于参考图生成 720 全景图：等距柱状投影、可环视的空间关系完整，环境连贯无硬接缝，主体与氛围风格一致，适合后续全景浏览',
+    'components.utils.studio.storyboard.composition.0a345a44':
+        '基于参考图生成 720 全景图：等距柱状投影、可环视的空间关系完整，环境连贯无硬接缝，主体与氛围风格一致，适合后续全景浏览',
     'components.utils.studio.storyboard.composition.0a53809c': '场景设定图',
-    'components.utils.studio.storyboard.composition.0c2703a4': '基于参考图做人像质感调节：强化肤质细腻度、人物光影层次与细节清晰度，不改变构图、姿态、服装与角色身份，电影人像质感',
+    'components.utils.studio.storyboard.composition.0c2703a4':
+        '基于参考图做人像质感调节：强化肤质细腻度、人物光影层次与细节清晰度，不改变构图、姿态、服装与角色身份，电影人像质感',
     'components.utils.studio.storyboard.composition.10409569': '道具设定图',
-    'components.utils.studio.storyboard.composition.1413e0b1': '基于参考图生成角色脸部三视图设定图：正面、侧面等面部标准视图，五官发型配色严格一致，背景干净，比例准确，适合锁定面部一致性',
-    'components.utils.studio.storyboard.composition.18232c54': '基于参考图推演约 5 秒前的上一刻画面：作为当前帧的合理前序，保持角色身份、服装、场景与光影风格严格一致，单图成片',
-    'components.utils.studio.storyboard.composition.1b5bdcdf': '基于参考图生成 5×5 共约 25 宫格连贯分镜整图：从远景到特写、多角度多景别完整拆解同一场景，画格均匀清晰，主体身份与环境风格全程一致，仅输出一张整图不拆分',
+    'components.utils.studio.storyboard.composition.1413e0b1':
+        '基于参考图生成角色脸部三视图设定图：正面、侧面等面部标准视图，五官发型配色严格一致，背景干净，比例准确，适合锁定面部一致性',
+    'components.utils.studio.storyboard.composition.18232c54':
+        '基于参考图推演约 5 秒前的上一刻画面：作为当前帧的合理前序，保持角色身份、服装、场景与光影风格严格一致，单图成片',
+    'components.utils.studio.storyboard.composition.1b5bdcdf':
+        '基于参考图生成 5×5 共约 25 宫格连贯分镜整图：从远景到特写、多角度多景别完整拆解同一场景，画格均匀清晰，主体身份与环境风格全程一致，仅输出一张整图不拆分',
     'components.utils.studio.storyboard.composition.1bc45083': '角色主视觉与设定拆解',
     'components.utils.studio.storyboard.composition.1f375faa': '设定图',
     'components.utils.studio.storyboard.composition.2ed53b4f': 'AI 生成环视全景图',
@@ -12018,15 +12683,18 @@ export default {
     'components.utils.studio.storyboard.composition.328cdb0b': '生成带叙事轨迹的分镜组',
     'components.utils.studio.storyboard.composition.34c9561c': '正侧背完整角色设定',
     'components.utils.studio.storyboard.composition.380c5144': '时间线四节拍推演',
-    'components.utils.studio.storyboard.composition.4526cf88': '基于参考图做电影级光影校正：统一色调与明暗层次，增强电影感光影，不改变主体构图与身份细节，保持场景结构完整',
+    'components.utils.studio.storyboard.composition.4526cf88':
+        '基于参考图做电影级光影校正：统一色调与明暗层次，增强电影感光影，不改变主体构图与身份细节，保持场景结构完整',
     'components.utils.studio.storyboard.composition.46926b7f': '点击生成，全身正面、侧面、背面完整三视图。',
-    'components.utils.studio.storyboard.composition.4777cede': '基于参考图生成场景设定图：保持空间结构、时代环境、材质、光线和视觉风格统一，不新增无关角色，构图清晰适合作为环境设定参考',
+    'components.utils.studio.storyboard.composition.4777cede':
+        '基于参考图生成场景设定图：保持空间结构、时代环境、材质、光线和视觉风格统一，不新增无关角色，构图清晰适合作为环境设定参考',
     'components.utils.studio.storyboard.composition.481026b6': '分镜叙事',
     'components.utils.studio.storyboard.composition.48299482': '下一刻画面',
     'components.utils.studio.storyboard.composition.4a2eba9d': '25宫格连贯分镜',
     'components.utils.studio.storyboard.composition.5087c7a2': '点击生成，对物体/道具做多视角产品级设定。',
     'components.utils.studio.storyboard.composition.5361aca2': '点击生成，建立环境构图、空间结构与氛围设定。',
-    'components.utils.studio.storyboard.composition.54f6112c': '点击生成，基于当前图生成约 25 个不同角度、景别的连贯分镜整图。',
+    'components.utils.studio.storyboard.composition.54f6112c':
+        '点击生成，基于当前图生成约 25 个不同角度、景别的连贯分镜整图。',
     'components.utils.studio.storyboard.composition.59bd0861': '点击生成，推演当前画面约 5 秒前可能发生的上一刻。',
     'components.utils.studio.storyboard.composition.59bde9b6': '角色设定图',
     'components.utils.studio.storyboard.composition.5c47f581': '物体多视角设定',
@@ -12038,34 +12706,44 @@ export default {
     'components.utils.studio.storyboard.composition.78e1d078': '质感调节',
     'components.utils.studio.storyboard.composition.7b5f0281': '调度故事板',
     'components.utils.studio.storyboard.composition.7fbba1c4': '生成多视角机位图',
-    'components.utils.studio.storyboard.composition.8029258a': '基于参考图生成调度故事板整图：包含多个连贯镜头格，体现运镜、景别与机位调度变化，保持角色身份、服装与场景风格严格一致，电影分镜感，清晰可读的画格分区',
+    'components.utils.studio.storyboard.composition.8029258a':
+        '基于参考图生成调度故事板整图：包含多个连贯镜头格，体现运镜、景别与机位调度变化，保持角色身份、服装与场景风格严格一致，电影分镜感，清晰可读的画格分区',
     'components.utils.studio.storyboard.composition.8747c5e1': '角色三视图',
     'components.utils.studio.storyboard.composition.8949147c': '点击生成，按时间线推演 4 个剧情节拍的四宫格整图。',
-    'components.utils.studio.storyboard.composition.8e61dad1': '基于参考图生成多机位九宫格整图：约 9 个不同机位与景别（平视/俯仰/特写/全景等），保持主体身份严格一致，画格清晰均匀，仅输出一张九宫格整图',
+    'components.utils.studio.storyboard.composition.8e61dad1':
+        '基于参考图生成多机位九宫格整图：约 9 个不同机位与景别（平视/俯仰/特写/全景等），保持主体身份严格一致，画格清晰均匀，仅输出一张九宫格整图',
     'components.utils.studio.storyboard.composition.902feabc': '面部标准多视图',
-    'components.utils.studio.storyboard.composition.99085706': '基于参考图生成角色全身三视图：正面、侧面、背面完整设定，身份五官发型服装体型配色严格一致，比例准确，背景干净',
+    'components.utils.studio.storyboard.composition.99085706':
+        '基于参考图生成角色全身三视图：正面、侧面、背面完整设定，身份五官发型服装体型配色严格一致，比例准确，背景干净',
     'components.utils.studio.storyboard.composition.a760db52': '强化肤质与人物光影',
     'components.utils.studio.storyboard.composition.a7cd4706': '点击生成，基于当前图生成可环视的 720/等距柱状全景图。',
     'components.utils.studio.storyboard.composition.aa91b233': '快速展开相关镜头',
     'components.utils.studio.storyboard.composition.aea8ce94': '点击生成，角色主视觉与设定拆解，保持身份一致。',
     'components.utils.studio.storyboard.composition.b12c9b29': '多机位九宫格',
     'components.utils.studio.storyboard.composition.b2d4be20': '点击生成，推演当前画面约 3 秒后可能发生的下一刻。',
-    'components.utils.studio.storyboard.composition.be9dc9ba': '基于参考图生成角色设定图：主视觉与外形、服装、配色设定拆解，保持角色身份、五官、发型、服装、体型严格一致，背景干净，细节清晰',
+    'components.utils.studio.storyboard.composition.be9dc9ba':
+        '基于参考图生成角色设定图：主视觉与外形、服装、配色设定拆解，保持角色身份、五官、发型、服装、体型严格一致，背景干净，细节清晰',
     'components.utils.studio.storyboard.composition.c60ddf0a': '点击生成，基于当前图快速展开相关镜头故事板。',
     'components.utils.studio.storyboard.composition.c8eacab2': '画面推演 - 5秒前',
     'components.utils.studio.storyboard.composition.ce2fc2c8': '{p0}。补充要求：{p1}',
-    'components.utils.studio.storyboard.composition.d589719e': '基于参考图生成轻量故事板整图：展开若干关联镜头，保持主体与光影风格一致，构图清晰，适合剧情预览',
+    'components.utils.studio.storyboard.composition.d589719e':
+        '基于参考图生成轻量故事板整图：展开若干关联镜头，保持主体与光影风格一致，构图清晰，适合剧情预览',
     'components.utils.studio.storyboard.composition.da088cd8': '统一色调与层次',
-    'components.utils.studio.storyboard.composition.db2c9c51': '点击生成，基于当前图生成带运镜与景别调度的分镜组向整图。',
-    'components.utils.studio.storyboard.composition.dea020a0': '基于参考图生成道具设定图：保持道具结构、材质、比例、功能细节与磨损特征严格一致，多视角清晰展示，背景干净，适合锁定道具一致性',
-    'components.utils.studio.storyboard.composition.dee59e75': '基于参考图推演约 3 秒后的下一刻画面：动作与情节自然延续，保持角色身份、服装、场景与光影风格严格一致，单图成片',
+    'components.utils.studio.storyboard.composition.db2c9c51':
+        '点击生成，基于当前图生成带运镜与景别调度的分镜组向整图。',
+    'components.utils.studio.storyboard.composition.dea020a0':
+        '基于参考图生成道具设定图：保持道具结构、材质、比例、功能细节与磨损特征严格一致，多视角清晰展示，背景干净，适合锁定道具一致性',
+    'components.utils.studio.storyboard.composition.dee59e75':
+        '基于参考图推演约 3 秒后的下一刻画面：动作与情节自然延续，保持角色身份、服装、场景与光影风格严格一致，单图成片',
     'components.utils.studio.storyboard.composition.e17c83b8': '电影级光影校正',
     'components.utils.studio.storyboard.composition.e1a1d4c5': '故事板',
-    'components.utils.studio.storyboard.composition.ebf0c020': '基于参考图生成剧情推演四宫格整图：按时间线排布准备→推进→高潮→结果四个连贯画格，叙事清楚，角色与场景一致性强，仅输出一张四宫格整图',
+    'components.utils.studio.storyboard.composition.ebf0c020':
+        '基于参考图生成剧情推演四宫格整图：按时间线排布准备→推进→高潮→结果四个连贯画格，叙事清楚，角色与场景一致性强，仅输出一张四宫格整图',
     'components.utils.studio.storyboard.composition.ef00d5dc': '剧情推演四宫格',
     'components.utils.studio.storyboard.composition.f381bbc4': '空间与机位',
     'components.utils.studio.storyboard.composition.f7540589': '点击生成，统一为电影感色调与光影层次。',
-    'components.utils.studio.storyboard.composition.f841e62c': '点击生成，直接基于当前图生成约 9 个不同的角度、景别视角；支持模型图像分辨率。',
+    'components.utils.studio.storyboard.composition.f841e62c':
+        '点击生成，直接基于当前图生成约 9 个不同的角度、景别视角；支持模型图像分辨率。',
     'components.utils.studio.storyboard.composition.fc0cb623': '720全景',
     'components.utils.studio.storyboard.composition.fe54dbd9': '画面推演 - 3秒后',
     'components.utils.studio.storyboard.composition.submit.35f057e4': '请先选择分镜构图功能',
@@ -12095,7 +12773,8 @@ export default {
     'components.utils.studio.storyboard.script.6b105a5d': '分镜画面提示词',
     'components.utils.studio.storyboard.script.6f071b3d': '声音节奏：{p0}',
     'components.utils.studio.storyboard.script.71f26509': '镜头 {p0}',
-    'components.utils.studio.storyboard.script.747f93e7': '只输出 JSON 对象，不要 Markdown、解释或额外字段；顶层格式必须为 {p0}。',
+    'components.utils.studio.storyboard.script.747f93e7':
+        '只输出 JSON 对象，不要 Markdown、解释或额外字段；顶层格式必须为 {p0}。',
     'components.utils.studio.storyboard.script.7b7eb2f7': '分镜提示词：{p0}',
     'components.utils.studio.storyboard.script.8312a236': '未命名图片',
     'components.utils.studio.storyboard.script.8b22d452': '景别：{p0}',
@@ -12112,7 +12791,8 @@ export default {
     'components.utils.studio.storyboard.script.dc405eaa': '视频运动提示词',
     'components.utils.studio.storyboard.script.de088116': '镜头：{p0}',
     'components.utils.studio.storyboard.script.f8db34fd': '音效：{p0}',
-    'components.utils.studio.storyboard.script.fd3c344c': '请为以下分镜镜头合成可直接用于分镜图和视频运动生成的专业提示词。',
+    'components.utils.studio.storyboard.script.fd3c344c':
+        '请为以下分镜镜头合成可直接用于分镜图和视频运动生成的专业提示词。',
     'components.utils.studio.storyboard.script.fdb85293': '对白旁白：{p0}',
     'components.utils.studio.style-library-node.0b68a977': '风格参考：{p0}',
     'components.utils.studio.three-previz-document.0555210c': '3D预演工程缺少被引用的素材',
@@ -12121,10 +12801,13 @@ export default {
     'components.utils.studio.three-previz-document.184ea11e': '建模分镜或轨道引用了不存在的场景对象',
     'components.utils.studio.three-previz-document.262a966e': '3D预演建模文档版本或身份无效',
     'components.utils.studio.three-previz-document.2c6bdb8a': '3D预演',
-    'components.utils.studio.three-previz-document.47fc4ea5': '请在建模对象之间设置父子层级；表演对象可作为机位跟随目标',
+    'components.utils.studio.three-previz-document.47fc4ea5':
+        '请在建模对象之间设置父子层级；表演对象可作为机位跟随目标',
     'components.utils.studio.three-previz-document.54517d13': '表演对象使用原有编组；模型对象支持父子层级',
-    'components.utils.studio.three-previz-document.5a929f7b': '请在此机位的属性面板设置镜头与跟随；导入机位支持正交相机',
-    'components.utils.studio.three-previz-document.64aabb09': '时长不能截断已有表演或手机轨迹，请先在时间轴调整对应片段',
+    'components.utils.studio.three-previz-document.5a929f7b':
+        '请在此机位的属性面板设置镜头与跟随；导入机位支持正交相机',
+    'components.utils.studio.three-previz-document.64aabb09':
+        '时长不能截断已有表演或手机轨迹，请先在时间轴调整对应片段',
     'components.utils.studio.three-previz-document.ab69cbdc': '请使用场景对象的复制操作，以保留姿态、镜头和资源数据',
     'components.utils.studio.three-previz-document.c2b5ac3f': '3D预演工程素材池无效',
     'components.utils.studio.three-previz-document.cce179dc': '3D预演工程超过128MiB，请先清理不再使用的素材与版本',
@@ -12137,7 +12820,8 @@ export default {
     'components.utils.studio.three-previz-storage.1ad8d689': '3D预演账号或画布身份尚未就绪',
     'components.utils.studio.three-previz-storage.206f5039': '3D预演本机保存失败，请导出工程保留编辑',
     'components.utils.studio.three-previz-storage.57dfe23b': '3D预演恢复副本清理失败',
-    'components.utils.studio.three-previz-storage.6e2a2da0': '另一窗口已保存此3D预演。当前编辑仍保留，请导出工程后重新打开核对。',
+    'components.utils.studio.three-previz-storage.6e2a2da0':
+        '另一窗口已保存此3D预演。当前编辑仍保留，请导出工程后重新打开核对。',
     'components.utils.studio.three-previz-storage.7ad037d7': '3D预演工程库被旧窗口占用，请关闭后重试',
     'components.utils.studio.three-previz-storage.b23bd98e': '无法打开3D预演本机工程库',
     'components.utils.studio.three-previz-storage.e2685469': '3D预演本机工程读取失败',
@@ -12206,5 +12890,5 @@ export default {
     'locale.action.switch_to_zh': '切换到中文',
     'locale.aria.switch': '切换语言',
     'locale.label.en_us': 'English',
-    'locale.label.zh_cn': '简体中文',
+    'locale.label.zh_cn': '简体中文'
 }

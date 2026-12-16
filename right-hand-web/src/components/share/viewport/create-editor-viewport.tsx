@@ -25,23 +25,26 @@ export function useCreateEditorPortalStyle() {
 export function CreateEditorViewport(props: HTMLAttributes<HTMLDivElement>) {
     const scale = useSyncExternalStore(subscribeViewport, readCreateEditorScale, serverScale)
     const style = useMemo(() => createEditorScaleStyle(scale), [scale])
-    const theme = useMemo<ThemeConfig>(() => ({
-        token: {
-            fontSize: 14 * scale,
-            fontSizeSM: 12 * scale,
-            fontSizeLG: 16 * scale,
-            fontSizeXL: 20 * scale,
-            controlHeight: 32 * scale,
-            controlHeightSM: 24 * scale,
-            controlHeightLG: 40 * scale,
-            controlHeightXS: 16 * scale,
-            borderRadius: 8 * scale,
-            borderRadiusSM: 4 * scale,
-            borderRadiusLG: 12 * scale,
-            sizeUnit: 4 * scale,
-            sizeStep: 4
-        }
-    }), [scale])
+    const theme = useMemo<ThemeConfig>(
+        () => ({
+            token: {
+                fontSize: 14 * scale,
+                fontSizeSM: 12 * scale,
+                fontSizeLG: 16 * scale,
+                fontSizeXL: 20 * scale,
+                controlHeight: 32 * scale,
+                controlHeightSM: 24 * scale,
+                controlHeightLG: 40 * scale,
+                controlHeightXS: 16 * scale,
+                borderRadius: 8 * scale,
+                borderRadiusSM: 4 * scale,
+                borderRadiusLG: 12 * scale,
+                sizeUnit: 4 * scale,
+                sizeStep: 4
+            }
+        }),
+        [scale]
+    )
 
     return (
         <CreateEditorViewportContext.Provider value={scale}>
@@ -53,7 +56,7 @@ export function CreateEditorViewport(props: HTMLAttributes<HTMLDivElement>) {
                     popover={{styles: {root: style}}}
                     popconfirm={{styles: {root: style}}}
                 >
-                    <div {...props} style={{...style, ...props.style}}/>
+                    <div {...props} style={{...style, ...props.style}} />
                 </ConfigProvider>
             </ThemeProvider>
         </CreateEditorViewportContext.Provider>

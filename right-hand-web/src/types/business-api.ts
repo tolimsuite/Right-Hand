@@ -68,15 +68,7 @@ export interface LoginData {
 export interface SendCodeRequest {
     target?: string
     codeType: 'sms' | 'email'
-    scene:
-        | 'login'
-        | 'bind'
-        | 'unbind'
-        | 'reset'
-        | 'set_password'
-        | 'rebind_old'
-        | 'rebind_new'
-        | 'cancel'
+    scene: 'login' | 'bind' | 'unbind' | 'reset' | 'set_password' | 'rebind_old' | 'rebind_new' | 'cancel'
     inviteCode?: string
 }
 
@@ -185,7 +177,7 @@ export interface AuthPaymentPublicConfig {
 }
 
 export interface AuthPublicConfigData {
-    scriptLimits?: { seriesMaxChars: number; episodeMaxChars: number; movieMaxChars: number }
+    scriptLimits?: {seriesMaxChars: number; episodeMaxChars: number; movieMaxChars: number}
     captcha: AuthCaptchaPublicConfig
     smsPolicy: AuthCodePolicyConfig
     emailPolicy: AuthCodePolicyConfig
@@ -248,7 +240,7 @@ export interface WechatLoginCheckData extends Partial<LoginData> {
     expireSeconds?: number
 }
 
-export type WechatLoginSuccessData = LoginData & { status: 'SUCCESS' }
+export type WechatLoginSuccessData = LoginData & {status: 'SUCCESS'}
 
 export interface AccountSecurityData {
     passwordSet: boolean
@@ -266,7 +258,7 @@ export interface AccountSecurityData {
     wechatAvailable: boolean
     reRegistrationRestrictionEnabled: boolean
     reRegistrationRestrictionDays: number
-    passwordPolicy: { minLength: number; maxLength: number }
+    passwordPolicy: {minLength: number; maxLength: number}
 }
 
 export type AccountCodeChannel = 'sms' | 'email'
@@ -1018,7 +1010,7 @@ export interface UserAssetRpsRow {
     personalityTags?: string[] | null
     suggestedColors?: string[] | null
     primaryIdentifier?: string | null
-    expectedAppearances?: Array<{ id?: number; label?: string; name?: string }> | string | null
+    expectedAppearances?: Array<{id?: number; label?: string; name?: string}> | string | null
     availableSlots?: string[] | string | null
     hasCrowd?: number | null
     crowdDescription?: string | null
@@ -1059,7 +1051,7 @@ export interface UserAssetRpsFormUseBatchData {
     successCount?: number
     failCount?: number
     successIds?: number[]
-    failures?: Array<{ id?: number | null; reason?: string }>
+    failures?: Array<{id?: number | null; reason?: string}>
 }
 
 export interface UserAssetRpsFormUnuseRequest {
@@ -1148,7 +1140,7 @@ export interface UserAssetRpsSceneImageSplitData {
         successCount: number
         failCount: number
         successIds: number[]
-        failures: Array<{ id: number | null; reason: string }>
+        failures: Array<{id: number | null; reason: string}>
     }
     results: UserAssetRpsSceneImageSplitResult[]
 }
@@ -1198,7 +1190,6 @@ export interface UserAssetRpsUpdateMainRequest {
     hasCrowd?: number
     crowdDescription?: string
     availableSlots?: string
-
 }
 
 export interface UserAssetRpsUpdateFormRequest {
@@ -1219,7 +1210,6 @@ export interface UserAssetRpsUpdateFormRequest {
 
     prompt?: string
 
-
     imageUrl?: string
 }
 
@@ -1234,7 +1224,7 @@ export interface UserAssetRpsDeleteBatchData {
     successCount?: number
     failCount?: number
     successIds?: number[]
-    failures?: Array<{ id?: number | null; reason?: string }>
+    failures?: Array<{id?: number | null; reason?: string}>
 }
 
 export interface UserAssetRpsCreateOtherRequest {
@@ -1306,9 +1296,9 @@ export interface TouchEditGenerateRequest {
         id: string
         source: 'point' | 'marquee' | 'brush'
         kind: 'modify' | 'move'
-        rect: { x: number; y: number; w: number; h: number }
-        fromRect?: { x: number; y: number; w: number; h: number }
-        brushPath?: { x: number; y: number }[]
+        rect: {x: number; y: number; w: number; h: number}
+        fromRect?: {x: number; y: number; w: number; h: number}
+        brushPath?: {x: number; y: number}[]
         brushSize?: number
         detectLabel?: string
         instruction: string
@@ -1332,7 +1322,7 @@ export interface LayerSplitRequest {
     projectId?: number
     regions: Array<{
         id: string
-        rect: { x: number; y: number; w: number; h: number }
+        rect: {x: number; y: number; w: number; h: number}
         prompt?: string
     }>
     autoDetect?: boolean
@@ -1349,7 +1339,7 @@ export interface LayerSplitData {
         resourceId?: string
         mediaUrl: string
         label?: string
-        rect?: { x: number; y: number; w: number; h: number }
+        rect?: {x: number; y: number; w: number; h: number}
     }>
 }
 
@@ -1359,7 +1349,7 @@ export interface LayerMergeRequest {
         id: string
         mediaUrl: string
         transform: {
-            rect: { x: number; y: number; w: number; h: number }
+            rect: {x: number; y: number; w: number; h: number}
             rotationDeg: number
             flipX: boolean
             flipY: boolean
@@ -1795,10 +1785,7 @@ export interface ReferenceAudioDeleteRequest {
 
 export type StoryboardGenerateMediaType = 'image' | 'grid' | 'i2v' | 'multi' | 'edge'
 
-export type StoryboardRecordGenType =
-    | StoryboardGenerateMediaType
-    | 'upload_video'
-    | 'compose'
+export type StoryboardRecordGenType = StoryboardGenerateMediaType | 'upload_video' | 'compose'
 
 export interface StoryboardGenerateMediaParams {
     sceneIds?: string
@@ -1912,7 +1899,7 @@ export interface StoryboardVideoEdgeFrameItem {
     firstImageRecordId?: number
     lastImageUrl?: string
     lastImageRecordId?: number
-    audios?: Array<{ audioUrl: string; durationSeconds: number }>
+    audios?: Array<{audioUrl: string; durationSeconds: number}>
     referenceAudioIds?: number[] | null
 }
 
@@ -2043,7 +2030,7 @@ export interface StoryboardSetFinalImageBatchData {
     successCount?: number
     failCount?: number
     successIds?: number[]
-    failures?: Array<{ id?: number | null; reason?: string }>
+    failures?: Array<{id?: number | null; reason?: string}>
 }
 
 export type StoryboardUnSetFinalImageRequest = StoryboardSetFinalImageRequest
@@ -2112,12 +2099,7 @@ export interface StoryboardGenerateAudioRequest {
     sampleRate?: number
 }
 
-export type StoryboardLipSyncStatus =
-    | 'PROCESSING'
-    | 'SUCCEEDED'
-    | 'FAILED'
-    | string
-    | null
+export type StoryboardLipSyncStatus = 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | string | null
 
 export interface StoryboardAudioTaskVO {
     id: number
@@ -2940,10 +2922,7 @@ export type VideoOperation =
     | 'VOICE_ONLY'
     | 'BACKGROUND_ONLY'
 
-export type VideoAudioOperation =
-    | 'SEPARATE_AUDIO_VIDEO'
-    | 'EXTRACT_VOCALS'
-    | 'EXTRACT_BACKGROUND_AUDIO'
+export type VideoAudioOperation = 'SEPARATE_AUDIO_VIDEO' | 'EXTRACT_VOCALS' | 'EXTRACT_BACKGROUND_AUDIO'
 
 export interface VideoAudioOperationRequest {
     nodeId: string
@@ -2983,9 +2962,9 @@ export interface VideoOperationRequest {
         interpolationMode?: 'none' | 'high_quality'
         frameRate?: number
         slowMotionFactor?: number
-        regions?: Array<{ x: number; y: number; width: number; height: number }>
-        clipRange?: { startSeconds: number; endSeconds: number }
-        cropRect?: { x: number; y: number; width: number; height: number }
+        regions?: Array<{x: number; y: number; width: number; height: number}>
+        clipRange?: {startSeconds: number; endSeconds: number}
+        cropRect?: {x: number; y: number; width: number; height: number}
         prompt?: string
         subjectEdits?: import('./video-subject').VideoSubjectMark[]
     }
@@ -3017,8 +2996,8 @@ export interface UserTaskCancelBatchData {
     finishedCount?: number
     rejectedCount?: number
     items?: Array<{
-        taskId: string;
-        status: 'CANCELLED' | 'ALREADY_CANCELLED' | 'IN_PROGRESS' | 'FINISHED' | 'REJECTED';
+        taskId: string
+        status: 'CANCELLED' | 'ALREADY_CANCELLED' | 'IN_PROGRESS' | 'FINISHED' | 'REJECTED'
         message?: string
     }>
 }
@@ -3172,11 +3151,9 @@ export interface UserAssetExtractFormGenerateCreationImageData {
     status: string
 }
 
-export type UserAssetExtractFormGenerateEditImageRequest =
-    UserAssetExtractFormGenerateCreationImageRequest
+export type UserAssetExtractFormGenerateEditImageRequest = UserAssetExtractFormGenerateCreationImageRequest
 
-export type UserAssetExtractFormGenerateEditImageData =
-    UserAssetExtractFormGenerateCreationImageData
+export type UserAssetExtractFormGenerateEditImageData = UserAssetExtractFormGenerateCreationImageData
 
 export interface EditImageCompleteData {
     formId?: number
@@ -3184,11 +3161,11 @@ export interface EditImageCompleteData {
     imageCount?: number
     imageIds?: number[]
     recordIds?: number[]
-    items?: Array<{ imageId: number; imageUrl: string; recordId?: number }>
+    items?: Array<{imageId: number; imageUrl: string; recordId?: number}>
     aspectRatio?: string
     size?: string
     failCount?: number
-    failedItems?: Array<{ index: number; message: string }>
+    failedItems?: Array<{index: number; message: string}>
 }
 
 export interface UserStoryboardGenerateEditImageRequest {

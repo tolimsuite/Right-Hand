@@ -23,14 +23,11 @@ export function isUserTaskLocallyTerminal(taskId: number): boolean {
 }
 
 export function isTaskOngoingStatus(status: unknown): boolean {
-    const st = String(status ?? '').trim().toUpperCase()
+    const st = String(status ?? '')
+        .trim()
+        .toUpperCase()
     return (
-        st === 'PENDING' ||
-        st === 'PROCESSING' ||
-        st === 'QUEUED' ||
-        st === 'RUNNING' ||
-        st === 'WAITING' ||
-        st === '0'
+        st === 'PENDING' || st === 'PROCESSING' || st === 'QUEUED' || st === 'RUNNING' || st === 'WAITING' || st === '0'
     )
 }
 
@@ -48,7 +45,7 @@ export async function isUserOrMediaTaskOngoing(taskId: number): Promise<boolean>
 
 export async function refreshOngoingUserTaskRowsFromDetail(
     rows: UserTaskRow[],
-    options?: { reconcileWithDetail?: boolean }
+    options?: {reconcileWithDetail?: boolean}
 ): Promise<UserTaskRow[]> {
     if (!rows.length) return []
     const reconcile = options?.reconcileWithDetail !== false
@@ -71,8 +68,7 @@ export async function refreshOngoingUserTaskRowsFromDetail(
                 if (detailStatus != null && String(detailStatus).trim() !== '') {
                     return {...row, status: detailStatus}
                 }
-            } catch {
-            }
+            } catch {}
             return row
         })
     )

@@ -9,9 +9,23 @@ import {SmartEditRenderClip} from './smart-edit-render'
 
 export function validateSmartEditExport(timeline: SmartEditTimeline) {
     const clips = smartEditMediaClips(timeline)
-    if (!clips.length && !timeline.texts.length && !timeline.subtitles.length) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.f0c36916'))
-    if (clips.some((clip) => clip.invalid || !clip.sourceUrl)) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.a52ff30c'))
-    if (clips.some((clip) => !Number.isFinite(clip.timelineStartSeconds) || clip.timelineStartSeconds < 0 || !Number.isFinite(clip.range.startSeconds) || clip.range.startSeconds < 0 || !Number.isFinite(clip.range.endSeconds) || clip.range.endSeconds <= clip.range.startSeconds || clip.range.endSeconds > clip.sourceDurationSeconds)) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.4ed89392'))
+    if (!clips.length && !timeline.texts.length && !timeline.subtitles.length)
+        throw new Error(translateGlobal('components.utils.studio.smart.edit.export.f0c36916'))
+    if (clips.some((clip) => clip.invalid || !clip.sourceUrl))
+        throw new Error(translateGlobal('components.utils.studio.smart.edit.export.a52ff30c'))
+    if (
+        clips.some(
+            (clip) =>
+                !Number.isFinite(clip.timelineStartSeconds) ||
+                clip.timelineStartSeconds < 0 ||
+                !Number.isFinite(clip.range.startSeconds) ||
+                clip.range.startSeconds < 0 ||
+                !Number.isFinite(clip.range.endSeconds) ||
+                clip.range.endSeconds <= clip.range.startSeconds ||
+                clip.range.endSeconds > clip.sourceDurationSeconds
+        )
+    )
+        throw new Error(translateGlobal('components.utils.studio.smart.edit.export.4ed89392'))
 }
 
 export function smartEditOutputSize(aspectRatio = '16:9') {
@@ -35,7 +49,11 @@ async function finalizeSmartEditMp4(rendered: Blob, signal: AbortSignal) {
     try {
         const conversion = await Conversion.init({input, output, copy: {mode: 'forced'}})
         signal.throwIfAborted()
-        if (!conversion.isValid || conversion.discardedTracks.length || !conversion.utilizedTracks.some((track) => track.isVideoTrack())) {
+        if (
+            !conversion.isValid ||
+            conversion.discardedTracks.length ||
+            !conversion.utilizedTracks.some((track) => track.isVideoTrack())
+        ) {
             throw new Error(translateGlobal('components.utils.studio.smart.edit.export.b4b381d8'))
         }
         const cancel = () => {
@@ -45,7 +63,8 @@ async function finalizeSmartEditMp4(rendered: Blob, signal: AbortSignal) {
         try {
             await conversion.execute()
             signal.throwIfAborted()
-            if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f24aea6'))
+            if (!target.buffer?.byteLength)
+                throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f24aea6'))
             return target.buffer
         } finally {
             signal.removeEventListener('abort', cancel)
@@ -58,19 +77,24 @@ async function finalizeSmartEditMp4(rendered: Blob, signal: AbortSignal) {
     }
 }
 
-export async function exportSmartEditTimeline(timeline: SmartEditTimeline, options: {
-    signal: AbortSignal;
-    onProgress: (percent: number) => void;
-    name?: string;
-    width?: number;
-    height?: number;
-    hiddenTracks?: SmartEditTrack[]
-}) {
+export async function exportSmartEditTimeline(
+    timeline: SmartEditTimeline,
+    options: {
+        signal: AbortSignal
+        onProgress: (percent: number) => void
+        name?: string
+        width?: number
+        height?: number
+        hiddenTracks?: SmartEditTrack[]
+    }
+) {
     validateSmartEditExport(timeline)
     const {signal, onProgress, width = 1280, height = 720} = options
     signal.throwIfAborted()
-    const unsupported = () => new VideoExportCompatibilityError(translateGlobal('components.utils.studio.smart.edit.export.abc862dd'))
-    if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.AudioEncoder || !globalThis.OffscreenCanvas) throw unsupported()
+    const unsupported = () =>
+        new VideoExportCompatibilityError(translateGlobal('components.utils.studio.smart.edit.export.abc862dd'))
+    if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.AudioEncoder || !globalThis.OffscreenCanvas)
+        throw unsupported()
     const {MP4Clip, AudioClip, Combinator, OffscreenSprite} = await import('@webav/av-cliper')
     if (!(await Combinator.isSupported({width, height}))) throw unsupported()
     const owned = new Set<IClip>()
@@ -79,7 +103,7 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
     let sprite: InstanceType<typeof OffscreenSprite> | undefined
     let rendered: Blob
     const abort = () => {
-        compositor?.destroy();
+        compositor?.destroy()
         owned.forEach((clip) => clip.destroy())
     }
     signal.addEventListener('abort', abort, {once: true})
@@ -90,36 +114,47 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
             signal.throwIfAborted()
             const blob = await fetchMediaBlob(item.sourceUrl, signal)
             if (!blob) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.e182d26b'))
-            if (blob.size > 512 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f435d92'))
+            if (blob.size > 512 * 1024 * 1024)
+                throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f435d92'))
             const video = 'track' in item
             if (video) {
                 const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
-                if (String.fromCharCode(...header.slice(4, 8)) !== 'ftyp') throw new Error(translateGlobal('components.utils.studio.smart.edit.export.3fbdb718'))
+                if (String.fromCharCode(...header.slice(4, 8)) !== 'ftyp')
+                    throw new Error(translateGlobal('components.utils.studio.smart.edit.export.3fbdb718'))
             }
             let source: IClip = video ? new MP4Clip(blob.stream()) : new AudioClip(blob.stream())
             owned.add(source)
             await source.ready
             signal.throwIfAborted()
-            const start = Math.round(item.range.startSeconds * 1e6), end = Math.round(item.range.endSeconds * 1e6)
-            if (end > source.meta.duration + 100000) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.e5240315'))
+            const start = Math.round(item.range.startSeconds * 1e6),
+                end = Math.round(item.range.endSeconds * 1e6)
+            if (end > source.meta.duration + 100000)
+                throw new Error(translateGlobal('components.utils.studio.smart.edit.export.e5240315'))
             if (start > 0) {
-                const parts = await source.split!(start);
-                parts.forEach((part) => owned.add(part));
+                const parts = await source.split!(start)
+                parts.forEach((part) => owned.add(part))
                 source = parts[1]
             }
             if (end - start < source.meta.duration - 1) {
-                const parts = await source.split!(end - start);
-                parts.forEach((part) => owned.add(part));
+                const parts = await source.split!(end - start)
+                parts.forEach((part) => owned.add(part))
                 source = parts[0]
             }
             sources.set(item.id, source)
-            onProgress(5 + (index + 1) / Math.max(1, media.length) * 20)
+            onProgress(5 + ((index + 1) / Math.max(1, media.length)) * 20)
         }
         const durationSeconds = timelineDurationSeconds(timeline)
-        const renderer = new SmartEditRenderClip({
-            ...timeline,
-            durationSeconds
-        }, sources, width, height, options.hiddenTracks || [], signal)
+        const renderer = new SmartEditRenderClip(
+            {
+                ...timeline,
+                durationSeconds
+            },
+            sources,
+            width,
+            height,
+            options.hiddenTracks || [],
+            signal
+        )
         owned.add(renderer)
         sprite = new OffscreenSprite(renderer)
         await sprite.ready
@@ -141,5 +176,9 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
     onProgress(95)
     const output = await finalizeSmartEditMp4(rendered, signal)
     onProgress(100)
-    return new File([output], `${(options.name || translateGlobal('components.utils.studio.smart.edit.export.61bbce2a')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.mp4`, {type: 'video/mp4'})
+    return new File(
+        [output],
+        `${(options.name || translateGlobal('components.utils.studio.smart.edit.export.61bbce2a')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.mp4`,
+        {type: 'video/mp4'}
+    )
 }

@@ -10,40 +10,55 @@ import {assistantRunStep} from './assistant-wire'
 import {assistantErrorMessage} from './assistant-request-coordinator'
 
 function row(value: unknown): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.adcdba66'))
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.adcdba66'))
     return value as Record<string, unknown>
 }
 
 function longId(value: unknown): string {
-    if (typeof value !== 'string' || !/^[1-9][0-9]{0,18}$/.test(value) || BigInt(value) > 9223372036854775807n) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.a1e8705a'))
+    if (typeof value !== 'string' || !/^[1-9][0-9]{0,18}$/.test(value) || BigInt(value) > 9223372036854775807n)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.a1e8705a'))
     return value
 }
 
 function revision(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.159e66c9'))
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.159e66c9'))
     return value
 }
 
 export function validateAssistantStepPageRequest(request: AssistantRunStepPageRequest): void {
     longId(request.runId)
     if (request.beforeStepId != null) longId(request.beforeStepId)
-    if (request.limit != null && (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 50)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.98e64821'))
+    if (request.limit != null && (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 50))
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.98e64821'))
 }
 
 export function assistantRunStepPage(value: unknown, request: AssistantRunStepPageRequest): AssistantRunStepPage {
     validateAssistantStepPageRequest(request)
-    const data = row(value), scope = row(data.scope)
-    if (longId(scope.runId) !== request.runId || !Array.isArray(data.items) || data.items.length > (request.limit ?? 20)
-        || typeof data.hasMore !== 'boolean' || typeof scope.runStatus !== 'string' || !scope.runStatus) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.8709d29a'))
+    const data = row(value),
+        scope = row(data.scope)
+    if (
+        longId(scope.runId) !== request.runId ||
+        !Array.isArray(data.items) ||
+        data.items.length > (request.limit ?? 20) ||
+        typeof data.hasMore !== 'boolean' ||
+        typeof scope.runStatus !== 'string' ||
+        !scope.runStatus
+    )
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.8709d29a'))
     let previous = request.beforeStepId ? BigInt(request.beforeStepId) : 9223372036854775808n
     const items = data.items.map((value) => {
-        const item = row(value), id = longId(item.stepId)
-        if (BigInt(id) >= previous) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.3948b79b'))
+        const item = row(value),
+            id = longId(item.stepId)
+        if (BigInt(id) >= previous)
+            throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.3948b79b'))
         previous = BigInt(id)
         return assistantRunStep(item)
     })
     const nextCursor = data.nextCursor == null ? null : longId(data.nextCursor)
-    if (data.hasMore ? !items.length || nextCursor !== items[items.length - 1].stepId : nextCursor !== null) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.4f57d8df'))
+    if (data.hasMore ? !items.length || nextCursor !== items[items.length - 1].stepId : nextCursor !== null)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.4f57d8df'))
     return {
         scope: {
             sessionId: longId(scope.sessionId),
@@ -53,19 +68,25 @@ export function assistantRunStepPage(value: unknown, request: AssistantRunStepPa
             observedRunRevision: revision(scope.observedRunRevision),
             runStatus: scope.runStatus,
             nextAction: typeof scope.nextAction === 'string' ? scope.nextAction : null
-        }, items, hasMore: data.hasMore, nextCursor
+        },
+        items,
+        hasMore: data.hasMore,
+        nextCursor
     }
 }
 
-type Watermark = { sessionRevision: number; eventSeq: number; runRevision: number }
-const older = (left: Watermark, right: Watermark) => left.sessionRevision < right.sessionRevision || left.eventSeq < right.eventSeq || left.runRevision < right.runRevision
+type Watermark = {sessionRevision: number; eventSeq: number; runRevision: number}
+const older = (left: Watermark, right: Watermark) =>
+    left.sessionRevision < right.sessionRevision ||
+    left.eventSeq < right.eventSeq ||
+    left.runRevision < right.runRevision
 
 interface HistoryState {
-    runStatus?: string;
-    items: AssistantRunStep[];
-    loaded: boolean;
-    loading: boolean;
-    nextCursor: string | null;
+    runStatus?: string
+    items: AssistantRunStep[]
+    loaded: boolean
+    loading: boolean
+    nextCursor: string | null
     error: string | null
 }
 
@@ -79,23 +100,26 @@ export class AssistantStepHistoryStore {
     private started = false
     private disposed = false
 
-    constructor(private api: Pick<AssistantApi, 'runStepPage'>, readonly sessionId: string, readonly runId: string) {
-    }
+    constructor(
+        private api: Pick<AssistantApi, 'runStepPage'>,
+        readonly sessionId: string,
+        readonly runId: string
+    ) {}
 
     getSnapshot = () => this.state
     subscribe = (listener: () => void) => {
-        this.listeners.add(listener);
+        this.listeners.add(listener)
         return () => this.listeners.delete(listener)
     }
     activate = () => {
         this.disposed = false
     }
     dispose = () => {
-        this.disposed = true;
-        this.generation += 1;
-        this.inFlight = null;
-        this.queuedRefresh = false;
-        this.started = false;
+        this.disposed = true
+        this.generation += 1
+        this.inFlight = null
+        this.queuedRefresh = false
+        this.started = false
         this.patch({loading: false})
     }
 
@@ -132,23 +156,28 @@ export class AssistantStepHistoryStore {
     }
 
     private patch(value: Partial<HistoryState>) {
-        this.state = {...this.state, ...value};
+        this.state = {...this.state, ...value}
         this.listeners.forEach((listener) => listener())
     }
 
     private merge(items: AssistantRunStep[]) {
-        return [...new Map([...this.state.items, ...items].map((item) => [item.stepId, item])).values()]
-            .sort((a, b) => BigInt(a.stepId) > BigInt(b.stepId) ? -1 : 1)
+        return [...new Map([...this.state.items, ...items].map((item) => [item.stepId, item])).values()].sort((a, b) =>
+            BigInt(a.stepId) > BigInt(b.stepId) ? -1 : 1
+        )
     }
 
     private read(beforeStepId?: string): Promise<void> {
-        const generation = this.generation, before = {...this.watermark}
+        const generation = this.generation,
+            before = {...this.watermark}
         this.patch({loading: true, error: null})
         this.inFlight = (async () => {
             try {
                 const page = await this.api.runStepPage({runId: this.runId, beforeStepId, limit: 20})
                 if (this.disposed || generation !== this.generation) return
-                if (page.scope.sessionId !== this.sessionId || page.scope.runId !== this.runId) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.step.history.00b4638c'))
+                if (page.scope.sessionId !== this.sessionId || page.scope.runId !== this.runId)
+                    throw new Error(
+                        translateGlobal('components.supporting.utils.assistant.assistant.step.history.00b4638c')
+                    )
                 const mark = {
                     sessionRevision: page.scope.observedSessionRevision,
                     eventSeq: page.scope.observedLastEventSeq,
@@ -156,7 +185,12 @@ export class AssistantStepHistoryStore {
                 }
                 if (older(mark, this.watermark)) {
                     if (older(before, this.watermark)) this.queuedRefresh = true
-                    else this.patch({error: translateGlobal('components.supporting.utils.assistant.assistant.step.history.866adffc')})
+                    else
+                        this.patch({
+                            error: translateGlobal(
+                                'components.supporting.utils.assistant.assistant.step.history.866adffc'
+                            )
+                        })
                     return
                 }
                 this.watermark = mark
@@ -173,7 +207,7 @@ export class AssistantStepHistoryStore {
                     this.inFlight = null
                     this.patch({loading: false})
                     if (this.queuedRefresh) {
-                        this.queuedRefresh = false;
+                        this.queuedRefresh = false
                         await this.read()
                     }
                 }

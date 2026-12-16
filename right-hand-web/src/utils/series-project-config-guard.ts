@@ -1,13 +1,13 @@
 import {translate as translateGlobal} from '@/locales'
-import {userStoryboardList} from '@/utils/business-api';
+import {userStoryboardList} from '@/utils/business-api'
 
 export const SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT_KEY =
     'components.supporting.utils.series.project.config.guard.storyboard_locked_hint'
 
 export type SeriesStoryboardGuardResult =
-    | { blocked: true; reason: 'has-storyboard' }
-    | { blocked: true; reason: 'check-failed'; message: string }
-    | { blocked: false }
+    | {blocked: true; reason: 'has-storyboard'}
+    | {blocked: true; reason: 'check-failed'; message: string}
+    | {blocked: false}
 
 export type SeriesProjectConfigAccessMode = 'editable' | 'content-locked' | 'blocked'
 
@@ -40,10 +40,13 @@ export async function checkSeriesProjectConfigStoryboardGuard(
                 const rows = await userStoryboardList({projectId, episodeId})
                 return {ok: true as const, hasScript: Array.isArray(rows) && rows.length > 0}
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
+                const err = e as {msg?: string; message?: string}
                 return {
                     ok: false as const,
-                    message: err?.msg || err?.message || translateGlobal('components.supporting.utils.series.project.config.guard.82ecfb02')
+                    message:
+                        err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.supporting.utils.series.project.config.guard.82ecfb02')
                 }
             }
         })
@@ -60,10 +63,7 @@ export async function checkSeriesProjectConfigStoryboardGuard(
     return {blocked: false}
 }
 
-export async function seriesProjectHasStoryboardScript(
-    projectId: number,
-    episodeIds: number[]
-): Promise<boolean> {
+export async function seriesProjectHasStoryboardScript(projectId: number, episodeIds: number[]): Promise<boolean> {
     const r = await checkSeriesProjectConfigStoryboardGuard(projectId, episodeIds)
     return r.blocked && r.reason === 'has-storyboard'
 }

@@ -1,21 +1,14 @@
 import type {PromptAssetType} from '@/utils/storyboard-prompt-asset-ref'
-import {
-    formatPromptAssetPlaceholder,
-    normalizePromptAssetPlaceholderName
-} from '@/utils/storyboard-prompt-asset-ref'
+import {formatPromptAssetPlaceholder, normalizePromptAssetPlaceholderName} from '@/utils/storyboard-prompt-asset-ref'
 import {
     type PromptParamRefValue,
     type PromptParamType,
     readPromptParamRefFromNode
 } from '@/utils/storyboard-prompt-param-ref'
 
-
 type QuillInstance = import('quill').default
 
-export function findParamEmbedIndex(
-    quill: QuillInstance,
-    paramType: PromptParamType
-): number | null {
+export function findParamEmbedIndex(quill: QuillInstance, paramType: PromptParamType): number | null {
     let index = 0
     for (const op of quill.getContents().ops) {
         const ins = op.insert
@@ -31,10 +24,7 @@ export function findParamEmbedIndex(
     return null
 }
 
-export function findPlainTagQuillRange(
-    quill: QuillInstance,
-    tag: string
-): { index: number; length: number } | null {
+export function findPlainTagQuillRange(quill: QuillInstance, tag: string): {index: number; length: number} | null {
     if (!tag) return null
     const needles = [tag, tag.startsWith('@') ? tag : `@${tag}`]
     let plain = ''
@@ -68,9 +58,10 @@ export function findPlainTagQuillRange(
                     imageIndex?: number
                     name?: string
                 }
-                const label = v.imageIndex && v.name
-                    ? formatPromptAssetPlaceholder(v.assetType || 'other', v.imageIndex, v.name)
-                    : ''
+                const label =
+                    v.imageIndex && v.name
+                        ? formatPromptAssetPlaceholder(v.assetType || 'other', v.imageIndex, v.name)
+                        : ''
                 for (let i = 0; i < label.length; i++) {
                     indexMap[plain.length] = index
                     plain += label[i]
@@ -91,17 +82,12 @@ export function findPlainTagQuillRange(
     return null
 }
 
-export function getParamEmbedValue(
-    quill: QuillInstance,
-    paramType: PromptParamType
-): PromptParamRefValue | null {
+export function getParamEmbedValue(quill: QuillInstance, paramType: PromptParamType): PromptParamRefValue | null {
     const idx = findParamEmbedIndex(quill, paramType)
     if (idx == null) return null
-    const leaf = quill.getLeaf(idx) as
-        | [InstanceType<typeof import('parchment').LeafBlot>, number]
-        | undefined
+    const leaf = quill.getLeaf(idx) as [InstanceType<typeof import('parchment').LeafBlot>, number] | undefined
     if (!leaf?.[0]) return null
-    const blotName = (leaf[0].constructor as { blotName?: string }).blotName
+    const blotName = (leaf[0].constructor as {blotName?: string}).blotName
     if (blotName !== 'promptParamRef') return null
     const dom = leaf[0].domNode as HTMLElement | undefined
     return dom ? readPromptParamRefFromNode(dom) : null
@@ -113,7 +99,7 @@ export function findAssetEmbedIndex(quill: QuillInstance, assetId: string): numb
     for (const op of quill.getContents().ops) {
         const ins = op.insert
         if (ins != null && typeof ins === 'object' && 'promptAssetRef' in ins) {
-            const v = ins.promptAssetRef as { assetId?: string }
+            const v = ins.promptAssetRef as {assetId?: string}
             if (v.assetId === assetId) return index
             index += 1
             continue
@@ -168,11 +154,9 @@ export function findAssetEmbedIndexByMatch(
         const id = String(value || '').trim()
         return !id || /^(?:resolved|placeholder|audio-placeholder)-/.test(id)
     }
-    const fallbackEmbeds = assetId && !isProvisionalId(assetId)
-        ? embeds.filter((entry) => isProvisionalId(entry.value.assetId))
-        : embeds
-    const uniqueMatch = (matches: AssetEmbed[]) =>
-        matches.length === 1 ? matches[0]!.index : null
+    const fallbackEmbeds =
+        assetId && !isProvisionalId(assetId) ? embeds.filter((entry) => isProvisionalId(entry.value.assetId)) : embeds
+    const uniqueMatch = (matches: AssetEmbed[]) => (matches.length === 1 ? matches[0]!.index : null)
 
     const hintName = normalizePromptAssetPlaceholderName(hint.name)
     if (hintName) {
@@ -182,7 +166,5 @@ export function findAssetEmbedIndexByMatch(
         if (byName.length) return uniqueMatch(byName)
     }
     if (hint.imageIndex == null) return null
-    return uniqueMatch(
-        fallbackEmbeds.filter((entry) => entry.value.imageIndex === hint.imageIndex)
-    )
+    return uniqueMatch(fallbackEmbeds.filter((entry) => entry.value.imageIndex === hint.imageIndex))
 }

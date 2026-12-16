@@ -10,17 +10,17 @@ import type {
     UserTaskResumeData,
     UserTaskResumeRequest,
     UserTaskRow
-} from '@/types/business-api';
-import {request} from '@/utils/api';
+} from '@/types/business-api'
+import {request} from '@/utils/api'
 import {
     API_DEFAULT_PAGE_SIZE,
     extractPaginatedResponse,
     type ListBurstSlot,
     runListDedupe,
     unwrap
-} from '@/utils/business/shared';
+} from '@/utils/business/shared'
 
-async function fetchAllPaginatedRows<T, B extends { pageNum?: number; pageSize?: number }>(
+async function fetchAllPaginatedRows<T, B extends {pageNum?: number; pageSize?: number}>(
     fetchPage: (body: B) => Promise<PaginatedListResult<T>>,
     baseBody: Omit<B, 'pageNum' | 'pageSize'>,
     pageSize = API_DEFAULT_PAGE_SIZE
@@ -55,8 +55,7 @@ const userTaskListInflight = new Map<string, Promise<UserTaskRow[]>>()
 const userTaskListBurst: ListBurstSlot<UserTaskRow[]> = {current: null}
 
 function userTaskListDedupeKey(body: UserTaskListRequest): string {
-    const pid =
-        body.projectId != null && Number.isFinite(Number(body.projectId)) ? Number(body.projectId) : null
+    const pid = body.projectId != null && Number.isFinite(Number(body.projectId)) ? Number(body.projectId) : null
     return JSON.stringify({
         p: pid,
         t: body.taskType ?? null,
@@ -80,9 +79,7 @@ export function invalidateUserTaskListCache(): void {
     userTaskListRecentBurst.current = null
 }
 
-export async function userTaskListPage(
-    body: UserTaskListRequest = {}
-): Promise<PaginatedListResult<UserTaskRow>> {
+export async function userTaskListPage(body: UserTaskListRequest = {}): Promise<PaginatedListResult<UserTaskRow>> {
     const pageNum = body.pageNum ?? 1
     const pageSize = body.pageSize ?? API_DEFAULT_PAGE_SIZE
     const key = userTaskListDedupeKey({...body, pageNum, pageSize})
@@ -136,12 +133,12 @@ export async function userTaskDetail(body: UserTaskDetailRequest): Promise<UserT
 }
 
 const userTaskDetailInflight = new Map<number, Promise<UserTaskDetailData>>()
-const userTaskDetailBurst = new Map<number, { data: UserTaskDetailData; at: number }>()
+const userTaskDetailBurst = new Map<number, {data: UserTaskDetailData; at: number}>()
 const USER_TASK_DETAIL_BURST_MS = 3000
 
 export async function userTaskDetailCached(
     taskId: number,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<UserTaskDetailData | null> {
     const id = Number(taskId)
     if (!Number.isFinite(id) || id <= 0) return null
@@ -186,13 +183,8 @@ export async function userTaskCancel(body: UserTaskCancelRequest): Promise<unkno
     return unwrap(res)
 }
 
-export async function userTaskCancelBatch(
-    body: UserTaskCancelBatchRequest
-): Promise<UserTaskCancelBatchData> {
-    const res = await request.post<ApiEnvelope<UserTaskCancelBatchData>>(
-        '/api/user/task/cancel-batch',
-        body
-    )
+export async function userTaskCancelBatch(body: UserTaskCancelBatchRequest): Promise<UserTaskCancelBatchData> {
+    const res = await request.post<ApiEnvelope<UserTaskCancelBatchData>>('/api/user/task/cancel-batch', body)
     const data = unwrap(res)
     return {
         cancelCount: Number(data?.cancelCount ?? 0),

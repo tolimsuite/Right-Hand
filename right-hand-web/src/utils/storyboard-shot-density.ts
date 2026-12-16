@@ -26,20 +26,13 @@ export const SHOT_DENSITY_LOCALE_KEYS = {
     }
 } as const
 
-const SHOT_DENSITY_VALUES = [
-    SHOT_DENSITY.concise,
-    SHOT_DENSITY.standard,
-    SHOT_DENSITY.detailed
-] as const
+const SHOT_DENSITY_VALUES = [SHOT_DENSITY.concise, SHOT_DENSITY.standard, SHOT_DENSITY.detailed] as const
 
 const SHOT_DENSITY_ALIASES = new Map<string, ShotDensityValue>()
 for (const density of SHOT_DENSITY_VALUES) {
     SHOT_DENSITY_ALIASES.set(density, density)
     for (const dictionary of [zhCN, enUS]) {
-        for (const key of [
-            SHOT_DENSITY_LOCALE_KEYS[density].label,
-            SHOT_DENSITY_LOCALE_KEYS[density].description
-        ]) {
+        for (const key of [SHOT_DENSITY_LOCALE_KEYS[density].label, SHOT_DENSITY_LOCALE_KEYS[density].description]) {
             const value = dictionary[key]
             if (value) SHOT_DENSITY_ALIASES.set(value.trim().toLowerCase(), density)
         }

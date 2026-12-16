@@ -30,17 +30,32 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
         const scope = store.scopeKey
         const sourceUrl = node.data.mediaUrl
         const mode = session.mode === 'crop' ? 'crop' : 'trim'
-        const label = mode === 'crop' ? translate('components.supporting.hooks.studio.use.video.transform.a3b0a88a') : translate('components.supporting.hooks.studio.use.video.transform.4dfe79b9')
+        const label =
+            mode === 'crop'
+                ? translate('components.supporting.hooks.studio.use.video.transform.a3b0a88a')
+                : translate('components.supporting.hooks.studio.use.video.transform.4dfe79b9')
         const position = placeNodeWithoutOverlap(
-            {x: node.position.x + 350, y: node.position.y}, {width: 320, height: 180},
-            store.nodes.map(toNodeRect))
+            {x: node.position.x + 350, y: node.position.y},
+            {width: 320, height: 180},
+            store.nodes.map(toNodeRect)
+        )
         const targetId = store.addNode('video', position, {
-            title: `${node.data.title}-${label}`, zoneId: node.data.zoneId, storyboardId: node.data.storyboardId,
-            status: 'generating', mediaKind: 'video', videoPurpose: mode, composerHidden: true,
+            title: `${node.data.title}-${label}`,
+            zoneId: node.data.zoneId,
+            storyboardId: node.data.storyboardId,
+            status: 'generating',
+            mediaKind: 'video',
+            videoPurpose: mode,
+            composerHidden: true,
             canvasTransient: Boolean(canvasRuntime),
             mediaAspectRatio: node.data.mediaAspectRatio,
-            videoToolOptions: {sourceNodeId: node.id, ...(mode === 'trim' ? {clipRange: session.range} : {cropRect: session.cropRect})},
-            resultSummary: translate('components.supporting.hooks.studio.use.video.transform.5dcc4131', {p0: (label) ?? ''})
+            videoToolOptions: {
+                sourceNodeId: node.id,
+                ...(mode === 'trim' ? {clipRange: session.range} : {cropRect: session.cropRect})
+            },
+            resultSummary: translate('components.supporting.hooks.studio.use.video.transform.5dcc4131', {
+                p0: label ?? ''
+            })
         })
         canvasRuntime?.reserveGenerationNode(targetId)
         store.addConnection({source: node.id, target: targetId, sourceHandle: null, targetHandle: null}, 'reference')
@@ -60,7 +75,7 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
             abort.signal.throwIfAborted()
             const state = current()
             if (!state) throw new Error(translate('components.supporting.hooks.studio.use.video.transform.873a680c'))
-            if (state.nodes.find(item => item.id === node.id)?.data.mediaUrl !== sourceUrl) {
+            if (state.nodes.find((item) => item.id === node.id)?.data.mediaUrl !== sourceUrl) {
                 throw new Error(translate('components.supporting.hooks.studio.use.video.transform.1ee0afca'))
             }
             return state
@@ -93,12 +108,23 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
                     name: `${node.data.title}-${label}`,
                     ...(mode === 'trim' ? {range: session.range} : {cropRect: session.cropRect}),
                     signal: abort.signal,
-                    onProgress: (value) => report(value * 0.85, translate('components.supporting.hooks.studio.use.video.transform.035417fb'))
+                    onProgress: (value) =>
+                        report(
+                            value * 0.85,
+                            translate('components.supporting.hooks.studio.use.video.transform.035417fb')
+                        )
                 })
                 requireSource()
                 report(85, translate('components.supporting.hooks.studio.use.video.transform.d38d33f6'))
                 const resource = canvasRuntime ? await canvasRuntime.uploadResource(result.file, 'VIDEO') : null
-                const url = resource?.resourceUrl ?? await uploadVideoToOssWithToast(result.file, (value) => report(85 + value * 0.15, translate('components.supporting.hooks.studio.use.video.transform.d38d33f6')))
+                const url =
+                    resource?.resourceUrl ??
+                    (await uploadVideoToOssWithToast(result.file, (value) =>
+                        report(
+                            85 + value * 0.15,
+                            translate('components.supporting.hooks.studio.use.video.transform.d38d33f6')
+                        )
+                    ))
                 requireSource()
                 if (!url) throw new Error(translate('components.supporting.hooks.studio.use.video.transform.4bed3ccd'))
                 current()?.updateNodeData(targetId, {
@@ -106,13 +132,17 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
                     mediaUrl: url,
                     mediaKind: 'video',
                     canvasTransient: false,
-                    ...(resource ? {
-                        canvasPrimaryResourceId: String(resource.resourceId),
-                        canvasResourceIds: [String(resource.resourceId)]
-                    } : {}),
+                    ...(resource
+                        ? {
+                              canvasPrimaryResourceId: String(resource.resourceId),
+                              canvasResourceIds: [String(resource.resourceId)]
+                          }
+                        : {}),
                     mediaAspectRatio: result.width / result.height,
                     errorMessage: undefined,
-                    resultSummary: translate('components.supporting.hooks.studio.use.video.transform.ef2212d9', {p0: (label) ?? ''})
+                    resultSummary: translate('components.supporting.hooks.studio.use.video.transform.ef2212d9', {
+                        p0: label ?? ''
+                    })
                 })
                 current()?.patchTask(task.id, {
                     status: 'succeeded',
@@ -139,9 +169,12 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
                 setProgress(0)
                 message.info(translate('components.supporting.hooks.studio.use.video.transform.4dc7e17a'))
                 complete = await runVideoOperation({
-                    source: node, targetNodeId: targetId,
-                    label, operation: mode === 'trim' ? 'TRIM' : 'CROP',
-                    onProgress: (value) => report(value, translate('components.supporting.hooks.studio.use.video.transform.91949b39')),
+                    source: node,
+                    targetNodeId: targetId,
+                    label,
+                    operation: mode === 'trim' ? 'TRIM' : 'CROP',
+                    onProgress: (value) =>
+                        report(value, translate('components.supporting.hooks.studio.use.video.transform.91949b39')),
                     ...(mode === 'trim' ? {clipRange: session.range} : {cropRect: session.cropRect})
                 })
             }
@@ -154,7 +187,11 @@ export function useVideoTransform(node: CanvasNode, session: VideoClipSession) {
                 }
             }
         } catch (error) {
-            const errorMessage = abort.signal.aborted ? translate('components.supporting.hooks.studio.use.video.transform.44f5ec06') : error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.video.transform.e4124a8e', {p0: (label) ?? ''})
+            const errorMessage = abort.signal.aborted
+                ? translate('components.supporting.hooks.studio.use.video.transform.44f5ec06')
+                : error instanceof Error
+                  ? error.message
+                  : translate('components.supporting.hooks.studio.use.video.transform.e4124a8e', {p0: label ?? ''})
             current()?.updateNodeData(targetId, {status: 'failed', errorMessage, resultSummary: errorMessage})
             current()?.patchTask(task.id, {
                 status: 'failed',

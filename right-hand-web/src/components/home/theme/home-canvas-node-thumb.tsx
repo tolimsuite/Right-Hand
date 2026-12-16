@@ -4,64 +4,63 @@ import {createStaticStyles, cx} from '@/styles/antd-style'
 
 const styles = createStaticStyles(({css}) => ({
     root: css`
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
 
-    .nd {
-      fill: var(--home-s3, var(--v10-s3, var(--ant-color-fill-tertiary)));
-      stroke: var(--home-node-stroke, var(--v10-ring, var(--ant-color-border-secondary)));
-    }
+        .nd {
+            fill: var(--home-s3, var(--v10-s3, var(--ant-color-fill-tertiary)));
+            stroke: var(--home-node-stroke, var(--v10-ring, var(--ant-color-border-secondary)));
+        }
 
-    .frame {
-      fill: none;
-      stroke: var(--home-node-stroke, var(--v10-ring, var(--ant-color-border-secondary)));
-    }
+        .frame {
+            fill: none;
+            stroke: var(--home-node-stroke, var(--v10-ring, var(--ant-color-border-secondary)));
+        }
 
-    .g1,
-    .g2 {
-      transition: transform 0.6s
-        var(--home-spring, var(--v10-spring, cubic-bezier(0.3, 1.35, 0.5, 1)));
-    }
+        .g1,
+        .g2 {
+            transition: transform 0.6s var(--home-spring, var(--v10-spring, cubic-bezier(0.3, 1.35, 0.5, 1)));
+        }
 
-    .wr {
-      fill: none;
-      stroke: var(--home-wire, var(--v10-muted, var(--ant-color-text-secondary)));
-      stroke-width: 1;
-      stroke-dasharray: 4 4;
-      animation: home-node-wire 2.6s linear infinite;
-    }
+        .wr {
+            fill: none;
+            stroke: var(--home-wire, var(--v10-muted, var(--ant-color-text-secondary)));
+            stroke-width: 1;
+            stroke-dasharray: 4 4;
+            animation: home-node-wire 2.6s linear infinite;
+        }
 
-    .pulse {
-      fill: var(--home-brand, var(--v10-brand, var(--ant-color-primary)));
-      opacity: 0.9;
-    }
+        .pulse {
+            fill: var(--home-brand, var(--v10-brand, var(--ant-color-primary)));
+            opacity: 0.9;
+        }
 
-    @keyframes home-node-wire {
-      to {
-        stroke-dashoffset: -14;
-      }
-    }
+        @keyframes home-node-wire {
+            to {
+                stroke-dashoffset: -14;
+            }
+        }
 
-    @media (prefers-reduced-motion: reduce) {
-      .wr {
-        animation: none;
-      }
+        @media (prefers-reduced-motion: reduce) {
+            .wr {
+                animation: none;
+            }
 
-      .g1,
-      .g2 {
-        transition: none;
-      }
+            .g1,
+            .g2 {
+                transition: none;
+            }
 
-      .pulse {
-        display: none;
-      }
-    }
-  `
+            .pulse {
+                display: none;
+            }
+        }
+    `
 }))
 
-type NodePoint = { x: number; y: number }
+type NodePoint = {x: number; y: number}
 
 function hashSeed(value: string) {
     let seed = 17
@@ -95,13 +94,7 @@ function nodeLayout(seedKey: string) {
     }
 }
 
-export function HomeCanvasNodeThumb({
-                                        seedKey,
-                                        image
-                                    }: {
-    seedKey: string
-    image?: string | null
-}) {
+export function HomeCanvasNodeThumb({seedKey, image}: {seedKey: string; image?: string | null}) {
     const layout = nodeLayout(seedKey)
     return (
         <svg
@@ -110,14 +103,10 @@ export function HomeCanvasNodeThumb({
             preserveAspectRatio="xMidYMid slice"
             aria-hidden="true"
         >
-            <path className="wr" d={layout.firstWire}/>
-            <path className="wr" d={layout.secondWire}/>
+            <path className="wr" d={layout.firstWire} />
+            <path className="wr" d={layout.secondWire} />
             <circle className="pulse" r="1.8">
-                <animateMotion
-                    dur={`${layout.duration}s`}
-                    repeatCount="indefinite"
-                    path={layout.firstWire}
-                />
+                <animateMotion dur={`${layout.duration}s`} repeatCount="indefinite" path={layout.firstWire} />
             </circle>
             <circle className="pulse" r="1.8">
                 <animateMotion
@@ -128,14 +117,14 @@ export function HomeCanvasNodeThumb({
                 />
             </circle>
             <g className="g1">
-                <rect className="nd" x={layout.first.x} y={layout.first.y} width="44" height="24" rx="5"/>
+                <rect className="nd" x={layout.first.x} y={layout.first.y} width="44" height="24" rx="5" />
             </g>
             <g className="g1">
-                <rect className="nd" x={layout.second.x} y={layout.second.y} width="44" height="20" rx="5"/>
+                <rect className="nd" x={layout.second.x} y={layout.second.y} width="44" height="20" rx="5" />
             </g>
             <g className="g2 im">
                 <clipPath id={layout.clipId}>
-                    <rect x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5"/>
+                    <rect x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5" />
                 </clipPath>
                 {image ? (
                     <image
@@ -149,9 +138,9 @@ export function HomeCanvasNodeThumb({
                         opacity="0.85"
                     />
                 ) : (
-                    <rect className="nd" x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5"/>
+                    <rect className="nd" x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5" />
                 )}
-                <rect className="frame" x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5"/>
+                <rect className="frame" x={layout.preview.x} y={layout.preview.y} width="58" height="34" rx="5" />
             </g>
         </svg>
     )

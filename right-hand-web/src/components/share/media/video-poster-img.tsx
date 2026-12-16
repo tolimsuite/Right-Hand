@@ -33,8 +33,7 @@ export function VideoPosterImg({src = '', imgClass = ''}: VideoPosterImgProps) {
                 const dataUrl = await captureVideoFirstFrame(url)
                 posterCacheRef.current.set(url, dataUrl)
                 if (!cancelled && srcRef.current === url) setPosterSrc(dataUrl)
-            } catch {
-            }
+            } catch {}
         })()
         return () => {
             cancelled = true
@@ -49,7 +48,7 @@ export function VideoPosterImg({src = '', imgClass = ''}: VideoPosterImgProps) {
     }
 
     if (posterSrc) {
-        return <img src={posterSrc} className={imgClass} alt=""/>
+        return <img src={posterSrc} className={imgClass} alt="" />
     }
     if (src) {
         return (

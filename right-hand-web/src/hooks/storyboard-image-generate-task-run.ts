@@ -17,7 +17,7 @@ export async function runStoryboardImageGenerateTask(payload: {
     body: StoryboardGenerateImageRequest
     projectEpisode?: ProjectEpisodeContext | null
     onProgress?: (p: StoryboardImageGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number; recordId: number | null }) => void
+    onSubmitted?: (p: {taskId: number; recordId: number | null}) => void
     notifyGlobalTasks?: boolean
 }): Promise<StoryboardImageGenerateResult> {
     const {body, onProgress, onSubmitted, projectEpisode} = payload
@@ -33,8 +33,12 @@ export async function runStoryboardImageGenerateTask(payload: {
     try {
         submitted = await userStoryboardGenerateImage(body)
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.c5a525fa'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.c5a525fa')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -54,7 +58,8 @@ export async function runStoryboardImageGenerateTask(payload: {
             .join(translateGlobal('components.shared.9b091a81'))
         return {
             ok: false,
-            errorMessage: reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.d8affc76')
+            errorMessage:
+                reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.d8affc76')
         }
     }
 

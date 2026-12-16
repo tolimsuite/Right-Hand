@@ -27,7 +27,7 @@ import {
 } from '@/components/studio/director/director-panorama-runtime'
 
 function closePanoramaBitmap(texture?: THREE.Texture | null) {
-    const image = texture?.image as { close?: () => void } | undefined
+    const image = texture?.image as {close?: () => void} | undefined
     image?.close?.()
 }
 
@@ -44,26 +44,33 @@ export class ThreePrevizDirectorRuntime {
 
     async preparePanorama(layer: ThreePrevizDirectorLayer | undefined) {
         const url = layer?.scene.panoramaUrl ? resolveDirectorPanoramaLoadUrl(layer.scene.panoramaUrl) : ''
-        const texture = url ? url === this.panoramaUrl ? this.panorama.material.map : await loadDirectorPanoramaBitmapTexture(url) : null
+        const texture = url
+            ? url === this.panoramaUrl
+                ? this.panorama.material.map
+                : await loadDirectorPanoramaBitmapTexture(url)
+            : null
         return {url, texture}
     }
 
-    discardPanorama(value?: { url: string; texture: THREE.Texture | null }) {
+    discardPanorama(value?: {url: string; texture: THREE.Texture | null}) {
         const texture = value?.texture
         if (texture && texture !== this.panorama.material.map) {
-            texture.dispose();
+            texture.dispose()
             closePanoramaBitmap(texture)
         }
     }
 
-    setLayer(layer: ThreePrevizDirectorLayer | undefined, panorama?: { url: string; texture: THREE.Texture | null }) {
+    setLayer(layer: ThreePrevizDirectorLayer | undefined, panorama?: {url: string; texture: THREE.Texture | null}) {
         this.layer = layer
         this.evaluatedFrame = -1
-        for (const child of [...this.environment.children]) if (child !== this.panorama.mesh) {
-            this.environment.remove(child);
-            disposeDirectorObjectTree(child)
-        }
-        for (const light of layer?.scene.lights ?? []) if (light.kind === 'ambient' && light.enabled) this.environment.add(new THREE.AmbientLight(light.color, light.intensity))
+        for (const child of [...this.environment.children])
+            if (child !== this.panorama.mesh) {
+                this.environment.remove(child)
+                disposeDirectorObjectTree(child)
+            }
+        for (const light of layer?.scene.lights ?? [])
+            if (light.kind === 'ambient' && light.enabled)
+                this.environment.add(new THREE.AmbientLight(light.color, light.intensity))
         if (panorama) {
             const previous = this.panorama.material.map
             applyDirectorPanoramaTexture(this.panorama.material, panorama.texture)
@@ -80,33 +87,52 @@ export class ThreePrevizDirectorRuntime {
         const binding = layer?.bindings[node.id]
         if (binding?.kind !== 'object') return ''
         const scene = layer!.scene
-        const object = scene.objects.find(object => object.id === binding.id)
-        const asset = scene.modelAssets?.find(asset => asset.id === object?.modelAssetId)
-        return JSON.stringify([object?.kind, object?.shape, object?.color, object?.modelAssetId, asset?.url, asset?.bundle, object?.actorMeta?.heightMeters, object?.scenery, scene.scenePackage, scene.scenePackages])
+        const object = scene.objects.find((object) => object.id === binding.id)
+        const asset = scene.modelAssets?.find((asset) => asset.id === object?.modelAssetId)
+        return JSON.stringify([
+            object?.kind,
+            object?.shape,
+            object?.color,
+            object?.modelAssetId,
+            asset?.url,
+            asset?.bundle,
+            object?.actorMeta?.heightMeters,
+            object?.scenery,
+            scene.scenePackage,
+            scene.scenePackages
+        ])
     }
 
     async create(node: PrevizNode, layer = this.layer): Promise<THREE.Object3D | undefined> {
         const binding = layer?.bindings[node.id]
         if (binding?.kind !== 'object') return undefined
         const scene = layer!.scene
-        const object = scene.objects.find(object => object.id === binding.id)
+        const object = scene.objects.find((object) => object.id === binding.id)
         if (!object) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.8f2fd5e7'))
         let result: THREE.Object3D
-        const asset = scene.modelAssets?.find(asset => asset.id === object.modelAssetId)
+        const asset = scene.modelAssets?.find((asset) => asset.id === object.modelAssetId)
         if (asset) result = await this.models.load(asset, object)
         else if (object.kind === 'actor') result = await this.mannequins.load(object, false)
         else if (object.kind === 'scenery' && object.scenery) {
-            const packageRef = [scene.scenePackage, ...(scene.scenePackages ?? [])].find(pkg => pkg?.mediaId === object.scenery!.scenePackageMediaId)
-            if (!packageRef) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.844ed256', {p0: object.name}))
+            const packageRef = [scene.scenePackage, ...(scene.scenePackages ?? [])].find(
+                (pkg) => pkg?.mediaId === object.scenery!.scenePackageMediaId
+            )
+            if (!packageRef)
+                throw new Error(
+                    translateGlobal('components.utils.studio.three-previz-runtime.844ed256', {p0: object.name})
+                )
             let pending = this.packages.get(packageRef.url)
             if (!pending) {
-                pending = loadDirectorPackage(packageRef.url, packageRef.bundle);
-                this.packages.set(packageRef.url, pending);
+                pending = loadDirectorPackage(packageRef.url, packageRef.bundle)
+                this.packages.set(packageRef.url, pending)
                 void pending.catch(() => this.packages.delete(packageRef.url))
             }
             const source = await pending
             const part = findDirectorPart(source, object.scenery.meshPath)
-            if (!part) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.85462a0f', {p0: object.name}))
+            if (!part)
+                throw new Error(
+                    translateGlobal('components.utils.studio.three-previz-runtime.85462a0f', {p0: object.name})
+                )
             result = cloneDirectorScenery(part, object, false)
         } else result = buildDirectorProp(object, false)
         result.userData.previzNodeId = node.id
@@ -123,21 +149,26 @@ export class ThreePrevizDirectorRuntime {
         }
         const scene = this.evaluated!
         if (binding.kind === 'object') {
-            const object = scene.objects.find(object => object.id === binding.id)
+            const object = scene.objects.find((object) => object.id === binding.id)
             return object ? {...node, localTransform: object.transform} : node
         }
         if (binding.kind === 'camera') {
-            const camera = binding.id === 'main-camera' ? scene.camera : scene.cameraBookmarks?.find(camera => camera.id === binding.id)?.camera
-            return camera ? {
-                ...node,
-                localTransform: {...node.localTransform, position: camera.position},
-                camera: {
-                    ...node.camera!,
-                    target: camera.target,
-                    fov: camera.fov,
-                    roll: (camera.roll ?? 0) * Math.PI / 180
-                }
-            } : node
+            const camera =
+                binding.id === 'main-camera'
+                    ? scene.camera
+                    : scene.cameraBookmarks?.find((camera) => camera.id === binding.id)?.camera
+            return camera
+                ? {
+                      ...node,
+                      localTransform: {...node.localTransform, position: camera.position},
+                      camera: {
+                          ...node.camera!,
+                          target: camera.target,
+                          fov: camera.fov,
+                          roll: ((camera.roll ?? 0) * Math.PI) / 180
+                      }
+                  }
+                : node
         }
         return node
     }
@@ -145,15 +176,16 @@ export class ThreePrevizDirectorRuntime {
     pose(node: PrevizNode, object: THREE.Object3D) {
         const binding = this.layer?.bindings[node.id]
         if (binding?.kind !== 'object') return
-        const actor = this.evaluated?.objects.find(item => item.id === binding.id)
+        const actor = this.evaluated?.objects.find((item) => item.id === binding.id)
         const root = findDirectorMannequinModelRoot(object)
-        if (root && actor?.kind === 'actor') applyDirectorMannequinPose(root, actor.pose, root.userData.directorRestPose)
+        if (root && actor?.kind === 'actor')
+            applyDirectorMannequinPose(root, actor.pose, root.userData.directorRestPose)
     }
 
     dispose() {
         this.models.dispose()
         this.mannequins.dispose()
-        this.packages.forEach(promise => {
+        this.packages.forEach((promise) => {
             void promise.then(disposeDirectorObjectTree).catch(() => undefined)
         })
         this.packages.clear()

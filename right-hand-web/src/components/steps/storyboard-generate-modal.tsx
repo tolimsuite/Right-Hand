@@ -6,7 +6,7 @@ import {Button, Modal, Select} from 'antd'
 import {LoadingOutlined, ThunderboltOutlined} from '@ant-design/icons'
 import ModalTitleWatermark from '@/components/modal-title-watermark'
 import {ShimmerImage} from '@/components/share/media/shimmer-image'
-import {BillingQuoteHint} from "@/components/share/billing/billing-quote-hint"
+import {BillingQuoteHint} from '@/components/share/billing/billing-quote-hint'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
 import AgentPickerModal from '@/components/steps/agent-picker-modal'
 import {useCreationStore} from '@/stores/canvas/creation'
@@ -50,11 +50,11 @@ interface VideoModelOption {
     name: string
     desc: string
     tag?: string
-    icon: ComponentType<{ className?: string }>
+    icon: ComponentType<{className?: string}>
     cost: string[]
 }
 
-const ViduIcon = ({className}: { className?: string }) => (
+const ViduIcon = ({className}: {className?: string}) => (
     <div
         className={
             className
@@ -89,21 +89,21 @@ interface Props {
     onSave?: (
         settings:
             | {
-            agentId: string
-            shotDensity: ShotDensity
-            modelCode?: string
-            manualAgentModelPick?: boolean
-        }
+                  agentId: string
+                  shotDensity: ShotDensity
+                  modelCode?: string
+                  manualAgentModelPick?: boolean
+              }
             | StoryboardVideoGenerateSettings
     ) => void
     onConfirm?: (
         settings:
             | {
-            agentId: string
-            shotDensity: ShotDensity
-            modelCode?: string
-            manualAgentModelPick?: boolean
-        }
+                  agentId: string
+                  shotDensity: ShotDensity
+                  modelCode?: string
+                  manualAgentModelPick?: boolean
+              }
             | StoryboardVideoGenerateSettings
     ) => void
 }
@@ -115,20 +115,20 @@ function snapToFirstOption<T extends string>(current: T, allowed: T[], fallback:
 }
 
 export function StoryboardGenerateModal({
-                                            open,
-                                            mode = 'settings',
-                                            source = 'script',
-                                            agent,
-                                            shotDensity,
-                                            videoModel = 'vidu-q2-pro',
-                                            aspectRatio = '16:9',
-                                            resolution = '720p',
-                                            soundEffects = 'with-sound',
-                                            quoteOverwrite = false,
-                                            onOpenChange,
-                                            onSave,
-                                            onConfirm
-                                        }: Props) {
+    open,
+    mode = 'settings',
+    source = 'script',
+    agent,
+    shotDensity,
+    videoModel = 'vidu-q2-pro',
+    aspectRatio = '16:9',
+    resolution = '720p',
+    soundEffects = 'with-sound',
+    quoteOverwrite = false,
+    onOpenChange,
+    onSave,
+    onConfirm
+}: Props) {
     const translate = useTranslation()
     const {
         ensureLoaded,
@@ -139,12 +139,10 @@ export function StoryboardGenerateModal({
         storyboardShotDensityEnumOptions
     } = usePromptDictionary()
 
-    const aspectRatioOptionsResolved = filterAspectRatiosForVideoModal(aspectRatioEnumOptions).map(
-        (r) => ({
-            label: r.label,
-            value: r.value as AspectRatioOption
-        })
-    )
+    const aspectRatioOptionsResolved = filterAspectRatiosForVideoModal(aspectRatioEnumOptions).map((r) => ({
+        label: r.label,
+        value: r.value as AspectRatioOption
+    }))
 
     const videoModelOptionsResolved: VideoModelOption[] = modelTypeEnumOptions.map((e) => ({
         id: e.value,
@@ -160,12 +158,12 @@ export function StoryboardGenerateModal({
         desc: r.description
     }))
 
-    const resolutionOptionsResolved = STATIC_RESOLUTION_OPTIONS.filter((r) =>
-        VALID_RESOLUTION.has(r.value)
-    ).map((r) => ({
-        label: r.label,
-        value: r.value as ResolutionOption
-    }))
+    const resolutionOptionsResolved = STATIC_RESOLUTION_OPTIONS.filter((r) => VALID_RESOLUTION.has(r.value)).map(
+        (r) => ({
+            label: r.label,
+            value: r.value as ResolutionOption
+        })
+    )
 
     const soundEffectsOptionsResolved = audioSourceEnumOptions
         .filter((r) => VALID_SOUND.has(r.value))
@@ -175,23 +173,30 @@ export function StoryboardGenerateModal({
 
     const modalWidth = isFigmaLayout ? 1100 : 560
 
-    const agentColumnHeadTitle = source === 'video' ? translate('components.steps.storyboard.generate.modal.9d0163d2') : translate('components.steps.storyboard.generate.modal.749a3178')
+    const agentColumnHeadTitle =
+        source === 'video'
+            ? translate('components.steps.storyboard.generate.modal.9d0163d2')
+            : translate('components.steps.storyboard.generate.modal.749a3178')
 
-    const figmaTitleWatermark =
-        mode === 'settings' ? 'CONFIG' : source === 'video' ? 'VIDEO' : 'EXTRACT'
+    const figmaTitleWatermark = mode === 'settings' ? 'CONFIG' : source === 'video' ? 'VIDEO' : 'EXTRACT'
 
     const modalTitle =
-        mode === 'settings' ? translate('components.steps.storyboard.generate.modal.57f41cc1') : source === 'video' ? translate('components.steps.storyboard.generate.modal.270635d7') : translate('components.steps.storyboard.generate.modal.9d34d047')
+        mode === 'settings'
+            ? translate('components.steps.storyboard.generate.modal.57f41cc1')
+            : source === 'video'
+              ? translate('components.steps.storyboard.generate.modal.270635d7')
+              : translate('components.steps.storyboard.generate.modal.9d34d047')
 
-    const modalSubtitle = source === 'video' ? translate('components.steps.storyboard.generate.modal.06ecf1b5') : translate('components.steps.storyboard.generate.modal.8bbaf759')
+    const modalSubtitle =
+        source === 'video'
+            ? translate('components.steps.storyboard.generate.modal.06ecf1b5')
+            : translate('components.steps.storyboard.generate.modal.8bbaf759')
 
     const currentAgent = agent
     const currentProjectId = useCreationStore((state) => state.currentProjectId)
     const currentEpisodeId = useCreationStore((state) => state.currentEpisodeId)
     const scriptModelCode = useCreationStore((state) => state.storyboardGenerateSettings.modelCode)
-    const videoPromptModelCode = useCreationStore(
-        (state) => state.storyboardVideoGenerateSettings.videoPromptModelCode
-    )
+    const videoPromptModelCode = useCreationStore((state) => state.storyboardVideoGenerateSettings.videoPromptModelCode)
 
     const {
         agentPickerOpen,
@@ -212,13 +217,9 @@ export function StoryboardGenerateModal({
         resolveShotDensityValue(shotDensity, storyboardShotDensityEnumOptions)
     )
     const [localVideoModel, setLocalVideoModel] = useState<string>(videoModel ?? 'vidu-q2-pro')
-    const [localAspectRatio, setLocalAspectRatio] = useState<AspectRatioOption>(
-        aspectRatio ?? '16:9'
-    )
+    const [localAspectRatio, setLocalAspectRatio] = useState<AspectRatioOption>(aspectRatio ?? '16:9')
     const [localResolution, setLocalResolution] = useState<ResolutionOption>(resolution ?? '720p')
-    const [localSoundEffects, setLocalSoundEffects] = useState<SoundEffectsOption>(
-        soundEffects ?? 'with-sound'
-    )
+    const [localSoundEffects, setLocalSoundEffects] = useState<SoundEffectsOption>(soundEffects ?? 'with-sound')
 
     const externalSettingsKey = [
         open ? 'open' : 'closed',
@@ -267,22 +268,15 @@ export function StoryboardGenerateModal({
     const videoQuoteRequest = useMemo(() => {
         const projectId = Number(currentProjectId)
         const episodeId = Number(currentEpisodeId)
-        if (
-            source !== 'video' ||
-            mode !== 'generate' ||
-            !open ||
-            !Number.isFinite(projectId) ||
-            projectId <= 0
-        ) return null
+        if (source !== 'video' || mode !== 'generate' || !open || !Number.isFinite(projectId) || projectId <= 0)
+            return null
         return {
             quoteType: 'STORYBOARD_VIDEO_WITH_PROMPT',
             payload: {
                 projectId,
                 episodeId: Number.isFinite(episodeId) && episodeId >= 0 ? episodeId : 0,
                 ...(currentAgent.id ? {agentCode: currentAgent.id} : {}),
-                ...(String(videoPromptModelCode || '').trim()
-                    ? {modelCode: String(videoPromptModelCode).trim()}
-                    : {}),
+                ...(String(videoPromptModelCode || '').trim() ? {modelCode: String(videoPromptModelCode).trim()} : {}),
                 genModelName: selectedVideoModel,
                 genAspectRatio: selectedAspectRatio,
                 genResolution: selectedResolution,
@@ -325,28 +319,18 @@ export function StoryboardGenerateModal({
             route: getRouteLikeSnapshot(),
             manualAgentModelPick: true,
             overwrite: quoteOverwrite
-        }).then((submitBody) => {
-            if (!active) return
-            setScriptQuoteRequest(
-                submitBody
-                    ? {quoteType: 'STORYBOARD_SCRIPT', payload: {...submitBody}}
-                    : null
-            )
-        }).catch(() => {
-            if (active) setScriptQuoteRequest(null)
         })
+            .then((submitBody) => {
+                if (!active) return
+                setScriptQuoteRequest(submitBody ? {quoteType: 'STORYBOARD_SCRIPT', payload: {...submitBody}} : null)
+            })
+            .catch(() => {
+                if (active) setScriptQuoteRequest(null)
+            })
         return () => {
             active = false
         }
-    }, [
-        currentAgent.id,
-        mode,
-        open,
-        quoteOverwrite,
-        scriptModelCode,
-        selectedShotDensity,
-        source
-    ])
+    }, [currentAgent.id, mode, open, quoteOverwrite, scriptModelCode, selectedShotDensity, source])
     const quoteRequest = source === 'script' ? scriptQuoteRequest : videoQuoteRequest
     const generationQuote = useBillingQuote(quoteRequest)
 
@@ -385,8 +369,7 @@ export function StoryboardGenerateModal({
                 agentId: currentAgent.id,
                 shotDensity: selectedShotDensity,
                 modelCode:
-                    String(useCreationStore.getState().storyboardGenerateSettings.modelCode || '').trim() ||
-                    undefined
+                    String(useCreationStore.getState().storyboardGenerateSettings.modelCode || '').trim() || undefined
             })
         }
         onOpenChange(false)
@@ -410,8 +393,7 @@ export function StoryboardGenerateModal({
                 shotDensity: selectedShotDensity,
                 manualAgentModelPick: true,
                 modelCode:
-                    String(useCreationStore.getState().storyboardGenerateSettings.modelCode || '').trim() ||
-                    undefined
+                    String(useCreationStore.getState().storyboardGenerateSettings.modelCode || '').trim() || undefined
             })
         }
         onOpenChange(false)
@@ -438,7 +420,7 @@ export function StoryboardGenerateModal({
                 onCancel={handleCancel}
                 title={
                     isFigmaLayout ? (
-                        <ModalTitleWatermark title={modalTitle} watermark={figmaTitleWatermark}/>
+                        <ModalTitleWatermark title={modalTitle} watermark={figmaTitleWatermark} />
                     ) : (
                         <div className="modal-header">
                             <span className="modal-title">{modalTitle}</span>
@@ -451,8 +433,9 @@ export function StoryboardGenerateModal({
                     <div className="story-gen-figma">
                         <div className="story-gen-figma__grid">
                             <div className="story-gen-figma__col story-gen-figma__col--agent">
-                                <div
-                                    className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.45f4b94d')}</div>
+                                <div className="story-gen-figma__label">
+                                    {translate('components.steps.storyboard.generate.modal.45f4b94d')}
+                                </div>
                                 <div className="story-gen-extract-columns extract-columns extract-columns--1">
                                     <div className="extract-col">
                                         <div className="extract-col__head">
@@ -473,8 +456,8 @@ export function StoryboardGenerateModal({
                                                         void openAgentPicker('script')
                                                     }}
                                                 >
-                          <img src={subtractIconUrl} alt=""/>
-                        </span>
+                                                    <img src={subtractIconUrl} alt="" />
+                                                </span>
                                             ) : (
                                                 <span
                                                     className="extract-col__head-ico"
@@ -491,22 +474,29 @@ export function StoryboardGenerateModal({
                                                         void openAgentPicker('video')
                                                     }}
                                                 >
-                          <img src={subtractIconUrl} alt=""/>
-                        </span>
+                                                    <img src={subtractIconUrl} alt="" />
+                                                </span>
                                             )}
                                         </div>
                                         <div className="extract-col__box">
                                             <button
                                                 type="button"
                                                 className="extract-col__card"
-                                                onClick={() => void openAgentPicker(source === 'video' ? 'video' : 'script')}
+                                                onClick={() =>
+                                                    void openAgentPicker(source === 'video' ? 'video' : 'script')
+                                                }
                                             >
                                                 <figure className="extract-col__figure">
                                                     <div className="extract-col__img-wrap">
                                                         {currentAgent.thumbnail ? (
                                                             <ShimmerImage
                                                                 src={currentAgent.thumbnail}
-                                                                alt={currentAgent.name || translate('components.steps.storyboard.generate.modal.45f4b94d')}
+                                                                alt={
+                                                                    currentAgent.name ||
+                                                                    translate(
+                                                                        'components.steps.storyboard.generate.modal.45f4b94d'
+                                                                    )
+                                                                }
                                                                 imgClass="extract-col__img"
                                                                 wrapperClass="extract-col__img-shimmer"
                                                                 objectFit="cover"
@@ -515,23 +505,34 @@ export function StoryboardGenerateModal({
                                                             />
                                                         ) : source === 'script' && scriptAgentsLoading ? (
                                                             <div className="extract-col__img-placeholder">
-                                                                <LoadingOutlined spin/>
+                                                                <LoadingOutlined spin />
                                                             </div>
                                                         ) : (
                                                             <div className="extract-col__img-placeholder">
-                                                                <ThunderboltOutlined/>
+                                                                <ThunderboltOutlined />
                                                             </div>
                                                         )}
                                                     </div>
                                                     <figcaption className="extract-col__caption">
                                                         <div className="extract-col__name">
                                                             {source === 'script' && scriptAgentsLoading
-                                                                ? translate('components.steps.storyboard.generate.modal.cde69830')
-                                                                : currentAgent.name || translate('components.steps.storyboard.generate.modal.19bac36a')}
+                                                                ? translate(
+                                                                      'components.steps.storyboard.generate.modal.cde69830'
+                                                                  )
+                                                                : currentAgent.name ||
+                                                                  translate(
+                                                                      'components.steps.storyboard.generate.modal.19bac36a'
+                                                                  )}
                                                         </div>
                                                         <p className="extract-col__desc">
                                                             {currentAgent.desc ||
-                                                                (currentAgent.name ? translate('components.steps.storyboard.generate.modal.d85f0c79') : translate('components.steps.storyboard.generate.modal.3077fc44'))}
+                                                                (currentAgent.name
+                                                                    ? translate(
+                                                                          'components.steps.storyboard.generate.modal.d85f0c79'
+                                                                      )
+                                                                    : translate(
+                                                                          'components.steps.storyboard.generate.modal.3077fc44'
+                                                                      ))}
                                                         </p>
                                                     </figcaption>
                                                 </figure>
@@ -543,15 +544,25 @@ export function StoryboardGenerateModal({
 
                             {source === 'script' ? (
                                 <div className="story-gen-figma__col story-gen-figma__col--density">
-                                    <div
-                                        className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.395f0363')}</div>
+                                    <div className="story-gen-figma__label">
+                                        {translate('components.steps.storyboard.generate.modal.395f0363')}
+                                    </div>
                                     {!dictLoaded ? (
-                                        <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.f54539fd')}</p>
+                                        <p className="story-gen-dict-placeholder">
+                                            {translate('components.steps.storyboard.generate.modal.f54539fd')}
+                                        </p>
                                     ) : !shotDensityOptionsResolved.length ? (
-                                        <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.89d9ae34')}</p>
+                                        <p className="story-gen-dict-placeholder">
+                                            {translate('components.steps.storyboard.generate.modal.89d9ae34')}
+                                        </p>
                                     ) : (
-                                        <div className="story-gen-density-list" role="listbox"
-                                             aria-label={translate('components.steps.storyboard.generate.modal.395f0363')}>
+                                        <div
+                                            className="story-gen-density-list"
+                                            role="listbox"
+                                            aria-label={translate(
+                                                'components.steps.storyboard.generate.modal.395f0363'
+                                            )}
+                                        >
                                             {shotDensityOptionsResolved.map((opt) => (
                                                 <button
                                                     key={opt.value}
@@ -574,15 +585,25 @@ export function StoryboardGenerateModal({
                                 </div>
                             ) : source === 'video' ? (
                                 <div className="story-gen-figma__col story-gen-figma__col--video">
-                                    <div
-                                        className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.7b1529c8')}</div>
+                                    <div className="story-gen-figma__label">
+                                        {translate('components.steps.storyboard.generate.modal.7b1529c8')}
+                                    </div>
                                     {!dictLoaded ? (
-                                        <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.f54539fd')}</p>
+                                        <p className="story-gen-dict-placeholder">
+                                            {translate('components.steps.storyboard.generate.modal.f54539fd')}
+                                        </p>
                                     ) : !videoModelOptionsResolved.length ? (
-                                        <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.89d9ae34')}</p>
+                                        <p className="story-gen-dict-placeholder">
+                                            {translate('components.steps.storyboard.generate.modal.89d9ae34')}
+                                        </p>
                                     ) : (
-                                        <div className="story-gen-vm-grid" role="listbox"
-                                             aria-label={translate('components.steps.storyboard.generate.modal.7b1529c8')}>
+                                        <div
+                                            className="story-gen-vm-grid"
+                                            role="listbox"
+                                            aria-label={translate(
+                                                'components.steps.storyboard.generate.modal.7b1529c8'
+                                            )}
+                                        >
                                             {videoModelOptionsResolved.map((m) => (
                                                 <button
                                                     key={m.id}
@@ -600,11 +621,13 @@ export function StoryboardGenerateModal({
                                                         {m.tag ? (
                                                             <span className="story-gen-vm-card__tag">{m.tag}</span>
                                                         ) : (
-                                                            <div className="story-gen-vm-card__tag-spacer"
-                                                                 aria-hidden="true"/>
+                                                            <div
+                                                                className="story-gen-vm-card__tag-spacer"
+                                                                aria-hidden="true"
+                                                            />
                                                         )}
                                                         <div className="story-gen-vm-card__icon-wrap">
-                                                            <m.icon className="story-gen-vm-card__icon-el"/>
+                                                            <m.icon className="story-gen-vm-card__icon-el" />
                                                         </div>
                                                     </div>
                                                     <div className="story-gen-vm-card__name">{m.name}</div>
@@ -612,8 +635,8 @@ export function StoryboardGenerateModal({
                                                     <div className="story-gen-vm-card__costs">
                                                         {m.cost.map((c, i) => (
                                                             <span key={i} className="story-gen-vm-card__cost">
-                                {c}
-                              </span>
+                                                                {c}
+                                                            </span>
                                                         ))}
                                                     </div>
                                                 </button>
@@ -623,8 +646,9 @@ export function StoryboardGenerateModal({
 
                                     <div className="story-gen-video-select-row">
                                         <div className="story-gen-video-field story-gen-video-field--select">
-                                            <div
-                                                className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.e0b9174a')}</div>
+                                            <div className="story-gen-video-field__label">
+                                                {translate('components.steps.storyboard.generate.modal.e0b9174a')}
+                                            </div>
                                             <Select
                                                 value={selectedAspectRatio}
                                                 onChange={(v) => setLocalAspectRatio(v)}
@@ -632,13 +656,16 @@ export function StoryboardGenerateModal({
                                                 {...videoSelectPopupProps}
                                                 options={aspectRatioOptionsResolved}
                                                 disabled={!aspectRatioOptionsResolved.length}
-                                                notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
+                                                notFoundContent={translate(
+                                                    'components.steps.storyboard.generate.modal.89d9ae34'
+                                                )}
                                                 size="large"
                                             />
                                         </div>
                                         <div className="story-gen-video-field story-gen-video-field--select">
-                                            <div
-                                                className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.fc11012b')}</div>
+                                            <div className="story-gen-video-field__label">
+                                                {translate('components.steps.storyboard.generate.modal.fc11012b')}
+                                            </div>
                                             <Select
                                                 value={selectedResolution}
                                                 onChange={(v) => setLocalResolution(v)}
@@ -646,13 +673,16 @@ export function StoryboardGenerateModal({
                                                 {...videoSelectPopupProps}
                                                 options={resolutionOptionsResolved}
                                                 disabled={!resolutionOptionsResolved.length}
-                                                notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
+                                                notFoundContent={translate(
+                                                    'components.steps.storyboard.generate.modal.89d9ae34'
+                                                )}
                                                 size="large"
                                             />
                                         </div>
                                         <div className="story-gen-video-field story-gen-video-field--select">
-                                            <div
-                                                className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.a32233bb')}</div>
+                                            <div className="story-gen-video-field__label">
+                                                {translate('components.steps.storyboard.generate.modal.a32233bb')}
+                                            </div>
                                             <Select
                                                 value={selectedSoundEffects}
                                                 onChange={(v) => setLocalSoundEffects(v)}
@@ -660,7 +690,9 @@ export function StoryboardGenerateModal({
                                                 {...videoSelectPopupProps}
                                                 options={soundEffectsOptionsResolved}
                                                 disabled={!soundEffectsOptionsResolved.length}
-                                                notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
+                                                notFoundContent={translate(
+                                                    'components.steps.storyboard.generate.modal.89d9ae34'
+                                                )}
                                                 size="large"
                                             />
                                         </div>
@@ -679,8 +711,9 @@ export function StoryboardGenerateModal({
                                     className="billing-quote-hint--submit"
                                 />
                                 <Button className="story-gen-figma__btn-cancel" size="large" onClick={handleCancel}>
-                                    <div
-                                        className="text-gradient">{translate('components.steps.storyboard.generate.modal.000894d0')}</div>
+                                    <div className="text-gradient">
+                                        {translate('components.steps.storyboard.generate.modal.000894d0')}
+                                    </div>
                                 </Button>
                                 {mode === 'settings' ? (
                                     <Button
@@ -689,7 +722,8 @@ export function StoryboardGenerateModal({
                                         className="story-gen-figma__btn-ok"
                                         onClick={handleSaveSettings}
                                     >
-                                        {translate('components.steps.storyboard.generate.modal.bb6aee5b')}</Button>
+                                        {translate('components.steps.storyboard.generate.modal.bb6aee5b')}
+                                    </Button>
                                 ) : (
                                     <Button
                                         type="primary"
@@ -697,7 +731,8 @@ export function StoryboardGenerateModal({
                                         className="story-gen-figma__btn-ok"
                                         onClick={handleConfirm}
                                     >
-                                        {translate('components.steps.storyboard.generate.modal.276b46df')}</Button>
+                                        {translate('components.steps.storyboard.generate.modal.276b46df')}
+                                    </Button>
                                 )}
                             </div>
                         </div>

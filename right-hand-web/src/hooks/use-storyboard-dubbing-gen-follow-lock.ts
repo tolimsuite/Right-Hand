@@ -1,13 +1,10 @@
-const inflightPromises = new Map<string, { storyboardId: number; promise: Promise<void> }>()
+const inflightPromises = new Map<string, {storyboardId: number; promise: Promise<void>}>()
 
 function followKey(storyboardId: number, scopeKey?: string): string {
     return `${String(scopeKey || '__legacy__').trim()}::${storyboardId}`
 }
 
-export function isStoryboardDubbingGenFollowActive(
-    storyboardId: number,
-    scopeKey?: string
-): boolean {
+export function isStoryboardDubbingGenFollowActive(storyboardId: number, scopeKey?: string): boolean {
     const sid = Number(storyboardId)
     if (!Number.isFinite(sid) || sid <= 0) return false
     if (scopeKey) return inflightPromises.has(followKey(sid, scopeKey))

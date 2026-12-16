@@ -6,7 +6,11 @@ const MAX_BYTES = 1_000_000
 function rejectSecrets(value: unknown): void {
     if (!value || typeof value !== 'object') return
     for (const [key, item] of Object.entries(value)) {
-        if (/^(authorization|password|accessToken|refreshToken|apiKey|aesKey|privateKey|canvasToken|mainToken|token)$/i.test(key)) {
+        if (
+            /^(authorization|password|accessToken|refreshToken|apiKey|aesKey|privateKey|canvasToken|mainToken|token)$/i.test(
+                key
+            )
+        ) {
             throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.durable.storage.caed4972'))
         }
         rejectSecrets(item)
@@ -16,9 +20,10 @@ function rejectSecrets(value: unknown): void {
 export function readAssistantDurable<T>(key: string): T | null {
     const raw = localStorage.getItem(key)
     if (!raw) return null
-    if (raw.length > MAX_BYTES) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.durable.storage.deab7cc0'))
+    if (raw.length > MAX_BYTES)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.durable.storage.deab7cc0'))
     try {
-        const envelope = JSON.parse(raw) as { version?: number; value?: T }
+        const envelope = JSON.parse(raw) as {version?: number; value?: T}
         if (envelope.version !== 2 || !envelope.value || typeof envelope.value !== 'object') throw new Error()
         rejectSecrets(envelope.value)
         return envelope.value
@@ -30,7 +35,8 @@ export function readAssistantDurable<T>(key: string): T | null {
 export function writeAssistantDurable(key: string, value: unknown): void {
     rejectSecrets(value)
     const raw = JSON.stringify({version: 2, value})
-    if (raw.length > MAX_BYTES) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.durable.storage.99381493'))
+    if (raw.length > MAX_BYTES)
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.durable.storage.99381493'))
     try {
         localStorage.setItem(key, raw)
         if (localStorage.getItem(key) !== raw) throw new Error()

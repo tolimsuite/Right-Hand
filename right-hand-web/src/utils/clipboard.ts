@@ -1,10 +1,5 @@
 export async function copyPlainText(text: string): Promise<boolean> {
-    if (
-        !text ||
-        typeof window === 'undefined' ||
-        typeof document === 'undefined' ||
-        typeof navigator === 'undefined'
-    ) {
+    if (!text || typeof window === 'undefined' || typeof document === 'undefined' || typeof navigator === 'undefined') {
         return false
     }
 
@@ -12,8 +7,7 @@ export async function copyPlainText(text: string): Promise<boolean> {
         try {
             await navigator.clipboard.writeText(text)
             return true
-        } catch {
-        }
+        } catch {}
     }
 
     if (!document.body || typeof document.execCommand !== 'function') return false

@@ -34,11 +34,7 @@ function addMenuItem(kind: NodeKind, labelKey: string): AddMenuItem {
     }
 }
 
-function addMenuGroup(
-    labelKey: string,
-    descriptionKey: string,
-    children: AddMenuItem[]
-): AddMenuGroup {
+function addMenuGroup(labelKey: string, descriptionKey: string, children: AddMenuItem[]): AddMenuGroup {
     return {
         id: 'library',
         labelKey,
@@ -61,14 +57,10 @@ export const ADD_MENU: AddMenuEntry[] = [
     addMenuItem('text', 'components.utils.studio.catalog.2a405997'),
     addMenuItem('storyboard_script', 'components.utils.studio.catalog.e84170b9'),
     addMenuItem('director', 'components.utils.studio.catalog.2c6bdb8a'),
-    addMenuGroup(
-        'components.utils.studio.node.kind.ae26058f',
-        'components.utils.studio.node.kind.f08876fc',
-        [
-            addMenuItem('style_library', 'components.utils.studio.catalog.5b74deba'),
-            addMenuItem('official_asset', 'components.utils.studio.catalog.dd1b191c')
-        ]
-    ),
+    addMenuGroup('components.utils.studio.node.kind.ae26058f', 'components.utils.studio.node.kind.f08876fc', [
+        addMenuItem('style_library', 'components.utils.studio.catalog.5b74deba'),
+        addMenuItem('official_asset', 'components.utils.studio.catalog.dd1b191c')
+    ]),
     addMenuItem('voice', 'components.utils.studio.catalog.4ff8df03'),
     addMenuItem('note', 'components.utils.studio.catalog.593cfdc4')
 ]

@@ -30,9 +30,7 @@ export async function resolveOngoingSettingCardModalTask(
 
     const modalSourceImageIds = ctx.localSceneImages
         .get()
-        .map((img) =>
-            Number((img as { rpsImageId?: number; id?: number })?.rpsImageId ?? (img as { id?: number })?.id)
-        )
+        .map((img) => Number((img as {rpsImageId?: number; id?: number})?.rpsImageId ?? (img as {id?: number})?.id))
         .filter((id) => Number.isFinite(id) && id > 0)
 
     for (const row of preloadedRows) {
@@ -43,13 +41,12 @@ export async function resolveOngoingSettingCardModalTask(
         const tid = Number(row.id)
         if (!Number.isFinite(tid) || tid <= 0) continue
 
-        let snapshotRec: { inputSnapshot?: string | null; taskType?: string | null } = row
+        let snapshotRec: {inputSnapshot?: string | null; taskType?: string | null} = row
         if (!row.inputSnapshot) {
             try {
                 snapshotRec = await loadTaskDetail(tid)
                 if (!isCurrent()) return null
-            } catch {
-            }
+            } catch {}
         }
 
         const batchImageIds = parseImageIdsFromTaskInputSnapshot(snapshotRec.inputSnapshot)
@@ -60,7 +57,7 @@ export async function resolveOngoingSettingCardModalTask(
         if (batchImageIds.length && !batchImageIds.includes(sourceImageId)) continue
 
         const imgIdx = ctx.resolveImageIdxByRpsImageId(sourceImageId)
-        const rowAtIdx = ctx.localSceneImages.get()[imgIdx] as { rpsImageId?: number } | undefined
+        const rowAtIdx = ctx.localSceneImages.get()[imgIdx] as {rpsImageId?: number} | undefined
         if (Number(rowAtIdx?.rpsImageId) !== sourceImageId) continue
 
         return {
@@ -123,13 +120,12 @@ export async function resolveFallbackSceneModalSseTask(
         const tid = Number(row.id)
         if (!Number.isFinite(tid) || tid <= 0) continue
 
-        let snapshotRec: { inputSnapshot?: string | null; taskType?: string | null } = row
+        let snapshotRec: {inputSnapshot?: string | null; taskType?: string | null} = row
         if (!row.inputSnapshot) {
             try {
                 snapshotRec = await loadTaskDetail(tid)
                 if (!isCurrent()) return null
-            } catch {
-            }
+            } catch {}
         }
         if (!taskSnapshotMatchesModalFormIds(snapshotRec, formIdSet)) continue
 
@@ -138,11 +134,7 @@ export async function resolveFallbackSceneModalSseTask(
             parseFormIdFromTaskSnapshot(snapshotRec.inputSnapshot)
 
         const currentFormId = ctx.resolveFormIdForSceneIndex(sceneIdx)
-        if (
-            currentFormId != null &&
-            matchedFormId != null &&
-            Number(matchedFormId) !== Number(currentFormId)
-        ) {
+        if (currentFormId != null && matchedFormId != null && Number(matchedFormId) !== Number(currentFormId)) {
             continue
         }
 

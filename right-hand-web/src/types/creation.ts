@@ -126,7 +126,7 @@ export interface StoryboardVideoPanel {
     videoMode?: string
     detailDescription?: string
     finalVideoUrl?: string | null
-    videos?: Array<{ id: string; url?: string; title?: string; [key: string]: any }>
+    videos?: Array<{id: string; url?: string; title?: string; [key: string]: any}>
     generating?: boolean
     generateError?: string
 }

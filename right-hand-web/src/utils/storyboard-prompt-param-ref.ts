@@ -40,16 +40,28 @@ function sectionLabels(...keys: string[]): string[] {
     return Array.from(new Set(keys.flatMap(localeMessageValues)))
 }
 
-type LabeledFieldDef = { paramType: PromptParamType; labels: string[] }
+type LabeledFieldDef = {paramType: PromptParamType; labels: string[]}
 
 const IMAGE_LABELED_FIELD_DEFS: LabeledFieldDef[] = [
-    {paramType: PROMPT_TYPE.composition, labels: sectionLabels(SECTION_KEYS.compositionLong, SECTION_KEYS.compositionShort)},
+    {
+        paramType: PROMPT_TYPE.composition,
+        labels: sectionLabels(SECTION_KEYS.compositionLong, SECTION_KEYS.compositionShort)
+    },
     {paramType: PROMPT_TYPE.shot_size, labels: sectionLabels(SECTION_KEYS.shotSize)},
-    {paramType: PROMPT_TYPE.camera_angle, labels: sectionLabels(SECTION_KEYS.cameraAngleLong, SECTION_KEYS.cameraAngleShort)},
-    {paramType: PROMPT_TYPE.focal_length, labels: sectionLabels(SECTION_KEYS.focalLengthLong, SECTION_KEYS.focalLengthShort)},
+    {
+        paramType: PROMPT_TYPE.camera_angle,
+        labels: sectionLabels(SECTION_KEYS.cameraAngleLong, SECTION_KEYS.cameraAngleShort)
+    },
+    {
+        paramType: PROMPT_TYPE.focal_length,
+        labels: sectionLabels(SECTION_KEYS.focalLengthLong, SECTION_KEYS.focalLengthShort)
+    },
     {paramType: PROMPT_TYPE.color_tone, labels: sectionLabels(SECTION_KEYS.colorToneLong, SECTION_KEYS.colorToneShort)},
     {paramType: PROMPT_TYPE.lighting, labels: sectionLabels(SECTION_KEYS.lighting)},
-    {paramType: PROMPT_TYPE.exposure_blur, labels: sectionLabels(SECTION_KEYS.exposureBlurLong, SECTION_KEYS.exposureBlurShort)}
+    {
+        paramType: PROMPT_TYPE.exposure_blur,
+        labels: sectionLabels(SECTION_KEYS.exposureBlurLong, SECTION_KEYS.exposureBlurShort)
+    }
 ]
 
 const IMAGE_SECTION_STOP_LABELS = sectionLabels(
@@ -75,7 +87,10 @@ const IMAGE_SECTION_STOP_LABELS = sectionLabels(
 
 const VIDEO_LABELED_FIELD_DEFS: LabeledFieldDef[] = [
     {paramType: PROMPT_TYPE.camera_movement, labels: sectionLabels(SECTION_KEYS.cameraMovement)},
-    {paramType: PROMPT_TYPE.shooting_technique, labels: sectionLabels(SECTION_KEYS.specialShootingTechnique, SECTION_KEYS.shootingTechniqueShort)}
+    {
+        paramType: PROMPT_TYPE.shooting_technique,
+        labels: sectionLabels(SECTION_KEYS.specialShootingTechnique, SECTION_KEYS.shootingTechniqueShort)
+    }
 ]
 
 const VIDEO_SECTION_STOP_LABELS = sectionLabels(
@@ -109,7 +124,7 @@ function extractLabeledSectionBody(
     plain: string,
     fieldLabel: string,
     stopLabels: string[]
-): { body: string; bodyStart: number; bodyEnd: number } | null {
+): {body: string; bodyStart: number; bodyEnd: number} | null {
     const idx = plain.indexOf(fieldLabel)
     if (idx < 0 || !isLabeledSectionHeader(plain, fieldLabel, idx)) return null
 
@@ -140,7 +155,7 @@ function extractLabeledSectionBody(
 function matchParamOptionInFragment(
     fragment: string,
     group: PromptParamGroup
-): { option: PromptParamOption; matchedPhrase: string } | null {
+): {option: PromptParamOption; matchedPhrase: string} | null {
     const text = String(fragment || '').trim()
     if (!text) return null
 
@@ -183,7 +198,7 @@ function expandParamPhraseRangeInPlain(
     text: string,
     phraseStart: number,
     phraseEnd: number
-): { start: number; end: number } {
+): {start: number; end: number} {
     let start = phraseStart
     const end = phraseEnd
     while (start > 0) {
@@ -227,11 +242,7 @@ function collectLabeledParamRefRanges(
             const ref = selectionToParamRef(field.paramType, match.option)
             if (!ref) continue
 
-            const expanded = expandParamPhraseRangeInPlain(
-                text,
-                phraseStart,
-                phraseStart + match.matchedPhrase.length
-            )
+            const expanded = expandParamPhraseRangeInPlain(text, phraseStart, phraseStart + match.matchedPhrase.length)
             if (expanded.end > section.bodyEnd) continue
 
             ranges.push({
@@ -252,8 +263,8 @@ function extractLabeledParamSelectionsFromPlain(
     groups: PromptParamGroup[],
     fieldDefs: LabeledFieldDef[],
     stopLabels: string[]
-): Partial<Record<PromptParamType, { key: string; value: string }>> {
-    const result: Partial<Record<PromptParamType, { key: string; value: string }>> = {
+): Partial<Record<PromptParamType, {key: string; value: string}>> {
+    const result: Partial<Record<PromptParamType, {key: string; value: string}>> = {
         ...extractParamSelectionsFromPlain(plain, groups)
     }
 
@@ -276,53 +287,33 @@ function extractLabeledParamSelectionsFromPlain(
     return result
 }
 
-function plainHasLabeledParamFields(
-    plain: string,
-    fieldDefs: LabeledFieldDef[],
-    stopLabels: string[]
-): boolean {
+function plainHasLabeledParamFields(plain: string, fieldDefs: LabeledFieldDef[], stopLabels: string[]): boolean {
     const text = String(plain || '')
     return fieldDefs.some((field) =>
         field.labels.some((label) => extractLabeledSectionBody(text, label, stopLabels) != null)
     )
 }
 
-export function collectImageLabeledParamRefRanges(
-    plain: string,
-    groups: PromptParamGroup[]
-): ParamRefTextRange[] {
+export function collectImageLabeledParamRefRanges(plain: string, groups: PromptParamGroup[]): ParamRefTextRange[] {
     return collectLabeledParamRefRanges(plain, groups, IMAGE_LABELED_FIELD_DEFS, IMAGE_SECTION_STOP_LABELS)
 }
 
-export function collectVideoLabeledParamRefRanges(
-    plain: string,
-    groups: PromptParamGroup[]
-): ParamRefTextRange[] {
+export function collectVideoLabeledParamRefRanges(plain: string, groups: PromptParamGroup[]): ParamRefTextRange[] {
     return collectLabeledParamRefRanges(plain, groups, VIDEO_LABELED_FIELD_DEFS, VIDEO_SECTION_STOP_LABELS)
 }
 
 export function extractImagePromptParamSelectionsFromPlain(
     plain: string,
     groups: PromptParamGroup[]
-): Partial<Record<PromptParamType, { key: string; value: string }>> {
-    return extractLabeledParamSelectionsFromPlain(
-        plain,
-        groups,
-        IMAGE_LABELED_FIELD_DEFS,
-        IMAGE_SECTION_STOP_LABELS
-    )
+): Partial<Record<PromptParamType, {key: string; value: string}>> {
+    return extractLabeledParamSelectionsFromPlain(plain, groups, IMAGE_LABELED_FIELD_DEFS, IMAGE_SECTION_STOP_LABELS)
 }
 
 export function extractVideoPromptParamSelectionsFromPlain(
     plain: string,
     groups: PromptParamGroup[]
-): Partial<Record<PromptParamType, { key: string; value: string }>> {
-    return extractLabeledParamSelectionsFromPlain(
-        plain,
-        groups,
-        VIDEO_LABELED_FIELD_DEFS,
-        VIDEO_SECTION_STOP_LABELS
-    )
+): Partial<Record<PromptParamType, {key: string; value: string}>> {
+    return extractLabeledParamSelectionsFromPlain(plain, groups, VIDEO_LABELED_FIELD_DEFS, VIDEO_SECTION_STOP_LABELS)
 }
 
 export function plainHasImageLabeledParamFields(plain: string): boolean {
@@ -336,8 +327,8 @@ export function plainHasVideoLabeledParamFields(plain: string): boolean {
 export function extractParamSelectionsFromPlain(
     plain: string,
     groups: PromptParamGroup[]
-): Partial<Record<PromptParamType, { key: string; value: string }>> {
-    const result: Partial<Record<PromptParamType, { key: string; value: string }>> = {}
+): Partial<Record<PromptParamType, {key: string; value: string}>> {
+    const result: Partial<Record<PromptParamType, {key: string; value: string}>> = {}
     if (!plain?.includes('@')) return result
 
     const stripped = plain.replace(promptPlaceholderTokenRegex('image'), ' ')

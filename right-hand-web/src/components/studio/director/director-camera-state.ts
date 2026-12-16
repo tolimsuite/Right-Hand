@@ -1,6 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
-import type {DirectorCamera, DirectorLensSpec, DirectorSceneData} from "@/types"
-import {normalizeDirectorLensSpec} from "@/utils/studio/director-camera-catalog"
+import type {DirectorCamera, DirectorLensSpec, DirectorSceneData} from '@/types'
+import {normalizeDirectorLensSpec} from '@/utils/studio/director-camera-catalog'
 
 export interface DirectorCameraEntityState {
     id: string
@@ -12,15 +12,19 @@ export interface DirectorCameraEntityState {
 
 export function listDirectorAuthoredCameras(scene: DirectorSceneData) {
     return [
-        ...(scene.mainCameraPresent === false ? [] : [{
-            id: 'main-camera',
-            name: translateGlobal('components.studio.director.director.camera.state.bf595450'),
-            camera: scene.camera,
-            lens: scene.mainCameraLens,
-            visible: scene.mainCameraVisible,
-            locked: scene.mainCameraLocked,
-        }]),
-        ...(scene.cameraBookmarks ?? []),
+        ...(scene.mainCameraPresent === false
+            ? []
+            : [
+                  {
+                      id: 'main-camera',
+                      name: translateGlobal('components.studio.director.director.camera.state.bf595450'),
+                      camera: scene.camera,
+                      lens: scene.mainCameraLens,
+                      visible: scene.mainCameraVisible,
+                      locked: scene.mainCameraLocked
+                  }
+              ]),
+        ...(scene.cameraBookmarks ?? [])
     ]
 }
 
@@ -56,10 +60,7 @@ export function isDirectorActiveCameraLocked(scene: DirectorSceneData): boolean 
     return isDirectorCameraLocked(scene, resolveDirectorActiveCameraId(scene))
 }
 
-export function shouldEnableDirectorOrbitControls(
-    scene: DirectorSceneData,
-    viewMode: 'director' | 'camera'
-): boolean {
+export function shouldEnableDirectorOrbitControls(scene: DirectorSceneData, viewMode: 'director' | 'camera'): boolean {
     return viewMode === 'director' || !isDirectorActiveCameraLocked(scene)
 }
 
@@ -77,28 +78,31 @@ export function updateDirectorCameraEntity(
     if (!scene.cameraBookmarks?.some((item) => item.id === cameraId)) return scene
     return {
         ...scene,
-        cameraBookmarks: scene.cameraBookmarks.map((item) => item.id === cameraId ? {...item, camera} : item)
+        cameraBookmarks: scene.cameraBookmarks.map((item) => (item.id === cameraId ? {...item, camera} : item))
     }
 }
 
 export function resolveDirectorCameraLens(scene: DirectorSceneData, cameraId: string): DirectorLensSpec {
-    const lens = cameraId === 'main-camera'
-        ? scene.mainCameraLens
-        : scene.cameraBookmarks?.find((item) => item.id === cameraId)?.lens
+    const lens =
+        cameraId === 'main-camera'
+            ? scene.mainCameraLens
+            : scene.cameraBookmarks?.find((item) => item.id === cameraId)?.lens
     return normalizeDirectorLensSpec(lens)
 }
 
 export function updateDirectorCameraLens(
     scene: DirectorSceneData,
     cameraId: string,
-    lens: DirectorLensSpec,
+    lens: DirectorLensSpec
 ): DirectorSceneData {
     const normalized = normalizeDirectorLensSpec(lens)
     if (cameraId === 'main-camera') return {...scene, mainCameraLens: normalized}
     if (!scene.cameraBookmarks?.some((item) => item.id === cameraId)) return scene
     return {
         ...scene,
-        cameraBookmarks: scene.cameraBookmarks.map((item) => item.id === cameraId ? {...item, lens: normalized} : item),
+        cameraBookmarks: scene.cameraBookmarks.map((item) =>
+            item.id === cameraId ? {...item, lens: normalized} : item
+        )
     }
 }
 
@@ -111,13 +115,13 @@ export function resolveDirectorCameraAimObjectId(scene: DirectorSceneData, camer
 export function updateDirectorCameraAimObjectId(
     scene: DirectorSceneData,
     cameraId: string,
-    aimObjectId?: string,
+    aimObjectId?: string
 ): DirectorSceneData {
     if (cameraId === 'main-camera') return {...scene, mainCameraAimObjectId: aimObjectId}
     if (!scene.cameraBookmarks?.some((item) => item.id === cameraId)) return scene
     return {
         ...scene,
-        cameraBookmarks: scene.cameraBookmarks.map((item) => item.id === cameraId ? {...item, aimObjectId} : item),
+        cameraBookmarks: scene.cameraBookmarks.map((item) => (item.id === cameraId ? {...item, aimObjectId} : item))
     }
 }
 
@@ -127,7 +131,7 @@ export function listDirectorCameraEntities(scene: DirectorSceneData): DirectorCa
         camera: camera.camera,
         lens: resolveDirectorCameraLens(scene, camera.id),
         visible: camera.visible !== false,
-        locked: camera.locked === true,
+        locked: camera.locked === true
     }))
     const activeId = resolveDirectorActiveCameraId(scene)
     const ordered = [...entities].sort((left, right) => Number(right.id === activeId) - Number(left.id === activeId))

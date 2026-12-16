@@ -7,7 +7,7 @@ import {
     LOCAL_ASSET_LIBRARY_STORAGE_KEY,
     localAssetSearchText,
     readLocalAssetLibrary,
-    writeLocalAssetLibrary,
+    writeLocalAssetLibrary
 } from './local-asset-library'
 
 function createStorage(values: Record<string, string> = {}): Storage {
@@ -33,26 +33,28 @@ describe('local asset library storage', () => {
         const storage = createStorage()
         writeLocalAssetLibrary(storage, {
             version: 1,
-            assets: [{
-                id: 'asset-1',
-                kind: 'image',
-                category: 'environment',
-                title: '雨夜街景',
-                coverUrl: '',
-                tags: ['霓虹', ''],
-                source: '本地示例',
-                status: 'confirmed',
-                createdAt: '2026-12-01T10:00:00.000Z',
-                updatedAt: '2026-12-01T10:00:00.000Z',
-                data: {
-                    dataUrl: 'data:image/png;base64,abc',
-                    width: 1024,
-                    height: 768,
-                    bytes: 2048,
-                    mimeType: 'image/png'
-                },
-            }],
-            folders: [{id: 'folder-1', name: '场景参考', createdAt: '2026-12-01T10:00:00.000Z'}],
+            assets: [
+                {
+                    id: 'asset-1',
+                    kind: 'image',
+                    category: 'environment',
+                    title: '雨夜街景',
+                    coverUrl: '',
+                    tags: ['霓虹', ''],
+                    source: '本地示例',
+                    status: 'confirmed',
+                    createdAt: '2026-12-01T10:00:00.000Z',
+                    updatedAt: '2026-12-01T10:00:00.000Z',
+                    data: {
+                        dataUrl: 'data:image/png;base64,abc',
+                        width: 1024,
+                        height: 768,
+                        bytes: 2048,
+                        mimeType: 'image/png'
+                    }
+                }
+            ],
+            folders: [{id: 'folder-1', name: '场景参考', createdAt: '2026-12-01T10:00:00.000Z'}]
         })
         const library = readLocalAssetLibrary(storage)
         expect(library.assets).toHaveLength(1)
@@ -62,8 +64,12 @@ describe('local asset library storage', () => {
 
     it('returns an empty library for missing or malformed data', () => {
         expect(readLocalAssetLibrary(createStorage())).toEqual(createEmptyLocalAssetLibrary())
-        expect(readLocalAssetLibrary(createStorage({[LOCAL_ASSET_LIBRARY_STORAGE_KEY]: 'not-json'}))).toEqual(createEmptyLocalAssetLibrary())
-        expect(readLocalAssetLibrary(createStorage({[LOCAL_ASSET_LIBRARY_STORAGE_KEY]: JSON.stringify({version: 2})}))).toEqual(createEmptyLocalAssetLibrary())
+        expect(readLocalAssetLibrary(createStorage({[LOCAL_ASSET_LIBRARY_STORAGE_KEY]: 'not-json'}))).toEqual(
+            createEmptyLocalAssetLibrary()
+        )
+        expect(
+            readLocalAssetLibrary(createStorage({[LOCAL_ASSET_LIBRARY_STORAGE_KEY]: JSON.stringify({version: 2})}))
+        ).toEqual(createEmptyLocalAssetLibrary())
     })
 
     it('drops invalid assets while keeping valid entries', () => {
@@ -79,10 +85,10 @@ describe('local asset library storage', () => {
                         category: 'other',
                         status: 'archived',
                         data: {content: '正文'}
-                    },
+                    }
                 ],
-                folders: [{id: '', name: ''}],
-            }),
+                folders: [{id: '', name: ''}]
+            })
         })
         const library = readLocalAssetLibrary(storage)
         expect(library.assets.map((asset) => asset.id)).toEqual(['good'])
@@ -112,7 +118,7 @@ describe('local asset library helpers', () => {
             status: 'confirmed',
             createdAt: '2026-12-01T10:00:00.000Z',
             updatedAt: '2026-12-01T10:00:00.000Z',
-            data: {content: '冷峻的剑客'},
+            data: {content: '冷峻的剑客'}
         })
         expect(text).toContain('角色设定')
         expect(text).toContain('冷峻的剑客')
@@ -134,7 +140,7 @@ describe('local asset library helpers', () => {
             tags: [],
             createdAt: '2026-12-01T10:00:00.000Z',
             updatedAt: '2026-12-01T10:00:00.000Z',
-            data: {content: '四个字的'},
+            data: {content: '四个字的'}
         }
         expect(assetBytes(text)).toBe(4)
         expect(assetMediaUrl(text)).toBe('')

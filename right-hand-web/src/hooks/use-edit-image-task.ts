@@ -38,17 +38,17 @@ export type EditImageTaskProgress = {
     processedCount?: number
     successCount?: number
     totalCount?: number
-    items?: Array<{ imageId: number; imageUrl: string }>
+    items?: Array<{imageId: number; imageUrl: string}>
 }
 
 export type EditImageTaskResult =
     | {
-    ok: true
-    items: Array<{ imageId: number; imageUrl: string }>
-    failCount?: number
-    failedItems?: Array<{ index: number; message: string }>
-}
-    | { ok: false; errorMessage: string; deferred?: boolean }
+          ok: true
+          items: Array<{imageId: number; imageUrl: string}>
+          failCount?: number
+          failedItems?: Array<{index: number; message: string}>
+      }
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export function formatCreationImageProgressText(p: EditImageTaskProgress): string {
     const live = String(p.message || p.stepTitle || '').trim()
@@ -57,12 +57,12 @@ export function formatCreationImageProgressText(p: EditImageTaskProgress): strin
         typeof p.processedCount === 'number'
             ? p.processedCount
             : typeof p.successCount === 'number'
-                ? p.successCount
-                : undefined
+              ? p.successCount
+              : undefined
     if (total != null && processed != null && total > 0) {
         const countText = translateGlobal('components.supporting.hooks.use.edit.image.task.d8ee049b', {
-            p0: (processed) ?? '',
-            p1: (total) ?? ''
+            p0: processed ?? '',
+            p1: total ?? ''
         })
         return live && matchesLocalizedPattern(live, 'components.utils.match.edit_image_task.eta', 'i')
             ? `${countText} ${live}`
@@ -80,13 +80,11 @@ function mapStreamProgress(raw: Record<string, unknown>): EditImageTaskProgress 
             typeof raw.processedCount === 'number'
                 ? raw.processedCount
                 : typeof raw.currentCount === 'number'
-                    ? raw.currentCount
-                    : undefined,
+                  ? raw.currentCount
+                  : undefined,
         successCount: typeof raw.successCount === 'number' ? raw.successCount : undefined,
         totalCount: typeof raw.totalCount === 'number' ? raw.totalCount : undefined,
-        items: Array.isArray(raw.items)
-            ? (raw.items as Array<{ imageId: number; imageUrl: string }>)
-            : undefined
+        items: Array.isArray(raw.items) ? (raw.items as Array<{imageId: number; imageUrl: string}>) : undefined
     }
 }
 
@@ -100,20 +98,13 @@ export async function runEditImageTask(payload: {
     size: string
     imageCount: number
     onProgress?: (p: EditImageTaskProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
 }): Promise<EditImageTaskResult> {
-    const {
-        formId,
-        genMode,
-        referenceImages,
-        prompt,
-        modelCode,
-        aspectRatio,
-        size,
-        imageCount
-    } = payload
+    const {formId, genMode, referenceImages, prompt, modelCode, aspectRatio, size, imageCount} = payload
 
-    const mode = String(genMode || '').trim().toLowerCase() as FormCreationImageGenMode
+    const mode = String(genMode || '')
+        .trim()
+        .toLowerCase() as FormCreationImageGenMode
     const refList = (referenceImages ?? []).map((u) => String(u || '').trim()).filter(Boolean)
 
     if (mode === 'edit' && refList.length === 0) {
@@ -141,8 +132,10 @@ export async function runEditImageTask(payload: {
             }
         }
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.0c8567ce'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.0c8567ce')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -173,9 +166,7 @@ function resultFromStreamTerminal(r: TaskStreamResult): EditImageTaskResult | nu
     return null
 }
 
-function resultFromTaskDetail(
-    d: Awaited<ReturnType<typeof fetchUserTaskDetailOnce>>
-): EditImageTaskResult | null {
+function resultFromTaskDetail(d: Awaited<ReturnType<typeof fetchUserTaskDetailOnce>>): EditImageTaskResult | null {
     if (!d) return null
     const st = normalizeTaskStatus(d.status)
     if (st === 'SUCCEEDED' || st === 'PARTIAL_FAILED') {
@@ -191,7 +182,9 @@ function resultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.edit.image.task.55d79574'))
+            errorMessage: String(
+                d.errorMessage || translateGlobal('components.supporting.hooks.use.edit.image.task.55d79574')
+            )
         }
     }
     return null
@@ -258,7 +251,9 @@ export async function followEditImageTask(payload: {
 
         return {ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.054c5146')}
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.b8d7370e'))
+        const msg = String(
+            (e as Error)?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.b8d7370e')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

@@ -15,58 +15,66 @@ export interface AssistantModelSelection {
     providerCode?: string
 }
 
-export type AssistantContextRef = {
-    kind: 'PREVIZ_EDITOR'
-    previzProjectId: string
-    objectId: string
-    contentHash: string
-    label?: string
-} | {
-    kind: 'PREVIZ_IMAGE'
-    previzProjectId: string
-    objectId: string
-    contentHash: string
-    label?: string
-} | {
-    kind: 'PREVIZ_PROJECT'
-    previzProjectId: string
-    sourceVersion: string | null
-    label?: string
-} | {
-    kind: 'FREE_CANVAS'
-    workspaceId: AssistantId
-    objectId: AssistantId
-    objectVersion: number
-    resourceId?: AssistantId
-    label?: string
-} | {
-    kind: 'CANVAS_RESOURCE'
-    workspaceId: AssistantId
-    resourceId: AssistantId
-    label?: string
-} | {
-    kind: 'FLOW_ENTITY'
-    projectId: AssistantId
-    episodeId: AssistantId
-    entityType: string
-    entityId: AssistantId
-    revision: string
-    label?: string
-} | {
-    kind: 'DOCUMENT'
-    documentId: AssistantId
-    version: string
-    contentHash: string
-    label?: string
-} | {
-    kind: 'SCRIPT'
-    projectId: AssistantId
-    episodeId: AssistantId
-    scriptId: AssistantId
-    contentHash: string
-    selection?: { start: number; end: number; selectedTextHash: string }
-    label?: string
-}
+export type AssistantContextRef =
+    | {
+          kind: 'PREVIZ_EDITOR'
+          previzProjectId: string
+          objectId: string
+          contentHash: string
+          label?: string
+      }
+    | {
+          kind: 'PREVIZ_IMAGE'
+          previzProjectId: string
+          objectId: string
+          contentHash: string
+          label?: string
+      }
+    | {
+          kind: 'PREVIZ_PROJECT'
+          previzProjectId: string
+          sourceVersion: string | null
+          label?: string
+      }
+    | {
+          kind: 'FREE_CANVAS'
+          workspaceId: AssistantId
+          objectId: AssistantId
+          objectVersion: number
+          resourceId?: AssistantId
+          label?: string
+      }
+    | {
+          kind: 'CANVAS_RESOURCE'
+          workspaceId: AssistantId
+          resourceId: AssistantId
+          label?: string
+      }
+    | {
+          kind: 'FLOW_ENTITY'
+          projectId: AssistantId
+          episodeId: AssistantId
+          entityType: string
+          entityId: AssistantId
+          revision: string
+          label?: string
+      }
+    | {
+          kind: 'DOCUMENT'
+          documentId: AssistantId
+          version: string
+          contentHash: string
+          label?: string
+      }
+    | {
+          kind: 'SCRIPT'
+          projectId: AssistantId
+          episodeId: AssistantId
+          scriptId: AssistantId
+          contentHash: string
+          selection?: {start: number; end: number; selectedTextHash: string}
+          label?: string
+      }
 
 export interface AssistantScope {
     previzProjectId?: string
@@ -93,7 +101,7 @@ export interface AssistantCapabilities {
     planningUnavailableReason?: string
     executionUnavailableReason?: string
     planningModelCode?: string
-    universalSkills?: { code: string; name: string; description?: string; versionId: string; packageDigest: string }[]
+    universalSkills?: {code: string; name: string; description?: string; versionId: string; packageDigest: string}[]
     skillDirectoryOnDemand?: boolean
     skillDirectoryPath?: string
     features?: string[]
@@ -121,7 +129,7 @@ export interface AssistantQuestion {
     title: string
     description?: string
     required?: boolean
-    options?: { id: string; label: string; description?: string; exclusive?: boolean; controlAction?: 'PAUSE_RUN' }[]
+    options?: {id: string; label: string; description?: string; exclusive?: boolean; controlAction?: 'PAUSE_RUN'}[]
     allowFreeText?: boolean
     minSelected?: number
     maxSelected?: number
@@ -178,7 +186,7 @@ export interface AssistantMessage {
     flowScreenplayDraft?: {
         baseline: string
         outcome: 'EPISODE_DRAFT' | 'SELECTION_DRAFT'
-        selection?: { start: number; end: number }
+        selection?: {start: number; end: number}
     }
 }
 
@@ -225,7 +233,7 @@ export interface AssistantPlanStep {
     summary?: string
     dependsOn: string[]
     inputArtifactRefs: string[]
-    inputArtifactBindings: { sourceStableStepId: string; logicalArtifactId: string; artifactType: string }[]
+    inputArtifactBindings: {sourceStableStepId: string; logicalArtifactId: string; artifactType: string}[]
     resolvedInputArtifactRefs: string[]
     inputsResolved: boolean
     inputResolutionErrorCode?: string
@@ -243,7 +251,7 @@ export interface AssistantPlan {
     assumptions: string[]
     deliverables: string[]
     steps: AssistantPlanStep[]
-    completionCriteria: { criterionId: string; criterionKind: string; description: string }[]
+    completionCriteria: {criterionId: string; criterionKind: string; description: string}[]
     allowedActions: string[]
 }
 
@@ -328,7 +336,7 @@ export interface AssistantOperationQuote {
     nextAction: 'CONFIRM_OPERATION_APPROVAL'
     quoteDisposition: 'UNCHANGED' | 'REPLACED'
     referenceRevalidated: boolean
-    referenceResources: Array<{ resourceId: string; identityHash: string; mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' }>
+    referenceResources: Array<{resourceId: string; identityHash: string; mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'}>
     quote: {
         quoteId: string
         modelCode: string | null
@@ -414,7 +422,7 @@ export interface AssistantSessionSummary extends AssistantScope {
 }
 
 export type AssistantActivityKind =
-    'AGENT_RESPONDING'
+    | 'AGENT_RESPONDING'
     | 'PACKAGE_READING'
     | 'TOOL_PREPARING'
     | 'QUOTE_READY'
@@ -555,14 +563,14 @@ export interface AssistantDraftSaveResult {
 }
 
 export type AssistantContextIdentity =
-    | { kind: 'PREVIZ_PROJECT'; previzProjectId: string }
-    | { kind: 'PREVIZ_EDITOR'; previzProjectId: string; objectId: string; contentHash: string }
-    | { kind: 'PREVIZ_IMAGE'; previzProjectId: string; objectId: string; contentHash: string }
-    | { kind: 'DOCUMENT'; documentId: string }
-    | { kind: 'FREE_CANVAS'; workspaceId: string; objectId?: string }
-    | { kind: 'CANVAS_RESOURCE'; workspaceId: string; resourceId: string }
-    | { kind: 'SCRIPT'; scriptId: string; selection?: { start: number; end: number; selectedTextHash: string } }
-    | { kind: 'FLOW_ENTITY'; projectId: string; entityType: string; entityId: string }
+    | {kind: 'PREVIZ_PROJECT'; previzProjectId: string}
+    | {kind: 'PREVIZ_EDITOR'; previzProjectId: string; objectId: string; contentHash: string}
+    | {kind: 'PREVIZ_IMAGE'; previzProjectId: string; objectId: string; contentHash: string}
+    | {kind: 'DOCUMENT'; documentId: string}
+    | {kind: 'FREE_CANVAS'; workspaceId: string; objectId?: string}
+    | {kind: 'CANVAS_RESOURCE'; workspaceId: string; resourceId: string}
+    | {kind: 'SCRIPT'; scriptId: string; selection?: {start: number; end: number; selectedTextHash: string}}
+    | {kind: 'FLOW_ENTITY'; projectId: string; entityType: string; entityId: string}
 
 export interface AssistantContextRefreshed {
     runId: string

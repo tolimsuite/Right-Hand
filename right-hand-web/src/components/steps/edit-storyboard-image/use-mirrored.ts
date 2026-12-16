@@ -1,1 +1,1 @@
-export {nextTick, useMirrored, type Mirrored} from '@/hooks/use-mirrored-state';
+export {nextTick, useMirrored, type Mirrored} from '@/hooks/use-mirrored-state'

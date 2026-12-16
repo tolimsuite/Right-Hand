@@ -35,7 +35,10 @@ function assertContext(context: ReferenceVideoImportContext) {
 }
 
 function videoName(item: LibraryVideoItem, index = 0): string {
-    return String(item.name || item.title || '').trim() || translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', {p0: (index + 1)})
+    return (
+        String(item.name || item.title || '').trim() ||
+        translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', {p0: index + 1})
+    )
 }
 
 function toReferenceVideoItem(opts: {
@@ -110,13 +113,21 @@ export async function importLocalReferenceVideos(
         })
         const recordId = Number(record?.id)
         if (!Number.isFinite(recordId) || recordId <= 0) {
-            throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.6c7815b5', {p0: (file.name) ?? ''}))
+            throw new Error(
+                translateGlobal('components.steps.select.asset.image.reference.video.import.6c7815b5', {
+                    p0: file.name ?? ''
+                })
+            )
         }
         result.push(
             toReferenceVideoItem({
                 recordId,
                 url,
-                name: file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', {p0: (index + 1)}),
+                name:
+                    file.name.replace(/\.[^/.]+$/, '') ||
+                    translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', {
+                        p0: index + 1
+                    }),
                 durationSeconds,
                 source: MEDIA_SOURCE.UPLOAD
             })

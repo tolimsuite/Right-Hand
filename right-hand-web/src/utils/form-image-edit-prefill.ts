@@ -8,7 +8,7 @@ export interface FormImageEditPrefillSource {
 
 export interface FormImageEditPrefill {
     promptText: string
-    sourceImages: Array<{ url: string }>
+    sourceImages: Array<{url: string}>
 }
 
 export interface SelectedFormImageSource {
@@ -25,7 +25,7 @@ export function resolveFormImageEditPrefill(
     const promptText = rawPrompt.trim() ? rawPrompt : ''
     const limit = Math.max(0, Math.trunc(maxReferenceImages))
     const seen = new Set<string>()
-    const sourceImages: Array<{ url: string }> = []
+    const sourceImages: Array<{url: string}> = []
 
     if (Array.isArray(source?.referenceImages) && limit > 0) {
         for (const candidate of source.referenceImages) {
@@ -42,9 +42,9 @@ export function resolveFormImageEditPrefill(
 }
 
 export function resolveDialogueToolbarSourceImages(
-    prefilled: Array<{ url: string; title?: string }>,
+    prefilled: Array<{url: string; title?: string}>,
     selectedImage: SelectedFormImageSource | null | undefined
-): Array<{ url: string; title?: string }> {
+): Array<{url: string; title?: string}> {
     if (prefilled.length > 0) return prefilled.map((item) => ({...item}))
 
     const url = typeof selectedImage?.url === 'string' ? selectedImage.url.trim() : ''
@@ -53,8 +53,8 @@ export function resolveDialogueToolbarSourceImages(
         typeof selectedImage?.title === 'string'
             ? selectedImage.title
             : typeof selectedImage?.name === 'string'
-                ? selectedImage.name
-                : ''
+              ? selectedImage.name
+              : ''
     const title = rawTitle.trim()
     return [{url, ...(title ? {title} : {})}]
 }
@@ -68,9 +68,7 @@ export interface FormImageDialoguePrefillDecisionInput {
     incomingPromptText: string
 }
 
-export function shouldApplyFormImageDialoguePrefill(
-    input: FormImageDialoguePrefillDecisionInput
-): boolean {
+export function shouldApplyFormImageDialoguePrefill(input: FormImageDialoguePrefillDecisionInput): boolean {
     if (!input.modalOpen) return false
     if (input.preserveComposer) return false
     if (input.modalJustOpened || input.selectionChanged) return true

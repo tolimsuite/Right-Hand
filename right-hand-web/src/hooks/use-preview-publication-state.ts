@@ -34,7 +34,10 @@ export function usePreviewPublicationState(options: PreviewPublicationStateOptio
         const status = isSeries ? currentEpisodeStatus : currentProjectStatus
         if (status !== 5) return ''
         const reason = isSeries ? currentEpisodeStatusReason : currentProjectStatusReason
-        return String(reason || '').trim() || translate('components.supporting.hooks.use.preview.publication.state.cefa8b1b')
+        return (
+            String(reason || '').trim() ||
+            translate('components.supporting.hooks.use.preview.publication.state.cefa8b1b')
+        )
     })()
 
     const {pageReady, isPreviewStep} = options
@@ -63,10 +66,7 @@ export function usePreviewPublicationState(options: PreviewPublicationStateOptio
                 applyEpisodeRowToCreationStore(store, episode)
             })
             .catch(() => {
-                if (
-                    generation === episodeLoadGenerationRef.current &&
-                    loadedEpisodeKeyRef.current === episodeKey
-                ) {
+                if (generation === episodeLoadGenerationRef.current && loadedEpisodeKeyRef.current === episodeKey) {
                     loadedEpisodeKeyRef.current = ''
                 }
             })

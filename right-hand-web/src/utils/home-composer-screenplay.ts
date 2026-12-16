@@ -20,10 +20,15 @@ function episodeHeadingPattern(template: string): RegExp {
     const prefixPattern = escapeRegExp(prefix.trim()).replaceAll(' ', '\\s+')
     const suffixPattern = escapeRegExp(suffix)
     const ordinal = suffixPattern ? '(.+?)' : '(\\d+)'
-    return new RegExp(`^\\s*(?:#{1,6}\\s+)?${prefixPattern}\\s*${ordinal}\\s*${suffixPattern}(?:[\\s:：—–\\-、.。]+(.*?))?\\s*$`, 'i')
+    return new RegExp(
+        `^\\s*(?:#{1,6}\\s+)?${prefixPattern}\\s*${ordinal}\\s*${suffixPattern}(?:[\\s:：—–\\-、.。]+(.*?))?\\s*$`,
+        'i'
+    )
 }
 
-const EPISODE_HEADING_PATTERNS = Array.from(new Set(localeMessageValues(EPISODE_HEADING_KEY))).map(episodeHeadingPattern)
+const EPISODE_HEADING_PATTERNS = Array.from(new Set(localeMessageValues(EPISODE_HEADING_KEY))).map(
+    episodeHeadingPattern
+)
 
 function matchEpisodeHeading(line: string): [string, string, string | undefined] | null {
     for (const pattern of EPISODE_HEADING_PATTERNS) {
@@ -34,9 +39,7 @@ function matchEpisodeHeading(line: string): [string, string, string | undefined]
 }
 
 export type HomeScreenplayInput =
-    | { kind: 'request'; text: string }
-    | { kind: 'single-script'; text: string }
-    | { kind: 'series-script'; text: string }
+    {kind: 'request'; text: string} | {kind: 'single-script'; text: string} | {kind: 'series-script'; text: string}
 
 export interface HomeScreenplayRequest {
     id: string
@@ -47,14 +50,18 @@ export interface HomeScreenplayRequest {
 export function resolveHomeScreenplayText(
     input: string,
     limits: AuthPublicConfigData['scriptLimits']
-): Extract<HomeScreenplayInput, { kind: 'request' | 'single-script' }> {
+): Extract<HomeScreenplayInput, {kind: 'request' | 'single-script'}> {
     const text = input.trim()
     const length = plainPureTextCharCount(text)
     if (!text) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.8b696ba4'))
     if (length < DIRECT_SCREENPLAY_MIN_CHARS) return {kind: 'request', text}
     if (!limits) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.9c3fc224'))
     if (length > limits.movieMaxChars) {
-        throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', {p0: i18n.formatNumber(limits.movieMaxChars)}))
+        throw new Error(
+            translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', {
+                p0: i18n.formatNumber(limits.movieMaxChars)
+            })
+        )
     }
     return {kind: 'single-script', text}
 }
@@ -62,10 +69,11 @@ export function resolveHomeScreenplayText(
 export async function readHomeScreenplayFile(
     file: File,
     limits: NonNullable<AuthPublicConfigData['scriptLimits']>
-): Promise<Exclude<HomeScreenplayInput, { kind: 'request' }>> {
+): Promise<Exclude<HomeScreenplayInput, {kind: 'request'}>> {
     const formatError = validateScriptUploadFile(file)
     if (formatError) throw new Error(formatError)
-    if (file.size > MAX_SCRIPT_BYTES) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.1bba93b8'))
+    if (file.size > MAX_SCRIPT_BYTES)
+        throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.1bba93b8'))
     await assertScriptPlainTextFile(file)
     let text: string
     try {
@@ -79,18 +87,25 @@ export async function readHomeScreenplayFile(
     const headings = lines.map(matchEpisodeHeading)
     const isSeries = headings.filter(Boolean).length > 1
     const limit = isSeries ? limits.seriesMaxChars : limits.movieMaxChars
-    if (plainPureTextCharCount(text) > limit) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', {p0: i18n.formatNumber(limit)}))
+    if (plainPureTextCharCount(text) > limit)
+        throw new Error(
+            translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', {
+                p0: i18n.formatNumber(limit)
+            })
+        )
     if (!isSeries) return {kind: 'single-script', text}
 
-    const normalized = lines.map((line, index) => {
-        const heading = headings[index]
-        if (!heading) return line
-        const [, ordinal, title] = heading
-        return translateGlobal(EPISODE_HEADING_KEY, {
-            p0: ordinal,
-            p1: title ? `${translateGlobal('components.shared.5badf6b4')}${title}` : ''
+    const normalized = lines
+        .map((line, index) => {
+            const heading = headings[index]
+            if (!heading) return line
+            const [, ordinal, title] = heading
+            return translateGlobal(EPISODE_HEADING_KEY, {
+                p0: ordinal,
+                p1: title ? `${translateGlobal('components.shared.5badf6b4')}${title}` : ''
+            })
         })
-    }).join('\n')
+        .join('\n')
     return {kind: 'series-script', text: normalized}
 }
 
@@ -104,8 +119,11 @@ export function readHomeScreenplayRequest(projectId: number): HomeScreenplayRequ
         const raw = sessionStorage.getItem(REQUEST_PREFIX + projectId)
         if (!raw) return null
         const request = JSON.parse(raw) as HomeScreenplayRequest
-        return typeof request?.id === 'string' && typeof request.text === 'string'
-        && typeof request.attempted === 'boolean' ? request : null
+        return typeof request?.id === 'string' &&
+            typeof request.text === 'string' &&
+            typeof request.attempted === 'boolean'
+            ? request
+            : null
     } catch {
         return null
     }

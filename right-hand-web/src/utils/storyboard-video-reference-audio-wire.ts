@@ -32,10 +32,7 @@ export function splitReferenceConfirmItems(items: unknown[]): {
     return {images, audios, videos}
 }
 
-export function mergeReferenceAudioLists(
-    prev: ReferenceMediaItem[],
-    next: ReferenceMediaItem[]
-): ReferenceMediaItem[] {
+export function mergeReferenceAudioLists(prev: ReferenceMediaItem[], next: ReferenceMediaItem[]): ReferenceMediaItem[] {
     const out = [...(prev || [])]
     const seen = new Set(out.map(referenceAudioIdentityKey))
     for (const a of next || []) {
@@ -51,9 +48,7 @@ export function collectNewlyAddedPromptAudioAssets(
     prev: ReferenceMediaItem[],
     merged: ReferenceMediaItem[]
 ): PromptAssetItem[] {
-    const prevKeys = new Set(
-        (prev || []).map(referenceAudioIdentityKey).filter(Boolean)
-    )
+    const prevKeys = new Set((prev || []).map(referenceAudioIdentityKey).filter(Boolean))
     const all = collectPromptAudioAssetsFromMedia(merged || [])
     return all.filter((_, i) => {
         const media = merged[i]
@@ -63,10 +58,7 @@ export function collectNewlyAddedPromptAudioAssets(
     })
 }
 
-export function syncAudioPlaceholdersIntoPrompt(
-    plain: string,
-    audios: ReferenceMediaItem[]
-): string {
+export function syncAudioPlaceholdersIntoPrompt(plain: string, audios: ReferenceMediaItem[]): string {
     let next = String(plain || '')
     for (const a of audios || []) {
         if (a.kind !== 'audio') continue
@@ -79,7 +71,7 @@ export function removeAudioFromPromptAndList(
     plain: string,
     audios: ReferenceMediaItem[],
     index: number
-): { plain: string; audios: ReferenceMediaItem[] } {
+): {plain: string; audios: ReferenceMediaItem[]} {
     const target = audios[index]
     if (!target) return {plain, audios}
     const nextAudios = audios.filter((_, i) => i !== index)

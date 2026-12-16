@@ -5,7 +5,7 @@ import {i18n} from '@/locales'
 import type {UserSkillDefinition} from '@/types/user-skill'
 import {useStoryScriptAgent} from './use-story-script-agent'
 
-(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
+;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
 
 const api = vi.hoisted(() => ({
     catalog: vi.fn(),
@@ -91,7 +91,7 @@ describe('useStoryScriptAgent localization', () => {
         const container = document.createElement('div')
         root = createRoot(container)
         await act(async () => {
-            root!.render(<AgentProbe/>)
+            root!.render(<AgentProbe />)
         })
         await flushAsyncWork()
         expect(agent?.selectedSkillCode).toBe('screenplay')

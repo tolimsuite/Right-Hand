@@ -14,31 +14,25 @@ import {
 import type {MaskSurfaceLayout} from '@/utils/studio/image-mask-overlay-layout'
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
-export function ImageGridOverlay({
-                                     layout
-                                 }: {
-    layout: MaskSurfaceLayout | null
-}) {
+export function ImageGridOverlay({layout}: {layout: MaskSurfaceLayout | null}) {
     const session = useUiStore((state) => state.imageEditSession)
     const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
     if (!session || session.mode !== 'grid' || !layout) return null
-    if (session.splitMode === 'REGIONS') return <ImageRegionOverlay session={session}
-                                                                    patchImageEditSession={patchImageEditSession}/>
-    return (
-        <ImageGridOverlayInner
-            session={session}
-            patchImageEditSession={patchImageEditSession}
-        />
-    )
+    if (session.splitMode === 'REGIONS')
+        return <ImageRegionOverlay session={session} patchImageEditSession={patchImageEditSession} />
+    return <ImageGridOverlayInner session={session} patchImageEditSession={patchImageEditSession} />
 }
 
-function ImageRegionOverlay({session, patchImageEditSession}: {
+function ImageRegionOverlay({
+    session,
+    patchImageEditSession
+}: {
     session: ImageEditSession
     patchImageEditSession: (patch: Partial<ImageEditSession>) => void
 }) {
     const translate = useTranslation()
     const hostRef = useRef<HTMLDivElement>(null)
-    const startRef = useRef<{ x: number; y: number } | null>(null)
+    const startRef = useRef<{x: number; y: number} | null>(null)
     const point = (event: ReactPointerEvent) => {
         const box = hostRef.current?.getBoundingClientRect()
         if (!box) return null
@@ -47,59 +41,70 @@ function ImageRegionOverlay({session, patchImageEditSession}: {
             y: Math.max(0, Math.min(1, (event.clientY - box.top) / box.height))
         }
     }
-    return <div ref={hostRef} className="image-grid-overlay nodrag nopan nowheel"
-                style={{width: '100%', height: '100%', position: 'relative'}}
-                aria-label={translate('components.canvas.node.image.image.grid.overlay.7ae18c3d')}
-                onPointerDown={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    startRef.current = point(event);
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    patchImageEditSession({regionSelected: false})
-                }}
-                onPointerMove={(event) => {
-                    const start = startRef.current
-                    const end = point(event)
-                    if (!start || !end) return
-                    patchImageEditSession({
-                        rect: {
-                            x: Math.min(start.x, end.x),
-                            y: Math.min(start.y, end.y),
-                            w: Math.abs(end.x - start.x),
-                            h: Math.abs(end.y - start.y)
-                        }
-                    })
-                }}
-                onPointerUp={(event) => {
-                    const start = startRef.current
-                    const end = point(event)
-                    startRef.current = null
-                    if (!start || !end) return
-                    const rect = {
+    return (
+        <div
+            ref={hostRef}
+            className="image-grid-overlay nodrag nopan nowheel"
+            style={{width: '100%', height: '100%', position: 'relative'}}
+            aria-label={translate('components.canvas.node.image.image.grid.overlay.7ae18c3d')}
+            onPointerDown={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                startRef.current = point(event)
+                event.currentTarget.setPointerCapture(event.pointerId)
+                patchImageEditSession({regionSelected: false})
+            }}
+            onPointerMove={(event) => {
+                const start = startRef.current
+                const end = point(event)
+                if (!start || !end) return
+                patchImageEditSession({
+                    rect: {
                         x: Math.min(start.x, end.x),
                         y: Math.min(start.y, end.y),
                         w: Math.abs(end.x - start.x),
                         h: Math.abs(end.y - start.y)
                     }
-                    patchImageEditSession({rect, regionSelected: rect.w > 0 && rect.h > 0})
-                }}>
-        {session.regionSelected ? <div className="image-crop-overlay__frame" style={{
-            position: 'absolute',
-            left: `${session.rect.x * 100}%`,
-            top: `${session.rect.y * 100}%`,
-            width: `${session.rect.w * 100}%`,
-            height: `${session.rect.h * 100}%`,
-            pointerEvents: 'none'
-        }}/> : null}
-        <div
-            className="image-grid-overlay__hint">{translate('components.canvas.node.image.image.grid.overlay.a9fdb1fa')}</div>
-    </div>
+                })
+            }}
+            onPointerUp={(event) => {
+                const start = startRef.current
+                const end = point(event)
+                startRef.current = null
+                if (!start || !end) return
+                const rect = {
+                    x: Math.min(start.x, end.x),
+                    y: Math.min(start.y, end.y),
+                    w: Math.abs(end.x - start.x),
+                    h: Math.abs(end.y - start.y)
+                }
+                patchImageEditSession({rect, regionSelected: rect.w > 0 && rect.h > 0})
+            }}
+        >
+            {session.regionSelected ? (
+                <div
+                    className="image-crop-overlay__frame"
+                    style={{
+                        position: 'absolute',
+                        left: `${session.rect.x * 100}%`,
+                        top: `${session.rect.y * 100}%`,
+                        width: `${session.rect.w * 100}%`,
+                        height: `${session.rect.h * 100}%`,
+                        pointerEvents: 'none'
+                    }}
+                />
+            ) : null}
+            <div className="image-grid-overlay__hint">
+                {translate('components.canvas.node.image.image.grid.overlay.a9fdb1fa')}
+            </div>
+        </div>
+    )
 }
 
 function ImageGridOverlayInner({
-                                   session,
-                                   patchImageEditSession
-                               }: {
+    session,
+    patchImageEditSession
+}: {
     session: ImageEditSession
     patchImageEditSession: (patch: Partial<ImageEditSession>) => void
 }) {
@@ -108,7 +113,7 @@ function ImageGridOverlayInner({
     const columns = Math.max(1, session.gridColumns ?? 1)
     const selected = useMemo(() => session.selectedCells ?? [], [session.selectedCells])
     const hostRef = useRef<HTMLDivElement>(null)
-    const dragRef = useRef<{ start: GridCellCoord; additive: boolean } | null>(null)
+    const dragRef = useRef<{start: GridCellCoord; additive: boolean} | null>(null)
     const [hoverCell, setHoverCell] = useState<GridCellCoord | null>(null)
     const [dragPreview, setDragPreview] = useState<GridCellCoord[] | null>(null)
 
@@ -124,11 +129,14 @@ function ImageGridOverlayInner({
         }
     }, [])
 
-    const pickCell = useCallback((event: ReactPointerEvent | PointerEvent) => {
-        const local = localFromEvent(event)
-        if (!local) return null
-        return pointerToGridCell(local.x, local.y, local.width, local.height, rows, columns)
-    }, [columns, localFromEvent, rows])
+    const pickCell = useCallback(
+        (event: ReactPointerEvent | PointerEvent) => {
+            const local = localFromEvent(event)
+            if (!local) return null
+            return pointerToGridCell(local.x, local.y, local.width, local.height, rows, columns)
+        },
+        [columns, localFromEvent, rows]
+    )
 
     useEffect(() => {
         const onMove = (event: PointerEvent) => {
@@ -194,13 +202,17 @@ function ImageGridOverlayInner({
             onPointerMove={onPointerMove}
             onPointerLeave={() => setHoverCell(null)}
         >
-            <svg className="image-grid-overlay__lines" aria-hidden viewBox={`0 0 ${columns} ${rows}`}
-                 preserveAspectRatio="none">
+            <svg
+                className="image-grid-overlay__lines"
+                aria-hidden
+                viewBox={`0 0 ${columns} ${rows}`}
+                preserveAspectRatio="none"
+            >
                 {Array.from({length: columns - 1}, (_, index) => (
-                    <line key={`v-${index + 1}`} x1={index + 1} y1={0} x2={index + 1} y2={rows}/>
+                    <line key={`v-${index + 1}`} x1={index + 1} y1={0} x2={index + 1} y2={rows} />
                 ))}
                 {Array.from({length: rows - 1}, (_, index) => (
-                    <line key={`h-${index + 1}`} x1={0} y1={index + 1} x2={columns} y2={index + 1}/>
+                    <line key={`h-${index + 1}`} x1={0} y1={index + 1} x2={columns} y2={index + 1} />
                 ))}
             </svg>
             <div
@@ -218,14 +230,19 @@ function ImageGridOverlayInner({
                             key={`${row}-${col}`}
                             className={`image-grid-overlay__cell${active ? ' is-selected' : ''}${hovered ? ' is-hover' : ''}`}
                         >
-                            {hovered ? <span className="image-grid-overlay__label">{row + 1}-{col + 1}</span> : null}
+                            {hovered ? (
+                                <span className="image-grid-overlay__label">
+                                    {row + 1}-{col + 1}
+                                </span>
+                            ) : null}
                         </div>
                     )
                 })}
             </div>
             {!selected.length ? (
-                <div
-                    className="image-grid-overlay__hint">{translate('components.canvas.node.image.image.grid.overlay.4571e359')}</div>
+                <div className="image-grid-overlay__hint">
+                    {translate('components.canvas.node.image.image.grid.overlay.4571e359')}
+                </div>
             ) : null}
         </div>
     )

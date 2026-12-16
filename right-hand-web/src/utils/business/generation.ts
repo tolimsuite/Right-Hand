@@ -30,12 +30,29 @@ export function userGenerationImageQuote(data: UserImageGenerationRequest, owner
     return userGenerationQuote('image', data, ownerSignal)
 }
 
-export function userGenerationQuote(kind: UserGenerationKind, data: UserTextGenerationRequest | UserImageGenerationRequest | UserVideoGenerationRequest, ownerSignal?: AbortSignal) {
+export function userGenerationQuote(
+    kind: UserGenerationKind,
+    data: UserTextGenerationRequest | UserImageGenerationRequest | UserVideoGenerationRequest,
+    ownerSignal?: AbortSignal
+) {
     const request = structuredClone(data)
-    return requestCanvasQuote(kind, request, signal => quoteWithCanvasMetadataRecovery(request,
-        async quoteSignal => unwrap(await canvasApiPost<BillingQuoteWire>(
-            `${GENERATION}/${kind}/quote`, request, {signal: quoteSignal, requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS}
-        )), signal), ownerSignal)
+    return requestCanvasQuote(
+        kind,
+        request,
+        (signal) =>
+            quoteWithCanvasMetadataRecovery(
+                request,
+                async (quoteSignal) =>
+                    unwrap(
+                        await canvasApiPost<BillingQuoteWire>(`${GENERATION}/${kind}/quote`, request, {
+                            signal: quoteSignal,
+                            requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS
+                        })
+                    ),
+                signal
+            ),
+        ownerSignal
+    )
 }
 
 export function userGenerationVideo(data: UserVideoGenerationRequest) {
@@ -54,32 +71,28 @@ export interface UserGenerationSessionMessage {
     mediaType?: string | null
     content?: string | null
     mediaTaskId?: string | null
-    parts?: Array<{ partId: string; partSeq: number; type: string; text?: string | null; resourceId?: string | null }>
+    parts?: Array<{partId: string; partSeq: number; type: string; text?: string | null; resourceId?: string | null}>
 }
 
 export function userGenerationSessionMessages(sessionId: string, beforeSeq?: string, limit = 20) {
     return post<{
-        sessionId: string;
-        items: UserGenerationSessionMessage[];
-        nextCursor?: string | null;
+        sessionId: string
+        items: UserGenerationSessionMessage[]
+        nextCursor?: string | null
         hasMore: boolean
-    }>(
-        '/sessions/messages', {sessionId, ...(beforeSeq ? {beforeSeq} : {}), limit}
-    )
+    }>('/sessions/messages', {sessionId, ...(beforeSeq ? {beforeSeq} : {}), limit})
 }
 
 export function userGenerationSessionList(pageNum = 1, pageSize = 20) {
     return post<{
         items: Array<{
-            sessionId: string;
-            workspaceId?: string | null;
-            nodeObjectId?: string | null;
-            title?: string | null;
-            lastMessageSeq?: string | null;
+            sessionId: string
+            workspaceId?: string | null
+            nodeObjectId?: string | null
+            title?: string | null
+            lastMessageSeq?: string | null
             lastActiveTime?: string | null
-        }>;
+        }>
         total: number
-    }>(
-        '/sessions/list', {pageNum, pageSize}
-    )
+    }>('/sessions/list', {pageNum, pageSize})
 }

@@ -20,7 +20,7 @@ import {
 import {fullCropRect, MASK_BRUSH_DEFAULT} from '@/utils/studio/image-ai-tools'
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
-export function LayerComposeTopToolbar({node}: { node: CanvasNode }) {
+export function LayerComposeTopToolbar({node}: {node: CanvasNode}) {
     const translate = useTranslation()
     const updateNodeData = useUiStore((state) => state.updateNodeData)
     const openImageEditSession = useUiStore((state) => state.openImageEditSession)
@@ -36,8 +36,11 @@ export function LayerComposeTopToolbar({node}: { node: CanvasNode }) {
     }
 
     return (
-        <div className="layer-split-top" role="toolbar"
-             aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.c0102b43')}>
+        <div
+            className="layer-split-top"
+            role="toolbar"
+            aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.c0102b43')}
+        >
             <button
                 type="button"
                 aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.ba13a608')}
@@ -53,24 +56,30 @@ export function LayerComposeTopToolbar({node}: { node: CanvasNode }) {
                     })
                 }}
             >
-                <HighlightOutlined/>
+                <HighlightOutlined />
                 <span>{translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.ba13a608')}</span>
             </button>
-            <span className="layer-split-top__divider" aria-hidden/>
-            <button type="button"
-                    aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.574513bc')}
-                    onClick={() => patchActive(rotateLayerTransform(active.transform))}>
-                <RotateRightOutlined/>
+            <span className="layer-split-top__divider" aria-hidden />
+            <button
+                type="button"
+                aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.574513bc')}
+                onClick={() => patchActive(rotateLayerTransform(active.transform))}
+            >
+                <RotateRightOutlined />
             </button>
-            <button type="button"
-                    aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.efaec403')}
-                    onClick={() => patchActive(flipLayerTransform(active.transform, 'x'))}>
-                <ColumnWidthOutlined/>
+            <button
+                type="button"
+                aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.efaec403')}
+                onClick={() => patchActive(flipLayerTransform(active.transform, 'x'))}
+            >
+                <ColumnWidthOutlined />
             </button>
-            <button type="button"
-                    aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.d028661c')}
-                    onClick={() => patchActive(flipLayerTransform(active.transform, 'y'))}>
-                <ColumnHeightOutlined/>
+            <button
+                type="button"
+                aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.d028661c')}
+                onClick={() => patchActive(flipLayerTransform(active.transform, 'y'))}
+            >
+                <ColumnHeightOutlined />
             </button>
             <a
                 aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.8bc55578')}
@@ -79,12 +88,14 @@ export function LayerComposeTopToolbar({node}: { node: CanvasNode }) {
                 target="_blank"
                 rel="noreferrer"
             >
-                <DownloadOutlined/>
+                <DownloadOutlined />
             </a>
-            <button type="button"
-                    aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.0d297e24')}
-                    onClick={() => patchActive(maximizeLayerTransform(active.transform))}>
-                <ExpandOutlined/>
+            <button
+                type="button"
+                aria-label={translate('components.canvas.node.image.layer.split.layer.compose.top.toolbar.0d297e24')}
+                onClick={() => patchActive(maximizeLayerTransform(active.transform))}
+            >
+                <ExpandOutlined />
             </button>
         </div>
     )

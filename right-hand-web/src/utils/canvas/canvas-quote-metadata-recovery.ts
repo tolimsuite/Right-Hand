@@ -5,20 +5,23 @@ import {canvasApiPost} from './canvas-api-client'
 import {CANVAS_QUOTE_TIMEOUT_MS, canvasQuoteConnected, canvasQuoteIdentity} from './canvas-quote'
 
 type RecordValue = Record<string, unknown>
-const record = (value: unknown): RecordValue | null => value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : null
+const record = (value: unknown): RecordValue | null =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as RecordValue) : null
 
 export function canvasQuoteErrorData(reason: unknown): RecordValue | null {
-    const error = record(reason), payload = record(error?.payload) ?? error
+    const error = record(reason),
+        payload = record(error?.payload) ?? error
     return record(payload?.data) ?? payload
 }
 
 function current(identity: string, signal: AbortSignal) {
     signal.throwIfAborted()
-    if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.4aa2f8f6'))
+    if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.4aa2f8f6'))
 }
 
 type PreparedMediaType = 'IMAGE' | 'VIDEO' | 'AUDIO'
-type MissingMetadata = { workspaceId: string; resourceIds: string[]; expectedMediaType: PreparedMediaType }
+type MissingMetadata = {workspaceId: string; resourceIds: string[]; expectedMediaType: PreparedMediaType}
 
 function missingMetadataReferences(body: unknown, reason: unknown): MissingMetadata | null {
     const error = canvasQuoteErrorData(reason)
@@ -38,8 +41,10 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
         }
         const ids = error.resourceIds
         if (!Array.isArray(ids) || ids.length === 0) return null
-        if (ids.some(id => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
-            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f'))
+        if (ids.some((id) => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
+            throw new Error(
+                translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f')
+            )
         }
         return {
             workspaceId: input.workspaceId,
@@ -48,7 +53,11 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
         }
     }
 
-    if (error?.errorCode === 'MEDIA_INPUT_METADATA_REQUIRED' && error.field === 'references' && error.retryable === true) {
+    if (
+        error?.errorCode === 'MEDIA_INPUT_METADATA_REQUIRED' &&
+        error.field === 'references' &&
+        error.retryable === true
+    ) {
         const allowed = new Set<string>()
         for (const reference of Array.isArray(input.references) ? input.references : []) {
             const id = record(reference)?.resourceId
@@ -56,20 +65,33 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
         }
         const ids = error.resourceIds
         if (!Array.isArray(ids) || ids.length === 0) return null
-        if (ids.some(id => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
-            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e'))
+        if (ids.some((id) => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
+            throw new Error(
+                translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e')
+            )
         }
         return {workspaceId: input.workspaceId, resourceIds: [...new Set(ids as string[])], expectedMediaType: 'IMAGE'}
     }
 
-    if (error?.errorCode !== 'MEDIA_INPUT_METADATA_REQUIRED' || error.retryable !== true
-        || typeof error.field !== 'string'
-        || !['imageEdit.sourceResourceId', 'imageEdit.maskResourceId'].includes(error.field)) return null
+    if (
+        error?.errorCode !== 'MEDIA_INPUT_METADATA_REQUIRED' ||
+        error.retryable !== true ||
+        typeof error.field !== 'string' ||
+        !['imageEdit.sourceResourceId', 'imageEdit.maskResourceId'].includes(error.field)
+    )
+        return null
     const imageEdit = record(input.imageEdit)
-    const expectedId = error.field === 'imageEdit.sourceResourceId' ? imageEdit?.sourceResourceId : imageEdit?.maskResourceId
+    const expectedId =
+        error.field === 'imageEdit.sourceResourceId' ? imageEdit?.sourceResourceId : imageEdit?.maskResourceId
     const ids = error.resourceIds
-    if (typeof expectedId !== 'string' || !expectedId.trim() || !Array.isArray(ids) || ids.length !== 1
-        || typeof ids[0] !== 'string' || ids[0] !== expectedId) {
+    if (
+        typeof expectedId !== 'string' ||
+        !expectedId.trim() ||
+        !Array.isArray(ids) ||
+        ids.length !== 1 ||
+        typeof ids[0] !== 'string' ||
+        ids[0] !== expectedId
+    ) {
         throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e'))
     }
     return {workspaceId: input.workspaceId, resourceIds: [expectedId], expectedMediaType: 'IMAGE'}
@@ -83,29 +105,54 @@ type Preparation = {
 }
 const preparations = new Map<string, Preparation>()
 
-function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType: PreparedMediaType, identity: string, ownerSignal: AbortSignal): Promise<void> {
+function prepareMedia(
+    workspaceId: string,
+    resourceId: string,
+    expectedMediaType: PreparedMediaType,
+    identity: string,
+    ownerSignal: AbortSignal
+): Promise<void> {
     current(identity, ownerSignal)
     const key = JSON.stringify([identity, workspaceId, resourceId, expectedMediaType])
     let preparation = preparations.get(key)
     if (!preparation) {
-        const controller = new AbortController(), owners = new Set<symbol>()
+        const controller = new AbortController(),
+            owners = new Set<symbol>()
         const entry: Preparation = {controller, owners, settled: false, promise: Promise.resolve()}
         let timer: ReturnType<typeof setTimeout>
         const interrupted = new Promise<never>((_, reject) => {
             controller.signal.addEventListener('abort', () => reject(controller.signal.reason), {once: true})
-            timer = setTimeout(() => controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.a69461d1'))), CANVAS_QUOTE_TIMEOUT_MS)
+            timer = setTimeout(
+                () =>
+                    controller.abort(
+                        new Error(
+                            translateGlobal(
+                                'components.supporting.utils.canvas.canvas.quote.metadata.recovery.a69461d1'
+                            )
+                        )
+                    ),
+                CANVAS_QUOTE_TIMEOUT_MS
+            )
         })
         const work = Promise.resolve().then(async () => {
             current(identity, controller.signal)
-            const response = await canvasApiPost<CanvasResource & { status: string }>(
-                '/api/user/canvas/resource/metadata/prepare', {workspaceId, resourceId},
+            const response = await canvasApiPost<CanvasResource & {status: string}>(
+                '/api/user/canvas/resource/metadata/prepare',
+                {workspaceId, resourceId},
                 {signal: controller.signal, requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS}
             )
             current(identity, controller.signal)
             const resource = response.data
-            if (!resource || resource.resourceId !== resourceId || resource.workspaceId !== workspaceId
-                || resource.mediaType !== expectedMediaType || resource.status !== 'ACTIVE') {
-                throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f'))
+            if (
+                !resource ||
+                resource.resourceId !== resourceId ||
+                resource.workspaceId !== workspaceId ||
+                resource.mediaType !== expectedMediaType ||
+                resource.status !== 'ACTIVE'
+            ) {
+                throw new Error(
+                    translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f')
+                )
             }
         })
         entry.promise = Promise.race([work, interrupted]).finally(() => {
@@ -116,7 +163,8 @@ function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType
         preparations.set(key, entry)
         preparation = entry
     }
-    const entry = preparation, owner = Symbol('metadata-quote-owner')
+    const entry = preparation,
+        owner = Symbol('metadata-quote-owner')
     entry.owners.add(owner)
     return new Promise<void>((resolve, reject) => {
         let finished = false
@@ -124,39 +172,49 @@ function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType
             ownerSignal.removeEventListener('abort', aborted)
             entry.owners.delete(owner)
             if (!entry.owners.size && !entry.settled) {
-                entry.controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.5367475d')))
+                entry.controller.abort(
+                    new Error(
+                        translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.5367475d')
+                    )
+                )
                 if (preparations.get(key) === entry) preparations.delete(key)
             }
         }
         const aborted = () => {
             if (finished) return
-            finished = true;
-            release();
+            finished = true
+            release()
             reject(ownerSignal.reason)
         }
         ownerSignal.addEventListener('abort', aborted, {once: true})
-        entry.promise.then(() => {
-            if (finished) return
-            finished = true;
-            release()
-            try {
-                current(identity, ownerSignal);
-                resolve()
-            } catch (reason) {
+        entry.promise.then(
+            () => {
+                if (finished) return
+                finished = true
+                release()
+                try {
+                    current(identity, ownerSignal)
+                    resolve()
+                } catch (reason) {
+                    reject(reason)
+                }
+            },
+            (reason) => {
+                if (finished) return
+                finished = true
+                release()
                 reject(reason)
             }
-        }, reason => {
-            if (finished) return
-            finished = true;
-            release();
-            reject(reason)
-        })
+        )
         if (ownerSignal.aborted) aborted()
     })
 }
 
-export async function quoteWithCanvasMetadataRecovery(body: unknown,
-                                                      execute: (signal: AbortSignal) => Promise<BillingQuoteWire>, signal: AbortSignal): Promise<BillingQuoteWire> {
+export async function quoteWithCanvasMetadataRecovery(
+    body: unknown,
+    execute: (signal: AbortSignal) => Promise<BillingQuoteWire>,
+    signal: AbortSignal
+): Promise<BillingQuoteWire> {
     const identity = canvasQuoteIdentity()
     current(identity, signal)
     try {
@@ -180,7 +238,7 @@ export async function quoteWithCanvasMetadataRecovery(body: unknown,
         try {
             await Promise.all(workers)
         } catch (error) {
-            batch.abort(error);
+            batch.abort(error)
             throw error
         }
         current(identity, signal)

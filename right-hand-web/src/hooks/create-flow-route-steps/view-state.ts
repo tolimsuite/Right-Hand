@@ -32,11 +32,7 @@ export function buildCreateFlowHref(path: string, query?: RouteLikeQuery): strin
     return queryString ? `${path}?${queryString}` : path
 }
 
-export function isCreateFlowStepCompleted(
-    steps: typeof CREATION_FLOW_STEPS,
-    index: number,
-    data: WorkData
-): boolean {
+export function isCreateFlowStepCompleted(steps: typeof CREATION_FLOW_STEPS, index: number, data: WorkData): boolean {
     const step = steps[index]!
     switch (step.key) {
         case 'global-setting':
@@ -66,32 +62,26 @@ export function canSubmitCreateFlow(
     data: WorkData,
     projectType: string | null
 ): boolean {
-    const isSeriesSkip = (key: string | undefined) =>
-        projectType === 'series' && key === 'global-setting'
+    const isSeriesSkip = (key: string | undefined) => projectType === 'series' && key === 'global-setting'
 
     if (serverStepStatus) {
         return serverStepStatus.every((status, index) => {
             const key = steps[index]?.key
             if (isSeriesSkip(key)) return true
-            return key === 'preview'
-                ? status === 'completed' || status === 'active'
-                : status === 'completed'
+            return key === 'preview' ? status === 'completed' || status === 'active' : status === 'completed'
         })
     }
 
-    return steps.every(
-        (step, index) => isSeriesSkip(step.key) || isCreateFlowStepCompleted(steps, index, data)
-    )
+    return steps.every((step, index) => isSeriesSkip(step.key) || isCreateFlowStepCompleted(steps, index, data))
 }
 
 export function syncProjectContextFromCreateRoute(ctx: RouteStepsCtx): void {
     const route = ctx.getRoute()
     const store = useCreationStore.getState()
     const routeProjectIdRaw = Number(route.query.projectId ?? route.query.id ?? route.query.workId)
-    const routeProjectId =
-        Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
+    const routeProjectId = Number.isFinite(routeProjectIdRaw) && routeProjectIdRaw > 0 ? routeProjectIdRaw : null
     const routeEpisodeId = parseRouteEpisodeId(ctx)
-    const payload: { projectId?: number; episodeId?: number | null } = {}
+    const payload: {projectId?: number; episodeId?: number | null} = {}
     if (routeProjectId) payload.projectId = routeProjectId
     if (store.currentProjectType === 'movie') payload.episodeId = 0
     else if (routeEpisodeId !== null && routeEpisodeId > 0) payload.episodeId = routeEpisodeId
@@ -114,10 +104,7 @@ export function navigateBackFromCreateFlow(ctx: RouteStepsCtx): void {
     const store = useCreationStore.getState()
     const backOptions = {projectType: store.currentProjectType}
     const navigate = (target: ReturnType<typeof resolveCreateFlowBackTarget>, replace = true) => {
-        const location =
-            target.type === 'path'
-                ? {path: target.path}
-                : {path: target.path, query: target.query}
+        const location = target.type === 'path' ? {path: target.path} : {path: target.path, query: target.query}
         if (replace) void ctx.replace(location)
         else void ctx.push(location)
     }
@@ -136,10 +123,7 @@ export function navigateBackFromCreateFlow(ctx: RouteStepsCtx): void {
         void ctx.replace({path: CREATE_SERIES_EPISODE_LIST_PATH, query})
         return
     }
-    if (
-        inSeriesChrome &&
-        (from === CREATE_FLOW_FROM_WORKS || from === CREATE_FLOW_FROM_PANEL_WORKS)
-    ) {
+    if (inSeriesChrome && (from === CREATE_FLOW_FROM_WORKS || from === CREATE_FLOW_FROM_PANEL_WORKS)) {
         navigate(resolveCreateFlowBackTarget(route, backOptions))
         return
     }

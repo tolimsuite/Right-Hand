@@ -7,24 +7,26 @@ import '@/components/studio/composer/studio-image-ai-tools-styles'
 
 const DOT_COUNT = 48
 
-export function ImageMattingSparkle({label: labelProp}: { label?: string }) {
+export function ImageMattingSparkle({label: labelProp}: {label?: string}) {
     const translate = useTranslation()
     const label = labelProp ?? translate('components.canvas.node.image.image.matting.sparkle.81fafbd0')
     const {colorBgSpotlight, colorWhite, colorPrimaryBorder} = useTheme()
     const canvasRef = useRef<HTMLCanvasElement>(null)
-    const dots = useMemo(() => (
-        Array.from({length: DOT_COUNT}, (_, index) => ({
-            x: (Math.sin(index * 12.9898) * 43758.5453) % 1,
-            y: (Math.cos(index * 78.233) * 12345.6789) % 1,
-            r: 0.6 + ((index * 17) % 7) * 0.35,
-            speed: 0.35 + ((index * 13) % 9) * 0.08,
-            phase: (index * 0.37) % (Math.PI * 2)
-        })).map((dot) => ({
-            ...dot,
-            x: Math.abs(dot.x),
-            y: Math.abs(dot.y)
-        }))
-    ), [])
+    const dots = useMemo(
+        () =>
+            Array.from({length: DOT_COUNT}, (_, index) => ({
+                x: (Math.sin(index * 12.9898) * 43758.5453) % 1,
+                y: (Math.cos(index * 78.233) * 12345.6789) % 1,
+                r: 0.6 + ((index * 17) % 7) * 0.35,
+                speed: 0.35 + ((index * 13) % 9) * 0.08,
+                phase: (index * 0.37) % (Math.PI * 2)
+            })).map((dot) => ({
+                ...dot,
+                x: Math.abs(dot.x),
+                y: Math.abs(dot.y)
+            })),
+        []
+    )
 
     useEffect(() => {
         const canvas = canvasRef.current
@@ -33,8 +35,7 @@ export function ImageMattingSparkle({label: labelProp}: { label?: string }) {
         if (!ctx) return
         let frame = 0
         let raf = 0
-        const reduced = typeof window !== 'undefined'
-            && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
         const resize = () => {
             const parent = canvas.parentElement
@@ -48,9 +49,7 @@ export function ImageMattingSparkle({label: labelProp}: { label?: string }) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         }
         resize()
-        const observer = typeof ResizeObserver !== 'undefined'
-            ? new ResizeObserver(resize)
-            : null
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
         if (canvas.parentElement && observer) observer.observe(canvas.parentElement)
 
         const draw = (time: number) => {
@@ -81,7 +80,7 @@ export function ImageMattingSparkle({label: labelProp}: { label?: string }) {
             }
 
             if (!reduced) {
-                const bandY = (h * 0.2) + ((Math.sin(t * 0.7) * 0.5 + 0.5) * h * 0.6)
+                const bandY = h * 0.2 + (Math.sin(t * 0.7) * 0.5 + 0.5) * h * 0.6
                 const band = ctx.createLinearGradient(0, bandY - 18, w, bandY + 18)
                 band.addColorStop(0, 'transparent')
                 band.addColorStop(0.45, colorPrimaryBorder)
@@ -106,7 +105,7 @@ export function ImageMattingSparkle({label: labelProp}: { label?: string }) {
 
     return (
         <div className="image-matting-sparkle" aria-label={label} role="status">
-            <canvas ref={canvasRef} aria-hidden/>
+            <canvas ref={canvasRef} aria-hidden />
             <span className="image-matting-sparkle__label">{label}</span>
         </div>
     )

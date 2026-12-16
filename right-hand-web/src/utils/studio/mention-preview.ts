@@ -1,10 +1,7 @@
 import {isImagePreviewUrl} from '@/components/canvas/node/media-preview'
 import {resolveMediaPlaybackUrl} from '@/utils/media-fetch'
 
-export type StudioMentionPreview =
-    | { kind: 'empty' }
-    | { kind: 'image'; src: string }
-    | { kind: 'video'; src: string }
+export type StudioMentionPreview = {kind: 'empty'} | {kind: 'image'; src: string} | {kind: 'video'; src: string}
 
 export function resolveStudioMentionPreview(
     mediaKind: string | null | undefined,

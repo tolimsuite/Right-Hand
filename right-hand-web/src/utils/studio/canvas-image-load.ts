@@ -28,8 +28,7 @@ export async function decodeCanvasImageBlob(blob: Blob): Promise<CanvasImageSour
                 height: bitmap.height,
                 dispose: () => bitmap.close()
             }
-        } catch {
-        }
+        } catch {}
     }
     if (typeof document === 'undefined' || typeof URL === 'undefined') {
         throw new Error(translateGlobal('components.utils.studio.canvas.image.load.7d67c5b7'))
@@ -39,7 +38,8 @@ export async function decodeCanvasImageBlob(blob: Blob): Promise<CanvasImageSour
     try {
         await new Promise<void>((resolve, reject) => {
             image.onload = () => resolve()
-            image.onerror = () => reject(new Error(translateGlobal('components.utils.studio.canvas.image.load.e29f4940')))
+            image.onerror = () =>
+                reject(new Error(translateGlobal('components.utils.studio.canvas.image.load.e29f4940')))
             image.src = objectUrl
         })
         if (image.naturalWidth < 1 || image.naturalHeight < 1) {

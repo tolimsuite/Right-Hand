@@ -15,12 +15,12 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     const isAddingSceneImage = () =>
         !!ctx.addingSceneImageAtKey.get() &&
         ctx.addingSceneImageAtKey.get() ===
-        ctx.buildCanvasOverlayKey(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get())
+            ctx.buildCanvasOverlayKey(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get())
 
     const isCancellingAdd = () =>
         !!ctx.cancellingAddAtKey.get() &&
         ctx.cancellingAddAtKey.get() ===
-        ctx.buildCanvasOverlayKey(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get())
+            ctx.buildCanvasOverlayKey(ctx.currentSceneIndex.get(), ctx.currentImageIndex.get())
 
     const handleUploadLocalImage = () => handleUploadLocalImageImpl(ctx)
 
@@ -33,9 +33,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     const startEditImageTitle = (index: number) => {
         ctx.editingImageTitleIndex.set(index)
         const img = ctx.currentSceneImages()[index]
-        ctx.editingImageTitle.set(
-            String(img?.title || img?.name || '').trim() || ctx.getImageTitleFallback(index)
-        )
+        ctx.editingImageTitle.set(String(img?.title || img?.name || '').trim() || ctx.getImageTitleFallback(index))
     }
 
     const handleImageTitleBlur = async (index: number) => {
@@ -46,8 +44,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         if (!nextTitle) return
 
         const img = ctx.localSceneImages.get()[index] || ctx.currentSceneImages()[index]
-        const prevTitle =
-            String(img?.title || img?.name || '').trim() || ctx.getImageTitleFallback(index)
+        const prevTitle = String(img?.title || img?.name || '').trim() || ctx.getImageTitleFallback(index)
         if (nextTitle === prevTitle) return
 
         const imageId = resolveRpsImageIdFromLocalImage(img)
@@ -56,17 +53,21 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
             try {
                 await userAssetRpsFormImageUpdate({imageId, name: nextTitle})
             } catch (e: unknown) {
-                const err = e as { msg?: string; message?: string }
-                message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.a576a8eb'))
+                const err = e as {msg?: string; message?: string}
+                message.error(
+                    err?.msg ||
+                        err?.message ||
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.a576a8eb')
+                )
                 return
             }
         }
 
         let writeIndex = index
         if (imageId != null) {
-            const byRps = ctx.localSceneImages.get().findIndex(
-                (row) => resolveRpsImageIdFromLocalImage(row) === imageId
-            )
+            const byRps = ctx.localSceneImages
+                .get()
+                .findIndex((row) => resolveRpsImageIdFromLocalImage(row) === imageId)
             if (byRps >= 0) writeIndex = byRps
         } else if (localId != null) {
             const byId = ctx.localSceneImages.get().findIndex((row) => row?.id === localId)
@@ -95,11 +96,13 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
                 ctx.currentImageIndex.set(Math.max(0, updatedScenes[ctx.currentSceneIndex.get()].images!.length - 1))
             }
             ctx.props().onUpdate(ctx.currentSceneIndex.get(), updatedScenes[ctx.currentSceneIndex.get()])
-            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.300d1f61'))
+            message.success(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.300d1f61')
+            )
         }
     }
 
-    function handleDialogueImportMultiple(payload: { sceneIndex: number; images: any[] }) {
+    function handleDialogueImportMultiple(payload: {sceneIndex: number; images: any[]}) {
         void payload.sceneIndex
         const list = (payload.images || [])
             .map((img) => {
@@ -113,11 +116,19 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         const remaining = FORM_IMAGE_REFERENCE_LIMIT - ctx.dialogueSourceImages.get().length
         const finalAppend = toAppend.slice(0, Math.max(0, remaining))
         if (finalAppend.length < toAppend.length) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.dc097ca2', {p0: (FORM_IMAGE_REFERENCE_LIMIT) ?? ''}))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.dc097ca2', {
+                    p0: FORM_IMAGE_REFERENCE_LIMIT ?? ''
+                })
+            )
         }
         ctx.dialogueSourceImages.set([...ctx.dialogueSourceImages.get(), ...finalAppend])
         if (finalAppend.length > 0) {
-            message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.e1bce3cd', {p0: (finalAppend.length) ?? ''}))
+            message.success(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.e1bce3cd', {
+                    p0: finalAppend.length ?? ''
+                })
+            )
         }
     }
 
@@ -130,10 +141,16 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         if (img && img.url) {
             openImagePreviewModal({
                 url: img.url,
-                title: img.title || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.697a70dd', {p0: (index + 1)})
+                title:
+                    img.title ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.697a70dd', {
+                        p0: index + 1
+                    })
             })
         } else {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.c11e2022'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.c11e2022')
+            )
         }
     }
 
@@ -163,8 +180,14 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
                                 name: title
                             })
                         } catch (e: unknown) {
-                            const err = e as { msg?: string; message?: string }
-                            message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.f6c84ff4'))
+                            const err = e as {msg?: string; message?: string}
+                            message.warning(
+                                err?.msg ||
+                                    err?.message ||
+                                    translateGlobal(
+                                        'components.steps.edit.scene.image.scene.modal.image.interaction.ops.f6c84ff4'
+                                    )
+                            )
                         }
                     }
                     if (Number.isFinite(rpsImageIdRaw)) {
@@ -181,7 +204,9 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
                             ctx.emitSceneTabUpdate(snapshotImages, tabIdx)
                         })()
                     }
-                    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.0320094b'))
+                    message.success(
+                        translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.0320094b')
+                    )
                 }
             }
         }
@@ -191,9 +216,18 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     const handleDownloadImage = (index: number) => {
         const img = ctx.currentSceneImages()[index]
         if (img && img.url) {
-            void downloadMediaFileWithToast(img.url, img.title || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.177a7241', {p0: (index + 1)}), translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.1f7ddfb7'))
+            void downloadMediaFileWithToast(
+                img.url,
+                img.title ||
+                    translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.177a7241', {
+                        p0: index + 1
+                    }),
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.1f7ddfb7')
+            )
         } else {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.11ac9743'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.11ac9743')
+            )
         }
     }
 
@@ -204,14 +238,20 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
             okText: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.276b46df'),
             cancelText: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.000894d0'),
             onOk: async () => {
-                const img = ctx.currentSceneImages()[index] as { rpsImageId?: number } | undefined
+                const img = ctx.currentSceneImages()[index] as {rpsImageId?: number} | undefined
                 const rpsImageId = Number(img?.rpsImageId)
                 if (Number.isFinite(rpsImageId)) {
                     try {
                         await userAssetRpsFormImageDelete({imageId: rpsImageId})
                     } catch (e: unknown) {
-                        const err = e as { msg?: string; message?: string }
-                        message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.a03e3473'))
+                        const err = e as {msg?: string; message?: string}
+                        message.warning(
+                            err?.msg ||
+                                err?.message ||
+                                translateGlobal(
+                                    'components.steps.edit.scene.image.scene.modal.image.interaction.ops.a03e3473'
+                                )
+                        )
                     }
                 }
                 await ctx.initFormImageListOnOpen()
@@ -223,7 +263,9 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     const handleModifyImage = (index: number) => {
         const img = ctx.currentSceneImages()[index]
         if (!img?.url) {
-            message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.d03e6b1f'))
+            message.warning(
+                translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.d03e6b1f')
+            )
             return
         }
         ctx.touchEditImageUrl.set(img.url)
@@ -245,6 +287,6 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         isCancellingAdd,
         removeDialogueSourceImage,
         removeImage,
-        startEditImageTitle,
+        startEditImageTitle
     }
 }

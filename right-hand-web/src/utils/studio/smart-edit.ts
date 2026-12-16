@@ -10,19 +10,22 @@ import type {
     SmartEditVideoClip
 } from '@/types'
 
-export const SMART_EDIT_PLAYBOOKS: ReadonlyArray<{ id: SmartEditPlaybook; label: string }> = [
+export const SMART_EDIT_PLAYBOOKS: ReadonlyArray<{id: SmartEditPlaybook; label: string}> = [
     {
-        id: 'mix', get label() {
+        id: 'mix',
+        get label() {
             return translateGlobal('components.utils.studio.smart.edit.f28da750')
         }
     },
     {
-        id: 'talk', get label() {
+        id: 'talk',
+        get label() {
             return translateGlobal('components.utils.studio.smart.edit.a98770eb')
         }
     },
     {
-        id: 'explain', get label() {
+        id: 'explain',
+        get label() {
             return translateGlobal('components.utils.studio.smart.edit.6586fa44')
         }
     }
@@ -47,29 +50,48 @@ export function defaultSmartEditState(): SmartEditState {
 }
 
 export function isSmartEditSourceCandidate(targetNodeId: string, candidate: Pick<CanvasNode, 'id' | 'data'>): boolean {
-    return candidate.id !== targetNodeId && ['video', 'voice', 'image'].includes(candidate.data.kind) && Boolean(candidate.data.mediaUrl?.trim())
+    return (
+        candidate.id !== targetNodeId &&
+        ['video', 'voice', 'image'].includes(candidate.data.kind) &&
+        Boolean(candidate.data.mediaUrl?.trim())
+    )
 }
 
-export function smartEditConnectedIds(target: Pick<CanvasNode, 'id' | 'data'> | undefined, nodeId: string, edges: FlowEdge[]): string[] {
-    return [...new Set([
-        ...edges.filter((edge) => edge.target === nodeId && edge.data?.kind === 'reference').map((edge) => edge.source),
-        ...(target?.data.composerRefs || []).flatMap((ref) => ref.nodeId ? [ref.nodeId] : [])
-    ])]
+export function smartEditConnectedIds(
+    target: Pick<CanvasNode, 'id' | 'data'> | undefined,
+    nodeId: string,
+    edges: FlowEdge[]
+): string[] {
+    return [
+        ...new Set([
+            ...edges
+                .filter((edge) => edge.target === nodeId && edge.data?.kind === 'reference')
+                .map((edge) => edge.source),
+            ...(target?.data.composerRefs || []).flatMap((ref) => (ref.nodeId ? [ref.nodeId] : []))
+        ])
+    ]
 }
 
 export function smartEditSources(nodeId: string, nodes: CanvasNode[], edges: FlowEdge[]): CanvasNode[] {
     const byId = new Map(nodes.map((node) => [node.id, node]))
     return smartEditConnectedIds(byId.get(nodeId), nodeId, edges).flatMap((id) => {
-        const node = byId.get(id);
+        const node = byId.get(id)
         return node && isSmartEditSourceCandidate(nodeId, node) ? [node] : []
     })
 }
 
-export function clipEndSeconds(clip: { timelineStartSeconds: number; range: SmartEditClipRange } | {
-    timelineStartSeconds: number;
-    durationSeconds: number
-}): number {
-    return clip.timelineStartSeconds + ('range' in clip ? clip.range.endSeconds - clip.range.startSeconds : clip.durationSeconds)
+export function clipEndSeconds(
+    clip:
+        | {timelineStartSeconds: number; range: SmartEditClipRange}
+        | {
+              timelineStartSeconds: number
+              durationSeconds: number
+          }
+): number {
+    return (
+        clip.timelineStartSeconds +
+        ('range' in clip ? clip.range.endSeconds - clip.range.startSeconds : clip.durationSeconds)
+    )
 }
 
 export function sequenceMainVideo(clips: SmartEditVideoClip[]): SmartEditVideoClip[] {
@@ -79,7 +101,7 @@ export function sequenceMainVideo(clips: SmartEditVideoClip[]): SmartEditVideoCl
         const start = cursor
         cursor += clip.range.endSeconds - clip.range.startSeconds
         if (clip.timelineStartSeconds !== start) {
-            changed = true;
+            changed = true
             return {...clip, timelineStartSeconds: start}
         }
         return clip
@@ -88,7 +110,9 @@ export function sequenceMainVideo(clips: SmartEditVideoClip[]): SmartEditVideoCl
 }
 
 export function packMainVideoOnLoad(timeline: SmartEditTimeline): SmartEditTimeline {
-    const sorted = [...timeline.videoClips].sort((a, b) => a.timelineStartSeconds - b.timelineStartSeconds || a.id.localeCompare(b.id))
+    const sorted = [...timeline.videoClips].sort(
+        (a, b) => a.timelineStartSeconds - b.timelineStartSeconds || a.id.localeCompare(b.id)
+    )
     const sameOrder = sorted.every((clip, index) => clip === timeline.videoClips[index])
     const videoClips = sequenceMainVideo(sameOrder ? timeline.videoClips : sorted)
     if (videoClips === timeline.videoClips) return timeline
@@ -104,10 +128,17 @@ export function smartEditDistinctSourceCount(timeline: SmartEditTimeline): numbe
 }
 
 export function timelineDurationSeconds(timeline: SmartEditTimeline): number {
-    return Math.max(0.1, ...smartEditMediaClips(timeline).map(clipEndSeconds), ...[...timeline.subtitles, ...timeline.texts].map((cue) => cue.timelineStartSeconds + cue.durationSeconds))
+    return Math.max(
+        0.1,
+        ...smartEditMediaClips(timeline).map(clipEndSeconds),
+        ...[...timeline.subtitles, ...timeline.texts].map((cue) => cue.timelineStartSeconds + cue.durationSeconds)
+    )
 }
 
-export function smartEditExportFingerprint(edit: Pick<SmartEditState, 'timeline' | 'hiddenTracks'>, aspectRatio?: string): string {
+export function smartEditExportFingerprint(
+    edit: Pick<SmartEditState, 'timeline' | 'hiddenTracks'>,
+    aspectRatio?: string
+): string {
     return JSON.stringify({timeline: edit.timeline, hiddenTracks: edit.hiddenTracks, aspect: aspectRatio})
 }
 

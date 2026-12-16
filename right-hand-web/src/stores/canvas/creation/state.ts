@@ -58,7 +58,7 @@ export function createInitialCreationState() {
                 selectedStyle: null as GlobalSettingData['selectedStyle'],
                 styleSelectionTouched: false,
                 styleLocked: false,
-                myStyles: [] as Array<{ id: string; name: string; thumbnail: string }>
+                myStyles: [] as Array<{id: string; name: string; thumbnail: string}>
             },
             storyScript: {
                 content: ''
@@ -126,8 +126,8 @@ export function createInitialCreationState() {
         manualCharacters: [] as number[],
         manualProps: [] as number[],
         manualStoryboardIds: [] as number[],
-        characterForms: {} as Record<number, Array<{ name: string; voiceover?: string }>>,
-        propForms: {} as Record<number, Array<{ name: string }>>,
+        characterForms: {} as Record<number, Array<{name: string; voiceover?: string}>>,
+        propForms: {} as Record<number, Array<{name: string}>>,
         sceneGenerationStatus: {} as Record<number, SceneGenerationStatus>,
         characterFormGenerationStatus: {} as Record<string, SceneGenerationStatus>,
         propFormGenerationStatus: {} as Record<string, SceneGenerationStatus>,
@@ -226,8 +226,6 @@ export type CreationActions = ContextActions &
 export type CreationStoreState = CreationStateData & CreationActions
 
 export type CreationSet = (
-    partial:
-        | Partial<CreationStoreState>
-        | ((state: CreationStoreState) => Partial<CreationStoreState>)
+    partial: Partial<CreationStoreState> | ((state: CreationStoreState) => Partial<CreationStoreState>)
 ) => void
 export type CreationGet = () => CreationStoreState

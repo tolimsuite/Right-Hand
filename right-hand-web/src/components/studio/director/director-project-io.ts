@@ -5,7 +5,7 @@ import {
     validateDirectorObjectExtras,
     validateDirectorSceneExtras
 } from '@/utils/studio/director-previz-validation'
-import {persistentDirectorScene} from "@/utils/studio/director-api"
+import {persistentDirectorScene} from '@/utils/studio/director-api'
 import type {
     DirectorCamera,
     DirectorCameraBookmark,
@@ -16,11 +16,11 @@ import type {
     DirectorSceneData,
     DirectorTimeline,
     DirectorTransform
-} from "@/types"
-import {normalizeDirectorScene} from "@/utils/studio/director-scene"
-import {DIRECTOR_ENVIRONMENTS, DIRECTOR_WEATHERS} from "@/utils/studio/director-environment"
-import {normalizeDirectorTimeline} from "@/utils/studio/director-timeline"
-import {restoreDirectorModelAsset} from "@/utils/studio/director-model-catalog"
+} from '@/types'
+import {normalizeDirectorScene} from '@/utils/studio/director-scene'
+import {DIRECTOR_ENVIRONMENTS, DIRECTOR_WEATHERS} from '@/utils/studio/director-environment'
+import {normalizeDirectorTimeline} from '@/utils/studio/director-timeline'
+import {restoreDirectorModelAsset} from '@/utils/studio/director-model-catalog'
 
 export const DIRECTOR_PROJECT_KIND = 'studio-director-project'
 export const DIRECTOR_PROJECT_VERSION = 2
@@ -35,8 +35,23 @@ interface DirectorProjectEnvelope {
 }
 
 export function serializeDirectorProject(scene: DirectorSceneData): string {
-    const multiPackage = new Set([...(scene.scenePackages ?? []).map(pkg => pkg.mediaId), ...(scene.scenePackage ? [scene.scenePackage.mediaId] : [])]).size > 1
-    const version = multiPackage || scene.modelAssets?.some(asset => asset.format === 'glb' || asset.source === 'builtin') || scene.spaceGenJob?.submission || scene.actionLibrary?.length || scene.timeline?.actionClips?.some(c => c.action === 'imported' || !['stand', 'walk', 'run', 'crouch', 'crouch_cry', 'sit', 'wave', 'pose'].includes(c.action)) ? 3 : DIRECTOR_PROJECT_VERSION
+    const multiPackage =
+        new Set([
+            ...(scene.scenePackages ?? []).map((pkg) => pkg.mediaId),
+            ...(scene.scenePackage ? [scene.scenePackage.mediaId] : [])
+        ]).size > 1
+    const version =
+        multiPackage ||
+        scene.modelAssets?.some((asset) => asset.format === 'glb' || asset.source === 'builtin') ||
+        scene.spaceGenJob?.submission ||
+        scene.actionLibrary?.length ||
+        scene.timeline?.actionClips?.some(
+            (c) =>
+                c.action === 'imported' ||
+                !['stand', 'walk', 'run', 'crouch', 'crouch_cry', 'sit', 'wave', 'pose'].includes(c.action)
+        )
+            ? 3
+            : DIRECTOR_PROJECT_VERSION
     const envelope: DirectorProjectEnvelope = {
         kind: DIRECTOR_PROJECT_KIND,
         version,
@@ -62,15 +77,23 @@ export function parseDirectorProjectText(text: string, maximumBytes = MAX_DIRECT
         throw new Error(translateGlobal('components.studio.director.director.project.io.0e6c8f4e'))
     }
     const envelope = readRecord(parsed, translateGlobal('components.studio.director.director.project.io.23893c1b'))
-    if (envelope.kind !== DIRECTOR_PROJECT_KIND) throw new Error(translateGlobal('components.studio.director.director.project.io.92b7250e'))
-    if (![1, 2, 3].includes(Number(envelope.schemaVersion ?? envelope.version))) throw new Error(translateGlobal('components.studio.director.director.project.io.77666d1e', {p0: (String(envelope.version)) ?? ''}))
+    if (envelope.kind !== DIRECTOR_PROJECT_KIND)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.92b7250e'))
+    if (![1, 2, 3].includes(Number(envelope.schemaVersion ?? envelope.version)))
+        throw new Error(
+            translateGlobal('components.studio.director.director.project.io.77666d1e', {
+                p0: String(envelope.version) ?? ''
+            })
+        )
     return normalizeDirectorScene(validateDirectorSceneExtras(envelope.scene, readScene(envelope.scene)))
 }
 
 export async function readDirectorProjectFile(file: File): Promise<DirectorSceneData> {
     if (file.size <= 0) throw new Error(translateGlobal('components.studio.director.director.project.io.bfc36f34'))
-    if (file.size > MAX_DIRECTOR_PROJECT_BYTES) throw new Error(translateGlobal('components.studio.director.director.project.io.a7a31a97'))
-    if (!file.name.toLowerCase().endsWith('.json')) throw new Error(translateGlobal('components.studio.director.director.project.io.18f7999d'))
+    if (file.size > MAX_DIRECTOR_PROJECT_BYTES)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.a7a31a97'))
+    if (!file.name.toLowerCase().endsWith('.json'))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.18f7999d'))
     return parseDirectorProjectText(await file.text())
 }
 
@@ -100,27 +123,46 @@ function readScene(value: unknown): DirectorSceneData {
     assertUniqueIds(modelAssets, 'scene.modelAssets')
     assertUniqueIds(captures, 'scene.captures')
     assertUniqueIds(cameraBookmarks, 'scene.cameraBookmarks')
-    if (cameraBookmarks.some((item) => item.id === 'main-camera')) throw new Error(translateGlobal('components.studio.director.director.project.io.c476db16'))
+    if (cameraBookmarks.some((item) => item.id === 'main-camera'))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.c476db16'))
     const entityIds = new Set(['main-camera', ...objects.map((item) => item.id)])
     cameraBookmarks.forEach((item) => {
-        if (entityIds.has(item.id)) throw new Error(translateGlobal('components.studio.director.director.project.io.ae638c79', {p0: (item.id) ?? ''}))
+        if (entityIds.has(item.id))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.ae638c79', {p0: item.id ?? ''})
+            )
         entityIds.add(item.id)
     })
     const assetIds = new Set(modelAssets.map((item) => item.id))
     objects.forEach((object) => {
-        if (object.modelAssetId && !assetIds.has(object.modelAssetId)) throw new Error(translateGlobal('components.studio.director.director.project.io.e10f3615', {p0: (object.id) ?? ''}))
+        if (object.modelAssetId && !assetIds.has(object.modelAssetId))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.e10f3615', {p0: object.id ?? ''})
+            )
     })
     const objectIds = new Set(objects.map((item) => item.id))
     const mainCameraPresent = scene.mainCameraPresent === false ? false : undefined
-    const cameraIds = new Set([...(mainCameraPresent === false ? [] : ['main-camera']), ...cameraBookmarks.map((item) => item.id)])
+    const cameraIds = new Set([
+        ...(mainCameraPresent === false ? [] : ['main-camera']),
+        ...cameraBookmarks.map((item) => item.id)
+    ])
     timeline?.tracks.forEach((track) => {
-        if (!objectIds.has(track.objectId)) throw new Error(translateGlobal('components.studio.director.director.project.io.73f5272a', {p0: (track.objectId) ?? ''}))
+        if (!objectIds.has(track.objectId))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.73f5272a', {p0: track.objectId ?? ''})
+            )
     })
     timeline?.cameraTracks.forEach((track) => {
-        if (!cameraIds.has(track.cameraId)) throw new Error(translateGlobal('components.studio.director.director.project.io.1bb05bf6', {p0: (track.cameraId) ?? ''}))
+        if (!cameraIds.has(track.cameraId))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.1bb05bf6', {p0: track.cameraId ?? ''})
+            )
     })
     timeline?.poseTracks.forEach((track) => {
-        if (!objectIds.has(track.objectId)) throw new Error(translateGlobal('components.studio.director.director.project.io.199fb141', {p0: (track.objectId) ?? ''}))
+        if (!objectIds.has(track.objectId))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.199fb141', {p0: track.objectId ?? ''})
+            )
     })
     const activeCameraId = readOptionalString(scene.activeCameraId, 'scene.activeCameraId')
     return {
@@ -136,9 +178,14 @@ function readScene(value: unknown): DirectorSceneData {
         gridSnap: readOptionalBoolean(scene.gridSnap, 'scene.gridSnap'),
         groundVisible: readOptionalBoolean(scene.groundVisible, 'scene.groundVisible'),
         groundOpacity: readOptionalNumberInRange(scene.groundOpacity, 'scene.groundOpacity', 0, 1),
-        aspectRatio: readOptionalEnum(scene.aspectRatio, ['adaptive', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'], 'scene.aspectRatio'),
+        aspectRatio: readOptionalEnum(
+            scene.aspectRatio,
+            ['adaptive', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+            'scene.aspectRatio'
+        ),
         viewMode: readOptionalEnum(scene.viewMode, ['director', 'camera'], 'scene.viewMode'),
-        directorCamera: scene.directorCamera === undefined ? undefined : readCamera(scene.directorCamera, 'scene.directorCamera'),
+        directorCamera:
+            scene.directorCamera === undefined ? undefined : readCamera(scene.directorCamera, 'scene.directorCamera'),
         cameraBookmarks,
         modelAssets,
         mainCameraPresent,
@@ -146,15 +193,20 @@ function readScene(value: unknown): DirectorSceneData {
         mainCameraLocked: readOptionalBoolean(scene.mainCameraLocked, 'scene.mainCameraLocked'),
         mainCameraLens: scene.mainCameraLens === undefined ? undefined : validateDirectorLensSpec(scene.mainCameraLens),
         mainCameraAimObjectId: readOptionalString(scene.mainCameraAimObjectId, 'scene.mainCameraAimObjectId'),
-        activeCameraId: activeCameraId && cameraIds.has(activeCameraId) ? activeCameraId : cameraIds.values().next().value,
+        activeCameraId:
+            activeCameraId && cameraIds.has(activeCameraId) ? activeCameraId : cameraIds.values().next().value,
         panoramaUrl: readOptionalMediaUrl(scene.panoramaUrl, 'scene.panoramaUrl'),
-        panoramaHistory: readArray(scene.panoramaHistory ?? [], 'scene.panoramaHistory', 24).map((item, index) => readMediaUrl(item, `scene.panoramaHistory[${index}]`)),
+        panoramaHistory: readArray(scene.panoramaHistory ?? [], 'scene.panoramaHistory', 24).map((item, index) =>
+            readMediaUrl(item, `scene.panoramaHistory[${index}]`)
+        ),
         panoramaYaw: readOptionalNumberInRange(scene.panoramaYaw, 'scene.panoramaYaw', -360, 360),
         panoramaRadius: readOptionalNumberInRange(scene.panoramaRadius, 'scene.panoramaRadius', 12, 200),
         captures,
         timeline,
         prompt: readOptionalString(scene.prompt, 'scene.prompt'),
-        sourceNodeIds: readArray(scene.sourceNodeIds ?? [], 'scene.sourceNodeIds', 2000).map((item, index) => readString(item, `scene.sourceNodeIds[${index}]`)),
+        sourceNodeIds: readArray(scene.sourceNodeIds ?? [], 'scene.sourceNodeIds', 2000).map((item, index) =>
+            readString(item, `scene.sourceNodeIds[${index}]`)
+        ),
         previewImageUrl: readOptionalMediaUrl(scene.previewImageUrl, 'scene.previewImageUrl'),
         updatedAt: readString(scene.updatedAt, 'scene.updatedAt')
     }
@@ -169,7 +221,11 @@ function readObject(value: unknown, index: number): DirectorObject {
         kind,
         name: readString(object.name, `scene.objects[${index}].name`),
         color: readString(object.color, `scene.objects[${index}].color`),
-        shape: readOptionalEnum(object.shape, ['box', 'sphere', 'cylinder', 'torus', 'cone', 'pyramid', 'capsule'], `scene.objects[${index}].shape`),
+        shape: readOptionalEnum(
+            object.shape,
+            ['box', 'sphere', 'cylinder', 'torus', 'cone', 'pyramid', 'capsule'],
+            `scene.objects[${index}].shape`
+        ),
         sourceNodeId: readOptionalString(object.sourceNodeId, `scene.objects[${index}].sourceNodeId`),
         referenceImageUrl: readOptionalMediaUrl(object.referenceImageUrl, `scene.objects[${index}].referenceImageUrl`),
         modelAssetId: readOptionalString(object.modelAssetId, `scene.objects[${index}].modelAssetId`),
@@ -214,8 +270,9 @@ function readModelAsset(value: unknown, index: number): DirectorModelAsset {
     if (asset.resourceId && asset.bundle) {
         const bundle = readRecord(asset.bundle, 'model.bundle')
         const resourceUrl = (value: unknown) => {
-            const url = readString(value, 'model.resourceUrl');
-            if (!/^https?:\/\//.test(url) && !/^\/(?!\/)/.test(url)) throw new Error(translateGlobal('components.studio.director.director.project.io.76ccd286'));
+            const url = readString(value, 'model.resourceUrl')
+            if (!/^https?:\/\//.test(url) && !/^\/(?!\/)/.test(url))
+                throw new Error(translateGlobal('components.studio.director.director.project.io.76ccd286'))
             return url
         }
         return {
@@ -232,16 +289,16 @@ function readModelAsset(value: unknown, index: number): DirectorModelAsset {
             bundle: {
                 format: readEnum(bundle.format, ['glb', 'gltf', 'fbx', 'obj'], 'bundle.format'),
                 rootPath: readString(bundle.rootPath, 'bundle.rootPath'),
-                files: readArray(bundle.files, 'bundle.files', 256).map(item => {
-                    const file = readRecord(item, 'bundle.file');
+                files: readArray(bundle.files, 'bundle.files', 256).map((item) => {
+                    const file = readRecord(item, 'bundle.file')
                     return {
                         path: readString(file.path, 'bundle.path'),
                         resourceId: readString(file.resourceId, 'bundle.resourceId'),
                         resourceUrl: resourceUrl(file.resourceUrl)
                     }
                 }),
-                references: readArray(bundle.references, 'bundle.references', 1024).map(item => {
-                    const ref = readRecord(item, 'bundle.reference');
+                references: readArray(bundle.references, 'bundle.references', 1024).map((item) => {
+                    const ref = readRecord(item, 'bundle.reference')
                     return {
                         ownerPath: readString(ref.ownerPath, 'bundle.ownerPath'),
                         uri: readString(ref.uri, 'bundle.uri'),
@@ -271,7 +328,12 @@ function readModelAsset(value: unknown, index: number): DirectorModelAsset {
         format: readEnum(asset.format, ['fbx', 'obj', 'glb'], `scene.modelAssets[${index}].format`),
         kind: readEnum(asset.kind, ['actor', 'prop'], `scene.modelAssets[${index}].kind`),
         source: readEnum(asset.source, ['local', 'library'], `scene.modelAssets[${index}].source`),
-        byteSize: readOptionalNumberInRange(asset.byteSize, `scene.modelAssets[${index}].byteSize`, 1, 20 * 1024 * 1024),
+        byteSize: readOptionalNumberInRange(
+            asset.byteSize,
+            `scene.modelAssets[${index}].byteSize`,
+            1,
+            20 * 1024 * 1024
+        ),
         createdAt: readString(asset.createdAt, `scene.modelAssets[${index}].createdAt`)
     }
 }
@@ -291,75 +353,152 @@ function readTimeline(value: unknown): DirectorTimeline {
     const timeline = readRecord(value, 'scene.timeline')
     const duration = readNumberInRange(timeline.duration, 'scene.timeline.duration', 0.01, 86_400)
     const currentTime = readNumberInRange(timeline.currentTime ?? 0, 'scene.timeline.currentTime', 0, duration)
-    const hasTracks = (Array.isArray(timeline.tracks) && timeline.tracks.length > 0)
-        || (Array.isArray(timeline.cameraTracks) && timeline.cameraTracks.length > 0)
-        || (Array.isArray(timeline.poseTracks) && timeline.poseTracks.length > 0)
+    const hasTracks =
+        (Array.isArray(timeline.tracks) && timeline.tracks.length > 0) ||
+        (Array.isArray(timeline.cameraTracks) && timeline.cameraTracks.length > 0) ||
+        (Array.isArray(timeline.poseTracks) && timeline.poseTracks.length > 0)
 
     if (hasTracks) {
         const tracks = readArray(timeline.tracks ?? [], 'scene.timeline.tracks', 2_000).map((value, index) => {
             const track = readRecord(value, `scene.timeline.tracks[${index}]`)
-            const keyframes = readArray(track.keyframes, `scene.timeline.tracks[${index}].keyframes`, 10_000).map((item, keyIndex) => {
-                const keyframe = readRecord(item, `scene.timeline.tracks[${index}].keyframes[${keyIndex}]`)
-                const keyValue = readRecord(keyframe.value, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value`)
-                return {
-                    id: readString(keyframe.id, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].id`),
-                    time: readNumberInRange(keyframe.time, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].time`, 0, duration),
-                    value: {
-                        position: readTupleInRange(keyValue.position, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.position`, -100_000, 100_000),
-                        rotation: readTupleInRange(keyValue.rotation, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.rotation`, -10_000, 10_000),
-                        scale: readTupleInRange(keyValue.scale, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.scale`, 0.0001, 1000)
+            const keyframes = readArray(track.keyframes, `scene.timeline.tracks[${index}].keyframes`, 10_000).map(
+                (item, keyIndex) => {
+                    const keyframe = readRecord(item, `scene.timeline.tracks[${index}].keyframes[${keyIndex}]`)
+                    const keyValue = readRecord(
+                        keyframe.value,
+                        `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value`
+                    )
+                    return {
+                        id: readString(keyframe.id, `scene.timeline.tracks[${index}].keyframes[${keyIndex}].id`),
+                        time: readNumberInRange(
+                            keyframe.time,
+                            `scene.timeline.tracks[${index}].keyframes[${keyIndex}].time`,
+                            0,
+                            duration
+                        ),
+                        value: {
+                            position: readTupleInRange(
+                                keyValue.position,
+                                `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.position`,
+                                -100_000,
+                                100_000
+                            ),
+                            rotation: readTupleInRange(
+                                keyValue.rotation,
+                                `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.rotation`,
+                                -10_000,
+                                10_000
+                            ),
+                            scale: readTupleInRange(
+                                keyValue.scale,
+                                `scene.timeline.tracks[${index}].keyframes[${keyIndex}].value.scale`,
+                                0.0001,
+                                1000
+                            )
+                        }
                     }
                 }
-            })
+            )
             assertUniqueIds(keyframes, `scene.timeline.tracks[${index}].keyframes`)
             return {
                 objectId: readString(track.objectId, `scene.timeline.tracks[${index}].objectId`),
                 keyframes
             }
         })
-        const cameraTracks = readArray(timeline.cameraTracks ?? [], 'scene.timeline.cameraTracks', 256).map((value, index) => {
-            const track = readRecord(value, `scene.timeline.cameraTracks[${index}]`)
-            const keyframes = readArray(track.keyframes, `scene.timeline.cameraTracks[${index}].keyframes`, 10_000).map((item, keyIndex) => {
-                const keyframe = readRecord(item, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}]`)
-                const keyValue = readRecord(keyframe.value, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value`)
-                const fov = readNumber(keyValue.fov, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.fov`)
-                if (fov <= 0 || fov >= 180) throw new Error(translateGlobal('components.studio.director.director.project.io.8389adb2', {
-                    p0: (index) ?? '',
-                    p1: (keyIndex) ?? ''
-                }))
-                return {
-                    id: readString(keyframe.id, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].id`),
-                    time: readNumberInRange(keyframe.time, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].time`, 0, duration),
-                    value: {
-                        position: readTupleInRange(keyValue.position, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.position`, -100_000, 100_000),
-                        target: readTupleInRange(keyValue.target, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.target`, -100_000, 100_000),
-                        fov,
-                        roll: readOptionalNumberInRange(keyValue.roll, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.roll`, -720, 720),
+        const cameraTracks = readArray(timeline.cameraTracks ?? [], 'scene.timeline.cameraTracks', 256).map(
+            (value, index) => {
+                const track = readRecord(value, `scene.timeline.cameraTracks[${index}]`)
+                const keyframes = readArray(
+                    track.keyframes,
+                    `scene.timeline.cameraTracks[${index}].keyframes`,
+                    10_000
+                ).map((item, keyIndex) => {
+                    const keyframe = readRecord(item, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}]`)
+                    const keyValue = readRecord(
+                        keyframe.value,
+                        `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value`
+                    )
+                    const fov = readNumber(
+                        keyValue.fov,
+                        `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.fov`
+                    )
+                    if (fov <= 0 || fov >= 180)
+                        throw new Error(
+                            translateGlobal('components.studio.director.director.project.io.8389adb2', {
+                                p0: index ?? '',
+                                p1: keyIndex ?? ''
+                            })
+                        )
+                    return {
+                        id: readString(keyframe.id, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].id`),
+                        time: readNumberInRange(
+                            keyframe.time,
+                            `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].time`,
+                            0,
+                            duration
+                        ),
+                        value: {
+                            position: readTupleInRange(
+                                keyValue.position,
+                                `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.position`,
+                                -100_000,
+                                100_000
+                            ),
+                            target: readTupleInRange(
+                                keyValue.target,
+                                `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.target`,
+                                -100_000,
+                                100_000
+                            ),
+                            fov,
+                            roll: readOptionalNumberInRange(
+                                keyValue.roll,
+                                `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.roll`,
+                                -720,
+                                720
+                            )
+                        }
                     }
-                }
-            })
-            assertUniqueIds(keyframes, `scene.timeline.cameraTracks[${index}].keyframes`)
-            return {
-                cameraId: readString(track.cameraId, `scene.timeline.cameraTracks[${index}].cameraId`),
-                keyframes
-            }
-        })
-        const poseTracks = readArray(timeline.poseTracks ?? [], 'scene.timeline.poseTracks', 2_000).map((value, index) => {
-            const track = readRecord(value, `scene.timeline.poseTracks[${index}]`)
-            const keyframes = readArray(track.keyframes, `scene.timeline.poseTracks[${index}].keyframes`, 10_000).map((item, keyIndex) => {
-                const keyframe = readRecord(item, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}]`)
+                })
+                assertUniqueIds(keyframes, `scene.timeline.cameraTracks[${index}].keyframes`)
                 return {
-                    id: readString(keyframe.id, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].id`),
-                    time: readNumberInRange(keyframe.time, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].time`, 0, duration),
-                    value: readNumberRecord(keyframe.value, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].value`, -360, 360)
+                    cameraId: readString(track.cameraId, `scene.timeline.cameraTracks[${index}].cameraId`),
+                    keyframes
                 }
-            })
-            assertUniqueIds(keyframes, `scene.timeline.poseTracks[${index}].keyframes`)
-            return {
-                objectId: readString(track.objectId, `scene.timeline.poseTracks[${index}].objectId`),
-                keyframes
             }
-        })
+        )
+        const poseTracks = readArray(timeline.poseTracks ?? [], 'scene.timeline.poseTracks', 2_000).map(
+            (value, index) => {
+                const track = readRecord(value, `scene.timeline.poseTracks[${index}]`)
+                const keyframes = readArray(
+                    track.keyframes,
+                    `scene.timeline.poseTracks[${index}].keyframes`,
+                    10_000
+                ).map((item, keyIndex) => {
+                    const keyframe = readRecord(item, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}]`)
+                    return {
+                        id: readString(keyframe.id, `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].id`),
+                        time: readNumberInRange(
+                            keyframe.time,
+                            `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].time`,
+                            0,
+                            duration
+                        ),
+                        value: readNumberRecord(
+                            keyframe.value,
+                            `scene.timeline.poseTracks[${index}].keyframes[${keyIndex}].value`,
+                            -360,
+                            360
+                        )
+                    }
+                })
+                assertUniqueIds(keyframes, `scene.timeline.poseTracks[${index}].keyframes`)
+                return {
+                    objectId: readString(track.objectId, `scene.timeline.poseTracks[${index}].objectId`),
+                    keyframes
+                }
+            }
+        )
         return normalizeDirectorTimeline({duration, currentTime, tracks, cameraTracks, poseTracks})
     }
 
@@ -388,68 +527,84 @@ function readTransform(value: unknown, path: string): DirectorTransform {
 function readCamera(value: unknown, path: string): DirectorCamera {
     const camera = readRecord(value, path)
     const fov = readNumber(camera.fov, `${path}.fov`)
-    if (fov <= 0 || fov >= 180) throw new Error(translateGlobal('components.studio.director.director.project.io.f3f678be', {p0: (path) ?? ''}))
+    if (fov <= 0 || fov >= 180)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.f3f678be', {p0: path ?? ''}))
     return {
         position: readTupleInRange(camera.position, `${path}.position`, -100_000, 100_000),
         target: readTupleInRange(camera.target, `${path}.target`, -100_000, 100_000),
         fov,
-        roll: readOptionalNumberInRange(camera.roll, `${path}.roll`, -720, 720),
+        roll: readOptionalNumberInRange(camera.roll, `${path}.roll`, -720, 720)
     }
 }
 
 function readRecord(value: unknown, path: string): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.f0b2dd11', {p0: (path) ?? ''}))
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.f0b2dd11', {p0: path ?? ''}))
     return value as Record<string, unknown>
 }
 
 function readArray(value: unknown, path: string, max: number): unknown[] {
-    if (!Array.isArray(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.c9cc32a7', {p0: (path) ?? ''}))
-    if (value.length > max) throw new Error(translateGlobal('components.studio.director.director.project.io.ae6fbff8', {
-        p0: (path) ?? '',
-        p1: (max) ?? ''
-    }))
+    if (!Array.isArray(value))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.c9cc32a7', {p0: path ?? ''}))
+    if (value.length > max)
+        throw new Error(
+            translateGlobal('components.studio.director.director.project.io.ae6fbff8', {
+                p0: path ?? '',
+                p1: max ?? ''
+            })
+        )
     return value
 }
 
 function readString(value: unknown, path: string): string {
-    if (typeof value !== 'string' || !value.trim() || value.length > 2_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', {p0: (path) ?? ''}))
+    if (typeof value !== 'string' || !value.trim() || value.length > 2_000_000)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', {p0: path ?? ''}))
     return value
 }
 
 function readOptionalString(value: unknown, path: string): string | undefined {
     if (value === undefined) return undefined
-    if (typeof value !== 'string' || value.length > 2_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', {p0: (path) ?? ''}))
+    if (typeof value !== 'string' || value.length > 2_000_000)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', {p0: path ?? ''}))
     return value
 }
 
 function readNumber(value: unknown, path: string): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.fc771910', {p0: (path) ?? ''}))
+    if (typeof value !== 'number' || !Number.isFinite(value))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.fc771910', {p0: path ?? ''}))
     return value
 }
 
 function readNumberInRange(value: unknown, path: string, minimum: number, maximum: number): number {
     const number = readNumber(value, path)
-    if (number < minimum || number > maximum) throw new Error(translateGlobal('components.studio.director.director.project.io.489c9a84', {
-        p0: (path) ?? '',
-        p1: (minimum) ?? '',
-        p2: (maximum) ?? ''
-    }))
+    if (number < minimum || number > maximum)
+        throw new Error(
+            translateGlobal('components.studio.director.director.project.io.489c9a84', {
+                p0: path ?? '',
+                p1: minimum ?? '',
+                p2: maximum ?? ''
+            })
+        )
     return number
 }
 
 function readOptionalNumberInRange(value: unknown, path: string, minimum: number, maximum: number): number | undefined {
     if (value === undefined) return undefined
     const number = readNumber(value, path)
-    if (number < minimum || number > maximum) throw new Error(translateGlobal('components.studio.director.director.project.io.489c9a84', {
-        p0: (path) ?? '',
-        p1: (minimum) ?? '',
-        p2: (maximum) ?? ''
-    }))
+    if (number < minimum || number > maximum)
+        throw new Error(
+            translateGlobal('components.studio.director.director.project.io.489c9a84', {
+                p0: path ?? '',
+                p1: minimum ?? '',
+                p2: maximum ?? ''
+            })
+        )
     return number
 }
 
 function readBoolean(value: unknown, path: string): boolean {
-    if (typeof value !== 'boolean') throw new Error(translateGlobal('components.studio.director.director.project.io.24e43a38', {p0: (path) ?? ''}))
+    if (typeof value !== 'boolean')
+        throw new Error(translateGlobal('components.studio.director.director.project.io.24e43a38', {p0: path ?? ''}))
     return value
 }
 
@@ -459,22 +614,29 @@ function readOptionalBoolean(value: unknown, path: string): boolean | undefined 
 
 function readTuple(value: unknown, path: string): [number, number, number] {
     const items = readArray(value, path, 3)
-    if (items.length !== 3) throw new Error(translateGlobal('components.studio.director.director.project.io.bb9ee264', {p0: (path) ?? ''}))
+    if (items.length !== 3)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.bb9ee264', {p0: path ?? ''}))
     return items.map((item, index) => readNumber(item, `${path}[${index}]`)) as [number, number, number]
 }
 
 function readTupleInRange(value: unknown, path: string, minimum: number, maximum: number): [number, number, number] {
-    return readTuple(value, path).map((item, index) => readNumberInRange(item, `${path}[${index}]`, minimum, maximum)) as [number, number, number]
+    return readTuple(value, path).map((item, index) =>
+        readNumberInRange(item, `${path}[${index}]`, minimum, maximum)
+    ) as [number, number, number]
 }
 
 function readNumberRecord(value: unknown, path: string, minimum: number, maximum: number): Record<string, number> {
     const record = readRecord(value, path)
-    if (Object.keys(record).length > 100) throw new Error(translateGlobal('components.studio.director.director.project.io.8a918473', {p0: (path) ?? ''}))
-    return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, readNumberInRange(item, `${path}.${key}`, minimum, maximum)]))
+    if (Object.keys(record).length > 100)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.8a918473', {p0: path ?? ''}))
+    return Object.fromEntries(
+        Object.entries(record).map(([key, item]) => [key, readNumberInRange(item, `${path}.${key}`, minimum, maximum)])
+    )
 }
 
 function readEnum<const T extends string>(value: unknown, values: readonly T[], path: string): T {
-    if (typeof value !== 'string' || !values.includes(value as T)) throw new Error(translateGlobal('components.studio.director.director.project.io.c29f742b', {p0: (path) ?? ''}))
+    if (typeof value !== 'string' || !values.includes(value as T))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.c29f742b', {p0: path ?? ''}))
     return value as T
 }
 
@@ -482,45 +644,62 @@ function readOptionalEnum<const T extends string>(value: unknown, values: readon
     return value === undefined ? undefined : readEnum(value, values, path)
 }
 
-function assertUniqueIds(items: Array<{ id: string }>, path: string): void {
+function assertUniqueIds(items: Array<{id: string}>, path: string): void {
     const ids = new Set<string>()
     items.forEach((item, index) => {
-        if (ids.has(item.id)) throw new Error(translateGlobal('components.studio.director.director.project.io.3a3b122f', {
-            p0: (path) ?? '',
-            p1: (index) ?? '',
-            p2: (item.id) ?? ''
-        }))
+        if (ids.has(item.id))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.3a3b122f', {
+                    p0: path ?? '',
+                    p1: index ?? '',
+                    p2: item.id ?? ''
+                })
+            )
         ids.add(item.id)
     })
 }
 
 function readRemoteUrl(value: unknown, path: string): string {
     const raw = readString(value, path).trim()
-    if (raw.length > 8192) throw new Error(translateGlobal('components.studio.director.director.project.io.07ac11bb', {p0: (path) ?? ''}))
+    if (raw.length > 8192)
+        throw new Error(translateGlobal('components.studio.director.director.project.io.07ac11bb', {p0: path ?? ''}))
     let parsed: URL
     try {
         parsed = new URL(raw)
     } catch {
-        throw new Error(translateGlobal('components.studio.director.director.project.io.39be2dd5', {p0: (path) ?? ''}))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.39be2dd5', {p0: path ?? ''}))
     }
     if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
-        throw new Error(translateGlobal('components.studio.director.director.project.io.80118055', {p0: (path) ?? ''}))
+        throw new Error(translateGlobal('components.studio.director.director.project.io.80118055', {p0: path ?? ''}))
     }
     return raw
 }
 
 function readMediaUrl(value: unknown, path: string): string {
-    if (typeof value === 'string' && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value)) return value
+    if (typeof value === 'string' && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value))
+        return value
     if (typeof value === 'string' && /^data:image\/svg\+xml(?:;charset=utf-8)?,/i.test(value)) {
-        if (value.length > 1_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.15453160', {p0: (path) ?? ''}))
+        if (value.length > 1_000_000)
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.15453160', {p0: path ?? ''})
+            )
         let svg: string
         try {
             svg = decodeURIComponent(value.slice(value.indexOf(',') + 1))
         } catch {
-            throw new Error(translateGlobal('components.studio.director.director.project.io.4a2706c7', {p0: (path) ?? ''}))
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.4a2706c7', {p0: path ?? ''})
+            )
         }
-        if (!/^\s*<svg\b/i.test(svg) || /<(?:script|foreignObject)\b|\son\w+\s*=|(?:href|src)\s*=\s*["'](?:javascript:|https?:|data:)|url\((?!#)/i.test(svg)) {
-            throw new Error(translateGlobal('components.studio.director.director.project.io.4eb3cbd6', {p0: (path) ?? ''}))
+        if (
+            !/^\s*<svg\b/i.test(svg) ||
+            /<(?:script|foreignObject)\b|\son\w+\s*=|(?:href|src)\s*=\s*["'](?:javascript:|https?:|data:)|url\((?!#)/i.test(
+                svg
+            )
+        ) {
+            throw new Error(
+                translateGlobal('components.studio.director.director.project.io.4eb3cbd6', {p0: path ?? ''})
+            )
         }
         return value
     }
@@ -532,5 +711,10 @@ function readOptionalMediaUrl(value: unknown, path: string): string | undefined 
 }
 
 function safeFileName(value: string): string {
-    return value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().slice(0, 80) || 'director-project'
+    return (
+        value
+            .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
+            .trim()
+            .slice(0, 80) || 'director-project'
+    )
 }

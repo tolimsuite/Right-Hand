@@ -3,9 +3,9 @@ import {useTranslation} from '@/locales'
 import {useCallback, useRef, useState} from 'react'
 import {Button, Switch, Tour} from 'antd'
 import {LeftOutlined, QuestionCircleOutlined, RightOutlined, VideoCameraOutlined} from '@ant-design/icons'
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {useLocalOnboardingOnce} from '@/hooks/use-local-onboarding-once'
-import type {DirectorSceneData} from "@/types"
+import type {DirectorSceneData} from '@/types'
 
 const STEP_DEFINITIONS = [
     {
@@ -52,19 +52,19 @@ const STEP_DEFINITIONS = [
         titleKey: 'components.studio.director.director.previz.toolbar.e1394220',
         descriptionKey: 'components.studio.director.director.previz.toolbar.cde0068b',
         target: 'finish'
-    },
+    }
 ] as const
 
 export function DirectorPrevizToolbar({
-                                          scene,
-                                          onChange,
-                                          recording,
-                                          openingFinish,
-                                          tutorialReady,
-                                          onOpenRecording,
-                                          onOpenFinish,
-                                          onOpenTimeline,
-                                      }: {
+    scene,
+    onChange,
+    recording,
+    openingFinish,
+    tutorialReady,
+    onOpenRecording,
+    onOpenFinish,
+    onOpenTimeline
+}: {
     scene: DirectorSceneData
     onChange: (s: DirectorSceneData) => void
     recording: boolean
@@ -96,69 +96,107 @@ export function DirectorPrevizToolbar({
     }
 
     return (
-        <div ref={toolbar} className="director-toolbar" role="toolbar"
-             aria-label={translate('components.studio.director.director.previz.toolbar.774acc76')}>
+        <div
+            ref={toolbar}
+            className="director-toolbar"
+            role="toolbar"
+            aria-label={translate('components.studio.director.director.previz.toolbar.774acc76')}
+        >
             <div className="director-toolbar__primary">
-                <div className="director-toolbar__cluster" role="group"
-                     aria-label={translate('components.studio.director.director.previz.toolbar.41c02ff6')}>
+                <div
+                    className="director-toolbar__cluster"
+                    role="group"
+                    aria-label={translate('components.studio.director.director.previz.toolbar.41c02ff6')}
+                >
                     <StudioCanvasTooltip
-                        title={translate('components.studio.director.director.previz.toolbar.a73a0d64')}>
-                        <Button size="small" type="primary" icon={<VideoCameraOutlined/>} data-previz-step="record"
-                                disabled={recording || openingFinish}
-                                onClick={onOpenRecording}>{translate('components.studio.director.director.previz.toolbar.27527bee')}</Button>
+                        title={translate('components.studio.director.director.previz.toolbar.a73a0d64')}
+                    >
+                        <Button
+                            size="small"
+                            type="primary"
+                            icon={<VideoCameraOutlined />}
+                            data-previz-step="record"
+                            disabled={recording || openingFinish}
+                            onClick={onOpenRecording}
+                        >
+                            {translate('components.studio.director.director.previz.toolbar.27527bee')}
+                        </Button>
                     </StudioCanvasTooltip>
                     <StudioCanvasTooltip
-                        title={translate('components.studio.director.director.previz.toolbar.0218f8f3')}>
-                        <Button size="small" data-previz-step="finish" loading={openingFinish} disabled={recording}
-                                onClick={onOpenFinish}>{translate('components.studio.director.director.previz.toolbar.0aaa1c32')}</Button>
+                        title={translate('components.studio.director.director.previz.toolbar.0218f8f3')}
+                    >
+                        <Button
+                            size="small"
+                            data-previz-step="finish"
+                            loading={openingFinish}
+                            disabled={recording}
+                            onClick={onOpenFinish}
+                        >
+                            {translate('components.studio.director.director.previz.toolbar.0aaa1c32')}
+                        </Button>
                     </StudioCanvasTooltip>
                 </div>
                 <div className={`director-toolbar__more${moreOpen ? ' is-open' : ''}`}>
-                    <div id="director-toolbar-more-tray" className="director-toolbar__more-tray" aria-hidden={!moreOpen}
-                         inert={!moreOpen}>
+                    <div
+                        id="director-toolbar-more-tray"
+                        className="director-toolbar__more-tray"
+                        aria-hidden={!moreOpen}
+                        inert={!moreOpen}
+                    >
                         <label className="director-toolbar__switch">
-                            {translate('components.studio.director.director.previz.toolbar.50e1695b')}<Switch
-                            size="small"
-                            checked={scene.viewportPrefs?.shading === 'xray'}
-                            onChange={(checked) =>
-                                onChange({
-                                    ...scene,
-                                    viewportPrefs: {...scene.viewportPrefs!, shading: checked ? 'xray' : 'solid'}
-                                })
-                            }
-                        />
+                            {translate('components.studio.director.director.previz.toolbar.50e1695b')}
+                            <Switch
+                                size="small"
+                                checked={scene.viewportPrefs?.shading === 'xray'}
+                                onChange={(checked) =>
+                                    onChange({
+                                        ...scene,
+                                        viewportPrefs: {...scene.viewportPrefs!, shading: checked ? 'xray' : 'solid'}
+                                    })
+                                }
+                            />
                         </label>
                         <label className="director-toolbar__switch">
-                            {translate('components.studio.director.director.previz.toolbar.4ec6f13d')}<Switch
-                            size="small"
-                            checked={scene.viewportPrefs?.showNameplates}
-                            onChange={(showNameplates) =>
-                                onChange({...scene, viewportPrefs: {...scene.viewportPrefs!, showNameplates}})
-                            }
-                        />
+                            {translate('components.studio.director.director.previz.toolbar.4ec6f13d')}
+                            <Switch
+                                size="small"
+                                checked={scene.viewportPrefs?.showNameplates}
+                                onChange={(showNameplates) =>
+                                    onChange({...scene, viewportPrefs: {...scene.viewportPrefs!, showNameplates}})
+                                }
+                            />
                         </label>
                     </div>
                     <Button
                         size="small"
                         className={`director-toolbar__expand${moreOpen ? ' is-active' : ''}`}
-                        aria-label={moreOpen ? translate('components.studio.director.director.previz.toolbar.56ece27a') : translate('components.studio.director.director.previz.toolbar.1ebe4a49')}
+                        aria-label={
+                            moreOpen
+                                ? translate('components.studio.director.director.previz.toolbar.56ece27a')
+                                : translate('components.studio.director.director.previz.toolbar.1ebe4a49')
+                        }
                         aria-expanded={moreOpen}
                         aria-controls="director-toolbar-more-tray"
                         onClick={() => setMoreOpen((open) => !open)}
                     >
-                        {moreOpen ? <LeftOutlined/> : <RightOutlined/>}
+                        {moreOpen ? <LeftOutlined /> : <RightOutlined />}
                     </Button>
                 </div>
             </div>
             <StudioCanvasTooltip title={translate('components.studio.director.director.previz.toolbar.f470eb96')}>
-                <Button size="small" type="text" className="director-toolbar__help" icon={<QuestionCircleOutlined/>}
-                        aria-label={translate('components.studio.director.director.previz.toolbar.f470eb96')}
-                        onClick={openTutorial}/>
+                <Button
+                    size="small"
+                    type="text"
+                    className="director-toolbar__help"
+                    icon={<QuestionCircleOutlined />}
+                    aria-label={translate('components.studio.director.director.previz.toolbar.f470eb96')}
+                    onClick={openTutorial}
+                />
             </StudioCanvasTooltip>
             <Tour
                 open={step >= 0}
                 current={Math.max(0, step)}
-                onChange={index => {
+                onChange={(index) => {
                     if (steps[index]?.target === 'ruler' || steps[index]?.target === 'playback') onOpenTimeline()
                     setStep(index)
                 }}
@@ -169,11 +207,19 @@ export function DirectorPrevizToolbar({
                     description,
                     target: () => {
                         const stage = toolbar.current?.closest('.director-stage')
-                        return stage?.querySelector<HTMLElement>('[data-previz-step="' + target + '"]')
-                            ?? toolbar.current!
+                        return (
+                            stage?.querySelector<HTMLElement>('[data-previz-step="' + target + '"]') ?? toolbar.current!
+                        )
                     },
-                    nextButtonProps: {children: index === steps.length - 1 ? translate('components.studio.director.director.previz.toolbar.1eb0133e') : translate('components.studio.director.director.previz.toolbar.47f4f00a')},
-                    prevButtonProps: {children: translate('components.studio.director.director.previz.toolbar.2c40d904')},
+                    nextButtonProps: {
+                        children:
+                            index === steps.length - 1
+                                ? translate('components.studio.director.director.previz.toolbar.1eb0133e')
+                                : translate('components.studio.director.director.previz.toolbar.47f4f00a')
+                    },
+                    prevButtonProps: {
+                        children: translate('components.studio.director.director.previz.toolbar.2c40d904')
+                    }
                 }))}
             />
         </div>

@@ -21,7 +21,7 @@ export type StoryboardCompositionSubmitPlan = {
 export function planStoryboardCompositionSubmit(input: {
     node: CanvasNode
     userPrompt: string
-}): StoryboardCompositionSubmitPlan | { error: string } {
+}): StoryboardCompositionSubmitPlan | {error: string} {
     const compositionId = input.node.data.storyboardCompositionId
     const item = getStoryboardComposition(compositionId)
     if (!item) {

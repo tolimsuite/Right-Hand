@@ -35,7 +35,10 @@ export function applyVoiceFromLibraryRow(
     const S = ctx.state
     const id = Number(row?.id)
     if (!Number.isFinite(id) || id <= 0) return
-    S.draftVoiceName.set(String(row.voiceName || '').trim() || translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.e62776b1'))
+    S.draftVoiceName.set(
+        String(row.voiceName || '').trim() ||
+            translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.e62776b1')
+    )
     S.draftVoiceAvatarUrl.set(String(row.avatarUrl || '').trim())
     S.draftVoiceLibraryId.set(id)
     const modelId = Number(row.modelId)
@@ -53,9 +56,7 @@ export async function ensureVoiceSelectionFromLibrary(ctx: DubbingModalCtx) {
 
         const name = S.draftVoiceName.get().trim()
         if (name && !isLegacyNoVoiceName(name)) {
-            const hit = list.find(
-                (row: { voiceName?: string }) => String(row?.voiceName || '').trim() === name
-            )
+            const hit = list.find((row: {voiceName?: string}) => String(row?.voiceName || '').trim() === name)
             if (hit) {
                 applyVoiceFromLibraryRow(ctx, hit)
                 return
@@ -65,8 +66,7 @@ export async function ensureVoiceSelectionFromLibrary(ctx: DubbingModalCtx) {
         if (!name || isLegacyNoVoiceName(name)) {
             applyVoiceFromLibraryRow(ctx, list[0]!)
         }
-    } catch {
-    }
+    } catch {}
 }
 
 export function loadDraftForIndex(ctx: DubbingModalCtx, i: number) {
@@ -89,18 +89,16 @@ export function loadDraftForIndex(ctx: DubbingModalCtx, i: number) {
         S.draftLipSync.set(saved.lipSync)
         S.draftVoiceName.set(saved.voiceName)
         S.draftVoiceAvatarUrl.set(saved.voiceAvatarUrl || '')
-        S.draftVoiceLibraryId.set(
-            saved.voiceLibraryId != null && saved.voiceLibraryId > 0 ? saved.voiceLibraryId : 0
-        )
-        S.draftVoiceModelId.set(
-            saved.voiceModelId != null && saved.voiceModelId > 0 ? saved.voiceModelId : 0
-        )
+        S.draftVoiceLibraryId.set(saved.voiceLibraryId != null && saved.voiceLibraryId > 0 ? saved.voiceLibraryId : 0)
+        S.draftVoiceModelId.set(saved.voiceModelId != null && saved.voiceModelId > 0 ? saved.voiceModelId : 0)
         S.draftTimbreCode.set(saved.timbreCode || '')
         void ensureVoiceSelectionFromLibrary(ctx)
         return
     }
     S.draftDialogue.set(panel?.dialogue?.trim() ? String(panel.dialogue) : script.slice(0, 50))
-    S.draftEmotion.set(panel?.dubbingEmotion || translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.a18f2e95'))
+    S.draftEmotion.set(
+        panel?.dubbingEmotion || translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.a18f2e95')
+    )
     S.draftLipSync.set(!!panel?.dubbingLipSync)
     S.draftVoiceName.set(panel?.dubbingVoiceName || '')
     S.draftVoiceAvatarUrl.set(panel?.dubbingVoiceAvatarUrl || '')

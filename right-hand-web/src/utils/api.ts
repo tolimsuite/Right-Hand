@@ -44,10 +44,10 @@ const API_BASE_DEVELOPMENT = '/url'
 
 export function resolveClientApiUrl(path: string): string {
     const p = path.startsWith('/') ? path : `/${path}`
-    if ((process.env.NODE_ENV === 'development')) {
+    if (process.env.NODE_ENV === 'development') {
         return `${API_BASE_DEVELOPMENT.replace(/\/$/, '')}${p}`
     }
-    if ((typeof window !== 'undefined')) {
+    if (typeof window !== 'undefined') {
         const base = `${window.location.protocol}//${window.location.host}/right-hand`
         return `${base.replace(/\/$/, '')}${p}`
     }
@@ -55,8 +55,8 @@ export function resolveClientApiUrl(path: string): string {
 }
 
 function resolveApiBaseURL(): string {
-    if ((process.env.NODE_ENV === 'development')) return API_BASE_DEVELOPMENT
-    if ((typeof window !== 'undefined')) {
+    if (process.env.NODE_ENV === 'development') return API_BASE_DEVELOPMENT
+    if (typeof window !== 'undefined') {
         return `${window.location.protocol}//${window.location.host}/right-hand`
     }
     return API_BASE_DEVELOPMENT
@@ -89,8 +89,7 @@ export function redirectToLogin(): void {
     try {
         localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY)
         localStorage.removeItem(AUTH_USER_STORAGE_KEY)
-    } catch {
-    }
+    } catch {}
     const path = window.location.pathname || '/'
     if (path.startsWith('/login')) return
     void import('@/stores/canvas/user').then(({useUserStore}) => {
@@ -100,13 +99,13 @@ export function redirectToLogin(): void {
 
 function extractApiMessage(data: unknown): string {
     if (!data || typeof data !== 'object') return ''
-    const d = data as { msg?: string; message?: string }
+    const d = data as {msg?: string; message?: string}
     return String(d.msg ?? d.message ?? '')
 }
 
 function isApiCryptoExpiredResponse(data: unknown): boolean {
     if (!data || typeof data !== 'object') return false
-    const payload = data as { code?: unknown; msg?: unknown; message?: unknown }
+    const payload = data as {code?: unknown; msg?: unknown; message?: unknown}
     const code = Number(payload.code)
     const message = String(payload.msg ?? payload.message ?? '').trim()
     return code === 400 && equalsLocalizedText(message, 'components.shared.84c7436f')
@@ -156,10 +155,7 @@ export function openRechargeModalFromInsufficientBalance(message: string) {
     emitRechargeEvent()
 }
 
-export function handleSseErrorRecharge(
-    errorData?: SseRechargeErrorData,
-    fallbackMessage?: string
-) {
+export function handleSseErrorRecharge(errorData?: SseRechargeErrorData, fallbackMessage?: string) {
     if (shouldOpenUserRechargeFromSseError(errorData, fallbackMessage)) {
         emitRechargeEvent()
     }
@@ -167,7 +163,7 @@ export function handleSseErrorRecharge(
 
 function shouldOpenRecharge(data: unknown): boolean {
     if (!data || typeof data !== 'object') return false
-    const payload = data as SseRechargeErrorData & { msg?: string; message?: string }
+    const payload = data as SseRechargeErrorData & {msg?: string; message?: string}
     return shouldOpenUserRechargeFromSseError(payload, String(payload.msg ?? payload.message ?? ''))
 }
 
@@ -178,7 +174,7 @@ function emitRechargeEvent() {
 
 function readCaptchaTokenFromHeaders(headers: InternalAxiosRequestConfig['headers']): string | undefined {
     if (!headers) return undefined
-    const h = headers as Record<string, unknown> & { get?: (key: string) => unknown }
+    const h = headers as Record<string, unknown> & {get?: (key: string) => unknown}
     const fromGet = typeof h.get === 'function' ? h.get('captcha-token') : undefined
     const raw = fromGet ?? h['captcha-token'] ?? h['Captcha-Token']
     const token = String(raw ?? '').trim()
@@ -189,8 +185,8 @@ function applyCaptchaTokenHeader(config: InternalAxiosRequestConfig, captchaToke
     const token = String(captchaToken || '').trim()
     if (!token) return
     const headers = config.headers
-    if (headers && typeof (headers as { set?: (k: string, v: string) => void }).set === 'function') {
-        ;(headers as { set: (k: string, v: string) => void }).set('captcha-token', token)
+    if (headers && typeof (headers as {set?: (k: string, v: string) => void}).set === 'function') {
+        ;(headers as {set: (k: string, v: string) => void}).set('captcha-token', token)
         return
     }
     config.headers['captcha-token'] = token
@@ -218,11 +214,7 @@ async function retryExpiredEncryptedRequest(
     encryptedRequest: boolean
 ): Promise<unknown | typeof API_CRYPTO_NO_RETRY> {
     const retryConfig = config as ApiCryptoRetryConfig
-    if (
-        !encryptedRequest ||
-        retryConfig.__apiCryptoExpiredRetried ||
-        !isApiCryptoExpiredResponse(data)
-    ) {
+    if (!encryptedRequest || retryConfig.__apiCryptoExpiredRetried || !isApiCryptoExpiredResponse(data)) {
         return API_CRYPTO_NO_RETRY
     }
 
@@ -238,7 +230,7 @@ async function retryExpiredEncryptedRequest(
 
 api.interceptors.request.use(
     async (config) => {
-        const token = (typeof window !== 'undefined') ? localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) : ''
+        const token = typeof window !== 'undefined' ? localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) : ''
         const loginRequired = isLoginRequiredApi(config.url)
         if (!token && loginRequired) {
             if (!isDiagnosticUrl(config.url)) redirectToLogin()
@@ -260,13 +252,17 @@ api.interceptors.request.use(
 
         if (typeof window !== 'undefined' && !isDiagnosticUrl(config.url)) {
             const tracked = config as ApiCryptoRetryConfig
-            tracked.__diagnosticRequest ??= createDiagnosticRequest(config.url || '', config.method || 'GET', config.data ?? config.params)
+            tracked.__diagnosticRequest ??= createDiagnosticRequest(
+                config.url || '',
+                config.method || 'GET',
+                config.data ?? config.params
+            )
             config.headers['X-Request-ID'] = tracked.__diagnosticRequest.requestId
         }
 
         const isFormData = typeof FormData !== 'undefined' && config.data instanceof FormData
         const isApiCryptoCandidate =
-            (typeof window !== 'undefined') &&
+            typeof window !== 'undefined' &&
             isApiCryptoIncludedPath(config.url) &&
             !isApiCryptoExemptPath(config.url) &&
             !isFormData
@@ -285,7 +281,7 @@ api.interceptors.request.use(
                 retryConfig.__apiCryptoRetryPrepared = true
             }
             const enc = await prepareEncryptedRequest({
-                body: isGet ? undefined : config.data ?? {},
+                body: isGet ? undefined : (config.data ?? {}),
                 skipBody: isGet
             })
             applyEncryptedPayloadToAxiosConfig(config, enc, {skipBody: isGet})
@@ -307,9 +303,12 @@ api.interceptors.response.use(
         try {
             data = await maybeDecryptApiPayload<Record<string, unknown>>(response.data, aesKey)
         } catch (error) {
-            captureBrowserFailure((response.config as ApiCryptoRetryConfig).__diagnosticRequest,
-                {status: response.status, body: response.data, encrypted: Boolean(aesKey)}, error,
-                String(response.headers['x-request-id'] || ''))
+            captureBrowserFailure(
+                (response.config as ApiCryptoRetryConfig).__diagnosticRequest,
+                {status: response.status, body: response.data, encrypted: Boolean(aesKey)},
+                error,
+                String(response.headers['x-request-id'] || '')
+            )
             throw error
         }
         response.data = data
@@ -326,9 +325,12 @@ api.interceptors.response.use(
         if (data && typeof data === 'object' && data.code !== undefined) {
             const ok = data.code === 200 || data.code === 0
             if (!ok) {
-                captureBrowserFailure((response.config as ApiCryptoRetryConfig).__diagnosticRequest,
-                    {status: response.status, body: data}, undefined,
-                    String(response.headers['x-request-id'] || data.requestId || ''))
+                captureBrowserFailure(
+                    (response.config as ApiCryptoRetryConfig).__diagnosticRequest,
+                    {status: response.status, body: data},
+                    undefined,
+                    String(response.headers['x-request-id'] || data.requestId || '')
+                )
                 if (handleLoginRequiredResponse(data)) {
                     return Promise.reject(toApiError(data))
                 }
@@ -355,18 +357,23 @@ api.interceptors.response.use(
                 }
                 error.response.data = await maybeDecryptApiPayload(error.response.data, aesKey)
             } catch (decryptionError) {
-                captureBrowserFailure((config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
-                    {status: error.response.status, body: error.response.data, encrypted: true}, decryptionError,
-                    String(error.response.headers?.['x-request-id'] || ''))
+                captureBrowserFailure(
+                    (config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
+                    {status: error.response.status, body: error.response.data, encrypted: true},
+                    decryptionError,
+                    String(error.response.headers?.['x-request-id'] || '')
+                )
                 error.apiCryptoDecryptionFailed = true
                 return Promise.reject(error)
             }
         }
         if (isDiagnosticUrl(error.config?.url)) return Promise.reject(error)
-        captureBrowserFailure((error.config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
+        captureBrowserFailure(
+            (error.config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
             error.response ? {status: error.response.status, body: error.response.data} : undefined,
             {name: error.name, message: error.message, code: error.code},
-            String(error.response?.headers?.['x-request-id'] || ''))
+            String(error.response?.headers?.['x-request-id'] || '')
+        )
         if (error.response) {
             const {status, data} = error.response
             if (config) {
@@ -398,7 +405,10 @@ api.interceptors.response.use(
                     if (shouldOpenRecharge(data)) {
                         emitRechargeEvent()
                     }
-                    console.error(translateGlobal('components.supporting.utils.api.e599b9fb'), extractApiMessage(data) || translateGlobal('components.supporting.utils.api.afc437c3'))
+                    console.error(
+                        translateGlobal('components.supporting.utils.api.e599b9fb'),
+                        extractApiMessage(data) || translateGlobal('components.supporting.utils.api.afc437c3')
+                    )
             }
         } else if (error.request) {
             console.error(translateGlobal('components.supporting.utils.api.d7544040'))
@@ -420,10 +430,12 @@ export const request = {
         if (preview.handled) {
             return preview.error ? Promise.reject(preview.error) : Promise.resolve(preview.payload as T)
         }
-        return asPayloadPromise<T>(api.get(url, {
-            params,
-            ...config
-        }))
+        return asPayloadPromise<T>(
+            api.get(url, {
+                params,
+                ...config
+            })
+        )
     },
 
     post<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
@@ -447,10 +459,12 @@ export const request = {
         if (preview.handled) {
             return preview.error ? Promise.reject(preview.error) : Promise.resolve(preview.payload as T)
         }
-        return asPayloadPromise<T>(api.delete(url, {
-            params,
-            ...config
-        }))
+        return asPayloadPromise<T>(
+            api.delete(url, {
+                params,
+                ...config
+            })
+        )
     },
 
     patch<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {

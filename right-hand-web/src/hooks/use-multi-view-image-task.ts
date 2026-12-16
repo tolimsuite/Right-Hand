@@ -12,7 +12,7 @@ import {handleSseErrorRecharge, openRechargeModalFromInsufficientBalance} from '
 import {userAssetExtractFormGenerateMultiViewImage} from '@/utils/business-api'
 import {isBenignTaskSseDisconnectMessage} from '@/utils/task-sse-silent-disconnect'
 
-function parseResultData(raw: unknown): { imageUrl: string | null; imageId: number | null; formId: number | null } {
+function parseResultData(raw: unknown): {imageUrl: string | null; imageId: number | null; formId: number | null} {
     if (raw == null) return {imageUrl: null, imageId: null, formId: null}
     if (typeof raw === 'object' && !Array.isArray(raw)) {
         return parseResultFromRecord(raw as Record<string, unknown>)
@@ -60,9 +60,7 @@ function resultFromStreamTerminal(r: TaskStreamResult): MultiViewImageTaskResult
     return buildMultiViewSuccess(parseResultData(r.data))
 }
 
-function resultFromTaskDetail(
-    d: Awaited<ReturnType<typeof fetchUserTaskDetailOnce>>
-): MultiViewImageTaskResult | null {
+function resultFromTaskDetail(d: Awaited<ReturnType<typeof fetchUserTaskDetailOnce>>): MultiViewImageTaskResult | null {
     if (!d) return null
     const st = normalizeTaskStatus(d.status)
     if (st === 'SUCCEEDED') {
@@ -82,15 +80,17 @@ function resultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6'))
+            errorMessage: String(
+                d.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6')
+            )
         }
     }
     return null
 }
 
 export type MultiViewImageTaskResult =
-    | { ok: true; imageUrl: string; imageId: number | null; formId: number | null }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    | {ok: true; imageUrl: string; imageId: number | null; formId: number | null}
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export async function runMultiViewImageTask(payload: {
     formId: number
@@ -98,8 +98,8 @@ export async function runMultiViewImageTask(payload: {
     anglePrompt: string
     modelCode: string
     aspectRatio?: string
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
+    onSubmitted?: (p: {taskId: number}) => void
 }): Promise<MultiViewImageTaskResult> {
     const {formId, imageUrl, anglePrompt, modelCode, aspectRatio, onProgress} = payload
 
@@ -121,8 +121,12 @@ export async function runMultiViewImageTask(payload: {
             }
         }
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
-        const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.d1693e7c'))
+        const err = e as {msg?: string; message?: string}
+        const msg = String(
+            err?.msg ||
+                err?.message ||
+                translateGlobal('components.supporting.hooks.use.multi.view.image.task.d1693e7c')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -138,7 +142,7 @@ export async function runMultiViewImageTask(payload: {
 
 export async function followMultiViewImageTask(payload: {
     taskId: number
-    onProgress?: (p: { percent?: number; stepTitle?: string; message?: string }) => void
+    onProgress?: (p: {percent?: number; stepTitle?: string; message?: string}) => void
 }): Promise<MultiViewImageTaskResult> {
     const taskId = Number(payload.taskId)
     const {onProgress} = payload
@@ -183,7 +187,8 @@ export async function followMultiViewImageTask(payload: {
         if (recovered) return recovered
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6')
+            const msg =
+                r.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6')
             if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
                 return {ok: false, errorMessage: msg, deferred: true}
             }
@@ -194,7 +199,8 @@ export async function followMultiViewImageTask(payload: {
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.44e60ec3')
+                errorMessage:
+                    r.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.44e60ec3')
             }
         }
 
@@ -203,7 +209,9 @@ export async function followMultiViewImageTask(payload: {
             errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.75afbeeb')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.34208a84'))
+        const msg = String(
+            (e as Error)?.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.34208a84')
+        )
         if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
             return {ok: false, errorMessage: msg, deferred: true}
         }

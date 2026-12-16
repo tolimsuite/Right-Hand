@@ -5,14 +5,11 @@ import {useEffect, useRef, useState} from 'react'
 import {FileTextOutlined} from '@ant-design/icons'
 import {StudioChromeIcon} from '../theme/studio-chrome-icon'
 import {message} from 'antd'
-import type {CanvasProjectWorkspaceRuntime} from "@/hooks/studio/use-canvas-project-workspace"
-import {apiErrorMessage} from "@/utils/api-error"
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import type {CanvasProjectWorkspaceRuntime} from '@/hooks/studio/use-canvas-project-workspace'
+import {apiErrorMessage} from '@/utils/api-error'
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 
-export function StudioTextTools({nodeId, runtime}: {
-    nodeId: string
-    runtime: CanvasProjectWorkspaceRuntime
-}) {
+export function StudioTextTools({nodeId, runtime}: {nodeId: string; runtime: CanvasProjectWorkspaceRuntime}) {
     const translate = useTranslation()
     const inputRef = useRef<HTMLInputElement>(null)
     const importFlight = useRef(false)
@@ -22,7 +19,7 @@ export function StudioTextTools({nodeId, runtime}: {
         mounted.current = true
         const epoch = requestEpoch.current
         return () => {
-            mounted.current = false;
+            mounted.current = false
             epoch.value++
         }
     }, [nodeId, runtime.project?.workspace.workspaceId])
@@ -44,9 +41,16 @@ export function StudioTextTools({nodeId, runtime}: {
                     setImporting(true)
                     try {
                         await runtime.importNodeText(nodeId, file)
-                        if (mounted.current && requestEpoch.current.value === importEpoch) message.success(translate('components.studio.composer.studio.text.tools.c11ca7a8'))
+                        if (mounted.current && requestEpoch.current.value === importEpoch)
+                            message.success(translate('components.studio.composer.studio.text.tools.c11ca7a8'))
                     } catch (error) {
-                        if (mounted.current && requestEpoch.current.value === importEpoch) message.error(apiErrorMessage(error, translate('components.studio.composer.studio.text.tools.17af86e9')))
+                        if (mounted.current && requestEpoch.current.value === importEpoch)
+                            message.error(
+                                apiErrorMessage(
+                                    error,
+                                    translate('components.studio.composer.studio.text.tools.17af86e9')
+                                )
+                            )
                     } finally {
                         importFlight.current = false
                         if (mounted.current) setImporting(false)
@@ -54,12 +58,23 @@ export function StudioTextTools({nodeId, runtime}: {
                 }}
             />
             <StudioCanvasTooltip
-                title={runtime.attachmentUploadDisabledReason || (importing ? translate('components.studio.composer.studio.text.tools.5e20d256') : translate('components.studio.composer.studio.text.tools.0a9dc04d'))}>
-                <button type="button" className="studio-text-tools__action"
-                        disabled={Boolean(runtime.attachmentUploadDisabledReason) || importing}
-                        onClick={() => inputRef.current?.click()}>
-                    <StudioChromeIcon name="importText" fallback={
-                        <FileTextOutlined/>}/> {importing ? translate('components.studio.composer.studio.text.tools.00723b1d') : translate('components.studio.composer.studio.text.tools.b8a4cb4c')}
+                title={
+                    runtime.attachmentUploadDisabledReason ||
+                    (importing
+                        ? translate('components.studio.composer.studio.text.tools.5e20d256')
+                        : translate('components.studio.composer.studio.text.tools.0a9dc04d'))
+                }
+            >
+                <button
+                    type="button"
+                    className="studio-text-tools__action"
+                    disabled={Boolean(runtime.attachmentUploadDisabledReason) || importing}
+                    onClick={() => inputRef.current?.click()}
+                >
+                    <StudioChromeIcon name="importText" fallback={<FileTextOutlined />} />{' '}
+                    {importing
+                        ? translate('components.studio.composer.studio.text.tools.00723b1d')
+                        : translate('components.studio.composer.studio.text.tools.b8a4cb4c')}
                 </button>
             </StudioCanvasTooltip>
         </div>

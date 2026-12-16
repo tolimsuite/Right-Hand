@@ -22,16 +22,13 @@ export function createStoryboardImageBatchModalRestore(opts: {
     setImageBatchTargetIds: (storyboardIds: number[]) => void
     clearImageBatchTargetIds: () => void
 }) {
-    const {getStore, syncActiveImageTaskIdToStore, setImageBatchTargetIds, clearImageBatchTargetIds} =
-        opts
+    const {getStore, syncActiveImageTaskIdToStore, setImageBatchTargetIds, clearImageBatchTargetIds} = opts
 
     const isModalOwnedStoryboardImageTaskId = (taskId: number) => {
         const id = Number(taskId)
         if (!Number.isFinite(id) || id <= 0) return false
         for (const {blob} of resolveCurrentStep4LiveGenScopeBlobs(getStore(), getRouteLikeSnapshot())) {
-            for (const [storyboardId, snapshot] of Object.entries(
-                blob.storyboardImageGenTasksByStoryboardId || {}
-            )) {
+            for (const [storyboardId, snapshot] of Object.entries(blob.storyboardImageGenTasksByStoryboardId || {})) {
                 if (Number(snapshot?.taskId) !== id) continue
                 if (Number(storyboardId) > 0) return true
             }
@@ -42,7 +39,7 @@ export function createStoryboardImageBatchModalRestore(opts: {
 
     const resolveModalImageTaskImageIndex = (
         panel: StoryboardPanel | undefined,
-        task: { sourceRecordId: number | null; referenceImageUrl: string | null }
+        task: {sourceRecordId: number | null; referenceImageUrl: string | null}
     ) => {
         const images = Array.isArray(panel?.images) ? panel.images : []
         if (!images.length) return 0
@@ -50,15 +47,18 @@ export function createStoryboardImageBatchModalRestore(opts: {
             const index = images.findIndex((image) => {
                 const recordId = Number(
                     image?._serverRow?.id ??
-                    image?.genRecordId ??
-                    image?.recordId ??
-                    (image?._fromServer ? image?.id : null)
+                        image?.genRecordId ??
+                        image?.recordId ??
+                        (image?._fromServer ? image?.id : null)
                 )
                 return Number.isFinite(recordId) && recordId === task.sourceRecordId
             })
             if (index >= 0) return index
         }
-        const normalizeUrl = (value: unknown) => String(value || '').trim().split(/[?#]/, 1)[0]
+        const normalizeUrl = (value: unknown) =>
+            String(value || '')
+                .trim()
+                .split(/[?#]/, 1)[0]
         const expected = normalizeUrl(task.referenceImageUrl)
         if (!expected) return 0
         const index = images.findIndex((image) => {
@@ -91,9 +91,7 @@ export function createStoryboardImageBatchModalRestore(opts: {
             const taskId = Number(task?.id)
             if (taskId > 0 && isModalOwnedStoryboardImageTaskId(taskId)) knownModalTaskIds.add(taskId)
         }
-        const activeBatchTaskId = parseImageBatchTaskId(
-            getStore().storyboardImageBatchActiveImageTaskId
-        )
+        const activeBatchTaskId = parseImageBatchTaskId(getStore().storyboardImageBatchActiveImageTaskId)
         const knownBatchTaskIds = new Set<number>()
         if (activeBatchTaskId != null) knownBatchTaskIds.add(activeBatchTaskId)
 
@@ -156,8 +154,7 @@ export function createStoryboardImageBatchModalRestore(opts: {
 
         const activeDescriptor = visible.find((task) => task.taskId === activeBatchTaskId)
         const batchTasks = visible.filter((task) => task.owner === 'batch')
-        const batchTask =
-            batchTasks.find((task) => task.taskId === activeBatchTaskId) ?? batchTasks[0] ?? null
+        const batchTask = batchTasks.find((task) => task.taskId === activeBatchTaskId) ?? batchTasks[0] ?? null
         if (batchTask) {
             if (getStore().storyboardImageBatchActiveImageTaskId !== batchTask.taskId) {
                 syncActiveImageTaskIdToStore(batchTask.taskId)

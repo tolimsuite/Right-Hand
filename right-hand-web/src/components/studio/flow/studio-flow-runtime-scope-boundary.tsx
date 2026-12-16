@@ -14,10 +14,10 @@ export function isStudioFlowRuntimeScopeReady(
 }
 
 export function StudioFlowRuntimeScopeBoundary({
-                                                   workspaceScopeReady,
-                                                   phase,
-                                                   children
-                                               }: {
+    workspaceScopeReady,
+    phase,
+    children
+}: {
     workspaceScopeReady: boolean
     phase: StudioFlowRuntimePhase
     children?: ReactNode
@@ -25,8 +25,10 @@ export function StudioFlowRuntimeScopeBoundary({
     if (!workspaceScopeReady || phase === 'loading') {
         return (
             <div className="studio-loading-screen" data-testid="studio-flow-runtime-loading">
-                <div className="studio-loading-screen__brand">AI·D <span>FLOW</span></div>
-                <Skeleton active paragraph={{rows: 6}} title={{width: 280}}/>
+                <div className="studio-loading-screen__brand">
+                    AI·D <span>FLOW</span>
+                </div>
+                <Skeleton active paragraph={{rows: 6}} title={{width: 280}} />
             </div>
         )
     }

@@ -54,7 +54,7 @@ export function buildStudioHomeCanvasEntryHref(search = ''): string {
     return href('/create/studio', query)
 }
 
-export function buildStudioStepsFlowHref(input: StudioFlowHrefInput & { step: CreationStep }): string {
+export function buildStudioStepsFlowHref(input: StudioFlowHrefInput & {step: CreationStep}): string {
     const query = new URLSearchParams()
     if (input.projectId && input.projectId > 0) {
         query.set('projectId', String(input.projectId))

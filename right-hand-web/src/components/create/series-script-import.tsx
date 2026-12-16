@@ -176,8 +176,9 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
             try {
                 await assertScriptPlainTextFile(file)
             } catch (e: unknown) {
-                const err = e as { message?: string }
-                if (isCurrent()) message.error(err?.message || translate('components.create.series.script.import.2dc1aa8f'))
+                const err = e as {message?: string}
+                if (isCurrent())
+                    message.error(err?.message || translate('components.create.series.script.import.2dc1aa8f'))
                 return
             }
 
@@ -228,8 +229,9 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
             setEpisodeKeyword(keyword)
             setPreviewData(preview)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            if (isCurrent()) message.error(err?.msg || err?.message || translate('components.create.series.script.import.192aeb74'))
+            const err = e as {msg?: string; message?: string}
+            if (isCurrent())
+                message.error(err?.msg || err?.message || translate('components.create.series.script.import.192aeb74'))
         } finally {
             if (isCurrent()) {
                 busyRef.current = false
@@ -265,29 +267,32 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
             setScriptText('')
             const first = result.episodes?.[0]
             const firstEpisodeId = Number(first?.episodeId)
-            if (useCreationStore.getState().currentProjectId === projectId && Number.isFinite(firstEpisodeId) && firstEpisodeId > 0) {
-                useCreationStore
-                    .getState()
-                    .setCurrentProjectContext({projectId, episodeId: firstEpisodeId})
+            if (
+                useCreationStore.getState().currentProjectId === projectId &&
+                Number.isFinite(firstEpisodeId) &&
+                firstEpisodeId > 0
+            ) {
+                useCreationStore.getState().setCurrentProjectContext({projectId, episodeId: firstEpisodeId})
             }
 
             try {
                 await creationStepAdvance({
                     projectId,
-                    episodeId:
-                        Number.isFinite(firstEpisodeId) && firstEpisodeId > 0 ? firstEpisodeId : undefined,
+                    episodeId: Number.isFinite(firstEpisodeId) && firstEpisodeId > 0 ? firstEpisodeId : undefined,
                     completedStep: 2
                 })
-            } catch {
-            }
+            } catch {}
 
             if (!isCurrent()) return
             useCreationStore.getState().setSeriesFlowEnteredStoryScript(true)
-            message.success(translate('components.create.series.script.import.184c58ed', {p0: (result.totalEpisodes) ?? ''}))
+            message.success(
+                translate('components.create.series.script.import.184c58ed', {p0: result.totalEpisodes ?? ''})
+            )
             onImported(result)
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            if (isCurrent()) message.error(err?.msg || err?.message || translate('components.create.series.script.import.35448cae'))
+            const err = e as {msg?: string; message?: string}
+            if (isCurrent())
+                message.error(err?.msg || err?.message || translate('components.create.series.script.import.35448cae'))
         } finally {
             if (isCurrent()) {
                 busyRef.current = false
@@ -307,14 +312,14 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
             {!hasFile && !previewData ? (
                 <div className="series-script-upload__panel" data-onboarding="series-upload-area">
                     <div className="series-script-upload__icon" aria-hidden="true">
-                        <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl"/>
+                        <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
                     </div>
                     <p className="series-script-upload__hint">
                         {limits
                             ? translate('components.create.series.script.import.limits_hint', {
-                                p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
-                                p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
-                            })
+                                  p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
+                                  p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
+                              })
                             : translate('components.create.series.script.import.2d3b90d2')}
                     </p>
                     <input
@@ -324,27 +329,42 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                         accept=".txt,text/plain"
                         onChange={onFileChange}
                     />
-                    <button type="button" className="series-script-upload__btn" disabled={confirming}
-                            onClick={openPicker}>
-                        <CloudUploadOutlined className="series-script-upload__btn-ico"/>
-                        <span
-                            className="series-script-upload__btn-text">{confirming ? translate('components.create.series.script.import.e88b8409') : translate('components.create.series.script.import.9a35a98d')}</span>
+                    <button
+                        type="button"
+                        className="series-script-upload__btn"
+                        disabled={confirming}
+                        onClick={openPicker}
+                    >
+                        <CloudUploadOutlined className="series-script-upload__btn-ico" />
+                        <span className="series-script-upload__btn-text">
+                            {confirming
+                                ? translate('components.create.series.script.import.e88b8409')
+                                : translate('components.create.series.script.import.9a35a98d')}
+                        </span>
                     </button>
-                    {onSkip ? <button type="button" className="series-script-upload__skip" disabled={confirming}
-                                      onClick={onSkip}>
-                        {translate('components.create.series.script.import.98d9898e')}</button> : null}
+                    {onSkip ? (
+                        <button
+                            type="button"
+                            className="series-script-upload__skip"
+                            disabled={confirming}
+                            onClick={onSkip}
+                        >
+                            {translate('components.create.series.script.import.98d9898e')}
+                        </button>
+                    ) : null}
                 </div>
             ) : !previewData ? (
                 <div className="series-script-upload__done">
                     <header className="series-script-upload__intro">
-                        <span
-                            className="series-script-upload__step">{translate('components.create.series.script.import.90d7fa0f')}</span>
+                        <span className="series-script-upload__step">
+                            {translate('components.create.series.script.import.90d7fa0f')}
+                        </span>
                         <h2>{translate('components.create.series.script.import.95f28725')}</h2>
                         <p>{translate('components.create.series.script.import.72af0015')}</p>
                     </header>
                     <div className="series-script-upload__file-card">
                         <div className="series-script-upload__word-badge" aria-hidden="true">
-                            <FileTextOutlined/>
+                            <FileTextOutlined />
                         </div>
                         <div className="series-script-upload__file-info">
                             <div className="series-script-upload__file-name">{displayFileName}</div>
@@ -357,13 +377,14 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                             disabled={parsing || confirming}
                             onClick={removeFile}
                         >
-                            <CloseOutlined/>
+                            <CloseOutlined />
                         </button>
                     </div>
 
                     <label className="series-script-upload__keyword">
-                        <span
-                            className="series-script-upload__keyword-label">{translate('components.create.series.script.import.4a458493')}</span>
+                        <span className="series-script-upload__keyword-label">
+                            {translate('components.create.series.script.import.4a458493')}
+                        </span>
                         <input
                             disabled={parsing || confirming}
                             value={episodeKeyword}
@@ -374,8 +395,9 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                             aria-describedby="series-script-keyword-hint"
                             maxLength={50}
                         />
-                        <span id="series-script-keyword-hint"
-                              className="series-script-upload__guide">{translate('components.create.series.script.import.1c485a73')}</span>
+                        <span id="series-script-keyword-hint" className="series-script-upload__guide">
+                            {translate('components.create.series.script.import.1c485a73')}
+                        </span>
                     </label>
 
                     <button
@@ -385,10 +407,15 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                         disabled={parsing || confirming}
                         onClick={() => void onPreviewSplit()}
                     >
-                        {parsing ? <LoadingOutlined spin aria-hidden="true"/> : <ApartmentOutlined aria-hidden="true"/>}
                         {parsing ? (
-                            <span
-                                className="series-script-upload__parse-loading">{translate('components.create.series.script.import.6592398c')}</span>
+                            <LoadingOutlined spin aria-hidden="true" />
+                        ) : (
+                            <ApartmentOutlined aria-hidden="true" />
+                        )}
+                        {parsing ? (
+                            <span className="series-script-upload__parse-loading">
+                                {translate('components.create.series.script.import.6592398c')}
+                            </span>
                         ) : (
                             <span>{translate('components.create.series.script.import.5be86bb2')}</span>
                         )}
@@ -397,12 +424,32 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
             ) : (
                 <div className="series-script-upload__preview">
                     <div className="series-script-upload__preview-head">
-                        <span
-                            className="series-script-upload__step">{translate('components.create.series.script.import.0cbbc807')}</span>
-                        <h2 className="series-script-upload__preview-title">{translate('components.create.series.script.import.caff6075')}</h2>
+                        <span className="series-script-upload__step">
+                            {translate('components.create.series.script.import.0cbbc807')}
+                        </span>
+                        <h2 className="series-script-upload__preview-title">
+                            {translate('components.create.series.script.import.caff6075')}
+                        </h2>
                         <p className="series-script-upload__preview-meta">
-                            {translate('components.create.series.script.import.567eb1a0', {p0: (previewData.totalEpisodes) ?? ''})}{previewData.totalCharCount != null ? <> {translate('components.create.series.script.import.6c254638', {p0: (previewData.totalCharCount) ?? ''})}</> : null}
-                            {previewData.episodeKeyword ? <> {translate('components.create.series.script.import.d4466b2a', {p0: (previewData.episodeKeyword) ?? ''})}</> : null}
+                            {translate('components.create.series.script.import.567eb1a0', {
+                                p0: previewData.totalEpisodes ?? ''
+                            })}
+                            {previewData.totalCharCount != null ? (
+                                <>
+                                    {' '}
+                                    {translate('components.create.series.script.import.6c254638', {
+                                        p0: previewData.totalCharCount ?? ''
+                                    })}
+                                </>
+                            ) : null}
+                            {previewData.episodeKeyword ? (
+                                <>
+                                    {' '}
+                                    {translate('components.create.series.script.import.d4466b2a', {
+                                        p0: previewData.episodeKeyword ?? ''
+                                    })}
+                                </>
+                            ) : null}
                         </p>
                     </div>
 
@@ -411,13 +458,19 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                             <li key={item.episodeNo} className="series-script-upload__preview-item">
                                 <div className="series-script-upload__preview-item-title">
                                     {translate('components.create.series.script.import.145b09e2', {
-                                        p0: (item.episodeNo) ?? '',
-                                        p1: (item.title) ?? ''
-                                    })}</div>
+                                        p0: item.episodeNo ?? '',
+                                        p1: item.title ?? ''
+                                    })}
+                                </div>
                                 <div className="series-script-upload__preview-item-desc">
                                     {item.description || translate('components.create.series.script.import.d85f0c79')}
-                                    {item.charCount != null ?
-                                        <span>{translate('components.create.series.script.import.22ee3481', {p0: (item.charCount) ?? ''})}</span> : null}
+                                    {item.charCount != null ? (
+                                        <span>
+                                            {translate('components.create.series.script.import.22ee3481', {
+                                                p0: item.charCount ?? ''
+                                            })}
+                                        </span>
+                                    ) : null}
                                 </div>
                             </li>
                         ))}
@@ -430,7 +483,8 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                             disabled={confirming}
                             onClick={backToFile}
                         >
-                            {translate('components.create.series.script.import.d687b754')}</button>
+                            {translate('components.create.series.script.import.d687b754')}
+                        </button>
                         <button
                             type="button"
                             className="series-script-upload__parse"
@@ -438,8 +492,9 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
                             onClick={() => void onConfirmSplit()}
                         >
                             {confirming ? (
-                                <span
-                                    className="series-script-upload__parse-loading">{translate('components.create.series.script.import.9f0cff5f')}</span>
+                                <span className="series-script-upload__parse-loading">
+                                    {translate('components.create.series.script.import.9f0cff5f')}
+                                </span>
                             ) : (
                                 <span>{translate('components.create.series.script.import.542659bb')}</span>
                             )}

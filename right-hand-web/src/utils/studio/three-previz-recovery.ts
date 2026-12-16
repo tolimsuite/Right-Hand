@@ -11,7 +11,8 @@ function resourceLocation(value?: string) {
     try {
         const url = new URL(value)
         for (const key of [...url.searchParams.keys()]) {
-            if (/^(?:x-oss-|x-amz-)/i.test(key) || /^(?:OSSAccessKeyId|Signature|Expires|SecurityToken)$/i.test(key)) url.searchParams.delete(key)
+            if (/^(?:x-oss-|x-amz-)/i.test(key) || /^(?:OSSAccessKeyId|Signature|Expires|SecurityToken)$/i.test(key))
+                url.searchParams.delete(key)
         }
         url.searchParams.sort()
         return url.href
@@ -22,30 +23,49 @@ function resourceLocation(value?: string) {
 
 export async function threePrevizCanvasBase(scene: DirectorSceneData): Promise<string> {
     const {
-        modeling, updatedAt, revision, spaceGenJob, viewportPrefs, directorCamera, viewMode, activeCameraId,
-        previewImageUrl, cameraBookmarks, captures, objects, modelAssets, timeline, scenePackage, scenePackages,
-        panoramaUrl, panoramaHistory, ...authored
+        modeling,
+        updatedAt,
+        revision,
+        spaceGenJob,
+        viewportPrefs,
+        directorCamera,
+        viewMode,
+        activeCameraId,
+        previewImageUrl,
+        cameraBookmarks,
+        captures,
+        objects,
+        modelAssets,
+        timeline,
+        scenePackage,
+        scenePackages,
+        panoramaUrl,
+        panoramaHistory,
+        ...authored
     } = normalizeDirectorScene(scene)
     const packages = scenePackages?.length ? scenePackages : scenePackage ? [scenePackage] : []
-    const byMediaId = new Map(packages.map(item => [item.mediaId, resourceLocation(item.url)]))
+    const byMediaId = new Map(packages.map((item) => [item.mediaId, resourceLocation(item.url)]))
     const content = assistantDigest({
         ...authored,
         objects: objects.map(({modelAssetId, referenceImageUrl, scenery, ...object}) => ({
             ...object,
             modelAssetId: modelAssetId === DIRECTOR_MANNEQUIN_ASSET_ID ? undefined : modelAssetId,
             referenceImageUrl: resourceLocation(referenceImageUrl),
-            scenery: scenery ? {
-                ...scenery,
-                scenePackageMediaId: byMediaId.get(scenery.scenePackageMediaId) ?? scenery.scenePackageMediaId
-            } : undefined
+            scenery: scenery
+                ? {
+                      ...scenery,
+                      scenePackageMediaId: byMediaId.get(scenery.scenePackageMediaId) ?? scenery.scenePackageMediaId
+                  }
+                : undefined
         })),
-        modelAssets: modelAssets?.filter(asset => asset.id !== DIRECTOR_MANNEQUIN_ASSET_ID)
+        modelAssets: modelAssets
+            ?.filter((asset) => asset.id !== DIRECTOR_MANNEQUIN_ASSET_ID)
             .map(({bundle, resourceId, url, ...asset}) => ({
                 ...asset,
                 url: asset.source === 'builtin' ? undefined : resourceLocation(url)
             })),
         cameraBookmarks: cameraBookmarks?.map(({thumbnailUrl, ...bookmark}) => bookmark),
-        captures: captures?.map(capture => ({...capture, mediaUrl: resourceLocation(capture.mediaUrl)})),
+        captures: captures?.map((capture) => ({...capture, mediaUrl: resourceLocation(capture.mediaUrl)})),
         timeline: timeline ? {...timeline, currentTime: undefined} : undefined,
         scenePackages: packages.map(({url, format, partCount, bounds}) => ({
             url: resourceLocation(url),
@@ -67,8 +87,11 @@ interface ThreePrevizRecoveryDecision {
     canvasWithModeling?: DirectorSceneData
 }
 
-export async function resolveThreePrevizRecovery(record?: ThreePrevizLocalRecord, canvas?: DirectorSceneData): Promise<ThreePrevizRecoveryDecision> {
-    const canvasBase = canvas && await threePrevizCanvasBase(canvas)
+export async function resolveThreePrevizRecovery(
+    record?: ThreePrevizLocalRecord,
+    canvas?: DirectorSceneData
+): Promise<ThreePrevizRecoveryDecision> {
+    const canvasBase = canvas && (await threePrevizCanvasBase(canvas))
     if (canvas?.modeling) {
         validateThreePrevizModeling(canvas)
         if (!record || record.scene.updatedAt <= canvas.updatedAt) {
@@ -92,8 +115,7 @@ export async function resolveThreePrevizRecovery(record?: ThreePrevizLocalRecord
     try {
         validateThreePrevizModeling(merged)
         canvasWithModeling = merged
-    } catch {
-    }
+    } catch {}
     if (record.canvasBase === local && canvasWithModeling) {
         return {canvasBase, recovered: canvasWithModeling, conflict: false}
     }

@@ -39,13 +39,12 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
     function applyTerminalVideoItemsToScene(sceneIdx: number, data: unknown) {
         const storyboardId = Number(ctx.props().scenes[sceneIdx]?.storyboardId)
         if (!Number.isFinite(storyboardId) || storyboardId <= 0) return
-        const title = String(ctx.props().scenes[sceneIdx]?.name || '').trim() || translate('components.steps.edit.storyboard.video.use.video.modal.records.201273e6')
-        const merged = mergeVideoBatchSuccessItemsIntoVideos(
-            ctx.props().scenes[sceneIdx]?.videos,
-            storyboardId,
-            data,
-            {title}
-        )
+        const title =
+            String(ctx.props().scenes[sceneIdx]?.name || '').trim() ||
+            translate('components.steps.edit.storyboard.video.use.video.modal.records.201273e6')
+        const merged = mergeVideoBatchSuccessItemsIntoVideos(ctx.props().scenes[sceneIdx]?.videos, storyboardId, data, {
+            title
+        })
         if (!merged.changed) return
         ctx.emitUpdate(sceneIdx, {videos: merged.videos})
         if (sceneIdx !== ctx.currentSceneIndex.get()) return
@@ -55,10 +54,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
         }
     }
 
-    async function resolveStoryboardVideoRecordIdForUnset(
-        video: any,
-        storyboardId: number
-    ): Promise<number | null> {
+    async function resolveStoryboardVideoRecordIdForUnset(video: any, storyboardId: number): Promise<number | null> {
         const direct = resolveStoryboardVideoRecordId(video)
         if (direct) return direct
         const rows = await fetchProjectRecordsForStoryboard(storyboardId, 'video')
@@ -142,8 +138,12 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
             await refreshVideoRecords(ctx.currentSceneIndex.get())
             message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.296cdfff'))
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.b999192e'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.records.b999192e')
+            )
         } finally {
             ctx.isSettingFinalVideo.set(false)
         }
@@ -183,8 +183,12 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
             await refreshVideoRecords(ctx.currentSceneIndex.get())
             message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.0461596f'))
         } catch (e: unknown) {
-            const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.81a3d9b8'))
+            const err = e as {msg?: string; message?: string}
+            message.error(
+                err?.msg ||
+                    err?.message ||
+                    translate('components.steps.edit.storyboard.video.use.video.modal.records.81a3d9b8')
+            )
         } finally {
             ctx.isSettingFinalVideo.set(false)
         }
@@ -237,10 +241,16 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
                         await userStoryboardRecordDelete({storyboardId, recordId})
                         if (saveCtx) clearProjectStoryboardRecordCache(saveCtx)
                         await refreshVideoRecords(ctx.currentSceneIndex.get(), {force: true})
-                        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.0f3020fb'))
+                        message.success(
+                            translate('components.steps.edit.storyboard.video.use.video.modal.records.0f3020fb')
+                        )
                     } catch (e: unknown) {
-                        const err = e as { msg?: string; message?: string }
-                        message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.808279a7'))
+                        const err = e as {msg?: string; message?: string}
+                        message.error(
+                            err?.msg ||
+                                err?.message ||
+                                translate('components.steps.edit.storyboard.video.use.video.modal.records.808279a7')
+                        )
                         throw e
                     } finally {
                         ctx.isDeletingRecord.set(false)
@@ -274,7 +284,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
                 return
             }
 
-            const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.records.a5395b15'), 0)
+            const hideLoading = message.loading(
+                translate('components.steps.edit.storyboard.video.use.video.modal.records.a5395b15'),
+                0
+            )
             try {
                 const videoDuration = await readVideoDurationSeconds(file)
                 const url = await uploadVideoToOssWithToast(file)
@@ -291,8 +304,12 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
                 await refreshVideoRecordsFresh(ctx.currentSceneIndex.get(), {focusLatest: true})
                 message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.6b4be444'))
             } catch (err: unknown) {
-                const ax = err as { msg?: string; message?: string }
-                message.error(ax?.msg || ax?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.4bed3ccd'))
+                const ax = err as {msg?: string; message?: string}
+                message.error(
+                    ax?.msg ||
+                        ax?.message ||
+                        translate('components.steps.edit.storyboard.video.use.video.modal.records.4bed3ccd')
+                )
             } finally {
                 hideLoading()
             }
@@ -305,11 +322,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
         if (asset.type === 'video') return true
         const url = asset.url || asset.src || ''
         const name = asset.name || asset.title || ''
-        if (
-            /\.(mp4|webm|mov|avi|mkv|m4v)(\?|$)/i.test(url) ||
-            /\.(mp4|webm|mov|avi|mkv|m4v)$/i.test(name)
-        )
-            return true
+        if (/\.(mp4|webm|mov|avi|mkv|m4v)(\?|$)/i.test(url) || /\.(mp4|webm|mov|avi|mkv|m4v)$/i.test(name)) return true
         return false
     }
 
@@ -341,7 +354,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
                 return
             }
 
-            const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.records.a71d6549'), 0)
+            const hideLoading = message.loading(
+                translate('components.steps.edit.storyboard.video.use.video.modal.records.a71d6549'),
+                0
+            )
             try {
                 const videoDuration = await readVideoDurationSeconds(String(url))
                 await userStoryboardUpload({
@@ -355,8 +371,12 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
                 await refreshVideoRecordsFresh(ctx.currentSceneIndex.get(), {focusLatest: true})
                 message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.6b4be444'))
             } catch (err: unknown) {
-                const ax = err as { msg?: string; message?: string }
-                message.error(ax?.msg || ax?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.c7a47a8e'))
+                const ax = err as {msg?: string; message?: string}
+                message.error(
+                    ax?.msg ||
+                        ax?.message ||
+                        translate('components.steps.edit.storyboard.video.use.video.modal.records.c7a47a8e')
+                )
             } finally {
                 hideLoading()
             }

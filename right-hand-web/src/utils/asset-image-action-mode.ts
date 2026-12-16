@@ -16,9 +16,6 @@ export function shouldShowRegenerateForAssetImage(img: unknown): boolean {
     return resolveAssetImageSourceType(img) === 'ai_auto'
 }
 
-export function shouldShowAssetImageRegenerateAction(
-    img: unknown,
-    canAutoGenerate: boolean
-): boolean {
+export function shouldShowAssetImageRegenerateAction(img: unknown, canAutoGenerate: boolean): boolean {
     return Boolean(canAutoGenerate) && shouldShowRegenerateForAssetImage(img)
 }

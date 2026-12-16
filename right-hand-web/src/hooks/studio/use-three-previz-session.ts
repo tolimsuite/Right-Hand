@@ -30,11 +30,14 @@ export function useThreePrevizSession(options: {
         const previous = source.current
         const metadataOnly = ref.current && sameThreePrevizRenderSource(previous, options.scene)
         source.current = options.scene
-        ref.current = metadataOnly ? {
-            ...ref.current, ...options.scene.modeling?.project,
-            title: options.scene.name,
-            scene: ref.current.scene
-        } : projectThreePreviz(options.scene)
+        ref.current = metadataOnly
+            ? {
+                  ...ref.current,
+                  ...options.scene.modeling?.project,
+                  title: options.scene.name,
+                  scene: ref.current.scene
+              }
+            : projectThreePreviz(options.scene)
     }
     const generation = useRef(0)
     const [error, setError] = useState('')
@@ -42,13 +45,16 @@ export function useThreePrevizSession(options: {
     const update = (next: PrevizProject, history: boolean, base = handlers.current.scene) => {
         if (!next.scene.directorLayer && ref.current.scene.directorLayer) {
             const layer = ref.current.scene.directorLayer
-            const ids = new Set(next.scene.nodes.map(node => node.id))
+            const ids = new Set(next.scene.nodes.map((node) => node.id))
             next = {
                 ...next,
                 scene: {
                     ...next.scene,
                     directorLayer: layer,
-                    nodes: [...next.scene.nodes, ...ref.current.scene.nodes.filter(node => layer.bindings[node.id] && !ids.has(node.id))]
+                    nodes: [
+                        ...next.scene.nodes,
+                        ...ref.current.scene.nodes.filter((node) => layer.bindings[node.id] && !ids.has(node.id))
+                    ]
                 }
             }
         }
@@ -63,31 +69,39 @@ export function useThreePrevizSession(options: {
         project: ref.current,
         ref,
         generation,
-        mutate: updater => update(updater(ref.current), false),
+        mutate: (updater) => update(updater(ref.current), false),
         execute: (commands, patch = {}) => {
-            const replacement = [...commands].reverse().find(command => command.type === 'scene.replace')
+            const replacement = [...commands].reverse().find((command) => command.type === 'scene.replace')
             const original = handlers.current.scene
-            const historical = replacement?.type === 'scene.replace' ? replacement.scene.directorLayer?.scene : undefined
-            update({
-                ...ref.current, ...patch,
-                scene: applyCommands(ref.current.scene, commands)
-            }, true, historical ? {...historical, id: original.id, modeling: original.modeling} : original)
+            const historical =
+                replacement?.type === 'scene.replace' ? replacement.scene.directorLayer?.scene : undefined
+            update(
+                {
+                    ...ref.current,
+                    ...patch,
+                    scene: applyCommands(ref.current.scene, commands)
+                },
+                true,
+                historical ? {...historical, id: original.id, modeling: original.modeling} : original
+            )
         },
-        replaceWorkspace: patch => update({...ref.current, ...patch}, true),
+        replaceWorkspace: (patch) => update({...ref.current, ...patch}, true),
         undo: options.undo,
         redo: options.redo,
         canUndo: options.canUndo,
         canRedo: options.canRedo,
-        flush: async adoption => {
+        flush: async (adoption) => {
             await handlers.current.save(adoption)
         },
         canvasManaged: options.cloud,
-        saveState: options.cloud ? translate('components.supporting.hooks.studio.use.three.previz.session.dbe70a70') : translate('components.supporting.hooks.studio.use.three.previz.session.5fa40bcf'),
+        saveState: options.cloud
+            ? translate('components.supporting.hooks.studio.use.three.previz.session.dbe70a70')
+            : translate('components.supporting.hooks.studio.use.three.previz.session.5fa40bcf'),
         error,
         setError,
         conflict: false,
         recoveryKey: `three-previz:${options.scene.id}`,
         discardRecovery: async () => undefined,
-        sessionId,
+        sessionId
     }
 }

@@ -1,6 +1,6 @@
 import {mergeAttributes, Node} from '@tiptap/core'
 import {ReactNodeViewRenderer} from '@tiptap/react'
-import type {CameraMark as StudioCameraMark} from "@/utils/studio/camera-mark"
+import type {CameraMark as StudioCameraMark} from '@/utils/studio/camera-mark'
 import {StudioCameraMarkNodeView} from './studio-camera-mark-node-view'
 
 export type StudioCameraMarkOptions = {
@@ -43,11 +43,15 @@ export const StudioCameraMarkExtension = Node.create<StudioCameraMarkOptions>({
     },
 
     renderHTML({node, HTMLAttributes}) {
-        return ['span', mergeAttributes(HTMLAttributes, {
-            'data-studio-camera-mark': '',
-            'data-id': node.attrs.id,
-            class: 'studio-composer-mention'
-        }), node.attrs.label]
+        return [
+            'span',
+            mergeAttributes(HTMLAttributes, {
+                'data-studio-camera-mark': '',
+                'data-id': node.attrs.id,
+                class: 'studio-composer-mention'
+            }),
+            node.attrs.label
+        ]
     },
 
     renderText({node}) {
@@ -60,24 +64,26 @@ export const StudioCameraMarkExtension = Node.create<StudioCameraMarkOptions>({
 
     addCommands() {
         return {
-            insertStudioCameraMark: (mark) => ({chain}) => chain()
-                .insertContent({type: this.name, attrs: mark})
-                .insertContent(' ')
-                .run(),
-            replaceStudioCameraMark: (id, mark) => ({state, dispatch}) => {
-                let pos: number | null = null
-                state.doc.descendants((node, nodePos) => {
-                    if (pos != null) return false
-                    if (node.type.name === this.name && node.attrs.id === id) {
-                        pos = nodePos
-                        return false
-                    }
+            insertStudioCameraMark:
+                (mark) =>
+                ({chain}) =>
+                    chain().insertContent({type: this.name, attrs: mark}).insertContent(' ').run(),
+            replaceStudioCameraMark:
+                (id, mark) =>
+                ({state, dispatch}) => {
+                    let pos: number | null = null
+                    state.doc.descendants((node, nodePos) => {
+                        if (pos != null) return false
+                        if (node.type.name === this.name && node.attrs.id === id) {
+                            pos = nodePos
+                            return false
+                        }
+                        return true
+                    })
+                    if (pos == null) return false
+                    if (dispatch) dispatch(state.tr.setNodeMarkup(pos, undefined, mark))
                     return true
-                })
-                if (pos == null) return false
-                if (dispatch) dispatch(state.tr.setNodeMarkup(pos, undefined, mark))
-                return true
-            }
+                }
         }
     }
 })

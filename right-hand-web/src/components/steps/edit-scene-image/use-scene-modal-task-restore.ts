@@ -48,10 +48,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
         applySceneModalSseTaskResult
     } = createSceneModalTaskResultOps(ctx)
 
-    async function runSceneModalSseFollow(
-        snap: SceneModalSseTaskSnapshot,
-        opts?: { silentComplete?: boolean }
-    ) {
+    async function runSceneModalSseFollow(snap: SceneModalSseTaskSnapshot, opts?: {silentComplete?: boolean}) {
         const {sceneIdx, imageIdx, taskKind, taskId, editorScopeKey} = snap
         const liveGenScopeKey = ctx.currentModalLiveGenScopeKey()
         const taskOwner: SceneModalTaskOwner = {editorScopeKey, taskId, liveGenScopeKey}
@@ -102,9 +99,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
         ctx.store().beginStep3FormImageTaskFollow(taskId)
 
         if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-                new CustomEvent('create-flow-stop-task', {detail: {taskId, silent: true}})
-            )
+            window.dispatchEvent(new CustomEvent('create-flow-stop-task', {detail: {taskId, silent: true}}))
         }
 
         ctx.beginCanvasTaskOverlay(
@@ -113,12 +108,12 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
             taskKind === 'upscale'
                 ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.0970b0f4')
                 : taskKind === 'multi-view'
-                    ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60')
-                    : taskKind === 'form-image'
-                        ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6')
-                        : taskKind === 'setting-card'
-                            ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44')
-                            : translate('components.steps.edit.scene.image.use.scene.modal.task.restore.4de4624b'),
+                  ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60')
+                  : taskKind === 'form-image'
+                    ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6')
+                    : taskKind === 'setting-card'
+                      ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44')
+                      : translate('components.steps.edit.scene.image.use.scene.modal.task.restore.4de4624b'),
             taskKind
         )
 
@@ -137,12 +132,14 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                             text: formatCreationImageProgressText(p)
                         })
                         if (p.items?.length && isCurrentTaskScope()) {
-                            void ctx.claimFormImagesForModal(taskId, 'form_edit_chat', {items: p.items}).then(async () => {
-                                if (!isCurrentTaskScope()) return
-                                const focusId = p.items![p.items!.length - 1]?.imageId ?? null
-                                await ctx.initFormImageListOnOpen({focusImageId: focusId})
-                                if (isCurrentTaskScope()) ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-                            })
+                            void ctx
+                                .claimFormImagesForModal(taskId, 'form_edit_chat', {items: p.items})
+                                .then(async () => {
+                                    if (!isCurrentTaskScope()) return
+                                    const focusId = p.items![p.items!.length - 1]?.imageId ?? null
+                                    await ctx.initFormImageListOnOpen({focusImageId: focusId})
+                                    if (isCurrentTaskScope()) ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
+                                })
                         }
                     }
                 })
@@ -155,7 +152,10 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                             liveGenScopeKey,
                             editorScopeKey,
                             taskId,
-                            text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6'))
+                            text: formatTaskSseJoinedLiveText(
+                                p,
+                                translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6')
+                            )
                         })
                     }
                 })
@@ -168,7 +168,10 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                             liveGenScopeKey,
                             editorScopeKey,
                             taskId,
-                            text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.0970b0f4'))
+                            text: formatTaskSseJoinedLiveText(
+                                p,
+                                translate('components.steps.edit.scene.image.use.scene.modal.task.restore.0970b0f4')
+                            )
                         })
                     }
                 })
@@ -181,7 +184,10 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                             liveGenScopeKey,
                             editorScopeKey,
                             taskId,
-                            text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60'))
+                            text: formatTaskSseJoinedLiveText(
+                                p,
+                                translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60')
+                            )
                         })
                     }
                 })
@@ -194,7 +200,10 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                             liveGenScopeKey,
                             editorScopeKey,
                             taskId,
-                            text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44'))
+                            text: formatTaskSseJoinedLiveText(
+                                p,
+                                translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44')
+                            )
                         })
                     }
                 })
@@ -210,7 +219,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                     sceneIdx,
                     editorScopeKey,
                     liveGenScopeKey,
-                    errorMessage: (result as { errorMessage?: unknown }).errorMessage
+                    errorMessage: (result as {errorMessage?: unknown}).errorMessage
                 })
                 return
             }
@@ -284,16 +293,12 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
             if (st === 'SUCCEEDED' && persisted.taskKind === 'setting-card') {
                 const cardResult = resolveFormImageGenerateCardResultFromTaskDetail(detail)
                 if (cardResult?.ok) {
-                    settingCardSourceIds = await applySceneModalSseTaskResult(
-                        persisted,
-                        cardResult,
-                        {
-                            silentComplete: true,
-                            isCurrent,
-                            taskDetail: detail,
-                            liveGenScopeKey: taskOwner.liveGenScopeKey
-                        }
-                    )
+                    settingCardSourceIds = await applySceneModalSseTaskResult(persisted, cardResult, {
+                        silentComplete: true,
+                        isCurrent,
+                        taskDetail: detail,
+                        liveGenScopeKey: taskOwner.liveGenScopeKey
+                    })
                 }
             } else if (st === 'SUCCEEDED' || st === 'PARTIAL_FAILED') {
                 if (persisted.taskKind !== 'form-image') {
@@ -321,7 +326,9 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
                         taskId: persisted.taskId,
                         ok: false,
                         completeData: detail.resultData,
-                        errorMessage: translate('components.steps.edit.scene.image.use.scene.modal.task.restore.55d79574'),
+                        errorMessage: translate(
+                            'components.steps.edit.scene.image.use.scene.modal.task.restore.55d79574'
+                        ),
                         taskType: detail.taskType ?? 'form_image'
                     })
                 }
@@ -344,7 +351,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
 
     async function restoreSceneModalSseIfNeeded(
         sceneIdx: number,
-        options?: { loadingStateReady?: boolean; isCurrent?: () => boolean }
+        options?: {loadingStateReady?: boolean; isCurrent?: () => boolean}
     ) {
         if (!ctx.props().open) return
         const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
@@ -373,13 +380,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
         let persisted =
             ctx.resolvePersistedSceneModalSseTask(editorScopeKey) ??
             ctx.rebuildPersistedFromSession(sceneIdx) ??
-            (await resolveFallbackSceneModalSseTask(
-                ctx,
-                sceneIdx,
-                editorScopeKey,
-                isCurrent,
-                loadFallbackTaskDetail
-            ))
+            (await resolveFallbackSceneModalSseTask(ctx, sceneIdx, editorScopeKey, isCurrent, loadFallbackTaskDetail))
 
         if (gen !== ctx.resumeSceneModalFollowGen.current || !isCurrent()) return
         if (!persisted) {
@@ -421,7 +422,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
         await runSceneModalSseFollow(persisted, {silentComplete: true})
     }
 
-    async function activateSceneModalTab(sceneIdx: number, options?: { forceImageRefresh?: boolean }) {
+    async function activateSceneModalTab(sceneIdx: number, options?: {forceImageRefresh?: boolean}) {
         const activationGen = ++ctx.sceneModalTabActivationGen.current
         ctx.resumeSceneModalFollowGen.current++
         const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)

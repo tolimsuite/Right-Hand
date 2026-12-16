@@ -29,8 +29,7 @@ export function useHomeAnnouncementBanners() {
             setItems(mapHomeBannersToAnnouncements(rows))
         }
 
-        void load().catch(() => {
-        })
+        void load().catch(() => {})
         return () => {
             cancelled = true
         }

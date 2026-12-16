@@ -29,10 +29,11 @@ export function pickOngoingVideoPromptBatchTask(
     preferredTaskId?: number | null
 ): UserTaskRow | null {
     const ongoing = tasks
-        .filter((task) =>
-            Boolean(task)
-            && isStoryboardVideoPromptBatchTask(task.taskType)
-            && isOngoingVideoBatchUserTaskStatus(task.status)
+        .filter(
+            (task) =>
+                Boolean(task) &&
+                isStoryboardVideoPromptBatchTask(task.taskType) &&
+                isOngoingVideoBatchUserTaskStatus(task.status)
         )
         .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
     return pickPreferredTask(ongoing, preferredTaskId, parseVideoBatchTaskId)
@@ -43,10 +44,11 @@ export function pickOngoingImagePromptBatchTask(
     preferredTaskId?: number | null
 ): UserTaskRow | null {
     const ongoing = tasks
-        .filter((task) =>
-            Boolean(task)
-            && isStoryboardImagePromptBatchTask(task.taskType)
-            && isOngoingImageBatchTaskStatus(task.status)
+        .filter(
+            (task) =>
+                Boolean(task) &&
+                isStoryboardImagePromptBatchTask(task.taskType) &&
+                isOngoingImageBatchTaskStatus(task.status)
         )
         .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
     return pickPreferredTask(ongoing, preferredTaskId, parseImageBatchTaskId)

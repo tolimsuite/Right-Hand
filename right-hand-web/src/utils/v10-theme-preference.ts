@@ -35,8 +35,7 @@ export function setV10Theme(theme: V10ThemeId): void {
     if (!isV10Theme(theme) || typeof window === 'undefined') return
     try {
         window.localStorage.setItem(V10_THEME_STORAGE_KEY, theme)
-    } catch {
-    }
+    } catch {}
     publish(theme)
 }
 

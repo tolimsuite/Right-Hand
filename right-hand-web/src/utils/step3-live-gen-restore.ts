@@ -16,10 +16,7 @@ function step3ScopeBlobHasLiveWork(blob: Step3GenVisualScopeMaps): boolean {
     )
 }
 
-export function isStep3FlowStepGenerating(
-    store: CreationStore,
-    route?: RouteLikeLocation
-): boolean {
+export function isStep3FlowStepGenerating(store: CreationStore, route?: RouteLikeLocation): boolean {
     if (store.isExtractingAssets) return true
     if (store.isGeneratingStep3Visual) return true
     for (const {blob} of resolveCurrentStep3GenVisualScopeBlobs(store, route)) {
@@ -28,9 +25,7 @@ export function isStep3FlowStepGenerating(
     return false
 }
 
-function clearGeneratingFromScopeMap<T extends Record<string | number, string>>(
-    m?: T
-): T | null {
+function clearGeneratingFromScopeMap<T extends Record<string | number, string>>(m?: T): T | null {
     if (!m || typeof m !== 'object') return null
     const next = {...m} as T
     let changed = false
@@ -42,10 +37,7 @@ function clearGeneratingFromScopeMap<T extends Record<string | number, string>>(
     return changed ? next : null
 }
 
-export function reconcileStep3ScopeBlobsWithFlatStore(
-    store: CreationStore,
-    route?: RouteLikeLocation
-): void {
+export function reconcileStep3ScopeBlobsWithFlatStore(store: CreationStore, route?: RouteLikeLocation): void {
     const flatHasGenerating =
         Object.values(store.sceneGenerationStatus).some((s) => s === 'generating') ||
         Object.values(store.characterFormGenerationStatus).some((s) => s === 'generating') ||
@@ -68,19 +60,13 @@ export function reconcileStep3ScopeBlobsWithFlatStore(
     }
 }
 
-export async function settleStep3FlowLoadingState(
-    store: CreationStore,
-    route?: RouteLikeLocation
-): Promise<void> {
+export async function settleStep3FlowLoadingState(store: CreationStore, route?: RouteLikeLocation): Promise<void> {
     await purgeTerminalStep3ModalSseTasks(store, route)
     reconcileStep3ScopeBlobsWithFlatStore(store, route)
     store.refreshStep3VisualGeneratingFlag()
 }
 
-export async function purgeTerminalStep3ModalSseTasks(
-    store: CreationStore,
-    route?: RouteLikeLocation
-): Promise<void> {
+export async function purgeTerminalStep3ModalSseTasks(store: CreationStore, route?: RouteLikeLocation): Promise<void> {
     const candidates = resolveCurrentStep3GenVisualScopeBlobs(store, route)
     for (const {key, blob} of candidates) {
         const tasks = blob.modalSseTasks || {}
@@ -99,8 +85,7 @@ export async function purgeTerminalStep3ModalSseTasks(
                 if (!detail || isTerminalTaskStatus(detail.status)) {
                     store.clearSceneModalSseTask(scope, key)
                 }
-            } catch {
-            }
+            } catch {}
         }
     }
     store.refreshStep3VisualGeneratingFlag()

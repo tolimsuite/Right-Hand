@@ -115,14 +115,18 @@ export function useEditSceneImageModalController(
 
     const upscaleUiPhase = useMirrored<'idle' | 'running' | 'failed'>('idle')
     const upscaleTargetKey = useMirrored('')
-    const upscaleProgressText = useMirrored(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.0970b0f4'))
+    const upscaleProgressText = useMirrored(
+        translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.0970b0f4')
+    )
     const upscaleFailedMessage = useMirrored('')
     const upscaleContext = useRef<SceneModalUpscaleContext | null>(null)
     const canvasOverlayTaskKind = useMirrored<import('@/stores/canvas/creation').SceneModalSseTaskKind | null>(null)
 
     const isSceneSplitting = useMirrored(false)
     const sceneSplitTargetKey = useMirrored('')
-    const sceneSplitProgressText = useMirrored(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.6f5d032a'))
+    const sceneSplitProgressText = useMirrored(
+        translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.6f5d032a')
+    )
 
     const leftPanelLoading = useMirrored(false)
     const rightPanelLoading = useMirrored(false)
@@ -154,22 +158,28 @@ export function useEditSceneImageModalController(
     }
 
     const addImageButtonLabel = () =>
-        propsRef.current.imageType === 'scene' ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.61bbe394') : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.2b897617')
+        propsRef.current.imageType === 'scene'
+            ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.61bbe394')
+            : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.2b897617')
 
     function getImageTitleFallback(index: number): string {
         const n = index + 1
-        return propsRef.current.imageType === 'scene' ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.697a70dd', {p0: (n) ?? ''}) : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.10a20fe6', {p0: (n) ?? ''})
+        return propsRef.current.imageType === 'scene'
+            ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.697a70dd', {
+                  p0: n ?? ''
+              })
+            : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.10a20fe6', {
+                  p0: n ?? ''
+              })
     }
 
     const isSceneEditMode = () => propsRef.current.imageType === 'scene'
 
-    const rpsAssetIdForSceneIndex = (sceneIdx: number): number | null =>
-        rpsAssetIdForSceneIndexImpl(ctx, sceneIdx)
+    const rpsAssetIdForSceneIndex = (sceneIdx: number): number | null => rpsAssetIdForSceneIndexImpl(ctx, sceneIdx)
 
     const activeRpsAssetId = (): number | null => rpsAssetIdForSceneIndex(currentSceneIndex.get())
 
-    const rpsFormIdsForSceneIndex = (sceneIdx: number): number[] =>
-        rpsFormIdsForSceneIndexImpl(ctx, sceneIdx)
+    const rpsFormIdsForSceneIndex = (sceneIdx: number): number[] => rpsFormIdsForSceneIndexImpl(ctx, sceneIdx)
 
     const activeRpsFormIds = (): number[] => rpsFormIdsForSceneIndex(currentSceneIndex.get())
 
@@ -180,11 +190,7 @@ export function useEditSceneImageModalController(
         buildCanvasOverlayKeyImpl(ctx, sceneIdx, imgIdx)
 
     function emitSceneUpdate(sceneIndex: number, data: any, scopeKey?: string) {
-        propsRef.current.onUpdate(
-            sceneIndex,
-            data,
-            scopeKey ?? buildEditorScopeKeyForSceneIndex(sceneIndex)
-        )
+        propsRef.current.onUpdate(sceneIndex, data, scopeKey ?? buildEditorScopeKeyForSceneIndex(sceneIndex))
     }
 
     const buildEditorScopeKeyForSceneIndex = (sceneIdx: number): string =>
@@ -231,7 +237,9 @@ export function useEditSceneImageModalController(
         if (!url) return
         openImagePreviewModal({
             url,
-            title: img?.title || translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.16a0a9b0')
+            title:
+                img?.title ||
+                translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.16a0a9b0')
         })
     }
 
@@ -259,7 +267,6 @@ export function useEditSceneImageModalController(
         currentSceneIndex.set(index)
         currentImageIndex.set(0)
         ctx.syncLocalSceneImagesFromSceneIndex(index)
-
     }
 
     const switchImage = async (index: number) => {

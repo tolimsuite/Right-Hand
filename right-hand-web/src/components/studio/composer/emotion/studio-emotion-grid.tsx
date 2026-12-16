@@ -2,23 +2,23 @@
 import {useTranslation} from '@/locales'
 import {type PointerEvent, useRef, useState} from 'react'
 import {emotionDotVisual} from '@/utils/studio/emotion-grid-visual'
-import {emotionGridLabels, emotionGridPoint} from "@/utils/studio/emotion-grid"
+import {emotionGridLabels, emotionGridPoint} from '@/utils/studio/emotion-grid'
 
 export function StudioEmotionGrid({
-                                      affinity,
-                                      arousal,
-                                      onChange,
-                                      onPreview
-                                  }: {
+    affinity,
+    arousal,
+    onChange,
+    onPreview
+}: {
     affinity: number
     arousal: number
-    onPreview: (point: { affinity: number; arousal: number } | null) => void
+    onPreview: (point: {affinity: number; arousal: number} | null) => void
     onChange: (affinity: number, arousal: number) => void
 }) {
     const translate = useTranslation()
     const emotionLabels = emotionGridLabels()
     const pointer = useRef<number | null>(null)
-    const [dragPoint, setDragPoint] = useState<{ affinity: number; arousal: number } | null>(null)
+    const [dragPoint, setDragPoint] = useState<{affinity: number; arousal: number} | null>(null)
     const selected = emotionGridPoint(affinity, arousal)
     const move = (e: PointerEvent<HTMLDivElement>) => {
         const rect = e.currentTarget.getBoundingClientRect()
@@ -40,14 +40,18 @@ export function StudioEmotionGrid({
 
     return (
         <div className="studio-emotion-grid-wrap">
-            <span
-                className="studio-emotion-axis is-top">{translate('components.studio.composer.emotion.studio.emotion.grid.98131397')}</span>
-            <span
-                className="studio-emotion-axis is-bottom">{translate('components.studio.composer.emotion.studio.emotion.grid.42f00e74')}</span>
-            <span
-                className="studio-emotion-axis is-left">{translate('components.studio.composer.emotion.studio.emotion.grid.43cca62e')}</span>
-            <span
-                className="studio-emotion-axis is-right">{translate('components.studio.composer.emotion.studio.emotion.grid.05941fc4')}</span>
+            <span className="studio-emotion-axis is-top">
+                {translate('components.studio.composer.emotion.studio.emotion.grid.98131397')}
+            </span>
+            <span className="studio-emotion-axis is-bottom">
+                {translate('components.studio.composer.emotion.studio.emotion.grid.42f00e74')}
+            </span>
+            <span className="studio-emotion-axis is-left">
+                {translate('components.studio.composer.emotion.studio.emotion.grid.43cca62e')}
+            </span>
+            <span className="studio-emotion-axis is-right">
+                {translate('components.studio.composer.emotion.studio.emotion.grid.05941fc4')}
+            </span>
             <div
                 className={`studio-emotion-grid${dragPoint ? ' is-dragging' : ''}`}
                 role="group"

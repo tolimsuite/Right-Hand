@@ -60,10 +60,12 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         ctx.applyImportedReferenceVideos(videos)
         if (!images.length) {
             if (videos.length || audios.length) {
-                message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8c71278e', {
-                    p0: (videos.length) ?? '',
-                    p1: (audios.length) ?? ''
-                }))
+                message.success(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.references.8c71278e', {
+                        p0: videos.length ?? '',
+                        p1: audios.length ?? ''
+                    })
+                )
             }
             return
         }
@@ -79,9 +81,9 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
             }
             message.success(
                 translate('components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1', {
-                    p0: (list.length) ?? '',
-                    p1: (videos.length) ?? '',
-                    p2: (audios.length) ?? ''
+                    p0: list.length ?? '',
+                    p1: videos.length ?? '',
+                    p2: audios.length ?? ''
                 })
             )
             return
@@ -91,9 +93,9 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         }
         message.success(
             translate('components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1', {
-                p0: (list.length) ?? '',
-                p1: (videos.length) ?? '',
-                p2: (audios.length) ?? ''
+                p0: list.length ?? '',
+                p1: videos.length ?? '',
+                p2: audios.length ?? ''
             })
         )
     }
@@ -108,8 +110,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         const target = all[index]
         if (!target) return
         const key = String(target.id || target.url || target.thumbnail || '')
-        const filterOut = (arr: any[]) =>
-            arr.filter((img) => String(img.id || img.url || img.thumbnail || '') !== key)
+        const filterOut = (arr: any[]) => arr.filter((img) => String(img.id || img.url || img.thumbnail || '') !== key)
         ctx.sceneImages.set(filterOut(ctx.sceneImages.get()))
         ctx.characterImages.set(filterOut(ctx.characterImages.get()))
         ctx.propImages.set(filterOut(ctx.propImages.get()))
@@ -133,18 +134,31 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         const {images, audios} = splitReferenceConfirmItems(items)
         ctx.applyImportedReferenceAudios(audios)
         if (!images.length) {
-            if (audios.length) message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', {p0: (audios.length) ?? ''}))
+            if (audios.length)
+                message.success(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', {
+                        p0: audios.length ?? ''
+                    })
+                )
             return
         }
         const mapped = normalizeImageToVideoReferenceItems(images.map(mapReferenceImportItem))
         const panel = ctx.getActiveStoryboardPanel()
         if (panel?.isParamSettingsOpen?.()) {
             panel.applyParamDraftReferences(mapped)
-            message.success(audios.length ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf') : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f'))
+            message.success(
+                audios.length
+                    ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf')
+                    : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f')
+            )
             return
         }
         ctx.referenceImages.set(mapped)
-        message.success(audios.length ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf') : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f'))
+        message.success(
+            audios.length
+                ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf')
+                : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f')
+        )
     }
 
     function clearReferenceImage() {
@@ -162,7 +176,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         }
     }
 
-    function previewReferenceImage(ref: { url?: string; thumbnail?: string }) {
+    function previewReferenceImage(ref: {url?: string; thumbnail?: string}) {
         const src = resolveSafeHttpUrl(ref?.url || ref?.thumbnail, window.location.href)
         if (!src) return
         window.open(src, '_blank', 'noopener,noreferrer')
@@ -194,19 +208,30 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
             ...item,
             url: item.url || item.thumbnail,
             thumbnail: item.thumbnail || item.url,
-            title: item.title || item.name || translate('components.steps.edit.storyboard.video.use.video.modal.references.044b17cd'),
+            title:
+                item.title ||
+                item.name ||
+                translate('components.steps.edit.storyboard.video.use.video.modal.references.044b17cd'),
             id: item.id || `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
         }))
         if (ctx.getActiveStoryboardPanel()?.isParamSettingsOpen?.()) {
             const type =
                 ctx.materialLibraryCategoryKey.get() === 'misc' ? 'other' : ctx.materialLibraryCategoryKey.get()
             ctx.getActiveStoryboardPanel()?.applyParamDraftAssets(type as any, list)
-            message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {p0: (list.length) ?? ''}))
+            message.success(
+                translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {
+                    p0: list.length ?? ''
+                })
+            )
             ctx.showMaterialFromLibraryModal.set(false)
             return
         }
         ctx.otherImages.set([...ctx.otherImages.get(), ...list])
-        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {p0: (list.length) ?? ''}))
+        message.success(
+            translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {
+                p0: list.length ?? ''
+            })
+        )
         ctx.showMaterialFromLibraryModal.set(false)
     }
 
@@ -218,7 +243,11 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         }))
         if (ctx.getActiveStoryboardPanel()?.isParamSettingsOpen?.()) {
             ctx.getActiveStoryboardPanel()?.applyParamDraftAssets(ctx.selectAssetModalType.get(), list)
-            message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {p0: (list.length) ?? ''}))
+            message.success(
+                translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {
+                    p0: list.length ?? ''
+                })
+            )
             return
         }
         if (ctx.selectAssetModalType.get() === 'scene') {
@@ -230,7 +259,11 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         } else {
             ctx.otherImages.set([...ctx.otherImages.get(), ...list])
         }
-        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {p0: (list.length) ?? ''}))
+        message.success(
+            translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', {
+                p0: list.length ?? ''
+            })
+        )
     }
 
     function removeOtherImage(index: number) {
@@ -242,10 +275,12 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         if (!url) return
         openImagePreviewModal({
             url,
-            title: img?.title || img?.name || translate('components.steps.edit.storyboard.video.use.video.modal.references.16a0a9b0')
+            title:
+                img?.title ||
+                img?.name ||
+                translate('components.steps.edit.storyboard.video.use.video.modal.references.16a0a9b0')
         })
     }
-
 
     function mapEdgeFrameImportItem(item: any): EdgeFrameImage {
         const serverRow = item?._serverRow
@@ -311,7 +346,12 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         ctx.applyImportedReferenceAudios(audios)
         const imageItem = images[0]
         if (!imageItem) {
-            if (audios.length) message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', {p0: (audios.length) ?? ''}))
+            if (audios.length)
+                message.success(
+                    translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', {
+                        p0: audios.length ?? ''
+                    })
+                )
             return
         }
         const mapped = mapEdgeFrameImportItem(imageItem)
@@ -322,8 +362,22 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         }
         message.success(
             audios.length
-                ? translate('components.steps.edit.storyboard.video.use.video.modal.references.a2226693', {p0: (ctx.edgeFramePickTarget.get() === 'first' ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a') : translate('components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5')) ?? ''})
-                : translate('components.steps.edit.storyboard.video.use.video.modal.references.2db8413f', {p0: (ctx.edgeFramePickTarget.get() === 'first' ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a') : translate('components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5')) ?? ''})
+                ? translate('components.steps.edit.storyboard.video.use.video.modal.references.a2226693', {
+                      p0:
+                          (ctx.edgeFramePickTarget.get() === 'first'
+                              ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a')
+                              : translate(
+                                    'components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5'
+                                )) ?? ''
+                  })
+                : translate('components.steps.edit.storyboard.video.use.video.modal.references.2db8413f', {
+                      p0:
+                          (ctx.edgeFramePickTarget.get() === 'first'
+                              ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a')
+                              : translate(
+                                    'components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5'
+                                )) ?? ''
+                  })
         )
     }
 
@@ -359,21 +413,18 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         )
     }
 
-
     function applyImageToVideoParamSettingsConfirm(payload: ParamSettingsConfirmPayload) {
         ctx.nineGridEnabled.set(payload.nineGridEnabled)
         const refs = payload.referenceImages?.length
             ? [...payload.referenceImages]
             : payload.referenceImage
-                ? [{...payload.referenceImage}]
-                : []
+              ? [{...payload.referenceImage}]
+              : []
         ctx.referenceImages.set(normalizeImageToVideoReferenceItems(refs))
         ctx.selectedCameraMovement.set(payload.selectedCameraMovement)
         ctx.cameraMovementDesc.set(payload.cameraMovementDesc)
         ctx.selectedImageToVideoShootingTechnique.set(payload.selectedShootingTechnique)
-        ctx.activeImageToVideoSettingKey.set(
-            payload.activeVideoSettingKey as ImageToVideoSettingKey | null
-        )
+        ctx.activeImageToVideoSettingKey.set(payload.activeVideoSettingKey as ImageToVideoSettingKey | null)
     }
 
     function applyMultiParamSettingsConfirm(payload: ParamSettingsConfirmPayload) {

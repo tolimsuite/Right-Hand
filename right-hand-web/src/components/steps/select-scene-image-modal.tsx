@@ -21,13 +21,13 @@ const noDataIconUrl = assetUrl(noDataIconRaw)
 
 export interface SelectSceneImageModalProps {
     open: boolean
-    scenes: Array<{ name: string; images?: any[] }>
+    scenes: Array<{name: string; images?: any[]}>
     editingSceneIndex: number
     multiple?: boolean
     title?: string
     onOpenChange: (open: boolean) => void
     onSelect?: (sceneIndex: number, imageIndex: number, image: any) => void
-    onSelectMultiple?: (payload: { sceneIndex: number; images: any[] }) => void
+    onSelectMultiple?: (payload: {sceneIndex: number; images: any[]}) => void
 }
 
 const formatDate = (dateString: string, locale: ReturnType<typeof useLocale>) => {
@@ -43,15 +43,15 @@ const formatDate = (dateString: string, locale: ReturnType<typeof useLocale>) =>
 }
 
 export function SelectSceneImageModal({
-                                          open,
-                                          scenes,
-                                          editingSceneIndex,
-                                          multiple = false,
-                                          title: titleProp,
-                                          onOpenChange,
-                                          onSelect,
-                                          onSelectMultiple
-                                      }: SelectSceneImageModalProps) {
+    open,
+    scenes,
+    editingSceneIndex,
+    multiple = false,
+    title: titleProp,
+    onOpenChange,
+    onSelect,
+    onSelectMultiple
+}: SelectSceneImageModalProps) {
     const translate = useTranslation()
     const locale = useLocale()
     const title = titleProp ?? translate('components.steps.select.scene.image.modal.f0b8b843')
@@ -96,7 +96,6 @@ export function SelectSceneImageModal({
                 scrollActiveSceneTabIntoView()
             })
         }
-
     }, [open, scenes.length])
 
     const selectImage = (index: number) => {
@@ -178,7 +177,9 @@ export function SelectSceneImageModal({
                             id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
                             url,
                             thumbnail: url,
-                            title: file.name.replace(/\.[^/.]+$/, '') || translate('components.steps.select.scene.image.modal.697a70dd', {p0: (total + 1)}),
+                            title:
+                                file.name.replace(/\.[^/.]+$/, '') ||
+                                translate('components.steps.select.scene.image.modal.697a70dd', {p0: total + 1}),
                             source: MEDIA_SOURCE.UPLOAD,
                             importDate: now
                         }
@@ -209,7 +210,9 @@ export function SelectSceneImageModal({
                         id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
                         url: imageUrl,
                         thumbnail: imageUrl,
-                        title: asset?.name || translate('components.steps.select.scene.image.modal.697a70dd', {p0: (total + 1)}),
+                        title:
+                            asset?.name ||
+                            translate('components.steps.select.scene.image.modal.697a70dd', {p0: total + 1}),
                         source: MEDIA_SOURCE.ASSET_LIBRARY,
                         importDate: now
                     }
@@ -242,11 +245,14 @@ export function SelectSceneImageModal({
             <div className="select-scene-shell">
                 <header className="modal-header">
                     <div className="header-top">
-                        <ModalTitleWatermark title={title} watermark="IMPORT"/>
-                        <button type="button" className="select-scene-close"
-                                aria-label={translate('components.steps.select.scene.image.modal.5d549bfd')}
-                                onClick={handleCancel}>
-                            <CloseOutlined/>
+                        <ModalTitleWatermark title={title} watermark="IMPORT" />
+                        <button
+                            type="button"
+                            className="select-scene-close"
+                            aria-label={translate('components.steps.select.scene.image.modal.5d549bfd')}
+                            onClick={handleCancel}
+                        >
+                            <CloseOutlined />
                         </button>
                     </div>
                     <div className="header-tabs">
@@ -254,8 +260,13 @@ export function SelectSceneImageModal({
                             <HorizontalScrollTabBar
                                 ref={sceneTabBarRef}
                                 trackClass="import-tab-inner"
-                                suffix={<div
-                                    className="scene-count">{translate('components.steps.select.scene.image.modal.3dddc550', {p0: (scenes.length) ?? ''})}</div>}
+                                suffix={
+                                    <div className="scene-count">
+                                        {translate('components.steps.select.scene.image.modal.3dddc550', {
+                                            p0: scenes.length ?? ''
+                                        })}
+                                    </div>
+                                }
                             >
                                 {scenes.map((scene, index) => (
                                     <button
@@ -264,8 +275,12 @@ export function SelectSceneImageModal({
                                         className={`import-tab${currentSceneIndex === index ? ' import-tab--active' : ''}`}
                                         onClick={() => switchScene(index)}
                                     >
-                                        <span
-                                            className="scene-tab-name">{scene.name || translate('components.steps.select.scene.image.modal.2c8382e5', {p0: (index + 1)})}</span>
+                                        <span className="scene-tab-name">
+                                            {scene.name ||
+                                                translate('components.steps.select.scene.image.modal.2c8382e5', {
+                                                    p0: index + 1
+                                                })}
+                                        </span>
                                     </button>
                                 ))}
                             </HorizontalScrollTabBar>
@@ -279,10 +294,15 @@ export function SelectSceneImageModal({
                             {currentSceneImages.length === 0 ? (
                                 <div className="empty-state">
                                     <div className="empty-icon-wrapper">
-                                        <img src={noDataIconUrl} alt=""
-                                             className="empty-image-icon empty-image-icon--xl"/>
+                                        <img
+                                            src={noDataIconUrl}
+                                            alt=""
+                                            className="empty-image-icon empty-image-icon--xl"
+                                        />
                                     </div>
-                                    <p className="empty-text">{translate('components.steps.select.scene.image.modal.831d1b72')}</p>
+                                    <p className="empty-text">
+                                        {translate('components.steps.select.scene.image.modal.831d1b72')}
+                                    </p>
                                 </div>
                             ) : (
                                 <div className="images-grid">
@@ -290,7 +310,11 @@ export function SelectSceneImageModal({
                                         <div
                                             key={img.id || index}
                                             className={`image-card${
-                                                (isMulti ? selectedImageIndexSet.has(index) : selectedImageIndex === index)
+                                                (
+                                                    isMulti
+                                                        ? selectedImageIndexSet.has(index)
+                                                        : selectedImageIndex === index
+                                                )
                                                     ? ' selected'
                                                     : ''
                                             }`}
@@ -312,21 +336,32 @@ export function SelectSceneImageModal({
                                                             alt=""
                                                             className="empty-image-icon empty-image-icon--md"
                                                         />
-                                                        <p>{translate('components.steps.select.scene.image.modal.9ebaa3a2')}</p>
+                                                        <p>
+                                                            {translate(
+                                                                'components.steps.select.scene.image.modal.9ebaa3a2'
+                                                            )}
+                                                        </p>
                                                     </div>
                                                 )}
                                             </div>
                                             <div className="image-info">
-                                                <p className="image-title">{img.title || translate('components.steps.select.scene.image.modal.697a70dd', {p0: (index + 1)})}</p>
+                                                <p className="image-title">
+                                                    {img.title ||
+                                                        translate(
+                                                            'components.steps.select.scene.image.modal.697a70dd',
+                                                            {p0: index + 1}
+                                                        )}
+                                                </p>
                                                 <div className="image-meta">
                                                     {img.source && (
                                                         <span className="image-source">
-                              {resolveMediaSourceLabel(img.source, translate)}
-                            </span>
+                                                            {resolveMediaSourceLabel(img.source, translate)}
+                                                        </span>
                                                     )}
                                                     {img.importDate && (
-                                                        <span
-                                                            className="image-date">{formatDate(img.importDate, locale)}</span>
+                                                        <span className="image-date">
+                                                            {formatDate(img.importDate, locale)}
+                                                        </span>
                                                     )}
                                                 </div>
                                             </div>
@@ -340,20 +375,25 @@ export function SelectSceneImageModal({
 
                 <footer className="modal-footer">
                     <div className="footer-left">
-                        <Button icon={<UploadOutlined/>} onClick={handleUploadLocalImage}>
-                            {translate('components.steps.select.scene.image.modal.14afd08c')}</Button>
-                        <Button icon={<FolderOutlined/>} onClick={() => setShowAssetLibraryModal(true)}>
-                            {translate('components.steps.select.scene.image.modal.6fe326de')}</Button>
+                        <Button icon={<UploadOutlined />} onClick={handleUploadLocalImage}>
+                            {translate('components.steps.select.scene.image.modal.14afd08c')}
+                        </Button>
+                        <Button icon={<FolderOutlined />} onClick={() => setShowAssetLibraryModal(true)}>
+                            {translate('components.steps.select.scene.image.modal.6fe326de')}
+                        </Button>
                     </div>
                     <div className="footer-right">
-                        <Button
-                            onClick={handleCancel}>{translate('components.steps.select.scene.image.modal.000894d0')}</Button>
+                        <Button onClick={handleCancel}>
+                            {translate('components.steps.select.scene.image.modal.000894d0')}
+                        </Button>
                         <Button
                             type="primary"
                             onClick={handleConfirm}
                             disabled={isMulti ? selectedImageIndexSet.size === 0 : selectedImageIndex === null}
                         >
-                            {isMulti ? translate('components.steps.select.scene.image.modal.e2ab9353') : translate('components.steps.select.scene.image.modal.72902391')}
+                            {isMulti
+                                ? translate('components.steps.select.scene.image.modal.e2ab9353')
+                                : translate('components.steps.select.scene.image.modal.72902391')}
                         </Button>
                     </div>
                 </footer>

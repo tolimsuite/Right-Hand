@@ -15,13 +15,8 @@ import {
 import {libraryAutoRef} from '@/utils/studio/library-link'
 import {nodeToComposerRef, referencePickDisabledReason, withVideoReference} from '@/utils/studio/reference-picker'
 
-function hasAttachmentSourceKey(
-    refs: ComposerRef[] | undefined,
-    sourceKey: string
-): boolean {
-    return (refs ?? []).some(
-        (item) => isComposerRefStripVisible(item) && sourceKeyOfRef(item) === sourceKey
-    )
+function hasAttachmentSourceKey(refs: ComposerRef[] | undefined, sourceKey: string): boolean {
+    return (refs ?? []).some((item) => isComposerRefStripVisible(item) && sourceKeyOfRef(item) === sourceKey)
 }
 
 export function connectionReferenceSourceKey(source: Pick<CanvasNode, 'id' | 'data'>): string {
@@ -35,26 +30,23 @@ export function connectionReferenceId(source: Pick<CanvasNode, 'id' | 'data'>): 
     return connectionReferenceSourceKey(source)
 }
 
-export function applyConnectionReference(
-    source: CanvasNode,
-    target: CanvasNode
-): NodeData | null {
+export function applyConnectionReference(source: CanvasNode, target: CanvasNode): NodeData | null {
     if (source.data.kind === 'style_library' || source.data.kind === 'official_asset') {
         const ref = libraryAutoRef(source)
         const sourceKey = connectionReferenceSourceKey(source)
         if (hasAttachmentSourceKey(target.data.composerRefs, sourceKey)) {
             return source.data.kind === 'style_library'
                 ? {
-                    ...target.data,
-                    generationOptions: {
-                        ...target.data.generationOptions,
-                        styleId: source.data.generationOptions?.styleId,
-                        styleName: source.data.generationOptions?.styleName ?? source.data.title,
-                        stylePreviewUrl: source.data.generationOptions?.stylePreviewUrl ?? source.data.mediaUrl,
-                        stylePrompt: source.data.generationOptions?.stylePrompt
-                    },
-                    updatedAt: new Date().toISOString()
-                }
+                      ...target.data,
+                      generationOptions: {
+                          ...target.data.generationOptions,
+                          styleId: source.data.generationOptions?.styleId,
+                          styleName: source.data.generationOptions?.styleName ?? source.data.title,
+                          stylePreviewUrl: source.data.generationOptions?.stylePreviewUrl ?? source.data.mediaUrl,
+                          stylePrompt: source.data.generationOptions?.stylePrompt
+                      },
+                      updatedAt: new Date().toISOString()
+                  }
                 : null
         }
         const appended = appendComposerRefInstance(target.data.composerRefs, {
@@ -65,15 +57,16 @@ export function applyConnectionReference(
         return {
             ...target.data,
             composerRefs: appended.refs,
-            generationOptions: source.data.kind === 'style_library'
-                ? {
-                    ...target.data.generationOptions,
-                    styleId: source.data.generationOptions?.styleId,
-                    styleName: source.data.generationOptions?.styleName ?? source.data.title,
-                    stylePreviewUrl: source.data.generationOptions?.stylePreviewUrl ?? source.data.mediaUrl,
-                    stylePrompt: source.data.generationOptions?.stylePrompt
-                }
-                : target.data.generationOptions,
+            generationOptions:
+                source.data.kind === 'style_library'
+                    ? {
+                          ...target.data.generationOptions,
+                          styleId: source.data.generationOptions?.styleId,
+                          styleName: source.data.generationOptions?.styleName ?? source.data.title,
+                          stylePreviewUrl: source.data.generationOptions?.stylePreviewUrl ?? source.data.mediaUrl,
+                          stylePrompt: source.data.generationOptions?.stylePrompt
+                      }
+                    : target.data.generationOptions,
             updatedAt: new Date().toISOString()
         }
     }
@@ -97,14 +90,15 @@ export function applyConnectionReference(
     return {
         ...target.data,
         composerRefs: appended.refs,
-        generationOptions: target.data.kind === 'video'
-            ? withVideoReference(target.data.generationOptions ?? {}, appended.ref)
-            : target.data.generationOptions,
+        generationOptions:
+            target.data.kind === 'video'
+                ? withVideoReference(target.data.generationOptions ?? {}, appended.ref)
+                : target.data.generationOptions,
         updatedAt: new Date().toISOString()
     }
 }
 
-export type ReferencePromptDraft = { prompt: string; offsets?: ReadonlyMap<string, number[]> }
+export type ReferencePromptDraft = {prompt: string; offsets?: ReadonlyMap<string, number[]>}
 
 export function removeComposerRefs(
     data: NodeData,
@@ -114,21 +108,24 @@ export function removeComposerRefs(
     const refs = data.composerRefs ?? []
     const removed = refs.filter(matches)
     if (!removed.length) return null
-    const ids = new Set(removed.map(ref => ref.id))
+    const ids = new Set(removed.map((ref) => ref.id))
     const originalPrompt = draft?.prompt ?? data.prompt
     const promptRefs = draft?.offsets
-        ? refs.map(ref => ({...ref, promptMentionOffsets: draft.offsets?.get(ref.id) ?? []}))
+        ? refs.map((ref) => ({...ref, promptMentionOffsets: draft.offsets?.get(ref.id) ?? []}))
         : refs
-    const spans = parsePromptToSpans(originalPrompt, promptRefs)
-        .filter(span => span.type !== 'mention' || !ids.has(span.ref.id))
+    const spans = parsePromptToSpans(originalPrompt, promptRefs).filter(
+        (span) => span.type !== 'mention' || !ids.has(span.ref.id)
+    )
     const prompt = serializePromptSpans(spans)
     const composerRefs = withPromptMentionOffsets(
-        refs.filter(ref => !ids.has(ref.id)), prompt, getPromptMentionOffsets(spans)
+        refs.filter((ref) => !ids.has(ref.id)),
+        prompt,
+        getPromptMentionOffsets(spans)
     )
     let generationOptions = data.generationOptions
     if (data.kind === 'video' && generationOptions) {
-        const survivingUrls = new Set(composerRefs?.filter(isComposerRefFrameEligible).map(ref => ref.previewUrl))
-        const removedUrls = new Set(removed.filter(isComposerRefFrameEligible).map(ref => ref.previewUrl))
+        const survivingUrls = new Set(composerRefs?.filter(isComposerRefFrameEligible).map((ref) => ref.previewUrl))
+        const removedUrls = new Set(removed.filter(isComposerRefFrameEligible).map((ref) => ref.previewUrl))
         const {startFrameUrl, endFrameUrl} = generationOptions
         const clearStart = removedUrls.has(startFrameUrl) && !survivingUrls.has(startFrameUrl)
         const clearEnd = removedUrls.has(endFrameUrl) && !survivingUrls.has(endFrameUrl)
@@ -146,18 +143,19 @@ export function removeComposerRefs(
 export function clearConnectionReference(
     source: CanvasNode,
     target: CanvasNode,
-    options: { includeMentions?: boolean; draft?: ReferencePromptDraft } = {}
+    options: {includeMentions?: boolean; draft?: ReferencePromptDraft} = {}
 ): NodeData | null {
     const sourceKey = connectionReferenceSourceKey(source)
-    const data = removeComposerRefs(target.data, ref =>
-            (options.includeMentions || isComposerRefStripVisible(ref))
-            && (composerRefNodeId(ref) === source.id || sourceKeyOfRef(ref) === sourceKey),
+    const data = removeComposerRefs(
+        target.data,
+        (ref) =>
+            (options.includeMentions || isComposerRefStripVisible(ref)) &&
+            (composerRefNodeId(ref) === source.id || sourceKeyOfRef(ref) === sourceKey),
         options.draft
     )
     const styleId = source.data.generationOptions?.styleId
-    const hadStyle = source.data.kind === 'style_library'
-        && Boolean(styleId)
-        && target.data.generationOptions?.styleId === styleId
+    const hadStyle =
+        source.data.kind === 'style_library' && Boolean(styleId) && target.data.generationOptions?.styleId === styleId
 
     if (!hadStyle) return data
     const next = data ?? target.data
@@ -167,8 +165,7 @@ export function clearConnectionReference(
         stylePreviewUrl: _stylePreviewUrl,
         stylePrompt: _stylePrompt,
         ...rest
-    } =
-    next.generationOptions ?? {}
+    } = next.generationOptions ?? {}
     return {...next, generationOptions: rest, updatedAt: new Date().toISOString()}
 }
 
@@ -179,8 +176,7 @@ export function composerRefFromAsset(asset: {
     mediaKind?: ComposerRef['mediaKind']
     kind?: 'image' | 'video'
 }): ComposerRef {
-    const mediaKind = asset.mediaKind
-        ?? (asset.kind === 'video' ? 'video' : 'image')
+    const mediaKind = asset.mediaKind ?? (asset.kind === 'video' ? 'video' : 'image')
     return {
         id: `asset:${asset.id}`,
         kind: 'asset',

@@ -12,10 +12,20 @@ export const DIRECTOR_CURRENT_VIEW_PRESET_ID = zhText('components.studio.directo
 export const DIRECTOR_FRONT_PANORAMA_PRESET_ID = zhText('components.studio.director.director.label.keys.0276ad4d')
 export const DIRECTOR_CUSTOM_ACTOR_PRESET_ID = zhText('components.studio.director.director.sidebar.10e3ff26')
 export const DIRECTOR_LEGACY_NODE_TITLE = zhText('components.studio.director.director.stage.2c6bdb8a')
-const CROWD_NAME_TERMS = localeMessageValues('components.utils.studio.director.compatibility.crowd_alias').map(escapeRegExp)
-export const DIRECTOR_LEGACY_CROWD_NAME_PATTERN = new RegExp(`^(?:${CROWD_NAME_TERMS.join('|')}|(?:extras?|crowds?)\\b)`, 'i')
-const SHOT_SUFFIX_TERMS = localeMessageValues('components.supporting.utils.storyboard.prompt.sections.composition_short').map(escapeRegExp)
-export const DIRECTOR_LEGACY_SHOT_TITLE_SUFFIX_PATTERN = new RegExp(` (?:${SHOT_SUFFIX_TERMS.join('|')}|composition|framing) \\d+$`, 'i')
+const CROWD_NAME_TERMS = localeMessageValues('components.utils.studio.director.compatibility.crowd_alias').map(
+    escapeRegExp
+)
+export const DIRECTOR_LEGACY_CROWD_NAME_PATTERN = new RegExp(
+    `^(?:${CROWD_NAME_TERMS.join('|')}|(?:extras?|crowds?)\\b)`,
+    'i'
+)
+const SHOT_SUFFIX_TERMS = localeMessageValues(
+    'components.supporting.utils.storyboard.prompt.sections.composition_short'
+).map(escapeRegExp)
+export const DIRECTOR_LEGACY_SHOT_TITLE_SUFFIX_PATTERN = new RegExp(
+    ` (?:${SHOT_SUFFIX_TERMS.join('|')}|composition|framing) \\d+$`,
+    'i'
+)
 
 export const DIRECTOR_ACTOR_BODY_PRESET_IDS = {
     standard: zhText('components.studio.director.director.previz.inspector.0927fbe4'),
@@ -61,7 +71,9 @@ type DirectorActorPresetKind = 'child' | 'youth' | 'stout' | 'slim'
 const DIRECTOR_ACTOR_PRESET_KIND_ALIASES = new Map<string, DirectorActorPresetKind>()
 
 function normalizeActorPresetLabel(value: string | null | undefined): string {
-    return String(value ?? '').trim().toLowerCase()
+    return String(value ?? '')
+        .trim()
+        .toLowerCase()
 }
 
 function registerActorPresetKind(kind: DirectorActorPresetKind, values: Array<string | undefined>): void {

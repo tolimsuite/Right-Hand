@@ -13,10 +13,7 @@ const subscribeReducedMotion = (notify: () => void) => {
 }
 const serverReducedMotion = () => false
 
-export function usePanelPresence(
-    open: boolean,
-    options?: { reducedMotion?: boolean; durationMs?: number }
-) {
+export function usePanelPresence(open: boolean, options?: {reducedMotion?: boolean; durationMs?: number}) {
     const systemReducedMotion = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, serverReducedMotion)
     const reducedMotion = options?.reducedMotion ?? systemReducedMotion
     const durationMs = options?.durationMs ?? PANEL_MOTION_MS
@@ -67,22 +64,28 @@ export function usePanelReplacement<T>(value: T | null, key: string | null, scop
         key,
         scope,
         value,
-        leaving: null as { key: string; value: T } | null
+        leaving: null as {key: string; value: T} | null
     }))
     if (snapshot.key !== key || snapshot.scope !== scope) {
-        const leaving = enabled && snapshot.scope === scope && snapshot.key !== null && snapshot.value !== null
-            ? {key: snapshot.key, value: snapshot.value}
-            : null
+        const leaving =
+            enabled && snapshot.scope === scope && snapshot.key !== null && snapshot.value !== null
+                ? {key: snapshot.key, value: snapshot.value}
+                : null
         setSnapshot({key, scope, value, leaving})
     }
 
     useEffect(() => {
         const leaving = snapshot.leaving
         if (!leaving) return
-        const remove = () => setSnapshot((current) => current.leaving === leaving ? {
-            ...current,
-            leaving: null
-        } : current)
+        const remove = () =>
+            setSnapshot((current) =>
+                current.leaving === leaving
+                    ? {
+                          ...current,
+                          leaving: null
+                      }
+                    : current
+            )
         let timer = 0
         const frame = window.requestAnimationFrame(() => {
             timer = window.setTimeout(remove, enabled ? CANVAS_CHROME_EXIT_MS : 0)

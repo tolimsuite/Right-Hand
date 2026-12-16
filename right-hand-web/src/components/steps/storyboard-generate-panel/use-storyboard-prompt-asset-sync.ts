@@ -28,9 +28,7 @@ interface StoryboardPromptAssetSyncOptions {
     paramSettingsOpenRef: RefObject<boolean>
 }
 
-export function useStoryboardPromptAssetSync(
-    options: StoryboardPromptAssetSyncOptions
-) {
+export function useStoryboardPromptAssetSync(options: StoryboardPromptAssetSyncOptions) {
     const {
         props,
         propsRef,
@@ -112,8 +110,7 @@ export function useStoryboardPromptAssetSync(
                 {
                     paramType: PROMPT_TYPE.camera_movement as PromptParamType,
                     get: () => propsRef.current!.imageToVideoSelectedCameraMovement ?? null,
-                    emit: () => {
-                    }
+                    emit: () => {}
                 }
             ]
         }
@@ -157,9 +154,8 @@ export function useStoryboardPromptAssetSync(
         const key = promptAssetItemKey(local)
         if (!key) return local
         return (
-            storyboardPromptAssetsRef.current.find(
-                (a) => promptAssetItemKey(a) === key && a.assetType !== 'audio'
-            ) || local
+            storyboardPromptAssetsRef.current.find((a) => promptAssetItemKey(a) === key && a.assetType !== 'audio') ||
+            local
         )
     }
 
@@ -212,10 +208,7 @@ export function useStoryboardPromptAssetSync(
             stripAssetSyncSeededRef.current = true
             return
         }
-        const {added, removed} = diffPromptAssetsByIdentity(
-            prevLocalStripImageAssetsRef.current,
-            nextLocal
-        )
+        const {added, removed} = diffPromptAssetsByIdentity(prevLocalStripImageAssetsRef.current, nextLocal)
         prevLocalStripImageAssetsRef.current = nextLocal
         if (!added.length && !removed.length) return
         promptStripSyncGuardRef.current = true
@@ -244,12 +237,9 @@ export function useStoryboardPromptAssetSync(
             return
         }
 
-        const stripImages = [
-            ...p.sceneImages,
-            ...p.characterImages,
-            ...p.propImages,
-            ...p.otherImages
-        ].filter((img) => img?.url || img?.thumbnail)
+        const stripImages = [...p.sceneImages, ...p.characterImages, ...p.propImages, ...p.otherImages].filter(
+            (img) => img?.url || img?.thumbnail
+        )
         const indexes = findStripIndexesLostFromPrompt({
             images: stripImages,
             prevKeys: prevPromptAssetRefIdentityKeysRef.current,

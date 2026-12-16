@@ -10,8 +10,13 @@ import {
 type Phase = 'idle' | 'generating' | 'waiting' | 'revealing'
 
 export function NodeGenerationSurface({
-                                          enabled, active, successful, resultKey, children, ...preview
-                                      }: NodeGeneratingPreviewProps & {
+    enabled,
+    active,
+    successful,
+    resultKey,
+    children,
+    ...preview
+}: NodeGeneratingPreviewProps & {
     enabled: boolean
     active: boolean
     successful: boolean
@@ -23,7 +28,7 @@ export function NodeGenerationSurface({
     const generating = enabled && active
     const [cycle, setCycle] = useState({
         active: generating,
-        phase: generating ? 'generating' as Phase : 'idle' as Phase,
+        phase: generating ? ('generating' as Phase) : ('idle' as Phase),
         resultKey
     })
     if (cycle.active !== generating) {
@@ -42,8 +47,11 @@ export function NodeGenerationSurface({
         if (phase !== 'waiting' || !successful || generating) return
         const result = resultRef.current
         if (!result) return
-        let disposed = false, ready = false, minimumPassed = reduce
-        let firstFrame = 0, secondFrame = 0
+        let disposed = false,
+            ready = false,
+            minimumPassed = reduce
+        let firstFrame = 0,
+            secondFrame = 0
         const preloads = new Map<HTMLVideoElement, HTMLVideoElement['preload']>()
         const reveal = () => {
             if (disposed || ready) return
@@ -56,53 +64,80 @@ export function NodeGenerationSurface({
                 }
             }
             if (!minimumPassed) return
-            if (media.some(item => item instanceof HTMLImageElement ? item.complete && !item.naturalWidth : !!item.error)) {
-                ready = true;
-                setCycle(value => ({...value, phase: 'idle'}));
+            if (
+                media.some((item) =>
+                    item instanceof HTMLImageElement ? item.complete && !item.naturalWidth : !!item.error
+                )
+            ) {
+                ready = true
+                setCycle((value) => ({...value, phase: 'idle'}))
                 return
             }
-            if (media.some(item => item instanceof HTMLImageElement ? !item.complete : item.readyState < (item instanceof HTMLVideoElement ? 2 : 1))) return
+            if (
+                media.some((item) =>
+                    item instanceof HTMLImageElement
+                        ? !item.complete
+                        : item.readyState < (item instanceof HTMLVideoElement ? 2 : 1)
+                )
+            )
+                return
             ready = true
             firstFrame = requestAnimationFrame(() => {
                 secondFrame = requestAnimationFrame(() => {
-                    if (!disposed) setCycle(value => ({...value, phase: 'revealing'}))
+                    if (!disposed) setCycle((value) => ({...value, phase: 'revealing'}))
                 })
             })
         }
-        const timer = window.setTimeout(() => {
-            minimumPassed = true;
-            reveal()
-        }, reduce ? 0 : 450)
+        const timer = window.setTimeout(
+            () => {
+                minimumPassed = true
+                reveal()
+            },
+            reduce ? 0 : 450
+        )
         const observer = new MutationObserver(reveal)
         observer.observe(result, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']})
-        for (const event of ['load', 'loadeddata', 'loadedmetadata', 'error']) result.addEventListener(event, reveal, true)
+        for (const event of ['load', 'loadeddata', 'loadedmetadata', 'error'])
+            result.addEventListener(event, reveal, true)
         reveal()
         return () => {
-            disposed = true;
-            window.clearTimeout(timer);
-            cancelAnimationFrame(firstFrame);
+            disposed = true
+            window.clearTimeout(timer)
+            cancelAnimationFrame(firstFrame)
             cancelAnimationFrame(secondFrame)
             observer.disconnect()
-            for (const event of ['load', 'loadeddata', 'loadedmetadata', 'error']) result.removeEventListener(event, reveal, true)
+            for (const event of ['load', 'loadeddata', 'loadedmetadata', 'error'])
+                result.removeEventListener(event, reveal, true)
             for (const [video, preload] of preloads) video.preload = preload
         }
     }, [phase, successful, generating, resultKey, reduce])
 
     useEffect(() => {
         if (phase !== 'revealing') return
-        const timer = window.setTimeout(() => setCycle(value => ({...value, phase: 'idle'})), reduce ? 0 : 1100)
+        const timer = window.setTimeout(() => setCycle((value) => ({...value, phase: 'idle'})), reduce ? 0 : 1100)
         return () => window.clearTimeout(timer)
     }, [phase, reduce])
 
     return (
         <div
             className={`node-card__media-stage${overlay ? ' node-generation-surface' : ''}${phase === 'revealing' ? ' is-done' : ''}${reduce ? ' is-reduced-motion' : ''}`}
-            data-generation-phase={phase}>
-            {overlay ? <NodeGeneratingPreview {...preview} reducedMotion={reduce} completed={!generating && successful}
-                                              done={phase === 'revealing'}/> : null}
+            data-generation-phase={phase}
+        >
+            {overlay ? (
+                <NodeGeneratingPreview
+                    {...preview}
+                    reducedMotion={reduce}
+                    completed={!generating && successful}
+                    done={phase === 'revealing'}
+                />
+            ) : null}
             {!generating ? (
-                <div ref={resultRef} className={overlay ? 'node-generation__result' : 'node-generation__content'}
-                     inert={overlay} aria-hidden={overlay || undefined}>
+                <div
+                    ref={resultRef}
+                    className={overlay ? 'node-generation__result' : 'node-generation__content'}
+                    inert={overlay}
+                    aria-hidden={overlay || undefined}
+                >
                     {children}
                 </div>
             ) : null}

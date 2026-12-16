@@ -33,8 +33,7 @@ export function getVideoDurationSeconds(source: File | string): Promise<number> 
                 video.pause()
                 video.removeAttribute('src')
                 video.load()
-            } catch {
-            }
+            } catch {}
             if (objectUrl) {
                 URL.revokeObjectURL(objectUrl)
                 objectUrl = null
@@ -54,11 +53,15 @@ export function getVideoDurationSeconds(source: File | string): Promise<number> 
                 finish(() => resolve(duration))
                 return
             }
-            finish(() => reject(new Error(translateGlobal('components.supporting.utils.get.video.duration.seconds.47c7edfc'))))
+            finish(() =>
+                reject(new Error(translateGlobal('components.supporting.utils.get.video.duration.seconds.47c7edfc')))
+            )
         }
 
         const onError = () => {
-            finish(() => reject(new Error(translateGlobal('components.supporting.utils.get.video.duration.seconds.ff871687'))))
+            finish(() =>
+                reject(new Error(translateGlobal('components.supporting.utils.get.video.duration.seconds.ff871687')))
+            )
         }
 
         video.addEventListener('loadedmetadata', onLoaded, {once: true})

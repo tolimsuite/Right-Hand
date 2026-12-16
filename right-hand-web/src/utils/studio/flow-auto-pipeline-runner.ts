@@ -109,11 +109,9 @@ const PIPELINE_STAGE_ORDER: StudioFlowAutoPipelineStage[] = [
     'dubbing'
 ]
 
-export function studioFlowAutoPipelineStages(
-    creationMode?: string | null
-): StudioFlowAutoPipelineStage[] {
-    return PIPELINE_STAGE_ORDER.filter((stage) =>
-        stage !== 'storyboard-image' || !skipsStoryboardImageGeneration(creationMode)
+export function studioFlowAutoPipelineStages(creationMode?: string | null): StudioFlowAutoPipelineStage[] {
+    return PIPELINE_STAGE_ORDER.filter(
+        (stage) => stage !== 'storyboard-image' || !skipsStoryboardImageGeneration(creationMode)
     )
 }
 
@@ -145,7 +143,7 @@ function reportProgress(
 
 async function runExtractStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const store = useCreationStore.getState()
     const route = getRouteLikeSnapshot()
     const ctx = await resolveStoryScriptSaveContext(store, route)
@@ -153,12 +151,20 @@ async function runExtractStage(
 
     const existingCount = await countStudioFlowRpsAssets(ctx.projectId, ctx.episodeId)
     if (existingCount > 0) {
-        reportProgress(options.onProgress, 'extract', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9642290a'))
+        reportProgress(
+            options.onProgress,
+            'extract',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9642290a')
+        )
         return {ok: true, skipped: true}
     }
 
     const extractTypes: AssetExtractType[] = ['scene', 'character', 'prop']
-    reportProgress(options.onProgress, 'extract', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6ecb30ef'))
+    reportProgress(
+        options.onProgress,
+        'extract',
+        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6ecb30ef')
+    )
 
     const estimate = await userAssetExtractEstimate({
         projectId: ctx.projectId,
@@ -175,44 +181,54 @@ async function runExtractStage(
             modelCodes: store.extractModelCodes,
             overwrite: false
         })
-        if (!submitBody) return {
-            ok: false as const,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.342d3092')
-        }
+        if (!submitBody)
+            return {
+                ok: false as const,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.342d3092')
+            }
         const submit = await userAssetExtractParallel(submitBody)
         const taskId = extractSubmittedTaskId({
-            taskId: (submit as { taskId?: number }).taskId ?? submit.id
+            taskId: (submit as {taskId?: number}).taskId ?? submit.id
         })
-        if (!taskId) return {
-            ok: false as const,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.3db10493')
-        }
+        if (!taskId)
+            return {
+                ok: false as const,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.3db10493')
+            }
 
         const outcome = await waitStudioFlowTaskStreamDone(taskId, (snapshot) => {
             reportProgress(
                 options.onProgress,
                 'extract',
-                snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.813f780b'),
+                snapshot.message ||
+                    snapshot.stepTitle ||
+                    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.813f780b'),
                 snapshot.progress
             )
         })
-        if (!outcome.ok) return {
-            ok: false as const,
-            message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c7a98994')
-        }
+        if (!outcome.ok)
+            return {
+                ok: false as const,
+                message:
+                    outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c7a98994')
+            }
 
         await syncExtractedAssetsFromServer(ctx, types)
         return {ok: true as const}
     }
 
-    if (isSeries && extractTypes.includes('character') &&
-        (extractTypes.includes('scene') || extractTypes.includes('prop'))) {
+    if (
+        isSeries &&
+        extractTypes.includes('character') &&
+        (extractTypes.includes('scene') || extractTypes.includes('prop'))
+    ) {
         const characterOutcome = await runOnce(['character'])
         if (!characterOutcome.ok) return characterOutcome
-        if (options.shouldCancel()) return {
-            ok: false,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
-        }
+        if (options.shouldCancel())
+            return {
+                ok: false,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
+            }
         const rest: AssetExtractType[] = []
         if (extractTypes.includes('scene')) rest.push('scene')
         if (extractTypes.includes('prop')) rest.push('prop')
@@ -226,33 +242,36 @@ async function runFormTextForTab(
     options: StudioFlowAutoPipelineRunOptions,
     tab: StudioFlowRpsAssetType,
     assetIds: number[]
-): Promise<{ ok: boolean; message?: string }> {
+): Promise<{ok: boolean; message?: string}> {
     if (!assetIds.length) return {ok: true}
     const store = useCreationStore.getState()
     const projectId = store.currentProjectId
-    if (!projectId) return {
-        ok: false,
-        message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.404f67c8')
-    }
+    if (!projectId)
+        return {
+            ok: false,
+            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.404f67c8')
+        }
 
-    const label = tab === 'scene' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21') : tab === 'character' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
+    const label =
+        tab === 'scene'
+            ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21')
+            : tab === 'character'
+              ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17')
+              : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
     reportProgress(
         options.onProgress,
         'form-text',
         translateGlobal('components.utils.studio.flow.auto.pipeline.runner.e678ec01', {
-            p0: (assetIds.length) ?? '',
-            p1: (label) ?? ''
+            p0: assetIds.length ?? '',
+            p1: label ?? ''
         })
     )
 
-    const fields = await resolveProjectGenLlmSubmitFields(
-        projectId,
-        FORM_GENERATE_SCENE_CODE_BY_TYPE[tab]
-    )
+    const fields = await resolveProjectGenLlmSubmitFields(projectId, FORM_GENERATE_SCENE_CODE_BY_TYPE[tab])
     if (!fields.agentCode) {
         return {
             ok: false,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.27853352', {p0: (label) ?? ''})
+            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.27853352', {p0: label ?? ''})
         }
     }
 
@@ -262,39 +281,45 @@ async function runFormTextForTab(
         ...(fields.modelCode ? {modelCode: fields.modelCode} : {})
     })
     const taskId = extractSubmittedTaskId(submit)
-    if (!taskId) return {
-        ok: false,
-        message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.90f9762a')
-    }
+    if (!taskId)
+        return {
+            ok: false,
+            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.90f9762a')
+        }
 
     const outcome = await waitStudioFlowTaskStreamDone(taskId, (snapshot) => {
         reportProgress(
             options.onProgress,
             'form-text',
-            snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b867f094', {p0: (label) ?? ''}),
+            snapshot.message ||
+                snapshot.stepTitle ||
+                translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b867f094', {p0: label ?? ''}),
             snapshot.progress
         )
     })
     return outcome.ok
         ? {ok: true}
         : {
-            ok: false,
-            message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.89575618', {p0: (label) ?? ''})
-        }
+              ok: false,
+              message:
+                  outcome.message ||
+                  translateGlobal('components.utils.studio.flow.auto.pipeline.runner.89575618', {p0: label ?? ''})
+          }
 }
 
 async function runFormTextStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const {projectId, episodeId} = options
     const tabs: StudioFlowRpsAssetType[] = ['scene', 'character', 'prop']
     let ranAny = false
 
     for (const tab of tabs) {
-        if (options.shouldCancel()) return {
-            ok: false,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
-        }
+        if (options.shouldCancel())
+            return {
+                ok: false,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
+            }
         const assetIds = await collectStudioFlowAssetsMissingForms(projectId, episodeId, tab)
         if (!assetIds.length) continue
         ranAny = true
@@ -303,7 +328,11 @@ async function runFormTextStage(
     }
 
     if (!ranAny) {
-        reportProgress(options.onProgress, 'form-text', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f000a05f'))
+        reportProgress(
+            options.onProgress,
+            'form-text',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f000a05f')
+        )
         return {ok: true, skipped: true}
     }
     return {ok: true}
@@ -311,11 +340,15 @@ async function runFormTextStage(
 
 async function runFormImageStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const {projectId, episodeId} = options
     const missingFormIds = await collectStudioFlowAllFormIdsMissingImages(projectId, episodeId)
     if (!missingFormIds.length) {
-        reportProgress(options.onProgress, 'form-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.e79010bb'))
+        reportProgress(
+            options.onProgress,
+            'form-image',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.e79010bb')
+        )
         return {ok: true, skipped: true}
     }
 
@@ -325,20 +358,26 @@ async function runFormImageStage(
     let ranAny = false
 
     for (const tab of tabs) {
-        if (options.shouldCancel()) return {
-            ok: false,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
-        }
+        if (options.shouldCancel())
+            return {
+                ok: false,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b')
+            }
         const tabFormIds = await collectStudioFlowFormIdsMissingImages(projectId, episodeId, tab)
         if (!tabFormIds.length) continue
 
-        const label = tab === 'scene' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21') : tab === 'character' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
+        const label =
+            tab === 'scene'
+                ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21')
+                : tab === 'character'
+                  ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17')
+                  : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
         reportProgress(
             options.onProgress,
             'form-image',
             translateGlobal('components.utils.studio.flow.auto.pipeline.runner.3d6ac95e', {
-                p0: (tabFormIds.length) ?? '',
-                p1: (label) ?? ''
+                p0: tabFormIds.length ?? '',
+                p1: label ?? ''
             })
         )
 
@@ -349,7 +388,9 @@ async function runFormImageStage(
         if (!fields.agentCode) {
             return {
                 ok: false,
-                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32a51a45', {p0: (label) ?? ''})
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32a51a45', {
+                    p0: label ?? ''
+                })
             }
         }
 
@@ -361,10 +402,11 @@ async function runFormImageStage(
             ...(fields.aspectRatio ? {aspectRatio: fields.aspectRatio} : {})
         })
         const taskId = extractSubmittedTaskId(submit)
-        if (!taskId) return {
-            ok: false,
-            message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.68b3690b')
-        }
+        if (!taskId)
+            return {
+                ok: false,
+                message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.68b3690b')
+            }
 
         ranAny = true
         seedStudioFlowTaskFormIdTargets({
@@ -382,18 +424,27 @@ async function runFormImageStage(
             reportProgress(
                 options.onProgress,
                 'form-image',
-                snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.24a8fa85', {p0: (label) ?? ''}),
+                snapshot.message ||
+                    snapshot.stepTitle ||
+                    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.24a8fa85', {p0: label ?? ''}),
                 snapshot.progress
             )
         })
-        if (!outcome.ok) return {
-            ok: false,
-            message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.87df9de0', {p0: (label) ?? ''})
-        }
+        if (!outcome.ok)
+            return {
+                ok: false,
+                message:
+                    outcome.message ||
+                    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.87df9de0', {p0: label ?? ''})
+            }
     }
 
     if (!ranAny) {
-        reportProgress(options.onProgress, 'form-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.376413e9'))
+        reportProgress(
+            options.onProgress,
+            'form-image',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.376413e9')
+        )
         return {ok: true, skipped: true}
     }
     return {ok: true}
@@ -401,13 +452,15 @@ async function runFormImageStage(
 
 async function runStoryboardScriptStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const store = useCreationStore.getState()
     const panels = store.formData.storyboardScript?.panels ?? []
     reportProgress(
         options.onProgress,
         'storyboard-script',
-        panels.length ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6a5bb998') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dcf1382a')
+        panels.length
+            ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6a5bb998')
+            : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dcf1382a')
     )
     const result = await options.runStoryboardScriptBatch(panels)
     if (!result.ok) {
@@ -423,23 +476,39 @@ async function runStoryboardScriptStage(
 
 async function runStoryboardImageStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const store = useCreationStore.getState()
     const creationMode = store.formData.globalSetting?.creationMode
     if (skipsStoryboardImageGeneration(creationMode)) {
-        reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.bd0429d4'))
+        reportProgress(
+            options.onProgress,
+            'storyboard-image',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.bd0429d4')
+        )
         return {ok: true, skipped: true}
     }
     const panels = store.formData.storyboardScript?.panels ?? []
     if (!panels.length) {
-        reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.267f6baa'))
+        reportProgress(
+            options.onProgress,
+            'storyboard-image',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.267f6baa')
+        )
         return {ok: true, skipped: true}
     }
     if (panels.every((panel) => Boolean(resolveStoryboardPanelCoverImage(panel)))) {
-        reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dbaaef90'))
+        reportProgress(
+            options.onProgress,
+            'storyboard-image',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dbaaef90')
+        )
         return {ok: true, skipped: true}
     }
-    reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.81e253f3', {p0: (panels.length) ?? ''}))
+    reportProgress(
+        options.onProgress,
+        'storyboard-image',
+        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.81e253f3', {p0: panels.length ?? ''})
+    )
     const result = await options.runStoryboardImageBatch(panels)
     if (!result.ok) {
         maybeOpenStudioFlowRechargeFromMessage(result.message)
@@ -454,11 +523,15 @@ async function runStoryboardImageStage(
 
 async function runStoryboardVideoStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const store = useCreationStore.getState()
     const scriptPanels = store.formData.storyboardScript?.panels ?? []
     if (!scriptPanels.length) {
-        reportProgress(options.onProgress, 'storyboard-video', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b40f4ff7'))
+        reportProgress(
+            options.onProgress,
+            'storyboard-video',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b40f4ff7')
+        )
         return {ok: true, skipped: true}
     }
     const videoPanels = [...(store.formData.storyboardVideo?.panels ?? [])]
@@ -467,13 +540,17 @@ async function runStoryboardVideoStage(
         return !panel || !panelHasStoryboardVideo(panel)
     })
     if (!hasMissingVideo) {
-        reportProgress(options.onProgress, 'storyboard-video', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.5b86f629'))
+        reportProgress(
+            options.onProgress,
+            'storyboard-video',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.5b86f629')
+        )
         return {ok: true, skipped: true}
     }
     reportProgress(
         options.onProgress,
         'storyboard-video',
-        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9933e933', {p0: (scriptPanels.length) ?? ''})
+        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9933e933', {p0: scriptPanels.length ?? ''})
     )
     const result = await options.runStoryboardVideoBatch({scriptPanels, videoPanels})
     if (!result.ok) {
@@ -488,11 +565,15 @@ async function runStoryboardVideoStage(
 
 async function runDubbingStage(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; message?: string; skipped?: boolean }> {
+): Promise<{ok: boolean; message?: string; skipped?: boolean}> {
     const store = useCreationStore.getState()
     const scriptPanels = store.formData.storyboardScript?.panels ?? []
     if (!scriptPanels.length) {
-        reportProgress(options.onProgress, 'dubbing', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32f27136'))
+        reportProgress(
+            options.onProgress,
+            'dubbing',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32f27136')
+        )
         return {ok: true, skipped: true}
     }
     const dubbingPanels = [...(store.formData.dubbing?.panels ?? [])]
@@ -500,13 +581,17 @@ async function runDubbingStage(
         .map((_, index) => index)
         .filter((index) => !studioFlowDubbingPanelCompleted(dubbingPanels[index]))
     if (!panelIndices.length) {
-        reportProgress(options.onProgress, 'dubbing', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6c2f56ab'))
+        reportProgress(
+            options.onProgress,
+            'dubbing',
+            translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6c2f56ab')
+        )
         return {ok: true, skipped: true}
     }
     reportProgress(
         options.onProgress,
         'dubbing',
-        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f102e504', {p0: (panelIndices.length) ?? ''})
+        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f102e504', {p0: panelIndices.length ?? ''})
     )
     const result = await options.runDubbingBatch({
         scriptPanels,
@@ -525,18 +610,20 @@ async function runDubbingStage(
 
 export function studioFlowDubbingPanelCompleted(panel: DubbingPanel | undefined): boolean {
     if (!panel) return false
-    return panel.status === 'done'
-        || panel.storyboardDubbingConfirmed === true
-        || Boolean(String(panel.dubbingLipSyncVideoUrl || '').trim())
-        || Boolean(panel.dubbingGenHistory?.some((item) => String(item.url || '').trim()))
+    return (
+        panel.status === 'done' ||
+        panel.storyboardDubbingConfirmed === true ||
+        Boolean(String(panel.dubbingLipSyncVideoUrl || '').trim()) ||
+        Boolean(panel.dubbingGenHistory?.some((item) => String(item.url || '').trim()))
+    )
 }
 
 export async function runStudioFlowAutoPipeline(
     options: StudioFlowAutoPipelineRunOptions
-): Promise<{ ok: boolean; failedStage?: StudioFlowAutoPipelineStage; message?: string }> {
+): Promise<{ok: boolean; failedStage?: StudioFlowAutoPipelineStage; message?: string}> {
     const stages: Array<{
         id: StudioFlowAutoPipelineStage
-        run: () => Promise<{ ok: boolean; message?: string; skipped?: boolean }>
+        run: () => Promise<{ok: boolean; message?: string; skipped?: boolean}>
     }> = [
         {id: 'extract', run: () => runExtractStage(options)},
         {id: 'form-text', run: () => runFormTextStage(options)},
@@ -575,12 +662,19 @@ export async function runStudioFlowAutoPipeline(
                 await options.onStageComplete?.(stage.id)
             }
         } catch (error) {
-            const message = error instanceof Error ? error.message : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.a6b600b0')
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.a6b600b0')
             maybeOpenStudioFlowRechargeFromMessage(message)
             return {ok: false, failedStage: stage.id, message}
         }
     }
 
-    reportProgress(options.onProgress, 'done', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c0c731af'))
+    reportProgress(
+        options.onProgress,
+        'done',
+        translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c0c731af')
+    )
     return {ok: true}
 }

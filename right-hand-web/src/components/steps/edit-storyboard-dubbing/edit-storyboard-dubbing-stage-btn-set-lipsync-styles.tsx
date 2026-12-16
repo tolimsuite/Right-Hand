@@ -85,4 +85,7 @@ const OwnStyles = createGlobalStyle`
 }
 `
 
-registerGlobalStyle('components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-btn-set-lipsync-styles', OwnStyles)
+registerGlobalStyle(
+    'components/steps/edit-storyboard-dubbing/edit-storyboard-dubbing-stage-btn-set-lipsync-styles',
+    OwnStyles
+)

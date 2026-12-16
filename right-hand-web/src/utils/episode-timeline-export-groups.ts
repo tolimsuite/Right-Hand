@@ -32,17 +32,16 @@ export function mapTimelineToExportGroups(timeline: TimelineData): {
             const videoUrl = String(s.video.url).trim()
             const videoDur = Math.max(0.01, num(s.video.durationSeconds, 0.01))
             const audioUrl = String(s.voice?.url || '').trim()
-            const audioDur = audioUrl
-                ? Math.max(0.01, num(s.voice?.durationSeconds, videoDur))
-                : 0
+            const audioDur = audioUrl ? Math.max(0.01, num(s.voice?.durationSeconds, videoDur)) : 0
             const timelineSubtitle = s.subtitle
-            const subtitle = timelineSubtitle?.show === false ? null : String(timelineSubtitle?.text || '').trim() || null
-            const subtitleCues = timelineSubtitle?.show === false || !Array.isArray(timelineSubtitle?.cues)
-                ? null
-                : timelineSubtitle.cues.filter(
-                    (cue) => String(cue?.text || '').trim()
-                        && Number(cue?.endSeconds) > Number(cue?.startSeconds)
-                )
+            const subtitle =
+                timelineSubtitle?.show === false ? null : String(timelineSubtitle?.text || '').trim() || null
+            const subtitleCues =
+                timelineSubtitle?.show === false || !Array.isArray(timelineSubtitle?.cues)
+                    ? null
+                    : timelineSubtitle.cues.filter(
+                          (cue) => String(cue?.text || '').trim() && Number(cue?.endSeconds) > Number(cue?.startSeconds)
+                      )
             return {
                 storyboardId,
                 videoUrls: [videoUrl],

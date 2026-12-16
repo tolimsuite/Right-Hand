@@ -27,8 +27,7 @@ export function clearVideoPosterMemoryCache() {
     for (const url of objectUrlByKey.values()) {
         try {
             URL.revokeObjectURL(url)
-        } catch {
-        }
+        } catch {}
     }
     objectUrlByKey.clear()
     memory.clear()
@@ -132,8 +131,7 @@ export async function writeVideoPosterToIdb(videoUrl: string, blob: Blob): Promi
             tx.onerror = () => resolve()
             tx.onabort = () => resolve()
         })
-    } catch {
-    }
+    } catch {}
 }
 
 export async function resolveVideoPosterBlob(videoUrl: string): Promise<Blob | null> {

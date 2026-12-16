@@ -24,29 +24,22 @@ import type {ProjectEpisodeContext} from '@/utils/storyboard-record-batch'
 import type {StoryboardPanel} from '@/types/creation'
 import type {UserTaskRow} from '@/types/business-api'
 
-export function createStoryboardImageGenerateFollow(
-    state: StoryboardImageBatchState,
-    core: StoryboardImageBatchCore
-) {
+export function createStoryboardImageGenerateFollow(state: StoryboardImageBatchState, core: StoryboardImageBatchCore) {
     const {getStore} = core
 
     const pickOngoingImageGenerateTask = (
         tasks: Parameters<typeof pickOngoingStoryboardImageGenerateTask>[0],
         preferredTaskId?: number | null
     ) =>
-        pickOngoingStoryboardImageGenerateTask(
-            tasks,
-            preferredTaskId,
-            (taskId) => core.isModalOwnedStoryboardImageTaskId(taskId)
+        pickOngoingStoryboardImageGenerateTask(tasks, preferredTaskId, (taskId) =>
+            core.isModalOwnedStoryboardImageTaskId(taskId)
         )
 
     const resolveOngoingImageGenerateTaskId = async (
         context: ProjectEpisodeContext,
         preferredImageId?: number | null
     ): Promise<number | null> => {
-        const preferred = parseImageBatchTaskId(
-            preferredImageId ?? getStore().storyboardImageBatchActiveImageTaskId
-        )
+        const preferred = parseImageBatchTaskId(preferredImageId ?? getStore().storyboardImageBatchActiveImageTaskId)
         for (let attempt = 0; attempt < 4; attempt += 1) {
             if (preferred != null) {
                 const detail = await fetchUserTaskDetailOnce(preferred)
@@ -96,12 +89,16 @@ export function createStoryboardImageGenerateFollow(
             else if (terminal.kind === 'cancelled') {
                 result = {
                     ok: false,
-                    errorMessage: terminal.message || translateGlobal('components.supporting.utils.storyboard.image.generate.follow.44e60ec3')
+                    errorMessage:
+                        terminal.message ||
+                        translateGlobal('components.supporting.utils.storyboard.image.generate.follow.44e60ec3')
                 }
             } else if (terminal.kind === 'failed') {
                 result = {
                     ok: false,
-                    errorMessage: terminal.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3')
+                    errorMessage:
+                        terminal.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3')
                 }
             } else {
                 result = await followStoryboardImageBatchGenerateTask({
@@ -130,7 +127,10 @@ export function createStoryboardImageGenerateFollow(
                     message: translateGlobal('components.supporting.utils.storyboard.image.generate.follow.b06df085')
                 }
             }
-            const resultMessage = 'errorMessage' in result ? result.errorMessage : translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3')
+            const resultMessage =
+                'errorMessage' in result
+                    ? result.errorMessage
+                    : translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3')
             const deferred = 'deferred' in result && Boolean(result.deferred)
             if (
                 !result.ok &&
@@ -170,8 +170,7 @@ export function createStoryboardImageGenerateFollow(
             if (state.imageFollowInFlight.taskId === taskId) return state.imageFollowInFlight.promise
             try {
                 await state.imageFollowInFlight.promise
-            } catch {
-            }
+            } catch {}
         }
         const promise = followOwned(taskId, storyboardIds, targets)
         const owner = {taskId, promise}

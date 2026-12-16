@@ -23,13 +23,13 @@ const FACE_LABELS = {
 } as const
 
 export function StudioMultiAngleCubeScene({
-                                              imageUrl,
-                                              horizontal,
-                                              vertical,
-                                              focal,
-                                              onCameraMove,
-                                              onReady
-                                          }: MultiAngleCubeSceneProps) {
+    imageUrl,
+    horizontal,
+    vertical,
+    focal,
+    onCameraMove,
+    onReady
+}: MultiAngleCubeSceneProps) {
     const stageRef = useRef<HTMLDivElement>(null)
     const dragRef = useRef<{
         pointerId: number
@@ -61,43 +61,54 @@ export function StudioMultiAngleCubeScene({
         setDragging(false)
         try {
             stage.releasePointerCapture(pointerId)
-        } catch {
-        }
+        } catch {}
     }, [])
 
-    const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-        if (event.button !== 0) return
-        event.preventDefault()
-        event.currentTarget.setPointerCapture(event.pointerId)
-        dragRef.current = {
-            pointerId: event.pointerId,
-            startX: event.clientX,
-            startY: event.clientY,
-            startH: normalizeHorizontal(horizontal),
-            startV: clampVertical(vertical)
-        }
-        setDragging(true)
-    }, [horizontal, vertical])
+    const handlePointerDown = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            if (event.button !== 0) return
+            event.preventDefault()
+            event.currentTarget.setPointerCapture(event.pointerId)
+            dragRef.current = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startH: normalizeHorizontal(horizontal),
+                startV: clampVertical(vertical)
+            }
+            setDragging(true)
+        },
+        [horizontal, vertical]
+    )
 
-    const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current
-        if (!drag || drag.pointerId !== event.pointerId) return
-        event.preventDefault()
-        const dx = event.clientX - drag.startX
-        const dy = event.clientY - drag.startY
-        onCameraMove(
-            normalizeHorizontal(drag.startH + dx * DRAG_HORIZONTAL_SENS),
-            clampVertical(drag.startV - dy * DRAG_VERTICAL_SENS)
-        )
-    }, [onCameraMove])
+    const handlePointerMove = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            const drag = dragRef.current
+            if (!drag || drag.pointerId !== event.pointerId) return
+            event.preventDefault()
+            const dx = event.clientX - drag.startX
+            const dy = event.clientY - drag.startY
+            onCameraMove(
+                normalizeHorizontal(drag.startH + dx * DRAG_HORIZONTAL_SENS),
+                clampVertical(drag.startV - dy * DRAG_VERTICAL_SENS)
+            )
+        },
+        [onCameraMove]
+    )
 
-    const handlePointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-        finishDrag(event.pointerId)
-    }, [finishDrag])
+    const handlePointerUp = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            finishDrag(event.pointerId)
+        },
+        [finishDrag]
+    )
 
-    const handlePointerCancel = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-        finishDrag(event.pointerId)
-    }, [finishDrag])
+    const handlePointerCancel = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            finishDrag(event.pointerId)
+        },
+        [finishDrag]
+    )
 
     return (
         <div
@@ -119,17 +130,16 @@ export function StudioMultiAngleCubeScene({
                 >
                     <div className="multi-angle-cube-face multi-angle-cube-face--front multi-angle-cube-face--image">
                         {imageUrl ? (
-                            <img src={imageUrl} alt="" draggable={false} decoding="async"/>
+                            <img src={imageUrl} alt="" draggable={false} decoding="async" />
                         ) : (
-                            <span className="multi-angle-cube-face__placeholder" aria-hidden/>
+                            <span className="multi-angle-cube-face__placeholder" aria-hidden />
                         )}
                     </div>
-                    <div
-                        className="multi-angle-cube-face multi-angle-cube-face--back multi-angle-cube-face--image multi-angle-cube-face--mirror">
+                    <div className="multi-angle-cube-face multi-angle-cube-face--back multi-angle-cube-face--image multi-angle-cube-face--mirror">
                         {imageUrl ? (
-                            <img src={imageUrl} alt="" draggable={false} decoding="async"/>
+                            <img src={imageUrl} alt="" draggable={false} decoding="async" />
                         ) : (
-                            <span className="multi-angle-cube-face__placeholder" aria-hidden/>
+                            <span className="multi-angle-cube-face__placeholder" aria-hidden />
                         )}
                     </div>
                     <div className="multi-angle-cube-face multi-angle-cube-face--right multi-angle-cube-face--glass">

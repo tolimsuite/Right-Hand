@@ -18,7 +18,7 @@ describe('global style registry', () => {
             return null
         }
 
-        act(() => root.render(<GlobalStyleHost/>))
+        act(() => root.render(<GlobalStyleHost />))
         act(() => registerGlobalStyle('test/global-style', FirstStyle))
         act(() => registerGlobalStyle('test/global-style', FirstStyle))
 

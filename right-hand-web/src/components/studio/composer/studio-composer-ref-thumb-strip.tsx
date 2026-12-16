@@ -4,10 +4,10 @@ import {useTranslation} from '@/locales'
 import {useEffect, useRef, useState} from 'react'
 import {CloseOutlined, ExclamationCircleFilled} from '@ant-design/icons'
 import {createPortal} from 'react-dom'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
-import type {MediaKind as StudioMediaKind} from "@/types"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
+import type {MediaKind as StudioMediaKind} from '@/types'
 import {fitStudioThumbPreviewSize, placeStudioThumbPreview} from '@/utils/studio/composer-thumb-preview'
-import {CanvasTooltip as StudioCanvasTooltip} from "@/components/canvas/chrome/canvas-tooltip"
+import {CanvasTooltip as StudioCanvasTooltip} from '@/components/canvas/chrome/canvas-tooltip'
 import {StudioComposerReferenceMentionButton} from './studio-composer-reference-mention-button'
 
 export type StudioComposerThumbItem = {
@@ -23,7 +23,7 @@ export type StudioComposerThumbItem = {
 }
 
 function useNaturalMediaSize(url: string, mediaKind: StudioMediaKind | undefined) {
-    const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+    const [size, setSize] = useState<{width: number; height: number} | null>(null)
 
     useEffect(() => {
         let cancelled = false
@@ -66,10 +66,10 @@ function useNaturalMediaSize(url: string, mediaKind: StudioMediaKind | undefined
 }
 
 function Thumb({
-                   item,
-                   showRemove,
-                   showMention
-               }: {
+    item,
+    showRemove,
+    showMention
+}: {
     item: StudioComposerThumbItem
     showRemove?: boolean
     showMention?: boolean
@@ -82,10 +82,13 @@ function Thumb({
     const rootRef = useRef<HTMLSpanElement>(null)
     const natural = useNaturalMediaSize(item.previewUrl, item.mediaKind)
 
-    useEffect(() => () => {
-        if (hoverTimer.current) window.clearTimeout(hoverTimer.current)
-        if (clickTimer.current) window.clearTimeout(clickTimer.current)
-    }, [])
+    useEffect(
+        () => () => {
+            if (hoverTimer.current) window.clearTimeout(hoverTimer.current)
+            if (clickTimer.current) window.clearTimeout(clickTimer.current)
+        },
+        []
+    )
 
     const previewSize = natural ? fitStudioThumbPreviewSize(natural.width, natural.height) : null
     const previewPos = previewSize && rect ? placeStudioThumbPreview(rect, previewSize) : null
@@ -99,9 +102,12 @@ function Thumb({
         })
     }
 
-    const media = item.mediaKind === 'video'
-        ? <video src={item.previewUrl} muted playsInline preload="metadata" aria-label={item.title}/>
-        : <img src={item.previewUrl} alt=""/>
+    const media =
+        item.mediaKind === 'video' ? (
+            <video src={item.previewUrl} muted playsInline preload="metadata" aria-label={item.title} />
+        ) : (
+            <img src={item.previewUrl} alt="" />
+        )
 
     return (
         <span
@@ -120,48 +126,60 @@ function Thumb({
                 setRect(null)
             }}
         >
-      <StudioCanvasTooltip
-          title={item.nodeId ? translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e') : item.title}
-          placement="top">
-        <button
-            type="button"
-            className="studio-composer-thumbs__hit"
-            aria-label={item.invalidResourceId ? translate('components.studio.composer.studio.composer.ref.thumb.strip.9d80f782', {
-                p0: (item.index) ?? '',
-                p1: (item.title) ?? ''
-            }) : item.title}
-            aria-invalid={item.invalidResourceId ? true : undefined}
-            onClick={() => {
-                if (!item.nodeId) {
-                    item.onInsert()
-                    return
+            <StudioCanvasTooltip
+                title={
+                    item.nodeId
+                        ? translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e')
+                        : item.title
                 }
-                if (clickTimer.current) window.clearTimeout(clickTimer.current)
-                clickTimer.current = window.setTimeout(item.onInsert, 220)
-            }}
-            onDoubleClick={(event) => {
-                event.preventDefault()
-                event.stopPropagation()
-                focusNode()
-            }}
-        >
-          {item.index != null ? <b>{item.index}</b> : null}
-            {media}
-            {item.invalidResourceId ?
-                <ExclamationCircleFilled className="studio-composer-thumbs__error" aria-hidden/> : null}
-        </button>
-      </StudioCanvasTooltip>
+                placement="top"
+            >
+                <button
+                    type="button"
+                    className="studio-composer-thumbs__hit"
+                    aria-label={
+                        item.invalidResourceId
+                            ? translate('components.studio.composer.studio.composer.ref.thumb.strip.9d80f782', {
+                                  p0: item.index ?? '',
+                                  p1: item.title ?? ''
+                              })
+                            : item.title
+                    }
+                    aria-invalid={item.invalidResourceId ? true : undefined}
+                    onClick={() => {
+                        if (!item.nodeId) {
+                            item.onInsert()
+                            return
+                        }
+                        if (clickTimer.current) window.clearTimeout(clickTimer.current)
+                        clickTimer.current = window.setTimeout(item.onInsert, 220)
+                    }}
+                    onDoubleClick={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        focusNode()
+                    }}
+                >
+                    {item.index != null ? <b>{item.index}</b> : null}
+                    {media}
+                    {item.invalidResourceId ? (
+                        <ExclamationCircleFilled className="studio-composer-thumbs__error" aria-hidden />
+                    ) : null}
+                </button>
+            </StudioCanvasTooltip>
             {showRemove && item.onRemove ? (
                 <button
                     type="button"
                     className="studio-composer-thumbs__remove"
-                    aria-label={translate('components.studio.composer.studio.composer.ref.thumb.strip.307d4e59', {p0: (item.title) ?? ''})}
+                    aria-label={translate('components.studio.composer.studio.composer.ref.thumb.strip.307d4e59', {
+                        p0: item.title ?? ''
+                    })}
                     onClick={(event) => {
                         event.stopPropagation()
                         item.onRemove?.()
                     }}
                 >
-                    <CloseOutlined/>
+                    <CloseOutlined />
                 </button>
             ) : null}
             {showMention ? (
@@ -177,60 +195,58 @@ function Thumb({
             ) : null}
             {hover && previewSize && previewPos && typeof document !== 'undefined'
                 ? createPortal(
-                    <div
-                        className="studio-composer-thumbs__preview"
-                        style={{
-                            top: previewPos.top,
-                            left: previewPos.left,
-                            width: previewSize.width,
-                            height: previewSize.height
-                        }}
-                    >
-                        {item.mediaKind === 'video' ? (
-                            <video
-                                src={item.previewUrl}
-                                muted
-                                autoPlay
-                                loop
-                                playsInline
-                                preload="auto"
-                                width={previewSize.width}
-                                height={previewSize.height}
-                            />
-                        ) : (
-                            <img
-                                src={item.previewUrl}
-                                alt=""
-                                width={previewSize.width}
-                                height={previewSize.height}
-                            />
-                        )}
-                        {item.nodeId ? <span
-                            className="studio-composer-thumbs__preview-hint">{translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e')}</span> : null}
-                    </div>,
-                    document.body
-                )
+                      <div
+                          className="studio-composer-thumbs__preview"
+                          style={{
+                              top: previewPos.top,
+                              left: previewPos.left,
+                              width: previewSize.width,
+                              height: previewSize.height
+                          }}
+                      >
+                          {item.mediaKind === 'video' ? (
+                              <video
+                                  src={item.previewUrl}
+                                  muted
+                                  autoPlay
+                                  loop
+                                  playsInline
+                                  preload="auto"
+                                  width={previewSize.width}
+                                  height={previewSize.height}
+                              />
+                          ) : (
+                              <img src={item.previewUrl} alt="" width={previewSize.width} height={previewSize.height} />
+                          )}
+                          {item.nodeId ? (
+                              <span className="studio-composer-thumbs__preview-hint">
+                                  {translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e')}
+                              </span>
+                          ) : null}
+                      </div>,
+                      document.body
+                  )
                 : null}
-    </span>
+        </span>
     )
 }
 
 export function StudioComposerThumb({
-                                        item,
-                                        showRemove,
-                                        showMention
-                                    }: {
+    item,
+    showRemove,
+    showMention
+}: {
     item: StudioComposerThumbItem
     showRemove?: boolean
     showMention?: boolean
 }) {
-    return <Thumb item={item} showRemove={showRemove} showMention={showMention}/>
+    return <Thumb item={item} showRemove={showRemove} showMention={showMention} />
 }
 
 export function StudioComposerRefThumbStrip({
-                                                upstream,
-                                                refs
-                                            }: {
+    upstream,
+    refs
+}: {
     upstream: StudioComposerThumbItem[]
     refs: StudioComposerThumbItem[]
 }) {
@@ -238,8 +254,12 @@ export function StudioComposerRefThumbStrip({
     if (!upstream.length && !refs.length) return null
     return (
         <div className="studio-composer-thumbs">
-            {upstream.map((item) => <Thumb key={`up-${item.key}`} item={item}/>)}
-            {refs.map((item) => <Thumb key={item.key} item={item} showRemove/>)}
+            {upstream.map((item) => (
+                <Thumb key={`up-${item.key}`} item={item} />
+            ))}
+            {refs.map((item) => (
+                <Thumb key={item.key} item={item} showRemove />
+            ))}
         </div>
     )
 }

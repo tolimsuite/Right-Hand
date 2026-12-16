@@ -87,10 +87,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
 
         applyStoryboardVideoBatchSseProgress(p: TaskSseProgressInput) {
             set({
-                storyboardVideoBatchProgress: mergeCountProgressFromSse(
-                    get().storyboardVideoBatchProgress,
-                    p
-                )
+                storyboardVideoBatchProgress: mergeCountProgressFromSse(get().storyboardVideoBatchProgress, p)
             })
             get().syncStep4PlusLiveGenToCurrentScope()
         },
@@ -188,9 +185,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
         finalizeStoryboardVideoBatchGeneration() {
             const currentScopeKey = get().step3GenVisualScopeKey()
             const currentScope = get().step4PlusLiveGenByScope[currentScopeKey]
-            const modalStoryboardIds = new Set(
-                Object.keys(currentScope?.storyboardVideoGenTasksByStoryboardId || {})
-            )
+            const modalStoryboardIds = new Set(Object.keys(currentScope?.storyboardVideoGenTasksByStoryboardId || {}))
             const nextStatus: Record<string, SceneGenerationStatus> = {}
             for (const [key, status] of Object.entries(
                 get().storyboardPanelVideoGenStatusByStoryboardId as Record<string, SceneGenerationStatus>
@@ -217,8 +212,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
                 )
                 const legacyStatus = Object.fromEntries(
                     Object.entries(legacy.storyboardPanelVideoGenStatusByStoryboardId || {}).filter(
-                        ([storyboardId, status]) =>
-                            status === 'failed' || legacyModalStoryboardIds.has(storyboardId)
+                        ([storyboardId, status]) => status === 'failed' || legacyModalStoryboardIds.has(storyboardId)
                     )
                 ) as Record<string, SceneGenerationStatus>
                 get().mergeStep4PlusLiveGenForScopeKey(alias, {
@@ -238,12 +232,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
         },
 
         hydratePausedTaskFollowFromSession(projectId: number | null) {
-            if (
-                typeof window === 'undefined' ||
-                projectId == null ||
-                !Number.isFinite(projectId) ||
-                projectId <= 0
-            ) {
+            if (typeof window === 'undefined' || projectId == null || !Number.isFinite(projectId) || projectId <= 0) {
                 set({taskIdsWithLocalFollowPaused: []})
                 return
             }
@@ -269,8 +258,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
                     pausedTasksFollowSessionKey(pid),
                     JSON.stringify(get().taskIdsWithLocalFollowPaused)
                 )
-            } catch {
-            }
+            } catch {}
         },
 
         addPausedTaskFollow(taskId: number) {
@@ -292,9 +280,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
 
         prunePausedTaskFollowKeepOnlyListed(listedTaskIds: Set<number>) {
             set({
-                taskIdsWithLocalFollowPaused: get().taskIdsWithLocalFollowPaused.filter((id) =>
-                    listedTaskIds.has(id)
-                )
+                taskIdsWithLocalFollowPaused: get().taskIdsWithLocalFollowPaused.filter((id) => listedTaskIds.has(id))
             })
             get().syncPausedTaskFollowSession()
         },

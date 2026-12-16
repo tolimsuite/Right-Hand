@@ -18,10 +18,7 @@ function requiresInputVideo(rule: BillingRuleItemVO) {
     return Number(rule.inputVideoCountMin || 0) > 0
 }
 
-function withScenarioColumns(
-    columns: BillingColumnVO[],
-    includeInputVideoPrice: boolean
-) {
+function withScenarioColumns(columns: BillingColumnVO[], includeInputVideoPrice: boolean) {
     return columns
         .filter((column) => includeInputVideoPrice || column.key !== INPUT_VIDEO_PRICE_KEY)
         .map((column) => {
@@ -37,16 +34,20 @@ export function deriveBillingScenarios(model: ModelBillingDetailVO): BillingScen
     const withVideoRules = rules.filter(requiresInputVideo)
     if (withVideoRules.length === 0) {
         const chargesInputVideo = rules.some((rule) => Number(rule.inputVideoPricePerSecond || 0) > 0)
-        return [{
-            type: 'standard',
-            title: translateGlobal('components.supporting.utils.billing.display.2d53b5f2'),
-            applicability: chargesInputVideo ? translateGlobal('components.supporting.utils.billing.display.8383bb25') : translateGlobal('components.supporting.utils.billing.display.79954a84'),
-            formula: chargesInputVideo
-                ? translateGlobal('components.supporting.utils.billing.display.b1ab0a92')
-                : model.billingDesc || '',
-            rules,
-            columns: withScenarioColumns(model.columns || [], chargesInputVideo)
-        }]
+        return [
+            {
+                type: 'standard',
+                title: translateGlobal('components.supporting.utils.billing.display.2d53b5f2'),
+                applicability: chargesInputVideo
+                    ? translateGlobal('components.supporting.utils.billing.display.8383bb25')
+                    : translateGlobal('components.supporting.utils.billing.display.79954a84'),
+                formula: chargesInputVideo
+                    ? translateGlobal('components.supporting.utils.billing.display.b1ab0a92')
+                    : model.billingDesc || '',
+                rules,
+                columns: withScenarioColumns(model.columns || [], chargesInputVideo)
+            }
+        ]
     }
 
     const withoutVideoRules = rules.filter((rule) => !requiresInputVideo(rule))
@@ -108,24 +109,23 @@ export function formatRuleExample(
     const duration = sampleDuration(rule)
     const outputTotal = multiplyPrice(outputPrice, duration)
     const outputPart = translateGlobal('components.supporting.utils.billing.display.fb6071f7', {
-        p0: (duration) ?? '',
-        p1: (outputTotal) ?? '',
-        p2: (creditUnit) ?? ''
+        p0: duration ?? '',
+        p1: outputTotal ?? '',
+        p2: creditUnit ?? ''
     })
     const inputPrice = Number(rule.inputVideoPricePerSecond)
     if (scenarioType !== 'with-input-video' || !Number.isFinite(inputPrice) || inputPrice <= 0) return outputPart
     const maxInputSeconds = Number(inputVideoMaxSeconds)
-    const sampleInputSeconds = Number.isFinite(maxInputSeconds) && maxInputSeconds > 0
-        ? Math.min(5, Math.floor(maxInputSeconds))
-        : 5
+    const sampleInputSeconds =
+        Number.isFinite(maxInputSeconds) && maxInputSeconds > 0 ? Math.min(5, Math.floor(maxInputSeconds)) : 5
     const inputTotal = multiplyPrice(inputPrice, sampleInputSeconds)
     const sampleTotal = addAmounts(outputTotal, inputTotal)
     return translateGlobal('components.supporting.utils.billing.display.38deb30a', {
-        p0: (duration) ?? '',
-        p1: (sampleInputSeconds) ?? '',
-        p2: (outputTotal) ?? '',
-        p3: (inputTotal) ?? '',
-        p4: (sampleTotal) ?? '',
-        p5: (creditUnit) ?? ''
+        p0: duration ?? '',
+        p1: sampleInputSeconds ?? '',
+        p2: outputTotal ?? '',
+        p3: inputTotal ?? '',
+        p4: sampleTotal ?? '',
+        p5: creditUnit ?? ''
     })
 }

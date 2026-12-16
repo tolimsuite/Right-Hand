@@ -52,9 +52,9 @@ export function patchLayerInSeparation(
                 ...patch,
                 transform: patch.transform
                     ? {
-                        ...patch.transform,
-                        rect: {...patch.transform.rect}
-                    }
+                          ...patch.transform,
+                          rect: {...patch.transform.rect}
+                      }
                     : {...layer.transform, rect: {...layer.transform.rect}}
             }
         })
@@ -67,7 +67,7 @@ export function buildLayerSeparationFromSplitResult(input: {
     backgroundUrl: string
     canvasWidth?: number
     canvasHeight?: number
-    layers: Array<{ id: string; resourceId?: string; mediaUrl: string; label?: string; rect?: LayerSplitRect }>
+    layers: Array<{id: string; resourceId?: string; mediaUrl: string; label?: string; rect?: LayerSplitRect}>
 }): LayerSeparationState {
     const layers: LayerItem[] = input.layers.map((layer) => ({
         id: layer.id,
@@ -97,10 +97,12 @@ export function buildLayerExtractNodeData(layer: LayerItem): Partial<NodeData> {
         status: 'success',
         imagePurpose: 'layer_extract',
         prompt: '',
-        ...(layer.resourceId ? {
-            canvasResourceIds: [layer.resourceId],
-            canvasPrimaryResourceId: layer.resourceId
-        } : {})
+        ...(layer.resourceId
+            ? {
+                  canvasResourceIds: [layer.resourceId],
+                  canvasPrimaryResourceId: layer.resourceId
+              }
+            : {})
     }
 }
 

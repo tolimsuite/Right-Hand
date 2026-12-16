@@ -35,10 +35,10 @@ export interface TaskErrorEventData {
 }
 
 export type TaskStreamResult =
-    | { type: 'complete'; data: unknown }
-    | { type: 'partial_failed'; data: TaskPartialFailedData | null }
-    | { type: 'error'; errorMessage: string; errorData?: TaskErrorEventData }
-    | { type: 'cancelled'; message: string }
+    | {type: 'complete'; data: unknown}
+    | {type: 'partial_failed'; data: TaskPartialFailedData | null}
+    | {type: 'error'; errorMessage: string; errorData?: TaskErrorEventData}
+    | {type: 'cancelled'; message: string}
 
 export interface TaskStreamHandle {
     done: Promise<TaskStreamResult>
@@ -112,7 +112,7 @@ function resolveCancelledMessage(dataRaw: string): string {
 
 export function createTaskStream(
     taskId: number,
-    options?: { initialProgress?: TaskProgressEventData | null }
+    options?: {initialProgress?: TaskProgressEventData | null}
 ): TaskStreamHandle {
     let connected = false
     let closed = false
@@ -133,8 +133,7 @@ export function createTaskStream(
         if (!fromEtaTicker && p.eta) {
             etaAnchor = p.eta
         }
-        const etaCompleted =
-            nextProgress.eta?.phase === 'COMPLETED' || nextProgress.eta?.displayProgress === 100
+        const etaCompleted = nextProgress.eta?.phase === 'COMPLETED' || nextProgress.eta?.displayProgress === 100
         if (etaCompleted && etaTicker) {
             clearInterval(etaTicker)
             etaTicker = null

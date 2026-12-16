@@ -9,21 +9,20 @@ export interface GridStoryboardDropTarget extends GridCellCoord {
     occupied: boolean
 }
 
-export function gridStoryboardContainsCanvasPoint(
-    gridNode: CanvasNode,
-    point: { x: number; y: number }
-): boolean {
+export function gridStoryboardContainsCanvasPoint(gridNode: CanvasNode, point: {x: number; y: number}): boolean {
     if (!gridNode.data.gridStoryboard || gridNode.data.imagePurpose !== 'grid_storyboard') return false
     const size = nodeDimensions(gridNode)
-    return point.x >= gridNode.position.x
-        && point.y >= gridNode.position.y
-        && point.x <= gridNode.position.x + size.width
-        && point.y <= gridNode.position.y + size.height
+    return (
+        point.x >= gridNode.position.x &&
+        point.y >= gridNode.position.y &&
+        point.x <= gridNode.position.x + size.width &&
+        point.y <= gridNode.position.y + size.height
+    )
 }
 
 export function gridStoryboardCellAtCanvasPoint(
     gridNode: CanvasNode,
-    point: { x: number; y: number }
+    point: {x: number; y: number}
 ): GridCellCoord | null {
     const storyboard = gridNode.data.gridStoryboard
     if (!storyboard || gridNode.data.imagePurpose !== 'grid_storyboard') return null
@@ -51,14 +50,14 @@ export function gridStoryboardCellAtCanvasPoint(
 export function resolveGridStoryboardReturnTarget(
     nodes: CanvasNode[],
     originGridNodeId: string,
-    point: { x: number; y: number }
+    point: {x: number; y: number}
 ): GridStoryboardDropTarget | null {
     const gridNode = nodes.find((node) => node.id === originGridNodeId)
     if (!gridNode?.data.gridStoryboard) return null
     const cell = gridStoryboardCellAtCanvasPoint(gridNode, point)
     if (!cell) return null
-    const occupied = gridNode.data.gridStoryboard.cells.some((item) => (
-        item.row === cell.row && item.col === cell.col && Boolean(item.mediaUrl)
-    ))
+    const occupied = gridNode.data.gridStoryboard.cells.some(
+        (item) => item.row === cell.row && item.col === cell.col && Boolean(item.mediaUrl)
+    )
     return {gridNodeId: originGridNodeId, ...cell, occupied}
 }

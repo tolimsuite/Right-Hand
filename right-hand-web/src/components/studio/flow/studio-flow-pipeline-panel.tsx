@@ -1,1 +1,1 @@
-export {StudioFlowPipelinePanel} from './agent/studio-flow-pipeline-panel';
+export {StudioFlowPipelinePanel} from './agent/studio-flow-pipeline-panel'

@@ -1,4 +1,4 @@
-export function getStep4PlusMockGen(): { enabled: boolean } {
+export function getStep4PlusMockGen(): {enabled: boolean} {
     if (typeof window === 'undefined') {
         return {enabled: false}
     }

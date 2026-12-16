@@ -2,8 +2,8 @@
 
 import {removeBackground} from '@imgly/background-removal'
 
-type Request = { id: string; blob: Blob; publicPath: string }
-type Response = { id: string; blob?: Blob; error?: string }
+type Request = {id: string; blob: Blob; publicPath: string}
+type Response = {id: string; blob?: Blob; error?: string}
 
 const nativeFetch = self.fetch.bind(self)
 const imglyFetchQueue: Array<{

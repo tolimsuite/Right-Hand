@@ -11,7 +11,7 @@ interface RestoreSharedInput {
     core: StoryboardVideoBatchCore
     promptFollow: StoryboardVideoBatchPromptFollow
     videoFollow: StoryboardVideoBatchVideoFollow
-    ctx: { projectId: number; episodeId: number }
+    ctx: {projectId: number; episodeId: number}
     gen: number
     liveScriptPanels: StoryboardPanel[]
     liveVideoPanels: StoryboardVideoPanel[]
@@ -25,27 +25,10 @@ interface RestorePromptTargetInput extends RestoreSharedInput {
     ongoingPromptId: number
 }
 
-export async function restoreStoryboardVideoPromptTarget(
-    input: RestorePromptTargetInput
-): Promise<void> {
-    const {
-        state,
-        core,
-        promptFollow,
-        videoFollow,
-        ctx,
-        gen,
-        ongoingPromptId,
-        safeOnPanelsUpdate,
-        scopeAtEntry
-    } = input
+export async function restoreStoryboardVideoPromptTarget(input: RestorePromptTargetInput): Promise<void> {
+    const {state, core, promptFollow, videoFollow, ctx, gen, ongoingPromptId, safeOnPanelsUpdate, scopeAtEntry} = input
     const {getStore} = core
-    let {
-        liveScriptPanels,
-        liveVideoPanels,
-        pairs,
-        storyboardIds
-    } = input
+    let {liveScriptPanels, liveVideoPanels, pairs, storyboardIds} = input
 
     if (gen !== state.resumeFollowGeneration) return
     if (!getStore().isGeneratingStoryboardVideo) {
@@ -55,9 +38,7 @@ export async function restoreStoryboardVideoPromptTarget(
 
     const batchTargetIds = core.getActiveBatchTargetIds()
 
-    const promptAlreadyTerminal = await promptFollow.isPromptBatchTaskTerminal(
-        ongoingPromptId
-    )
+    const promptAlreadyTerminal = await promptFollow.isPromptBatchTaskTerminal(ongoingPromptId)
     const promptTargets = batchTargetIds.length ? batchTargetIds : storyboardIds
     const promptOutcome = await promptFollow.followPromptTask(ongoingPromptId, promptTargets)
     if (gen !== state.resumeFollowGeneration) {
@@ -68,11 +49,7 @@ export async function restoreStoryboardVideoPromptTarget(
         return
     }
 
-    if (
-        !promptOutcome.ok &&
-        !promptOutcome.partial &&
-        !promptOutcome.chainChildTaskIds?.length
-    ) {
+    if (!promptOutcome.ok && !promptOutcome.partial && !promptOutcome.chainChildTaskIds?.length) {
         if (shouldKeepVideoBatchLoadingAfterFollowMessage(promptOutcome.message)) {
             core.keepVideoBatchLoadingForScope(scopeAtEntry, {
                 promptTaskId: ongoingPromptId,
@@ -98,10 +75,7 @@ export async function restoreStoryboardVideoPromptTarget(
 
     const ongoingVideoId = promptOutcome.chainFailed
         ? null
-        : await videoFollow.resolveOngoingVideoGenerateTaskId(
-            ctx,
-            getStore().storyboardVideoBatchActiveVideoTaskId
-        )
+        : await videoFollow.resolveOngoingVideoGenerateTaskId(ctx, getStore().storyboardVideoBatchActiveVideoTaskId)
 
     if (promptAlreadyTerminal && ongoingVideoId != null) {
         core.syncActivePromptTaskIdToStore(null)
@@ -114,17 +88,11 @@ export async function restoreStoryboardVideoPromptTarget(
         liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)
         pairs = core.collectPairs(liveScriptPanels, liveVideoPanels)
         storyboardIds = pairs.map((p) => p.storyboardId)
-        const working = core.applyPanelsGeneratingToLocal(
-            liveVideoPanels,
-            liveScriptPanels,
-            true
-        )
+        const working = core.applyPanelsGeneratingToLocal(liveVideoPanels, liveScriptPanels, true)
         safeOnPanelsUpdate(working)
         const videoFollowOutcome = await videoFollow.followOngoingVideoGenerateTask(
             ongoingVideoId,
-            batchTargetIds.length > 0
-                ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                : pairs,
+            batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs,
             safeOnPanelsUpdate,
             working.length ? working : liveVideoPanels
         )
@@ -150,19 +118,13 @@ export async function restoreStoryboardVideoPromptTarget(
             core.abortVideoBatchUi(restoreTargetIds)
             return
         }
-    } else if (
-        promptOutcome.ok ||
-        promptOutcome.partial ||
-        promptOutcome.chainChildTaskIds?.length
-    ) {
+    } else if (promptOutcome.ok || promptOutcome.partial || promptOutcome.chainChildTaskIds?.length) {
         liveScriptPanels = core.readLatestScriptPanels(liveScriptPanels)
         liveVideoPanels = core.readLatestVideoPanels(liveVideoPanels)
         pairs = core.collectPairs(liveScriptPanels, liveVideoPanels)
         storyboardIds = pairs.map((p) => p.storyboardId)
         const liveRestorePairs =
-            batchTargetIds.length > 0
-                ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId))
-                : pairs
+            batchTargetIds.length > 0 ? pairs.filter((p) => batchTargetIds.includes(p.storyboardId)) : pairs
         const chainIds = promptOutcome.chainChildTaskIds || []
         if (!chainIds.length && !liveRestorePairs.length) {
             core.keepVideoBatchLoadingForScope(scopeAtEntry, {
@@ -188,10 +150,7 @@ export async function restoreStoryboardVideoPromptTarget(
             })
             return
         }
-        if (
-            !videoOutcome.ok &&
-            shouldKeepVideoBatchLoadingAfterFollowMessage(videoOutcome.message)
-        ) {
+        if (!videoOutcome.ok && shouldKeepVideoBatchLoadingAfterFollowMessage(videoOutcome.message)) {
             core.keepVideoBatchLoadingForScope(scopeAtEntry, {
                 promptTaskId: ongoingPromptId,
                 videoTaskId: getStore().storyboardVideoBatchActiveVideoTaskId
@@ -242,10 +201,7 @@ export async function restoreStoryboardVideoPromptTarget(
             message: promptOutcome.message,
             scriptPanels: liveScriptPanels,
             videoPanels: liveVideoPanels,
-            targetStoryboardIds: excludeCoveredStoryboardIds(
-                restoreTargetIds,
-                chainCoveredStoryboardIds
-            ),
+            targetStoryboardIds: excludeCoveredStoryboardIds(restoreTargetIds, chainCoveredStoryboardIds),
             onPanelsUpdate: safeOnPanelsUpdate
         })
         return
@@ -254,8 +210,8 @@ export async function restoreStoryboardVideoPromptTarget(
     const finishIds = restoreTargetIds.length
         ? restoreTargetIds
         : core.getActiveBatchTargetIds().length
-            ? core.getActiveBatchTargetIds()
-            : storyboardIds
+          ? core.getActiveBatchTargetIds()
+          : storyboardIds
     core.finishVideoBatchUi(finishIds)
     return
 }

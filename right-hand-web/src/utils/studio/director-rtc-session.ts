@@ -15,9 +15,9 @@ function isLanAddress(address: string): boolean {
     if (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+local$/i.test(address) && address.length <= 253) return true
     if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(address)) {
         const octets = address.split('.').map(Number)
-        if (octets.some(value => value > 255)) return false
+        if (octets.some((value) => value > 255)) return false
         const [a, b] = octets
-        return a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 169 && b === 254
+        return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)
     }
     if (!/^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+$/i.test(address)) return false
     try {
@@ -54,18 +54,22 @@ function lanStatsCandidate(candidate: CandidateStats | undefined, advertised: RT
     const reportedAddress = candidate.address || candidate.ip || candidate.ipAddress
     const address = reportedAddress === '0.0.0.0' || reportedAddress === '::' ? undefined : reportedAddress
     const type = candidate.candidateType
-    if (!['host', 'prflx'].includes(type) || address && !isLanAddress(address)) return 'rejected'
+    if (!['host', 'prflx'].includes(type) || (address && !isLanAddress(address))) return 'rejected'
     if (type === 'host' && address) return 'verified'
     if (!candidate.port || !candidate.protocol) {
-        return type === 'host' && advertised.length > 0 && advertised.every(isDirectorLanCandidate) ? 'verified' : 'unknown'
+        return type === 'host' && advertised.length > 0 && advertised.every(isDirectorLanCandidate)
+            ? 'verified'
+            : 'unknown'
     }
-    const signaledSocket = advertised.some(announcement => {
+    const signaledSocket = advertised.some((announcement) => {
         if (!isDirectorLanCandidate(announcement)) return false
         const [, , protocol, , host, port] = (announcement.candidate ?? '').trim().split(/\s+/)
         const mdns = host.toLowerCase().endsWith('.local')
-        return protocol.toLowerCase() === candidate.protocol?.toLowerCase()
-            && Number(port) === candidate.port
-            && (address ? host.toLowerCase() === address.toLowerCase() || mdns : type === 'host' || mdns)
+        return (
+            protocol.toLowerCase() === candidate.protocol?.toLowerCase() &&
+            Number(port) === candidate.port &&
+            (address ? host.toLowerCase() === address.toLowerCase() || mdns : type === 'host' || mdns)
+        )
     })
     return signaledSocket ? 'verified' : 'unknown'
 }
@@ -82,37 +86,63 @@ export function directorLanVideoReady(
     const mediaTransports = new Set<string>()
     const candidates: PairStats[] = []
     let hasVideo = role === 'guest' && receivedFrame
-    stats.forEach(stat => {
+    stats.forEach((stat) => {
         if (stat.type === 'transport' && stat.selectedCandidatePairId) transportPairs.add(stat.selectedCandidatePairId)
-        if (stat.type === 'candidate-pair' && (stat.selected || stat.nominated && stat.state === 'succeeded')) candidates.push(stat)
-        if ((stat.kind ?? stat.mediaType) === 'video' && stat.type === (role === 'host' ? 'outbound-rtp' : 'inbound-rtp')) {
+        if (stat.type === 'candidate-pair' && (stat.selected || (stat.nominated && stat.state === 'succeeded')))
+            candidates.push(stat)
+        if (
+            (stat.kind ?? stat.mediaType) === 'video' &&
+            stat.type === (role === 'host' ? 'outbound-rtp' : 'inbound-rtp')
+        ) {
             if (stat.transportId) mediaTransports.add(stat.transportId)
-            const frames = role === 'host' ? [stat.framesEncoded, stat.framesSent] : [stat.framesDecoded, stat.framesReceived, stat.framesRendered]
-            hasVideo ||= frames.some(value => Number.isFinite(value) && value > 0)
-                || (Number.isFinite(stat.frameWidth) && stat.frameWidth > 0 && Number.isFinite(stat.frameHeight) && stat.frameHeight > 0)
+            const frames =
+                role === 'host'
+                    ? [stat.framesEncoded, stat.framesSent]
+                    : [stat.framesDecoded, stat.framesReceived, stat.framesRendered]
+            hasVideo ||=
+                frames.some((value) => Number.isFinite(value) && value > 0) ||
+                (Number.isFinite(stat.frameWidth) &&
+                    stat.frameWidth > 0 &&
+                    Number.isFinite(stat.frameHeight) &&
+                    stat.frameHeight > 0)
         }
     })
     if (!hasVideo) return false
 
-    const mediaPairs = new Set([...mediaTransports].map(id => stats.get(id)?.selectedCandidatePairId).filter(Boolean))
+    const mediaPairs = new Set([...mediaTransports].map((id) => stats.get(id)?.selectedCandidatePairId).filter(Boolean))
     const pairs = mediaPairs.size ? mediaPairs : transportPairs
     if (pairs.size > 1) return false
-    const explicit = candidates.filter(candidate => candidate.selected)
+    const explicit = candidates.filter((candidate) => candidate.selected)
     const fallback = explicit.length ? explicit : candidates
-    const pair = pairs.size === 1 ? stats.get(pairs.values().next().value!) as PairStats | undefined
-        : fallback.length === 1 ? fallback[0] : undefined
-    const fromNative = (candidate?: RTCIceCandidate): CandidateStats | undefined => candidate ? {
-        candidateType: candidate.type ?? undefined,
-        address: candidate.address ?? undefined,
-        port: candidate.port ?? undefined,
-        protocol: candidate.protocol ?? undefined
-    } : undefined
-    const verify = (record: CandidateStats | undefined, native: RTCIceCandidate | undefined, advertised: RTCIceCandidateInit[]) => {
+    const pair =
+        pairs.size === 1
+            ? (stats.get(pairs.values().next().value!) as PairStats | undefined)
+            : fallback.length === 1
+              ? fallback[0]
+              : undefined
+    const fromNative = (candidate?: RTCIceCandidate): CandidateStats | undefined =>
+        candidate
+            ? {
+                  candidateType: candidate.type ?? undefined,
+                  address: candidate.address ?? undefined,
+                  port: candidate.port ?? undefined,
+                  protocol: candidate.protocol ?? undefined
+              }
+            : undefined
+    const verify = (
+        record: CandidateStats | undefined,
+        native: RTCIceCandidate | undefined,
+        advertised: RTCIceCandidateInit[]
+    ) => {
         const proof = lanStatsCandidate(record, advertised)
-        return proof === 'unknown' ? lanStatsCandidate(fromNative(native), advertised) === 'verified' : proof === 'verified'
+        return proof === 'unknown'
+            ? lanStatsCandidate(fromNative(native), advertised) === 'verified'
+            : proof === 'verified'
     }
-    return verify(pair && stats.get(pair.localCandidateId), selectedPair?.local, local)
-        && verify(pair && stats.get(pair.remoteCandidateId), selectedPair?.remote, remote)
+    return (
+        verify(pair && stats.get(pair.localCandidateId), selectedPair?.local, local) &&
+        verify(pair && stats.get(pair.remoteCandidateId), selectedPair?.remote, remote)
+    )
 }
 
 export function directorSignalingUrl(path: string): string {
@@ -148,7 +178,7 @@ export class DirectorRtcSession {
     private authenticationTimeout?: ReturnType<typeof setTimeout>
     private authenticated = false
     private beforeAuth: unknown[] = []
-    private earlySignals: Array<{ roomEpoch: string; peerEpoch: number; negotiationId: string; messageId: string }> = []
+    private earlySignals: Array<{roomEpoch: string; peerEpoch: number; negotiationId: string; messageId: string}> = []
     private guestWaitTimeout?: ReturnType<typeof setTimeout>
     private peerFailure?: string
     private ping?: ReturnType<typeof setInterval>
@@ -191,10 +221,15 @@ export class DirectorRtcSession {
             : await directorCameraApi.ticket(this.room.sessionId, this.o.grant)
         if (this.stopped) return
         const ws = (this.ws = new WebSocket(directorSignalingUrl(response.signalingPath)))
-        if (this.o.role === 'guest') this.guestWaitTimeout = setTimeout(() => {
-            if (this.room.state !== 'READY') this.fail(translateGlobal('components.utils.studio.director-rtc-session.5f17cb12'))
-        }, 22000)
-        this.authenticationTimeout = setTimeout(() => this.fail(translateGlobal('components.utils.studio.director-rtc-session.bf5ac0fd')), 10000)
+        if (this.o.role === 'guest')
+            this.guestWaitTimeout = setTimeout(() => {
+                if (this.room.state !== 'READY')
+                    this.fail(translateGlobal('components.utils.studio.director-rtc-session.5f17cb12'))
+            }, 22000)
+        this.authenticationTimeout = setTimeout(
+            () => this.fail(translateGlobal('components.utils.studio.director-rtc-session.bf5ac0fd')),
+            10000
+        )
         ws.onmessage = (e) => {
             if (this.stopped || this.ws !== ws || typeof e.data !== 'string' || e.data.length > 131072) return
             this.chain = this.chain
@@ -208,10 +243,15 @@ export class DirectorRtcSession {
                         throw error
                     }
                 })
-                .catch(error => this.fail(directorCameraErrorText(error)))
+                .catch((error) => this.fail(directorCameraErrorText(error)))
         }
         ws.onerror = () => {
-            if (!this.stopped) this.fail(this.authenticated ? translateGlobal('components.utils.studio.director-rtc-session.fb84c25c') : translateGlobal('components.utils.studio.director-rtc-session.1c223844'))
+            if (!this.stopped)
+                this.fail(
+                    this.authenticated
+                        ? translateGlobal('components.utils.studio.director-rtc-session.fb84c25c')
+                        : translateGlobal('components.utils.studio.director-rtc-session.1c223844')
+                )
         }
         ws.onclose = () => {
             if (!this.stopped) this.fail(translateGlobal('components.utils.studio.director-rtc-session.531c100e'))
@@ -223,7 +263,10 @@ export class DirectorRtcSession {
             this.stopped ||
             this.failed ||
             this.negotiating ||
-            this.o.role !== 'host' || !this.authenticated || !this.room.hostOnline || !this.room.guestOnline ||
+            this.o.role !== 'host' ||
+            !this.authenticated ||
+            !this.room.hostOnline ||
+            !this.room.guestOnline ||
             !['WAITING', 'SUSPENDED'].includes(this.room.state)
         )
             return
@@ -234,7 +277,8 @@ export class DirectorRtcSession {
             if (room.stateVersion < this.room.stateVersion) return
             await this.acceptRoom(room)
         } catch (error) {
-            if (!(error instanceof DirectorCameraError) || !['STALE_EPOCH', 'PEER_OFFLINE'].includes(error.code ?? '')) throw error
+            if (!(error instanceof DirectorCameraError) || !['STALE_EPOCH', 'PEER_OFFLINE'].includes(error.code ?? ''))
+                throw error
         } finally {
             this.negotiating = false
         }
@@ -243,9 +287,7 @@ export class DirectorRtcSession {
     can(permission: string) {
         if (permission !== 'PREVIEW' && this.disconnectTimer !== undefined) return false
         return (
-            !this.stopped &&
-            performance.now() < this.deadline &&
-            Boolean(this.lease?.permissions.includes(permission))
+            !this.stopped && performance.now() < this.deadline && Boolean(this.lease?.permissions.includes(permission))
         )
     }
 
@@ -269,7 +311,12 @@ export class DirectorRtcSession {
     }
 
     reportVideoFrame(stream: MediaStream) {
-        if (this.o.role === 'guest' && this.remoteVideoTrack && stream.getVideoTracks().some((track) => track === this.remoteVideoTrack)) this.receivedFrame = true
+        if (
+            this.o.role === 'guest' &&
+            this.remoteVideoTrack &&
+            stream.getVideoTracks().some((track) => track === this.remoteVideoTrack)
+        )
+            this.receivedFrame = true
     }
 
     async switchCamera(cameraId: string) {
@@ -355,10 +402,15 @@ export class DirectorRtcSession {
             await this.negotiate()
             return
         }
-        if (!['RTC_OFFER', 'RTC_ANSWER', 'ICE_CANDIDATE'].includes(m.type) || m.roomEpoch !== this.room.roomEpoch
-            || !Number.isSafeInteger(m.peerEpoch) || m.peerEpoch < this.room.peerEpoch) return
-        if (m.peerEpoch > this.room.peerEpoch || !this.pc && this.room.state === 'NEGOTIATING') {
-            if (this.earlySignals.length < 132 && !this.earlySignals.some(signal => signal.messageId === m.messageId))
+        if (
+            !['RTC_OFFER', 'RTC_ANSWER', 'ICE_CANDIDATE'].includes(m.type) ||
+            m.roomEpoch !== this.room.roomEpoch ||
+            !Number.isSafeInteger(m.peerEpoch) ||
+            m.peerEpoch < this.room.peerEpoch
+        )
+            return
+        if (m.peerEpoch > this.room.peerEpoch || (!this.pc && this.room.state === 'NEGOTIATING')) {
+            if (this.earlySignals.length < 132 && !this.earlySignals.some((signal) => signal.messageId === m.messageId))
                 this.earlySignals.push(m)
             return
         }
@@ -388,8 +440,14 @@ export class DirectorRtcSession {
     }
 
     private async acceptRoom(data: DirectorCameraRoom) {
-        if (this.failed || data?.sessionId !== this.room.sessionId || data.roomEpoch !== this.room.roomEpoch
-            || !Number.isSafeInteger(data.stateVersion) || data.stateVersion < this.room.stateVersion) return
+        if (
+            this.failed ||
+            data?.sessionId !== this.room.sessionId ||
+            data.roomEpoch !== this.room.roomEpoch ||
+            !Number.isSafeInteger(data.stateVersion) ||
+            data.stateVersion < this.room.stateVersion
+        )
+            return
         const previous = this.room
         this.room = {...previous, ...data}
         this.o.onRoomState?.(this.room)
@@ -405,11 +463,19 @@ export class DirectorRtcSession {
         } else {
             this.closePeer()
             if (data.state === 'SUSPENDED') {
-                this.o.onState('error', this.peerFailure ?? translateGlobal('components.utils.studio.director-rtc-session.68028f11'))
+                this.o.onState(
+                    'error',
+                    this.peerFailure ?? translateGlobal('components.utils.studio.director-rtc-session.68028f11')
+                )
             } else if (['CLOSED', 'EXPIRED'].includes(data.state)) {
                 this.fail(translateGlobal('components.utils.studio.director-rtc-session.f65dd457'))
             } else {
-                this.o.onState('waiting', data.hostOnline && data.guestOnline ? translateGlobal('components.utils.studio.director-rtc-session.68cf1407') : undefined)
+                this.o.onState(
+                    'waiting',
+                    data.hostOnline && data.guestOnline
+                        ? translateGlobal('components.utils.studio.director-rtc-session.68cf1407')
+                        : undefined
+                )
                 if (data.state === 'WAITING') await this.negotiate()
             }
         }
@@ -436,14 +502,19 @@ export class DirectorRtcSession {
         const pc = (this.pc = new RTCPeerConnection({iceServers: [], bundlePolicy: 'max-bundle'}))
         this.o.onState('waiting', translateGlobal('components.utils.studio.director-rtc-session.68cf1407'))
         const until = this.room.negotiationUntilMs
-        const remaining = typeof until === 'number' ? Math.max(0, Math.min(15000, until - this.room.serverTimeMs)) : 15000
+        const remaining =
+            typeof until === 'number' ? Math.max(0, Math.min(15000, until - this.room.serverTimeMs)) : 15000
         this.negotiationTimer = setTimeout(() => {
             if (this.pc !== pc || this.room.state === 'READY') return
-            const linked = pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState)
-            const message = !linked ? translateGlobal('components.utils.studio.director-rtc-session.c28eaa8b')
-                : !this.hello || !this.peerHello ? translateGlobal('components.utils.studio.director-rtc-session.ea0b1d7a')
-                    : this.readyReported ? translateGlobal('components.utils.studio.director-rtc-session.10d03943')
-                        : translateGlobal('components.utils.studio.director-rtc-session.568df525')
+            const linked =
+                pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState)
+            const message = !linked
+                ? translateGlobal('components.utils.studio.director-rtc-session.c28eaa8b')
+                : !this.hello || !this.peerHello
+                  ? translateGlobal('components.utils.studio.director-rtc-session.ea0b1d7a')
+                  : this.readyReported
+                    ? translateGlobal('components.utils.studio.director-rtc-session.10d03943')
+                    : translateGlobal('components.utils.studio.director-rtc-session.568df525')
             this.failPeer(message, 'NEGOTIATION_TIMEOUT')
         }, remaining)
         pc.onicecandidate = (e) => {
@@ -461,7 +532,11 @@ export class DirectorRtcSession {
                 this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.550917a0'), 'ICE_FAILED')
             } else if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
                 this.disconnectTimer ??= setTimeout(() => {
-                    if (this.pc === pc) this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.53c265d1'), 'ICE_DISCONNECTED')
+                    if (this.pc === pc)
+                        this.failPeer(
+                            translateGlobal('components.utils.studio.director-rtc-session.53c265d1'),
+                            'ICE_DISCONNECTED'
+                        )
                 }, 3000)
             } else {
                 clearTimeout(this.disconnectTimer)
@@ -471,9 +546,11 @@ export class DirectorRtcSession {
         pc.onconnectionstatechange = connectionChanged
         pc.oniceconnectionstatechange = connectionChanged
         if (this.o.role === 'host') {
-            if (!this.o.video?.canvas.captureStream) throw new Error(translateGlobal('components.utils.studio.director-rtc-session.510fdf25'))
-            const manualFrames = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
-                && typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function'
+            if (!this.o.video?.canvas.captureStream)
+                throw new Error(translateGlobal('components.utils.studio.director-rtc-session.510fdf25'))
+            const manualFrames =
+                typeof CanvasCaptureMediaStreamTrack !== 'undefined' &&
+                typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function'
             this.stream = this.o.video.canvas.captureStream(manualFrames ? 0 : DIRECTOR_LIVE_PREVIEW_FPS)
             const track = this.stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined
             if (!track) throw new Error(translateGlobal('components.utils.studio.director-rtc-session.81a9991c'))
@@ -494,7 +571,11 @@ export class DirectorRtcSession {
             this.flush()
             this.leaseTimer = setInterval(() => {
                 void this.renew().catch(() => {
-                    if (this.pc === pc && performance.now() > this.deadline) this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.2ae747c8'), 'LEASE_EXPIRED')
+                    if (this.pc === pc && performance.now() > this.deadline)
+                        this.failPeer(
+                            translateGlobal('components.utils.studio.director-rtc-session.2ae747c8'),
+                            'LEASE_EXPIRED'
+                        )
                 })
             }, 2000)
         } else {
@@ -505,12 +586,11 @@ export class DirectorRtcSession {
                 this.o.onStream?.(e.streams[0] ?? new MediaStream([e.track]))
             }
         }
-        const pending = this.earlySignals.filter(signal => signal.peerEpoch === this.room.peerEpoch)
-        this.earlySignals = this.earlySignals.filter(signal => signal.peerEpoch > this.room.peerEpoch)
+        const pending = this.earlySignals.filter((signal) => signal.peerEpoch === this.room.peerEpoch)
+        this.earlySignals = this.earlySignals.filter((signal) => signal.peerEpoch > this.room.peerEpoch)
         for (const signal of pending) await this.signalMessage(signal, '')
         this.tickTimer = setInterval(() => {
-            void this.tick(pc).catch(() => {
-            })
+            void this.tick(pc).catch(() => {})
         }, 200)
     }
 
@@ -527,11 +607,7 @@ export class DirectorRtcSession {
         this.renewingEpoch = epoch
         try {
             const lease = await directorCameraApi.lease(room)
-            if (
-                !this.stopped &&
-                this.room.peerEpoch === room.peerEpoch &&
-                this.room.bindingEpoch === room.bindingEpoch
-            )
+            if (!this.stopped && this.room.peerEpoch === room.peerEpoch && this.room.bindingEpoch === room.bindingEpoch)
                 this.acceptLease(lease, start)
         } finally {
             if (this.renewingEpoch === epoch) this.renewingEpoch = null
@@ -661,7 +737,8 @@ export class DirectorRtcSession {
         }
         if (!this.hello || !this.peerHello) this.state('HELLO')
         if (
-            this.readyReported || this.checkingPeer === pc ||
+            this.readyReported ||
+            this.checkingPeer === pc ||
             (pc.connectionState !== 'connected' && !['connected', 'completed'].includes(pc.iceConnectionState)) ||
             this.disconnectTimer !== undefined ||
             !this.hello ||
@@ -676,12 +753,13 @@ export class DirectorRtcSession {
             if (this.pc !== pc || this.readyReported || this.disconnectTimer !== undefined) return
             let selectedPair: RTCIceCandidatePair | null | undefined
             try {
-                const video = pc.getTransceivers().find(item => item.receiver.track.kind === 'video')
-                const ice = video?.sender.transport?.iceTransport ?? video?.receiver.transport?.iceTransport
-                    ?? pc.sctp?.transport?.iceTransport
+                const video = pc.getTransceivers().find((item) => item.receiver.track.kind === 'video')
+                const ice =
+                    video?.sender.transport?.iceTransport ??
+                    video?.receiver.transport?.iceTransport ??
+                    pc.sctp?.transport?.iceTransport
                 selectedPair = ice?.getSelectedCandidatePair?.()
-            } catch {
-            }
+            } catch {}
             if (directorLanVideoReady(stats, this.o.role, this.local, this.remote, selectedPair, this.receivedFrame)) {
                 this.readyReported = true
                 this.raw('PEER_READY', {candidateType: 'host', videoReady: true, channelsReady: true})

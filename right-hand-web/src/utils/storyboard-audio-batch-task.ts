@@ -35,7 +35,7 @@ import type {DubbingPanel, StoryboardPanel} from '@/types/creation'
 const AUDIO_BATCH_RESTORE_SESSION_KEY = 'create-flow:storyboard-audio-batch-restore'
 
 export function bizErr(e: unknown): string {
-    const x = e as { msg?: string; message?: string }
+    const x = e as {msg?: string; message?: string}
     return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.239244d4')
 }
 
@@ -98,8 +98,8 @@ export type StoryboardAudioBatchProgress = {
 }
 
 export type StoryboardAudioBatchFollowResult =
-    | { ok: true; taskId: number; partial?: boolean; data?: StoryboardAudioBatchResultData | null }
-    | { ok: false; errorMessage: string }
+    | {ok: true; taskId: number; partial?: boolean; data?: StoryboardAudioBatchResultData | null}
+    | {ok: false; errorMessage: string}
 
 export type AudioBatchRestoreSession = {
     taskId: number
@@ -205,12 +205,16 @@ export async function followStoryboardAudioBatchTask(payload: {
             if (isOngoingUserTaskStatus(st)) {
                 return {ok: false, errorMessage: getTaskBackgroundRunningMessage()}
             }
-            if (st === 'CANCELLED') return {
-                ok: false,
-                errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3')
-            }
+            if (st === 'CANCELLED')
+                return {
+                    ok: false,
+                    errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3')
+                }
             if (st === 'FAILED') {
-                const msg = String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e'))
+                const msg = String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e')
+                )
                 openRechargeModalFromInsufficientBalance(msg)
                 return {ok: false, errorMessage: msg}
             }
@@ -255,14 +259,20 @@ export async function followStoryboardAudioBatchTask(payload: {
         }
 
         if (r.type === 'error') {
-            const msg = r.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e'))
+            const msg =
+                r.errorMessage ||
+                String(
+                    detail?.errorMessage ||
+                        translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e')
+                )
             openRechargeModalFromInsufficientBalance(msg)
             return {ok: false, errorMessage: msg}
         }
         if (r.type === 'cancelled') {
             return {
                 ok: false,
-                errorMessage: r.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3')
+                errorMessage:
+                    r.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3')
             }
         }
 
@@ -271,7 +281,9 @@ export async function followStoryboardAudioBatchTask(payload: {
             errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.cd88177a')
         }
     } catch (e: unknown) {
-        const msg = String((e as Error)?.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.1c4c2fb0'))
+        const msg = String(
+            (e as Error)?.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.1c4c2fb0')
+        )
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
     }
@@ -280,10 +292,10 @@ export async function followStoryboardAudioBatchTask(payload: {
 export async function runStoryboardAudioBatchTask(payload: {
     body: StoryboardAudioBatchRequest
     onProgress?: (p: StoryboardAudioBatchProgress) => void
-    onSubmitted?: (p: { taskId: number; totalCount?: number }) => void
+    onSubmitted?: (p: {taskId: number; totalCount?: number}) => void
 }): Promise<StoryboardAudioBatchFollowResult> {
     const {body, onProgress, onSubmitted} = payload
-    let submitted: { taskId?: number; status?: string; totalCount?: number }
+    let submitted: {taskId?: number; status?: string; totalCount?: number}
     try {
         submitted = await userStoryboardGenerateAudioBatch(body)
     } catch (e: unknown) {
@@ -374,16 +386,20 @@ export function applyAudioBatchResultToPanels(
         const panel = next[index]!
         const script = scriptPanels[index]?.scriptContent?.trim() || panel.dialogue?.trim() || ''
         const speakerRole = formatStoryboardSpeakerRoles(item.speakerRoles)
-        const voiceName = panel.dubbingVoiceName || fallbackVoiceName || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.65abf5eb')
-        const emotion = panel.dubbingEmotion || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.a18f2e95')
+        const voiceName =
+            panel.dubbingVoiceName ||
+            fallbackVoiceName ||
+            translateGlobal('components.supporting.utils.storyboard.audio.batch.task.65abf5eb')
+        const emotion =
+            panel.dubbingEmotion || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.a18f2e95')
         const itemId = `batch-${item.dubbedVideoRecordId ?? Date.now()}-${index}`
         const newItem = {
             id: itemId,
             url: videoUrl,
             title: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.edb2b54b', {
-                p0: (voiceName) ?? '',
-                p1: (emotion) ?? '',
-                p2: (new Date().toLocaleString('sv-SE').replace(' ', ' ')) ?? ''
+                p0: voiceName ?? '',
+                p1: emotion ?? '',
+                p2: new Date().toLocaleString('sv-SE').replace(' ', ' ') ?? ''
             }),
             dialogue: script,
             voiceName,
@@ -393,9 +409,10 @@ export function applyAudioBatchResultToPanels(
         next[index] = {
             ...panel,
             dialogue: script || panel.dialogue,
-            speakerRole: speakerRole !== translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.cf2c0f87')
-                ? speakerRole
-                : panel.speakerRole,
+            speakerRole:
+                speakerRole !== translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.cf2c0f87')
+                    ? speakerRole
+                    : panel.speakerRole,
             dubbingLipSyncVideoUrl: videoUrl,
             dubbingLipSyncKey: itemId,
             dubbingGenHistory: [...prevHistory, newItem],
@@ -407,14 +424,9 @@ export function applyAudioBatchResultToPanels(
     return next
 }
 
-export function pickOngoingAudioBatchTask(
-    tasks: UserTaskRow[],
-    preferredTaskId?: number | null
-): UserTaskRow | null {
+export function pickOngoingAudioBatchTask(tasks: UserTaskRow[], preferredTaskId?: number | null): UserTaskRow | null {
     const ongoing = tasks
-        .filter(
-            (t) => t && isStoryboardAudioBatchTaskType(t.taskType) && isOngoingUserTaskStatus(t.status)
-        )
+        .filter((t) => t && isStoryboardAudioBatchTaskType(t.taskType) && isOngoingUserTaskStatus(t.status))
         .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
     if (!ongoing.length) return null
     const pref = parseTaskId(preferredTaskId)

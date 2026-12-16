@@ -1,9 +1,9 @@
 'use client'
 
 import {useTranslation} from '@/locales'
-import type {CanvasNode as StudioCanvasNode} from "@/types"
+import type {CanvasNode as StudioCanvasNode} from '@/types'
 import type {ReactNode} from 'react'
-import {useUiStore as useStudioUiStore} from "@/stores/canvas/ui"
+import {useUiStore as useStudioUiStore} from '@/stores/canvas/ui'
 import {StudioDirectorComposer} from './studio-director-composer'
 import {StudioImageComposer} from './studio-image-composer'
 import {StudioLibraryComposer} from './studio-library-composer'
@@ -16,38 +16,41 @@ import {StudioVideoSubjectComposer} from './studio-video-subject-composer'
 import {StudioFlowComposerRouter} from '@/components/studio/flow/composer/studio-flow-composer-router'
 import './studio-composer-styles'
 
-export function StudioNodeComposer({node}: { node: StudioCanvasNode }) {
+export function StudioNodeComposer({node}: {node: StudioCanvasNode}) {
     const translate = useTranslation()
     const studioMode = useStudioUiStore((state) => state.canvasMode)
-    if (node.data.flowBinding) return <StudioFlowComposerRouter node={node}/>
+    if (node.data.flowBinding) return <StudioFlowComposerRouter node={node} />
     let content: ReactNode = null
     switch (node.data.kind) {
         case 'smart_edit':
-            content = <StudioSmartEditComposer node={node}/>;
+            content = <StudioSmartEditComposer node={node} />
             break
         case 'image':
-            content = <StudioImageComposer node={node}/>;
+            content = <StudioImageComposer node={node} />
             break
         case 'video':
-            content = node.data.videoSubjectEdit ? <StudioVideoSubjectComposer node={node}/>
-                : node.data.generationOptions?.audioFunction === 'canvas.video.soundtrack' ?
-                    <StudioAudioComposer node={node}/>
-                    : <StudioVideoComposer node={node}/>
+            content = node.data.videoSubjectEdit ? (
+                <StudioVideoSubjectComposer node={node} />
+            ) : node.data.generationOptions?.audioFunction === 'canvas.video.soundtrack' ? (
+                <StudioAudioComposer node={node} />
+            ) : (
+                <StudioVideoComposer node={node} />
+            )
             break
         case 'storyboard_script':
-            content = <StudioScriptComposer node={node}/>;
+            content = <StudioScriptComposer node={node} />
             break
         case 'director':
-            content = <StudioDirectorComposer node={node}/>;
+            content = <StudioDirectorComposer node={node} />
             break
         case 'style_library':
         case 'official_asset':
-            content = <StudioLibraryComposer node={node}/>;
+            content = <StudioLibraryComposer node={node} />
             break
         case 'text':
         case 'voice':
         case 'note':
-            content = <StudioSimpleComposer node={node}/>;
+            content = <StudioSimpleComposer node={node} />
             break
     }
     if (studioMode !== 'flow') return content

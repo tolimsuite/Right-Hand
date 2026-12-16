@@ -5,18 +5,18 @@ import {useCallback, useEffect, useMemo, useState} from 'react'
 import {message, Slider, Switch} from 'antd'
 import {CloseOutlined, RedoOutlined} from '@ant-design/icons'
 import {useBillingQuote} from '@/hooks/use-billing-quote'
-import {useCanvasImageEdit} from "@/hooks/studio/use-canvas-image-edit"
-import {useCanvasImageQuote} from "@/hooks/studio/use-canvas-image-quote"
+import {useCanvasImageEdit} from '@/hooks/studio/use-canvas-image-edit'
+import {useCanvasImageQuote} from '@/hooks/studio/use-canvas-image-quote'
 import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-runtime-context'
-import type {CanvasNode as StudioCanvasNode} from "@/types"
-import type {BillingQuoteRequest} from "@/types/business-api"
+import type {CanvasNode as StudioCanvasNode} from '@/types'
+import type {BillingQuoteRequest} from '@/types/business-api'
 import {billingQuoteCreditsForDisplay} from '@/utils/billing-quote-display'
-import {canvasQuoteCredits as studioCanvasQuoteCredits} from "@/utils/studio/canvas-quote-display"
-import {estimateCredits as estimateStudioCredits} from "@/utils/studio/credit-estimate"
-import {fetchMediaBlob} from "@/utils/media-fetch"
+import {canvasQuoteCredits as studioCanvasQuoteCredits} from '@/utils/studio/canvas-quote-display'
+import {estimateCredits as estimateStudioCredits} from '@/utils/studio/credit-estimate'
+import {fetchMediaBlob} from '@/utils/media-fetch'
 import {StudioCreditSendButton} from './studio-credit-send-button'
 import {StudioComposerChip} from './studio-composer-chip'
-import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from "@/components/canvas/chrome/canvas-dropdown-menu"
+import {CanvasDropdownPopover as StudioCanvasDropdownPopover} from '@/components/canvas/chrome/canvas-dropdown-menu'
 import {StudioMultiAngleCubeScene} from './multi-angle/studio-multi-angle-cube-scene'
 import {
     applyMultiAnglePreset,
@@ -34,14 +34,14 @@ import './studio-image-lighting-panel-styles'
 export type {MultiAnglePresetId, StudioMultiAngleValues}
 
 export function StudioImageMultiAnglePanel({
-                                               node,
-                                               submitDisabledReason,
-                                               onClose,
-                                               onSubmit,
-                                               storyboardId,
-                                               multiViewModelCode,
-                                               aspectRatio = '1:1'
-                                           }: {
+    node,
+    submitDisabledReason,
+    onClose,
+    onSubmit,
+    storyboardId,
+    multiViewModelCode,
+    aspectRatio = '1:1'
+}: {
     node: StudioCanvasNode
     submitDisabledReason: string | null
     onClose: () => void
@@ -60,30 +60,37 @@ export function StudioImageMultiAnglePanel({
     const runtime = useCanvasProjectRuntime()
     const [canvasModelCode, setCanvasModelCode] = useState('')
     const [canvasModelOpen, setCanvasModelOpen] = useState(false)
-    const [sourceResource, setSourceResource] = useState<{ url: string; id: string; version: number } | null>(null)
+    const [sourceResource, setSourceResource] = useState<{url: string; id: string; version: number} | null>(null)
     const sourceResourceId = sourceResource && sourceResource.url === node.data.mediaUrl ? sourceResource.id : ''
-    const sourceVersion = sourceResource && sourceResource.url === node.data.mediaUrl
-        ? sourceResource.version : undefined
+    const sourceVersion =
+        sourceResource && sourceResource.url === node.data.mediaUrl ? sourceResource.version : undefined
     const canvasSelection = canvasEdit.select('canvas.image.multi_view', 'image_edit', canvasModelCode)
     const canvasModel = canvasSelection.model
-    const camera = useMemo(() => ({
-        yaw: ((Math.round(values.horizontal) % 360) + 360) % 360,
-        pitch: Math.max(-90, Math.min(90, Math.round(values.vertical))),
-        framing: (values.focal <= 3 ? 'WIDE' : values.focal >= 7 ? 'CLOSE' : 'MEDIUM') as 'WIDE' | 'MEDIUM' | 'CLOSE'
-    }), [values.horizontal, values.vertical, values.focal])
+    const camera = useMemo(
+        () => ({
+            yaw: ((Math.round(values.horizontal) % 360) + 360) % 360,
+            pitch: Math.max(-90, Math.min(90, Math.round(values.vertical))),
+            framing: (values.focal <= 3 ? 'WIDE' : values.focal >= 7 ? 'CLOSE' : 'MEDIUM') as
+                'WIDE' | 'MEDIUM' | 'CLOSE'
+        }),
+        [values.horizontal, values.vertical, values.focal]
+    )
     useEffect(() => {
         if (!canvasEdit.active || !node.data.mediaUrl) return
         let active = true
-        void ensureSourceResource().then((resource) => {
-            const version = runtime?.getNodeVersion(node.id)
-            if (active && version) setSourceResource({
-                url: node.data.mediaUrl!,
-                id: String(resource.resourceId),
-                version
+        void ensureSourceResource()
+            .then((resource) => {
+                const version = runtime?.getNodeVersion(node.id)
+                if (active && version)
+                    setSourceResource({
+                        url: node.data.mediaUrl!,
+                        id: String(resource.resourceId),
+                        version
+                    })
             })
-        }).catch(() => {
-            if (active) setSourceResource(null)
-        })
+            .catch(() => {
+                if (active) setSourceResource(null)
+            })
         return () => {
             active = false
         }
@@ -107,23 +114,47 @@ export function StudioImageMultiAnglePanel({
     }, [aspectRatio, multiViewModelCode, node.data.mediaUrl, prompt, storyboardId, submitDisabledReason])
 
     const quote = useBillingQuote(canvasEdit.active ? null : quoteRequest)
-    const canvasQuoteRequest = canvasEdit.active && canvasEdit.project && canvasModel && sourceResourceId && sourceVersion ? {
-        modelName: canvasModel.modelCode, funcCode: 'canvas.image.multi_view', capabilityCode: 'image_edit',
-        projectId: String(canvasEdit.project.projectId), workspaceId: String(canvasEdit.project.workspace.workspaceId),
-        clientRequestId: 'multi-view-quote', prompt, expectedImageCount: 1,
-        imageEdit: {
-            operation: 'MULTI_VIEW' as const, sourceResourceId, sourceObjectId: node.id,
-            sourceExpectedVersion: sourceVersion, camera
-        }
-    } : null
+    const canvasQuoteRequest =
+        canvasEdit.active && canvasEdit.project && canvasModel && sourceResourceId && sourceVersion
+            ? {
+                  modelName: canvasModel.modelCode,
+                  funcCode: 'canvas.image.multi_view',
+                  capabilityCode: 'image_edit',
+                  projectId: String(canvasEdit.project.projectId),
+                  workspaceId: String(canvasEdit.project.workspace.workspaceId),
+                  clientRequestId: 'multi-view-quote',
+                  prompt,
+                  expectedImageCount: 1,
+                  imageEdit: {
+                      operation: 'MULTI_VIEW' as const,
+                      sourceResourceId,
+                      sourceObjectId: node.id,
+                      sourceExpectedVersion: sourceVersion,
+                      camera
+                  }
+              }
+            : null
     const canvasQuote = useCanvasImageQuote(canvasQuoteRequest)
     const activeQuote = canvasEdit.active ? canvasQuote : quote
-    const quotedCredits = canvasEdit.active ? studioCanvasQuoteCredits(activeQuote.quote) : billingQuoteCreditsForDisplay(activeQuote.quote)
-    const quoteCredits = canvasEdit.active ? quotedCredits ?? 0
-        : quotedCredits ?? estimateStudioCredits({mediaKind: 'image'})
+    const quotedCredits = canvasEdit.active
+        ? studioCanvasQuoteCredits(activeQuote.quote)
+        : billingQuoteCreditsForDisplay(activeQuote.quote)
+    const quoteCredits = canvasEdit.active
+        ? (quotedCredits ?? 0)
+        : (quotedCredits ?? estimateStudioCredits({mediaKind: 'image'}))
     const quoteIsFree = canvasEdit.active ? canvasQuote.quote?.isFree === true : quotedCredits === 0
     const activeReason = canvasEdit.active
-        ? canvasEdit.disabledReason || (!canvasModel ? canvasEdit.error || translate('components.studio.composer.studio.image.multi.angle.panel.76ab4724') : !sourceResourceId || !sourceVersion ? translate('components.studio.composer.studio.image.multi.angle.panel.cb6fe575') : canvasQuote.error || (canvasQuote.quote?.matched === false ? translate('components.studio.composer.studio.image.multi.angle.panel.33e56812') : !canvasQuote.quote ? translate('components.studio.composer.studio.image.multi.angle.panel.2df3a1a3') : ''))
+        ? canvasEdit.disabledReason ||
+          (!canvasModel
+              ? canvasEdit.error || translate('components.studio.composer.studio.image.multi.angle.panel.76ab4724')
+              : !sourceResourceId || !sourceVersion
+                ? translate('components.studio.composer.studio.image.multi.angle.panel.cb6fe575')
+                : canvasQuote.error ||
+                  (canvasQuote.quote?.matched === false
+                      ? translate('components.studio.composer.studio.image.multi.angle.panel.33e56812')
+                      : !canvasQuote.quote
+                        ? translate('components.studio.composer.studio.image.multi.angle.panel.2df3a1a3')
+                        : ''))
         : submitDisabledReason
 
     useEffect(() => {
@@ -145,8 +176,7 @@ export function StudioImageMultiAnglePanel({
                     setResolvedImageUrl(objectUrl)
                     return
                 }
-            } catch {
-            }
+            } catch {}
             if (!cancelled) setResolvedImageUrl(source)
         })()
         return () => {
@@ -159,17 +189,23 @@ export function StudioImageMultiAnglePanel({
         setValues(applyMultiAnglePreset(preset))
     }
 
-    const patchAngles = useCallback((patch: Partial<Pick<StudioMultiAngleValues, 'horizontal' | 'vertical' | 'focal'>>) => {
-        setValues((current) => ({
-            ...current,
-            preset: 'custom',
-            ...patch
-        }))
-    }, [])
+    const patchAngles = useCallback(
+        (patch: Partial<Pick<StudioMultiAngleValues, 'horizontal' | 'vertical' | 'focal'>>) => {
+            setValues((current) => ({
+                ...current,
+                preset: 'custom',
+                ...patch
+            }))
+        },
+        []
+    )
 
-    const handleCameraMove = useCallback((horizontal: number, vertical: number) => {
-        patchAngles({horizontal, vertical})
-    }, [patchAngles])
+    const handleCameraMove = useCallback(
+        (horizontal: number, vertical: number) => {
+            patchAngles({horizontal, vertical})
+        },
+        [patchAngles]
+    )
 
     const handleSceneReady = useCallback(() => setSceneReady(true), [])
     const resetValues = () => setValues(DEFAULT_MULTI_ANGLE)
@@ -180,32 +216,44 @@ export function StudioImageMultiAnglePanel({
         if (canvasEdit.active && runtime?.getNodeVersion(node.id) !== sourceVersion) {
             message.warning(translate('components.studio.composer.studio.image.multi.angle.panel.62918f03'))
             setSourceResource(null)
-            void ensureSourceResource().then((resource) => {
-                const version = runtime?.getNodeVersion(node.id)
-                if (version) setSourceResource({url: node.data.mediaUrl!, id: String(resource.resourceId), version})
-            }).catch(() => undefined)
+            void ensureSourceResource()
+                .then((resource) => {
+                    const version = runtime?.getNodeVersion(node.id)
+                    if (version) setSourceResource({url: node.data.mediaUrl!, id: String(resource.resourceId), version})
+                })
+                .catch(() => undefined)
             return
         }
         setSubmitting(true)
-        void (canvasEdit.active && canvasModel
-            ? canvasEdit.submit({
-                modelCode: canvasModel.modelCode,
-                funcCode: 'canvas.image.multi_view',
-                capabilityCode: 'image_edit',
-                imageEdit: {
-                    operation: 'MULTI_VIEW',
-                    sourceObjectId: node.id,
-                    sourceExpectedVersion: sourceVersion,
-                    camera
-                },
-                expectedImageCount: 1,
-                label: translate('components.studio.composer.studio.image.multi.angle.panel.bbca33fa'),
-                purpose: node.data.imagePurpose ?? 'generic',
-                prompt
+        void (
+            canvasEdit.active && canvasModel
+                ? canvasEdit.submit({
+                      modelCode: canvasModel.modelCode,
+                      funcCode: 'canvas.image.multi_view',
+                      capabilityCode: 'image_edit',
+                      imageEdit: {
+                          operation: 'MULTI_VIEW',
+                          sourceObjectId: node.id,
+                          sourceExpectedVersion: sourceVersion,
+                          camera
+                      },
+                      expectedImageCount: 1,
+                      label: translate('components.studio.composer.studio.image.multi.angle.panel.bbca33fa'),
+                      purpose: node.data.imagePurpose ?? 'generic',
+                      prompt
+                  })
+                : onSubmit(prompt)
+        )
+            .then((ok) => {
+                if (ok) onClose()
             })
-            : onSubmit(prompt)).then((ok) => {
-            if (ok) onClose()
-        }).catch((error: unknown) => message.error(error instanceof Error ? error.message : translate('components.studio.composer.studio.image.multi.angle.panel.58c8a4ef')))
+            .catch((error: unknown) =>
+                message.error(
+                    error instanceof Error
+                        ? error.message
+                        : translate('components.studio.composer.studio.image.multi.angle.panel.58c8a4ef')
+                )
+            )
             .finally(() => setSubmitting(false))
     }
 
@@ -213,15 +261,20 @@ export function StudioImageMultiAnglePanel({
         <div className="studio-image-multi-angle-shell studio-image-multi-angle-shell--dock">
             <header className="studio-image-multi-angle-header">
                 <strong>{translate('components.studio.composer.studio.image.multi.angle.panel.c97911ea')}</strong>
-                <button type="button"
-                        aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.5d549bfd')}
-                        onClick={onClose}>
-                    <CloseOutlined/>
+                <button
+                    type="button"
+                    aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.5d549bfd')}
+                    onClick={onClose}
+                >
+                    <CloseOutlined />
                 </button>
             </header>
 
-            <div className="studio-image-multi-angle-tabs" role="tablist"
-                 aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.271a15f2')}>
+            <div
+                className="studio-image-multi-angle-tabs"
+                role="tablist"
+                aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.271a15f2')}
+            >
                 {MULTI_ANGLE_PRESET_TABS.map((tab) => (
                     <button
                         key={tab.id}
@@ -252,14 +305,18 @@ export function StudioImageMultiAnglePanel({
                             ) : null}
                         </div>
                         {!sceneUrlReady || !sceneReady ? (
-                            <div className="studio-image-multi-angle-viewport__loading" aria-hidden/>
+                            <div className="studio-image-multi-angle-viewport__loading" aria-hidden />
                         ) : null}
                     </div>
                     <div className="studio-image-multi-angle-viewport__footer">
-                        <button type="button" className="studio-image-multi-angle-viewport__reset"
-                                onClick={resetValues}>
-                            <RedoOutlined aria-hidden/>
-                            {translate('components.studio.composer.studio.image.multi.angle.panel.edd0adc4')}</button>
+                        <button
+                            type="button"
+                            className="studio-image-multi-angle-viewport__reset"
+                            onClick={resetValues}
+                        >
+                            <RedoOutlined aria-hidden />
+                            {translate('components.studio.composer.studio.image.multi.angle.panel.edd0adc4')}
+                        </button>
                     </div>
                 </section>
 
@@ -309,18 +366,26 @@ export function StudioImageMultiAnglePanel({
             </div>
 
             <footer className="studio-image-multi-angle-footer">
-                {canvasEdit.active && <StudioCanvasDropdownPopover
-                    open={canvasModelOpen}
-                    onOpenChange={setCanvasModelOpen}
-                    placement="top"
-                    ariaLabel={translate('components.studio.composer.studio.image.multi.angle.panel.5c1100c4')}
-                    activeKey={canvasModel?.modelCode || ''}
-                    items={canvasSelection.models.map((item) => ({key: item.modelCode, label: item.modelName}))}
-                    onSelect={setCanvasModelCode}
-                    trigger={<StudioComposerChip
-                        label={canvasModel?.modelName || translate('components.studio.composer.studio.image.multi.angle.panel.47eb1006')}
-                        active={canvasModelOpen}/>}
-                />}
+                {canvasEdit.active && (
+                    <StudioCanvasDropdownPopover
+                        open={canvasModelOpen}
+                        onOpenChange={setCanvasModelOpen}
+                        placement="top"
+                        ariaLabel={translate('components.studio.composer.studio.image.multi.angle.panel.5c1100c4')}
+                        activeKey={canvasModel?.modelCode || ''}
+                        items={canvasSelection.models.map((item) => ({key: item.modelCode, label: item.modelName}))}
+                        onSelect={setCanvasModelCode}
+                        trigger={
+                            <StudioComposerChip
+                                label={
+                                    canvasModel?.modelName ||
+                                    translate('components.studio.composer.studio.image.multi.angle.panel.47eb1006')
+                                }
+                                active={canvasModelOpen}
+                            />
+                        }
+                    />
+                )}
                 <StudioCreditSendButton
                     credits={quoteCredits}
                     isFree={quoteIsFree}
@@ -344,15 +409,15 @@ export function StudioImageMultiAnglePanel({
 }
 
 function MultiAngleSliderRow({
-                                 label,
-                                 value,
-                                 min,
-                                 max,
-                                 step = 1,
-                                 displayValue,
-                                 unit,
-                                 onChange
-                             }: {
+    label,
+    value,
+    min,
+    max,
+    step = 1,
+    displayValue,
+    unit,
+    onChange
+}: {
     label: string
     value: number
     min: number
@@ -367,18 +432,11 @@ function MultiAngleSliderRow({
         <label className="image-lighting-slider">
             <span className="studio-image-lighting-slider__label">{label}</span>
             <div className="image-lighting-slider__row">
-                <Slider
-                    min={min}
-                    max={max}
-                    step={step}
-                    value={value}
-                    onChange={onChange}
-                    tooltip={{open: false}}
-                />
+                <Slider min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{open: false}} />
                 <span className="studio-image-lighting-slider__value">
-          <b>{displayValue}</b>
+                    <b>{displayValue}</b>
                     {unit ? <em>{unit}</em> : null}
-        </span>
+                </span>
             </div>
         </label>
     )

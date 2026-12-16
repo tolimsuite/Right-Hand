@@ -1,5 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import type {DirectorSceneData, DirectorTimeline} from "@/types"
+import type {DirectorSceneData, DirectorTimeline} from '@/types'
 import {listDirectorAuthoredCameras} from './director-camera-state'
 
 export interface DirectorTimelineLane {
@@ -23,18 +23,26 @@ export function availableDirectorTimelineLanes(scene: DirectorSceneData): Direct
             targetId: object.id,
             label: object.name
         })),
-        ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({
-            id: `pose:${object.id}`,
-            kind: 'pose' as const,
-            targetId: object.id,
-            label: translateGlobal('components.studio.director.director.timeline.lanes.6da57151', {p0: (object.name) ?? ''})
-        })),
-        ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({
-            id: `action:${object.id}`,
-            kind: 'action' as const,
-            targetId: object.id,
-            label: translateGlobal('components.studio.director.director.timeline.lanes.d446ab5a', {p0: (object.name) ?? ''})
-        })),
+        ...scene.objects
+            .filter((object) => object.kind === 'actor')
+            .map((object) => ({
+                id: `pose:${object.id}`,
+                kind: 'pose' as const,
+                targetId: object.id,
+                label: translateGlobal('components.studio.director.director.timeline.lanes.6da57151', {
+                    p0: object.name ?? ''
+                })
+            })),
+        ...scene.objects
+            .filter((object) => object.kind === 'actor')
+            .map((object) => ({
+                id: `action:${object.id}`,
+                kind: 'action' as const,
+                targetId: object.id,
+                label: translateGlobal('components.studio.director.director.timeline.lanes.d446ab5a', {
+                    p0: object.name ?? ''
+                })
+            }))
     ]
 }
 
@@ -42,13 +50,23 @@ export function buildDirectorTimelineLanes(scene: DirectorSceneData): DirectorTi
     const timeline = scene.timeline
     const recorded = new Set([
         ...(timeline?.laneIds ?? []),
-        ...(timeline?.cameraTracks ?? []).filter((track) => track.keyframes.length).map((track) => `camera:${track.cameraId}`),
-        ...(timeline?.tracks ?? []).filter((track) => track.keyframes.length).map((track) => `object:${track.objectId}`),
-        ...(timeline?.poseTracks ?? []).filter((track) => track.keyframes.length).map((track) => `pose:${track.objectId}`),
-        ...(timeline?.actionClips ?? []).map(clip => `action:${clip.actorId}`),
-        ...(timeline?.pathClips ?? []).map((clip) => `${clip.targetKind === 'camera' ? 'camera' : 'object'}:${clip.targetId}`),
+        ...(timeline?.cameraTracks ?? [])
+            .filter((track) => track.keyframes.length)
+            .map((track) => `camera:${track.cameraId}`),
+        ...(timeline?.tracks ?? [])
+            .filter((track) => track.keyframes.length)
+            .map((track) => `object:${track.objectId}`),
+        ...(timeline?.poseTracks ?? [])
+            .filter((track) => track.keyframes.length)
+            .map((track) => `pose:${track.objectId}`),
+        ...(timeline?.actionClips ?? []).map((clip) => `action:${clip.actorId}`),
+        ...(timeline?.pathClips ?? []).map(
+            (clip) => `${clip.targetKind === 'camera' ? 'camera' : 'object'}:${clip.targetId}`
+        )
     ])
-    return availableDirectorTimelineLanes(scene).filter((lane) => lane.id === 'camera:main-camera' || recorded.has(lane.id))
+    return availableDirectorTimelineLanes(scene).filter(
+        (lane) => lane.id === 'camera:main-camera' || recorded.has(lane.id)
+    )
 }
 
 export function timeAtTimelinePixel(pixel: number, pixelsPerSecond: number, duration: number): number {
@@ -63,9 +81,23 @@ export function removeDirectorTimelineLane(timeline: DirectorTimeline, laneId: s
         ...timeline,
         laneIds: (timeline.laneIds ?? []).filter((id) => id !== laneId),
         tracks: kind === 'object' ? timeline.tracks.filter((track) => track.objectId !== targetId) : timeline.tracks,
-        cameraTracks: kind === 'camera' ? timeline.cameraTracks.filter((track) => track.cameraId !== targetId) : timeline.cameraTracks,
-        poseTracks: kind === 'pose' ? timeline.poseTracks.filter((track) => track.objectId !== targetId) : timeline.poseTracks,
-        pathClips: kind === 'pose' || kind === 'action' ? timeline.pathClips : (timeline.pathClips ?? []).filter((clip) => clip.targetId !== targetId),
-        ...(timeline.actionClips ? {actionClips: kind === 'action' ? timeline.actionClips.filter(clip => clip.actorId !== targetId) : timeline.actionClips} : {}),
+        cameraTracks:
+            kind === 'camera'
+                ? timeline.cameraTracks.filter((track) => track.cameraId !== targetId)
+                : timeline.cameraTracks,
+        poseTracks:
+            kind === 'pose' ? timeline.poseTracks.filter((track) => track.objectId !== targetId) : timeline.poseTracks,
+        pathClips:
+            kind === 'pose' || kind === 'action'
+                ? timeline.pathClips
+                : (timeline.pathClips ?? []).filter((clip) => clip.targetId !== targetId),
+        ...(timeline.actionClips
+            ? {
+                  actionClips:
+                      kind === 'action'
+                          ? timeline.actionClips.filter((clip) => clip.actorId !== targetId)
+                          : timeline.actionClips
+              }
+            : {})
     }
 }

@@ -2,8 +2,8 @@ import type {Viewport} from '@xyflow/react'
 import type {CanvasNode as StudioCanvasNode} from '@/types'
 import {nodeDimensions as studioNodeDimensions} from './node-lod'
 
-type Bounds = { left: number; right: number; top: number; bottom: number }
-type Branch = Bounds & { count: number; children?: readonly [Branch, Branch]; cards?: Bounds[] }
+type Bounds = {left: number; right: number; top: number; bottom: number}
+type Branch = Bounds & {count: number; children?: readonly [Branch, Branch]; cards?: Bounds[]}
 
 function buildBranch(cards: Bounds[]): Branch {
     const bounds: Bounds = {left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity}
@@ -16,9 +16,9 @@ function buildBranch(cards: Bounds[]): Branch {
     if (cards.length <= 12) return {...bounds, count: cards.length, cards}
 
     const horizontal = bounds.right - bounds.left >= bounds.bottom - bounds.top
-    cards.sort(horizontal
-        ? (a, b) => a.left + a.right - b.left - b.right
-        : (a, b) => a.top + a.bottom - b.top - b.bottom)
+    cards.sort(
+        horizontal ? (a, b) => a.left + a.right - b.left - b.right : (a, b) => a.top + a.bottom - b.top - b.bottom
+    )
     const middle = Math.floor(cards.length / 2)
     return {
         ...bounds,
@@ -33,7 +33,12 @@ function intersects(a: Bounds, b: Bounds) {
 
 function visibleCount(branch: Branch, view: Bounds, limit: number): number {
     if (!intersects(branch, view)) return 0
-    if (view.left <= branch.left && view.right >= branch.right && view.top <= branch.top && view.bottom >= branch.bottom) {
+    if (
+        view.left <= branch.left &&
+        view.right >= branch.right &&
+        view.top <= branch.top &&
+        view.bottom >= branch.bottom
+    ) {
         return branch.count
     }
     if (branch.children) {
@@ -51,14 +56,18 @@ function visibleCount(branch: Branch, view: Bounds, limit: number): number {
 }
 
 export function createStudioCanvasDetailBudget(nodes: StudioCanvasNode[]) {
-    const root = buildBranch(nodes.filter(node => !node.hidden).map(node => {
-        const {x, y} = node.position
-        const {width, height} = studioNodeDimensions(node)
-        return {left: x, top: y, right: x + width, bottom: y + height}
-    }))
+    const root = buildBranch(
+        nodes
+            .filter((node) => !node.hidden)
+            .map((node) => {
+                const {x, y} = node.position
+                const {width, height} = studioNodeDimensions(node)
+                return {left: x, top: y, right: x + width, bottom: y + height}
+            })
+    )
 
     return {
-        isExceeded({x, y, zoom}: Viewport, {width, height}: { width: number; height: number }, limit: number) {
+        isExceeded({x, y, zoom}: Viewport, {width, height}: {width: number; height: number}, limit: number) {
             if (root.count <= limit || zoom <= 0 || width <= 0 || height <= 0) return false
             const view = {left: -x / zoom, top: -y / zoom, right: (width - x) / zoom, bottom: (height - y) / zoom}
             return visibleCount(root, view, limit + 1) > limit

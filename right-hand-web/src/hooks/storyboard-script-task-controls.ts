@@ -8,7 +8,7 @@ import {
 import {requestCancelUserTaskById} from '@/utils/user-task-cancel-flow'
 
 export interface StoryboardScriptTaskControlRuntime {
-    activeTaskId: { value: number | null }
+    activeTaskId: {value: number | null}
     getStore: () => ReturnType<typeof useCreationStore.getState>
     getFollowInFlight: () => Promise<{
         ok: boolean
@@ -22,21 +22,13 @@ export interface StoryboardScriptTaskControlRuntime {
     resumeTrackFromGlobal: (
         taskId: number,
         currentPanels: StoryboardPanel[]
-    ) => Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }>
+    ) => Promise<{ok: boolean; panels: StoryboardPanel[]; message?: string}>
     nextResumeFollowGeneration: () => number
 }
 
-export function createStoryboardScriptTaskControls(
-    runtime: StoryboardScriptTaskControlRuntime
-) {
-    const {
-        activeTaskId,
-        getStore,
-        closeStream,
-        refreshPanelsFromApi,
-        syncActiveTaskIdToStore,
-        resumeTrackFromGlobal
-    } = runtime
+export function createStoryboardScriptTaskControls(runtime: StoryboardScriptTaskControlRuntime) {
+    const {activeTaskId, getStore, closeStream, refreshPanelsFromApi, syncActiveTaskIdToStore, resumeTrackFromGlobal} =
+        runtime
 
     async function requestStop() {
         const scope = captureCreationLiveGenScope()
@@ -46,25 +38,22 @@ export function createStoryboardScriptTaskControls(
         if (taskId) {
             try {
                 await requestCancelUserTaskById(taskId)
-            } catch {
-            }
+            } catch {}
         }
         if (runtime.getFollowInFlight()) {
             try {
                 await runtime.getFollowInFlight()
-            } catch {
-            }
+            } catch {}
         } else {
             try {
                 if (matchesCreationLiveGenScope(scope)) await refreshPanelsFromApi()
-            } catch {
-            }
+            } catch {}
         }
         if (matchesCreationLiveGenScope(scope) && activeTaskId.value === taskId) syncActiveTaskIdToStore(null)
     }
 
     function onGlobalStopTask(event: Event) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         const id = parseTaskId(detail?.taskId)
         if (!id) return
         if (!isStoryboardScriptBatchTask(detail?.taskType) && activeTaskId.value !== id) return
@@ -75,16 +64,15 @@ export function createStoryboardScriptTaskControls(
 
     function onGlobalTrackTask(
         event: Event,
-        onDone?: (result: { ok: boolean; panels: StoryboardPanel[]; message?: string }) => void
+        onDone?: (result: {ok: boolean; panels: StoryboardPanel[]; message?: string}) => void
     ) {
-        const detail = (event as CustomEvent<{ taskId?: number; taskType?: string | null }>).detail
+        const detail = (event as CustomEvent<{taskId?: number; taskType?: string | null}>).detail
         if (!isStoryboardScriptBatchTask(detail?.taskType)) return
         const id = parseTaskId(detail?.taskId)
         if (!id) return
-        void resumeTrackFromGlobal(
-            id,
-            getStore().formData.storyboardScript.panels as StoryboardPanel[]
-        ).then((result) => onDone?.(result))
+        void resumeTrackFromGlobal(id, getStore().formData.storyboardScript.panels as StoryboardPanel[]).then(
+            (result) => onDone?.(result)
+        )
     }
 
     function cancelResumeFollow() {

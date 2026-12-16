@@ -65,9 +65,7 @@ export async function getProjectGenScenePickerData(
     return projectGenScenePickerDataFromVo(cfg)
 }
 
-export async function getProjectGenVideoPromptPickerData(
-    projectId: number
-): Promise<ProjectGenScenePickerData | null> {
+export async function getProjectGenVideoPromptPickerData(projectId: number): Promise<ProjectGenScenePickerData | null> {
     const list = await fetchProjectGenConfigList(projectId)
     const codes = new Set<string>(STORYBOARD_VIDEO_PROMPT_SCENE_CODES)
     const hit = list.find((row) => codes.has(String(row.sceneCode || '').trim()))
@@ -106,14 +104,12 @@ function projectGenConfigCacheKey(projectId: number, episodeId?: number | null):
 }
 
 export function resolveProjectGenConfigSceneCode(
-    vo: Pick<ProjectGenConfigVO, 'sceneCode'> & { scene_code?: string | null }
+    vo: Pick<ProjectGenConfigVO, 'sceneCode'> & {scene_code?: string | null}
 ): string {
     return String(vo.sceneCode ?? vo.scene_code ?? '').trim()
 }
 
-export function buildProjectGenConfigVisibleGroups(
-    apiSceneCodes: Iterable<string>
-): ProjectGenConfigSceneGroup[] {
+export function buildProjectGenConfigVisibleGroups(apiSceneCodes: Iterable<string>): ProjectGenConfigSceneGroup[] {
     const codes = new Set(
         Array.from(apiSceneCodes)
             .map((code) => String(code || '').trim())
@@ -155,7 +151,7 @@ export function clearProjectGenConfigCache(projectId?: number) {
 
 export async function fetchProjectGenConfigList(
     projectId: number,
-    options?: { episodeId?: number | null; force?: boolean }
+    options?: {episodeId?: number | null; force?: boolean}
 ): Promise<ProjectGenConfigVO[]> {
     const pid = Number(projectId)
     if (!Number.isFinite(pid) || pid <= 0) return []
@@ -209,7 +205,8 @@ export async function saveProjectGenConfigItems(
     configs: ProjectGenConfigSaveItem[]
 ): Promise<ProjectGenConfigVO[]> {
     const pid = Number(projectId)
-    if (!Number.isFinite(pid) || pid <= 0) throw new Error(translateGlobal('components.supporting.utils.project.gen.config.6d06ef12'))
+    if (!Number.isFinite(pid) || pid <= 0)
+        throw new Error(translateGlobal('components.supporting.utils.project.gen.config.6d06ef12'))
     if (!configs.length) throw new Error(translateGlobal('components.supporting.utils.project.gen.config.91aeedad'))
 
     await userProjectGenConfigSave({projectId: pid, configs})
@@ -222,7 +219,7 @@ export async function saveSingleProjectGenConfigScene(
     sceneCode: string,
     agentCode: string,
     modelCode: string,
-    imageParams?: { resolution?: string; aspectRatio?: string }
+    imageParams?: {resolution?: string; aspectRatio?: string}
 ): Promise<void> {
     const agent = String(agentCode || '').trim()
     const model = String(modelCode || '').trim()
@@ -260,7 +257,7 @@ export async function resolveProjectGenModelCode(
 export async function resolveProjectGenImageParams(
     projectId: number | null | undefined,
     sceneCode: string
-): Promise<{ modelCode: string; resolution: string; aspectRatio: string }> {
+): Promise<{modelCode: string; resolution: string; aspectRatio: string}> {
     const pid = Number(projectId)
     if (!Number.isFinite(pid) || pid <= 0) {
         return {modelCode: '', resolution: '', aspectRatio: ''}
@@ -287,46 +284,34 @@ export function pickProjectGenModelCodeFromVo(
 ): string {
     const availableModels = Array.isArray(vo?.availableModels) ? vo.availableModels : []
     const saved = String(vo?.modelCode || '').trim()
-    if (
-        saved &&
-        (!availableModels.length ||
-            findModelByReference(availableModels, saved))
-    ) {
+    if (saved && (!availableModels.length || findModelByReference(availableModels, saved))) {
         return findModelByReference(availableModels, saved)?.modelCode || saved
     }
 
     const code = String(agentCode || vo?.agentCode || '').trim()
     const agent = agents.find((a) => a.id === code)
     const agentDefault = String(agent?.defaultModelCode || '').trim()
-    if (
-        agentDefault &&
-        (!availableModels.length ||
-            findModelByReference(availableModels, agentDefault))
-    ) {
+    if (agentDefault && (!availableModels.length || findModelByReference(availableModels, agentDefault))) {
         return findModelByReference(availableModels, agentDefault)?.modelCode || agentDefault
     }
 
-    const sorted = [...availableModels].sort(
-        (a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0)
-    )
+    const sorted = [...availableModels].sort((a, b) => Number(b.priority ?? 0) - Number(a.priority ?? 0))
     return String(sorted[0]?.modelCode || '').trim()
 }
 
 function resolveProjectGenLlmSubmitFieldsFromVo(
     cfg: ProjectGenConfigVO | null,
     overrides?: Pick<ProjectGenFieldOverrides, 'agentCode' | 'modelCode'>
-): { agentCode: string; modelCode?: string } {
+): {agentCode: string; modelCode?: string} {
     const agents = cfg ? agentOptionsFromGenConfigVo(cfg) : []
-    let agentCode =
-        String(overrides?.agentCode ?? '').trim() || String(cfg?.agentCode ?? '').trim()
+    let agentCode = String(overrides?.agentCode ?? '').trim() || String(cfg?.agentCode ?? '').trim()
     if (!agentCode) {
         const first = pickFirstAgentOption(agents)
         if (first?.id) agentCode = first.id
     }
 
     const manualModel = String(overrides?.modelCode ?? '').trim()
-    const modelCode =
-        manualModel || pickProjectGenModelCodeFromVo(cfg, agentCode, agents)
+    const modelCode = manualModel || pickProjectGenModelCodeFromVo(cfg, agentCode, agents)
 
     return {
         agentCode,
@@ -337,7 +322,7 @@ function resolveProjectGenLlmSubmitFieldsFromVo(
 async function fetchProjectGenConfigVoBySceneCode(
     projectId: number,
     sceneCode: string,
-    options?: { force?: boolean }
+    options?: {force?: boolean}
 ): Promise<ProjectGenConfigVO | null> {
     const pid = Number(projectId)
     const code = String(sceneCode || '').trim()
@@ -354,13 +339,11 @@ export async function resolveProjectGenLlmSubmitFields(
     projectId: number | null | undefined,
     sceneCode: string,
     overrides?: Pick<ProjectGenFieldOverrides, 'agentCode' | 'modelCode'>,
-    options?: { force?: boolean }
-): Promise<{ agentCode: string; modelCode?: string }> {
+    options?: {force?: boolean}
+): Promise<{agentCode: string; modelCode?: string}> {
     const pid = Number(projectId)
     const cfg =
-        Number.isFinite(pid) && pid > 0
-            ? await fetchProjectGenConfigVoBySceneCode(pid, sceneCode, options)
-            : null
+        Number.isFinite(pid) && pid > 0 ? await fetchProjectGenConfigVoBySceneCode(pid, sceneCode, options) : null
     return resolveProjectGenLlmSubmitFieldsFromVo(cfg, overrides)
 }
 
@@ -375,19 +358,12 @@ export async function resolveProjectGenImageSubmitFields(
     aspectRatio?: string
 }> {
     const pid = Number(projectId)
-    const cfg =
-        Number.isFinite(pid) && pid > 0
-            ? await getProjectGenConfigBySceneCode(pid, sceneCode)
-            : null
+    const cfg = Number.isFinite(pid) && pid > 0 ? await getProjectGenConfigBySceneCode(pid, sceneCode) : null
 
-    const agentCode =
-        String(overrides?.agentCode ?? '').trim() || String(cfg?.agentCode ?? '').trim()
-    const modelCode =
-        String(overrides?.modelCode ?? '').trim() || String(cfg?.modelCode ?? '').trim()
-    const resolution =
-        String(overrides?.resolution ?? '').trim() || String(cfg?.resolution ?? '').trim()
-    const aspectRatio =
-        String(overrides?.aspectRatio ?? '').trim() || String(cfg?.aspectRatio ?? '').trim()
+    const agentCode = String(overrides?.agentCode ?? '').trim() || String(cfg?.agentCode ?? '').trim()
+    const modelCode = String(overrides?.modelCode ?? '').trim() || String(cfg?.modelCode ?? '').trim()
+    const resolution = String(overrides?.resolution ?? '').trim() || String(cfg?.resolution ?? '').trim()
+    const aspectRatio = String(overrides?.aspectRatio ?? '').trim() || String(cfg?.aspectRatio ?? '').trim()
 
     return {
         agentCode,
@@ -403,7 +379,7 @@ export async function resolveStoryboardGenConfigLlmFields(
     manualPick: boolean,
     manualAgentCode: string,
     manualModelCode: string
-): Promise<{ agentCode?: string; modelCode?: string }> {
+): Promise<{agentCode?: string; modelCode?: string}> {
     if (manualPick) {
         const agentCode = String(manualAgentCode || '').trim()
         const modelCode = String(manualModelCode || '').trim()
@@ -442,15 +418,18 @@ export async function buildParallelExtractSubmitPayload(
     for (const t of types) {
         const sceneCode = EXTRACT_PARALLEL_AGENT_BIZ_CATEGORY[t]
         const manualModel = String(manualModelCodes[t] || '').trim()
-        const cfg =
-            configList.find((row) => resolveProjectGenConfigSceneCode(row) === sceneCode) ?? null
-        const fields = resolveProjectGenLlmSubmitFieldsFromVo(
-            cfg,
-            manualModel ? {modelCode: manualModel} : undefined
-        )
+        const cfg = configList.find((row) => resolveProjectGenConfigSceneCode(row) === sceneCode) ?? null
+        const fields = resolveProjectGenLlmSubmitFieldsFromVo(cfg, manualModel ? {modelCode: manualModel} : undefined)
         if (!fields.agentCode) {
-            const label = t === 'scene' ? translateGlobal('components.supporting.utils.project.gen.config.9b3f6f21') : t === 'character' ? translateGlobal('components.supporting.utils.project.gen.config.f07d3c17') : translateGlobal('components.supporting.utils.project.gen.config.fc405cb4')
-            throw new Error(translateGlobal('components.supporting.utils.project.gen.config.b208cba0', {p0: (label) ?? ''}))
+            const label =
+                t === 'scene'
+                    ? translateGlobal('components.supporting.utils.project.gen.config.9b3f6f21')
+                    : t === 'character'
+                      ? translateGlobal('components.supporting.utils.project.gen.config.f07d3c17')
+                      : translateGlobal('components.supporting.utils.project.gen.config.fc405cb4')
+            throw new Error(
+                translateGlobal('components.supporting.utils.project.gen.config.b208cba0', {p0: label ?? ''})
+            )
         }
         agentCodes[t] = fields.agentCode
         if (fields.modelCode) modelCodesOut[t] = fields.modelCode

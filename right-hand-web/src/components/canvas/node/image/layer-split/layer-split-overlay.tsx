@@ -16,32 +16,35 @@ import {
 } from '@/utils/studio/layer-split'
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
-export function LayerSplitOverlay({layout}: { layout: MaskSurfaceLayout }) {
+export function LayerSplitOverlay({layout}: {layout: MaskSurfaceLayout}) {
     const translate = useTranslation()
     const surfaceRef = useRef<HTMLDivElement>(null)
     const session = useUiStore((state) => state.layerSplitSession)
     const patchLayerSplitSession = useUiStore((state) => state.patchLayerSplitSession)
-    const dragStart = useRef<{ x: number; y: number } | null>(null)
+    const dragStart = useRef<{x: number; y: number} | null>(null)
     const resizeRef = useRef<{
         regionId: string
         handle: LayerSplitHandle
-        origin: { x: number; y: number; w: number; h: number }
+        origin: {x: number; y: number; w: number; h: number}
     } | null>(null)
-    const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+    const [draft, setDraft] = useState<{x: number; y: number; w: number; h: number} | null>(null)
     const [resizeDraft, setResizeDraft] = useState<{
         regionId: string
-        rect: { x: number; y: number; w: number; h: number }
+        rect: {x: number; y: number; w: number; h: number}
     } | null>(null)
 
-    const toNorm = useCallback((clientX: number, clientY: number) => {
-        const bounds = surfaceRef.current?.getBoundingClientRect() ?? layout
-        const x = (clientX - bounds.left) / Math.max(bounds.width, 1)
-        const y = (clientY - bounds.top) / Math.max(bounds.height, 1)
-        return {
-            x: Math.max(0, Math.min(1, x)),
-            y: Math.max(0, Math.min(1, y))
-        }
-    }, [layout])
+    const toNorm = useCallback(
+        (clientX: number, clientY: number) => {
+            const bounds = surfaceRef.current?.getBoundingClientRect() ?? layout
+            const x = (clientX - bounds.left) / Math.max(bounds.width, 1)
+            const y = (clientY - bounds.top) / Math.max(bounds.height, 1)
+            return {
+                x: Math.max(0, Math.min(1, x)),
+                y: Math.max(0, Math.min(1, y))
+            }
+        },
+        [layout]
+    )
 
     if (!session) return null
 
@@ -76,18 +79,16 @@ export function LayerSplitOverlay({layout}: { layout: MaskSurfaceLayout }) {
             onPointerUp={() => {
                 if (resizeRef.current) {
                     const current = resizeRef.current
-                    const rect = resizeDraft?.regionId === current.regionId
-                        ? resizeDraft.rect
-                        : current.origin
+                    const rect = resizeDraft?.regionId === current.regionId ? resizeDraft.rect : current.origin
                     resizeRef.current = null
                     setResizeDraft(null)
                     if (!isLayerSplitRectMeaningful(rect)) return
                     const latest = useUiStore.getState().layerSplitSession
                     if (!latest) return
                     patchLayerSplitSession({
-                        regions: latest.regions.map((region) => (
+                        regions: latest.regions.map((region) =>
                             region.id === current.regionId ? {...region, rect} : region
-                        )),
+                        ),
                         activeRegionId: current.regionId
                     })
                     return
@@ -115,8 +116,9 @@ export function LayerSplitOverlay({layout}: { layout: MaskSurfaceLayout }) {
             }}
         >
             {session.regions.length === 0 && !draft ? (
-                <div
-                    className="layer-split-tip">{translate('components.canvas.node.image.layer.split.layer.split.overlay.9f75191c')}</div>
+                <div className="layer-split-tip">
+                    {translate('components.canvas.node.image.layer.split.layer.split.overlay.9f75191c')}
+                </div>
             ) : null}
             {session.regions.map((region) => {
                 const active = region.id === session.activeRegionId
@@ -139,31 +141,38 @@ export function LayerSplitOverlay({layout}: { layout: MaskSurfaceLayout }) {
                     >
                         {active
                             ? LAYER_SPLIT_HANDLES.map((handle) => (
-                                <button
-                                    key={handle}
-                                    type="button"
-                                    aria-label={translate('components.canvas.node.image.layer.split.layer.split.overlay.c121bbc1', {p0: (handle) ?? ''})}
-                                    className={`layer-split-rect__handle is-${handle}`}
-                                    onPointerDown={(event) => {
-                                        event.preventDefault()
-                                        event.stopPropagation()
-                                        const latest = useUiStore.getState().layerSplitSession
-                                        if (!latest) return
-                                        patchLayerSplitSession(pushLayerSplitHistory({
-                                            ...latest,
-                                            activeRegionId: region.id
-                                        }))
-                                        resizeRef.current = {
-                                            regionId: region.id,
-                                            handle,
-                                            origin: {...region.rect}
-                                        }
-                                        setResizeDraft({regionId: region.id, rect: {...region.rect}})
-                                        const root = (event.currentTarget as HTMLElement).closest('.layer-split-surface') as HTMLElement | null
-                                        root?.setPointerCapture(event.pointerId)
-                                    }}
-                                />
-                            ))
+                                  <button
+                                      key={handle}
+                                      type="button"
+                                      aria-label={translate(
+                                          'components.canvas.node.image.layer.split.layer.split.overlay.c121bbc1',
+                                          {p0: handle ?? ''}
+                                      )}
+                                      className={`layer-split-rect__handle is-${handle}`}
+                                      onPointerDown={(event) => {
+                                          event.preventDefault()
+                                          event.stopPropagation()
+                                          const latest = useUiStore.getState().layerSplitSession
+                                          if (!latest) return
+                                          patchLayerSplitSession(
+                                              pushLayerSplitHistory({
+                                                  ...latest,
+                                                  activeRegionId: region.id
+                                              })
+                                          )
+                                          resizeRef.current = {
+                                              regionId: region.id,
+                                              handle,
+                                              origin: {...region.rect}
+                                          }
+                                          setResizeDraft({regionId: region.id, rect: {...region.rect}})
+                                          const root = (event.currentTarget as HTMLElement).closest(
+                                              '.layer-split-surface'
+                                          ) as HTMLElement | null
+                                          root?.setPointerCapture(event.pointerId)
+                                      }}
+                                  />
+                              ))
                             : null}
                     </div>
                 )

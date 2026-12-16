@@ -1,9 +1,6 @@
 import type {CanvasNode, FlowEdge} from '@/types'
 
-export function patchGeneratingEdges(
-    edges: FlowEdge[],
-    nodes: CanvasNode[]
-): FlowEdge[] {
+export function patchGeneratingEdges(edges: FlowEdge[], nodes: CanvasNode[]): FlowEdge[] {
     const generating = new Set(
         nodes
             .filter((node) => node.data.status === 'generating' || node.data.status === 'queued')

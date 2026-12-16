@@ -29,10 +29,7 @@ export function useHorizontalScrollTabs() {
         if (!el) return
         const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
         const step = el.clientWidth
-        const nextLeft =
-            direction > 0
-                ? Math.min(el.scrollLeft + step, maxScroll)
-                : Math.max(el.scrollLeft - step, 0)
+        const nextLeft = direction > 0 ? Math.min(el.scrollLeft + step, maxScroll) : Math.max(el.scrollLeft - step, 0)
         el.scrollTo({left: nextLeft, behavior: 'smooth'})
     }, [])
 

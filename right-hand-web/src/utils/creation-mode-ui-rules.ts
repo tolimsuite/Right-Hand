@@ -20,11 +20,7 @@ export const PRO_MODE_NO_STORYBOARD_IMAGE_TIP_KEY =
 
 const CREATION_MODES_SKIP_STORYBOARD_IMAGE = new Set<CreationModeValue>(['pro', 'multi'])
 
-const CREATION_MODES_DISABLED_FOR_MONOLOGUE = new Set<CreationModeValue>([
-    'pro',
-    'multi',
-    'auto_grid'
-])
+const CREATION_MODES_DISABLED_FOR_MONOLOGUE = new Set<CreationModeValue>(['pro', 'multi', 'auto_grid'])
 
 export function normalizeCreationMode(creationMode?: string | null): CreationModeValue {
     const mode = String(creationMode || 'i2v').trim()
@@ -65,10 +61,7 @@ export function isMonologueScriptType(scriptType?: string | null): boolean {
     return t === 'monologue' || t === 'live-commentary'
 }
 
-export function isCreationModeDisabledForScriptType(
-    creationMode?: string | null,
-    scriptType?: string | null
-): boolean {
+export function isCreationModeDisabledForScriptType(creationMode?: string | null, scriptType?: string | null): boolean {
     if (!isMonologueScriptType(scriptType)) return false
     return CREATION_MODES_DISABLED_FOR_MONOLOGUE.has(normalizeCreationMode(creationMode))
 }
@@ -113,10 +106,7 @@ export function isScriptTypeLockedToPlot(creationMode?: string | null): boolean 
     return mode === 'pro' || mode === 'auto_grid'
 }
 
-export function isStoryboardVideoTabVisible(
-    tab: StoryboardVideoModalTabKey,
-    creationMode?: string | null
-): boolean {
+export function isStoryboardVideoTabVisible(tab: StoryboardVideoModalTabKey, creationMode?: string | null): boolean {
     if (tab === 'startEndFrame') return true
     if (tab === 'imageToVideo') return showStoryboardImageToVideoTab(creationMode)
     if (tab === 'multiParam') return showStoryboardMultiParamVideoTab(creationMode)
@@ -146,10 +136,7 @@ export function resolveStoryboardVideoModelFuncCodes(creationMode?: string | nul
     }
     if (showStoryboardMultiParamVideoTab(creationMode)) {
         if (normalizeCreationMode(creationMode) === 'pro') {
-            codes.push(
-                AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_MULTI_PRO,
-                AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO
-            )
+            codes.push(AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO_MULTI_PRO, AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO)
         } else {
             codes.push(AI_MODEL_FUNC_CODE.STORYBOARD_VIDEO)
         }
@@ -164,32 +151,21 @@ export function resolveStoryboardVideoModelFuncCodes(creationMode?: string | nul
 export function resolveStoryboardVideoAgentBizCategories(creationMode?: string | null): string[] {
     const codes: string[] = []
     if (showStoryboardImageToVideoTab(creationMode)) {
-        codes.push(
-            STORYBOARD_VIDEO_IMAGE_AGENT_BIZ_CATEGORY,
-            STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_BIZ_CATEGORY
-        )
+        codes.push(STORYBOARD_VIDEO_IMAGE_AGENT_BIZ_CATEGORY, STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_BIZ_CATEGORY)
     }
     if (showStoryboardMultiParamVideoTab(creationMode)) {
         codes.push(STORYBOARD_VIDEO_AGENT_BIZ_CATEGORY, STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY)
     }
     if (showStoryboardGridVideoTab(creationMode)) {
-        codes.push(
-            STORYBOARD_VIDEO_GRID_AGENT_BIZ_CATEGORY,
-            STORYBOARD_VIDEO_PROMPT_GRID_AGENT_BIZ_CATEGORY
-        )
+        codes.push(STORYBOARD_VIDEO_GRID_AGENT_BIZ_CATEGORY, STORYBOARD_VIDEO_PROMPT_GRID_AGENT_BIZ_CATEGORY)
     }
     return uniqueTrimmedCodes(codes)
 }
 
-export function resolveBatchStoryboardVideoAgentBizCategories(
-    creationMode?: string | null
-): string[] {
+export function resolveBatchStoryboardVideoAgentBizCategories(creationMode?: string | null): string[] {
     const tab = resolvePrimaryStoryboardVideoTab(creationMode)
     if (tab === 'multiParam') {
-        return uniqueTrimmedCodes([
-            STORYBOARD_VIDEO_AGENT_BIZ_CATEGORY,
-            STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY
-        ])
+        return uniqueTrimmedCodes([STORYBOARD_VIDEO_AGENT_BIZ_CATEGORY, STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY])
     }
     if (tab === 'gridVideo') {
         return uniqueTrimmedCodes([

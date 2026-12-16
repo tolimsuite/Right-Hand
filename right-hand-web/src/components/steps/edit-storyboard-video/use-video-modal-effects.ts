@@ -229,9 +229,7 @@ export function useVideoModalEffects(ctx: VideoModalCtx, deps: EffectDeps): void
 
     const canToggleVideoPreviewWithSpace =
         deps.open && ctx.currentSceneVideos().some((video: any) => Boolean(video?.url))
-    useVideoPlaybackSpaceShortcut(canToggleVideoPreviewWithSpace, () =>
-        ctx.toggleSelectedVideoPreviewPlayback()
-    )
+    useVideoPlaybackSpaceShortcut(canToggleVideoPreviewWithSpace, () => ctx.toggleSelectedVideoPreviewPlayback())
 
     useCreateFlowScopeChangedResume(() => {
         if (!ctx.props().open) return

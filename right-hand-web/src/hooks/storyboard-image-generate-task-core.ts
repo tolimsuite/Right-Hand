@@ -45,42 +45,35 @@ export function parseCompleteData(raw: unknown): {
         typeof o.imageUrl === 'string' && o.imageUrl.trim()
             ? o.imageUrl.trim()
             : typeof o.ossUrl === 'string' && o.ossUrl.trim()
-                ? o.ossUrl.trim()
-                : null
+              ? o.ossUrl.trim()
+              : null
 
     const ridRaw = o.recordId ?? o.genRecordId ?? o.imageId ?? o.id
-    const recordId =
-        ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
+    const recordId = ridRaw != null && Number.isFinite(Number(ridRaw)) && Number(ridRaw) > 0 ? Number(ridRaw) : null
 
-    const items: ImageResultItem[] = Array.isArray(o.items)
-        ? (o.items as ImageResultItem[])
-        : []
+    const items: ImageResultItem[] = Array.isArray(o.items) ? (o.items as ImageResultItem[]) : []
 
     const recordIds = Array.isArray(o.recordIds)
-        ? o.recordIds
-            .map((id) => Number(id))
-            .filter((id) => Number.isFinite(id) && id > 0)
+        ? o.recordIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
         : []
 
     const successCount =
         typeof o.successCount === 'number' && Number.isFinite(o.successCount)
             ? o.successCount
             : typeof o.totalShots === 'number' && Number.isFinite(o.totalShots)
-                ? o.totalShots
-                : undefined
+              ? o.totalShots
+              : undefined
     const totalCount =
         typeof o.totalCount === 'number' && Number.isFinite(o.totalCount)
             ? o.totalCount
             : typeof o.totalShots === 'number' && Number.isFinite(o.totalShots)
-                ? o.totalShots
-                : undefined
+              ? o.totalShots
+              : undefined
 
     const resolvedRecordId =
         recordId ??
         (recordIds.length ? recordIds[recordIds.length - 1] : null) ??
-        (items.length
-            ? Number(items[items.length - 1]?.recordId ?? items[items.length - 1]?.imageId) || null
-            : null)
+        (items.length ? Number(items[items.length - 1]?.recordId ?? items[items.length - 1]?.imageId) || null : null)
 
     return {
         imageUrl,
@@ -103,8 +96,7 @@ export async function fetchRecordFileUrl(
         const row = rows.find((r) => Number(r.id) === recordId)
         const url = String(row?.fileUrl ?? '').trim()
         if (url) return url
-    } catch {
-    }
+    } catch {}
     return null
 }
 
@@ -123,28 +115,25 @@ export type StoryboardImageGenerateProgress = {
 
 export type StoryboardImageGenerateResult =
     | {
-    ok: true
-    taskId: number
-    recordId: number | null
-    recordIds?: number[]
-    imageUrl: string | null
-    items?: ImageResultItem[]
-}
-    | { ok: false; errorMessage: string; deferred?: boolean }
+          ok: true
+          taskId: number
+          recordId: number | null
+          recordIds?: number[]
+          imageUrl: string | null
+          items?: ImageResultItem[]
+      }
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export type StoryboardImageBatchGenerateResult =
-    | { ok: true; taskId: number; partial?: boolean; submitWarning?: string }
-    | { ok: false; errorMessage: string; deferred?: boolean }
+    | {ok: true; taskId: number; partial?: boolean; submitWarning?: string}
+    | {ok: false; errorMessage: string; deferred?: boolean}
 
 export function isStoryboardImageTaskOngoingStatus(status: unknown): boolean {
-    const st = String(status ?? '').trim().toUpperCase()
+    const st = String(status ?? '')
+        .trim()
+        .toUpperCase()
     return (
-        st === 'PENDING' ||
-        st === 'PROCESSING' ||
-        st === 'QUEUED' ||
-        st === 'RUNNING' ||
-        st === 'WAITING' ||
-        st === '0'
+        st === 'PENDING' || st === 'PROCESSING' || st === 'QUEUED' || st === 'RUNNING' || st === 'WAITING' || st === '0'
     )
 }
 
@@ -190,7 +179,9 @@ export async function buildStoryboardImageSuccess(payload: {
         ok: true,
         taskId,
         recordId: resolvedRecordId,
-        recordIds: scopedItems.length ? scopedItems.map(item => Number(item.recordId ?? item.imageId)) : parsed.recordIds,
+        recordIds: scopedItems.length
+            ? scopedItems.map((item) => Number(item.recordId ?? item.imageId))
+            : parsed.recordIds,
         imageUrl,
         items: scopedItems.length ? scopedItems : parsed.items.length ? parsed.items : undefined
     }
@@ -254,15 +245,11 @@ export function emitStoryboardImageCompleteProgress(
         parsed.recordId ??
         payload.fallbackRecordId ??
         (scopedItems.length
-            ? Number(
-            scopedItems[scopedItems.length - 1]?.recordId ?? scopedItems[scopedItems.length - 1]?.imageId
-        ) || null
+            ? Number(scopedItems[scopedItems.length - 1]?.recordId ?? scopedItems[scopedItems.length - 1]?.imageId) ||
+              null
             : null)
     const items = scopedItems.length ? scopedItems : parsed.items
-    const storyboardId =
-        payload.storyboardId > 0
-            ? payload.storyboardId
-            : Number(items[0]?.storyboardId) || 0
+    const storyboardId = payload.storyboardId > 0 ? payload.storyboardId : Number(items[0]?.storyboardId) || 0
 
     if (!recordId && !items.length && !parsed.imageUrl && parsed.successCount == null) {
         return
@@ -308,7 +295,10 @@ export async function resultFromTaskDetail(
         if (st === 'PARTIAL_FAILED') {
             return {
                 ok: false,
-                errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.99eefc06'))
+                errorMessage: String(
+                    d.errorMessage ||
+                        translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.99eefc06')
+                )
             }
         }
         return {
@@ -325,7 +315,10 @@ export async function resultFromTaskDetail(
     if (st === 'FAILED') {
         return {
             ok: false,
-            errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.f133f05a'))
+            errorMessage: String(
+                d.errorMessage ||
+                    translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.f133f05a')
+            )
         }
     }
     return null
@@ -337,11 +330,13 @@ export function validateSubmitItems(submitted: StoryboardGenerateImageData): str
     const accepted = items.filter((item) => item.accepted)
     const rejected = items.filter((item) => !item.accepted)
     if (accepted.length === 0) {
-        return rejected
-            .map((item) => item.reason)
-            .filter(Boolean)
-            .join(translateGlobal('components.shared.9b091a81'))
-            || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.38a7a2a9')
+        return (
+            rejected
+                .map((item) => item.reason)
+                .filter(Boolean)
+                .join(translateGlobal('components.shared.9b091a81')) ||
+            translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.38a7a2a9')
+        )
     }
     return null
 }
@@ -353,7 +348,7 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
         onProgress?: (progress: StoryboardImageGenerateProgress) => void
     }) => Promise<StoryboardImageBatchGenerateResult>
     onProgress?: (p: StoryboardImageGenerateProgress) => void
-    onSubmitted?: (p: { taskId: number }) => void
+    onSubmitted?: (p: {taskId: number}) => void
     progressMessage: string
     submitErrorMessage: string
 }): Promise<StoryboardImageBatchGenerateResult> {
@@ -363,7 +358,7 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
     try {
         submitted = await submit()
     } catch (e: unknown) {
-        const err = e as { msg?: string; message?: string }
+        const err = e as {msg?: string; message?: string}
         const msg = String(err?.msg || err?.message || submitErrorMessage)
         openRechargeModalFromInsufficientBalance(msg)
         return {ok: false, errorMessage: msg}
@@ -386,7 +381,8 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
             .join(translateGlobal('components.shared.9b091a81'))
         return {
             ok: false,
-            errorMessage: reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.d8affc76')
+            errorMessage:
+                reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.d8affc76')
         }
     }
 

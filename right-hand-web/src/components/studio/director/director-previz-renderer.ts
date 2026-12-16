@@ -1,8 +1,8 @@
-import {PREVIZ_DIRECTOR_VIEW_ID} from "@/utils/previz/native-cameras"
-import {directorActorHeight} from "@/utils/studio/director-scene-units"
+import {PREVIZ_DIRECTOR_VIEW_ID} from '@/utils/previz/native-cameras'
+import {directorActorHeight} from '@/utils/studio/director-scene-units'
 import type {Object3D, Quaternion} from 'three'
 import {PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer} from 'three'
-import type {DirectorCamera, DirectorSceneData} from "@/types"
+import type {DirectorCamera, DirectorSceneData} from '@/types'
 import {resolveDirectorRecordCamera} from '@/utils/studio/director-record-camera'
 import {applyDirectorPlaybackTransforms} from './director-video-export'
 import {useDirectorPlaybackStore} from './director-playback-store'
@@ -29,19 +29,23 @@ interface DirectorRuntimeTransformSnapshot {
 
 function snapshotDirectorRuntimeTransforms(runtime: DirectorRuntime): DirectorRuntimeTransformSnapshot {
     const snapshots: DirectorObjectTransformSnapshot[] = []
-    const capture = (object: Object3D) => snapshots.push({
-        object,
-        position: object.position.clone(),
-        quaternion: object.quaternion.clone(),
-        scale: object.scale.clone(),
-    })
+    const capture = (object: Object3D) =>
+        snapshots.push({
+            object,
+            position: object.position.clone(),
+            quaternion: object.quaternion.clone(),
+            scale: object.scale.clone()
+        })
     runtime.objectRoot.traverse(capture)
     runtime.cameraRoot.traverse(capture)
     capture(runtime.shotCamera)
     return {objects: snapshots, shotCameraFov: runtime.shotCamera.fov}
 }
 
-function restoreDirectorRuntimeTransforms(runtime: DirectorRuntime, snapshot: DirectorRuntimeTransformSnapshot | null): void {
+function restoreDirectorRuntimeTransforms(
+    runtime: DirectorRuntime,
+    snapshot: DirectorRuntimeTransformSnapshot | null
+): void {
     if (!snapshot) return
     snapshot.objects.forEach(({object, position, quaternion, scale}) => {
         object.position.copy(position)
@@ -75,7 +79,7 @@ export class DirectorPrevizRenderer {
         this.controls = new DirectorFixedCameraControls(this.camera, this.previewCanvas, {
             onStart: interaction.onStart,
             onChange: interaction.onCameraChange,
-            onEnd: interaction.onEnd,
+            onEnd: interaction.onEnd
         })
     }
 
@@ -111,7 +115,13 @@ export class DirectorPrevizRenderer {
         return changed
     }
 
-    drawInteractive(runtime: DirectorRuntime, scene: DirectorSceneData, time: number, nameplates: boolean, showGrid = false): void {
+    drawInteractive(
+        runtime: DirectorRuntime,
+        scene: DirectorSceneData,
+        time: number,
+        nameplates: boolean,
+        showGrid = false
+    ): void {
         this.drawFrame(runtime, scene, time, nameplates ? this.nameplateCanvas : null, false, showGrid)
     }
 
@@ -121,12 +131,20 @@ export class DirectorPrevizRenderer {
         time: number,
         mode: 'active_camera' | 'director',
         nameplates: boolean,
-        modelingCameraId?: string,
+        modelingCameraId?: string
     ) {
         const camera =
             mode === 'director' ? (scene.directorCamera ?? scene.camera) : resolveDirectorRecordCamera(scene, time)
         this.syncPassiveCamera(camera)
-        this.drawFrame(runtime, scene, time, nameplates ? this.canvas : null, true, false, mode === 'active_camera' ? modelingCameraId : undefined)
+        this.drawFrame(
+            runtime,
+            scene,
+            time,
+            nameplates ? this.canvas : null,
+            true,
+            false,
+            mode === 'active_camera' ? modelingCameraId : undefined
+        )
     }
 
     dispose() {
@@ -150,7 +168,7 @@ export class DirectorPrevizRenderer {
         nameplateCanvas: HTMLCanvasElement | null,
         applyPlayback: boolean,
         showGrid: boolean,
-        modelingCameraId?: string,
+        modelingCameraId?: string
     ): void {
         const transformSnapshot = applyPlayback ? snapshotDirectorRuntimeTransforms(runtime) : null
         const environmentTime = runtime.environment.time
@@ -160,7 +178,7 @@ export class DirectorPrevizRenderer {
             runtime.selectionRoot,
             runtime.poseGizmo.root,
             runtime.transformControls.getHelper(),
-            runtime.poseRotateGizmo.controls.getHelper(),
+            runtime.poseRotateGizmo.controls.getHelper()
         ]
         if (!showGrid) helpers.push(runtime.grid)
         const visible = helpers.map((o) => o.visible)
@@ -173,19 +191,20 @@ export class DirectorPrevizRenderer {
                     objectRoot: runtime.objectRoot,
                     cameraRoot: runtime.cameraRoot,
                     shotCamera: runtime.shotCamera,
-                    editingObjectId: useDirectorPlaybackStore.getState().editingObjectId,
+                    editingObjectId: useDirectorPlaybackStore.getState().editingObjectId
                 })
             }
             helpers.forEach((o) => {
                 o.visible = false
             })
             this.camera.lookAt(this.renderTarget)
-            this.camera.rotateZ(this.cameraRoll * Math.PI / 180)
+            this.camera.rotateZ((this.cameraRoll * Math.PI) / 180)
             this.renderer.toneMapping = runtime.renderer.toneMapping
             this.renderer.toneMappingExposure = runtime.renderer.toneMappingExposure
-            const renderCamera = modelingCameraId === PREVIZ_DIRECTOR_VIEW_ID
-                ? runtime.editorCamera
-                : runtime.modelingCameras.get(modelingCameraId ?? '') ?? this.camera
+            const renderCamera =
+                modelingCameraId === PREVIZ_DIRECTOR_VIEW_ID
+                    ? runtime.editorCamera
+                    : (runtime.modelingCameras.get(modelingCameraId ?? '') ?? this.camera)
             this.renderer.render(runtime.scene, renderCamera)
             const output = applyPlayback ? this.canvas : nameplateCanvas
             const ctx = output?.getContext('2d')
@@ -193,7 +212,7 @@ export class DirectorPrevizRenderer {
             ctx.clearRect(0, 0, output.width, output.height)
             if (applyPlayback) ctx.drawImage(this.previewCanvas, 0, 0)
             if (nameplateCanvas) {
-                const objects = new Map(runtime.objectRoot.children.map(object => [object.userData.objectId, object]))
+                const objects = new Map(runtime.objectRoot.children.map((object) => [object.userData.objectId, object]))
                 for (const actor of scene.objects) {
                     if (actor.kind !== 'actor' || actor.visible === false) continue
                     const p = new Vector3(...actor.transform.position)
