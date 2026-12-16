@@ -1,0 +1,42 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+    id 'java'
+}
+
+springBoot {
+    mainClass = 'com.righthand.server.RightHandApplication'
+}
+
+dependencies {
+    implementation platform(libs.spring.boot.dependencies)
+    implementation project(':right-hand-support')
+    implementation project(':right-hand-communal')
+    implementation project(':right-hand-core')
+    implementation project(':right-hand-identity')
+    implementation project(':right-hand-project')
+    implementation project(':right-hand-canvas')
+    implementation project(':right-hand-model')
+    implementation project(':right-hand-asset')
+    implementation project(':right-hand-billing')
+    implementation project(':right-hand-generation')
+    implementation project(':right-hand-assistant')
+    implementation project(':right-hand-studio')
+    implementation project(':right-hand-skill')
+    implementation project(':right-hand-audit')
+    implementation project(':right-hand-notification')
+    implementation project(':right-hand-realtime')
+    implementation project(':right-hand-sandbox')
+    implementation project(':right-hand-runtime')
+    implementation project(':right-hand-compute')
+    implementation project(':right-hand-admin')
+    implementation libs.spring.boot.starter.actuator
+    implementation libs.spring.boot.starter.websocket
+    implementation libs.springdoc.openapi.starter.webmvc.ui
+    runtimeOnly libs.postgresql
+    runtimeOnly project(':right-hand-provider:right-hand-provider-openai')
+    runtimeOnly project(':right-hand-provider:right-hand-provider-tokenhub')
+
+    testImplementation libs.spring.boot.webmvc.test
+    testImplementation libs.spring.security.test
+    testRuntimeOnly libs.h2
+}
