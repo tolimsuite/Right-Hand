@@ -20,9 +20,9 @@ that handles identity, credentials, secrets, or authorization decisions.
 
 ## Current State
 
-- No authentication or authorization implementation exists. Record the identity model and
-  permission model in `AGENTS.md` when they land, and apply the authentication rules from that
-  point on.
+- BrainID is the identity provider; `right-hand-identity` validates its JWT access tokens and owns
+  local roles, permissions, and policy checks. Resource-owning domains enforce ownership and
+  workspace access. Record permission-model changes in `AGENTS.md` in the same change.
 
 ## Secrets
 

@@ -10,11 +10,180 @@ directory.
 - Right-Hand is an AI canvas platform. The product scope covers canvas editing and operation
   sync, task orchestration and progress delivery, model channels and media generation, agent
   tools and memory, authentication, and operations.
-- The previous implementation was removed intentionally in the `refactor` reset. The repository
-  currently contains only this instruction set; the old code remains in git history and is not
-  the current design.
+- The previous implementation was removed intentionally in the `refactor` reset. The old code
+  remains in git history and is not the current design.
 - Do not rebuild the old architecture from history. When the implementation is re-established,
   record the chosen architecture here before or in the same change that introduces it.
+
+## Backend Architecture
+
+- The backend is a Gradle multi-project built from the repository root while the frontend remains
+  in `right-hand-web/`. The scaffold contains `right-hand-server`, `right-hand-support`,
+  `right-hand-communal`, `right-hand-core`, `right-hand-identity`, `right-hand-project`,
+  `right-hand-canvas`, `right-hand-model`, `right-hand-asset`, `right-hand-billing`,
+  `right-hand-generation`, `right-hand-assistant`, `right-hand-studio`, `right-hand-skill`,
+  `right-hand-audit`, `right-hand-notification`, `right-hand-realtime`, `right-hand-sandbox`,
+  `right-hand-runtime`, `right-hand-compute`, `right-hand-admin`,
+  `right-hand-provider/right-hand-provider-core`,
+  `right-hand-provider/right-hand-provider-openai`,
+  `right-hand-provider/right-hand-provider-tokenhub`, `api-docs`, and `deploy`. It contains build
+  configuration and module documentation plus the implemented backend slices.
+- Backend stack: Java 25, Spring Boot 4.2.0, Gradle 9.9.3, Spring MVC, Spring Security OAuth2
+  Resource Server and OAuth2 Client, Spring Data JPA (Hibernate 7.4.x), Liquibase XML, PostgreSQL runtime driver,
+  H2 for tests, and springdoc 3.2.1. The deployable entry point is
+  `com.righthand.server.RightHandApplication`; the root package is `com.righthand`.
+- The implemented backend covers BrainID JWT resource-server authentication with local
+  role/permission checks and browser authorization-code+PKCE login, projects and workspaces,
+  idempotent canvas operations with revision and change feed, model/provider catalog plus
+  channels/routing, pools, libraries, capabilities/bindings and provider operations/monitoring,
+  OpenAI-compatible image/text/media adapters, image generation tasks with retry/recovery and
+  resumable SSE progress streams, persisted resumable assistant delta streams and agent
+  planning/tools/approvals/memory plus assistant governance (budgets, input requests, artifacts,
+  source imports, quotes, commands), skill catalog/drafts/versions/dependencies/publication/
+  runtime SSE and the versioned runtime-agent/generic runtime module, studio works/episodes/
+  stage documents and TEXT/IMAGE/VIDEO/AUDIO/COMPOSITE generation jobs with writeback and
+  job-event SSE, billing holds/settlement/refunds plus quotes/multipliers/adjustments/refunds,
+  asset uploads/categories/audio/reference audio/style analysis/extraction and local/remote
+  storage with soft delete/restore/purge/GC, in-app notifications plus campaigns/notices and
+  signed leased webhook delivery, audit logs with filters/export/retention, ticket-authenticated
+  WebSocket signals with cluster outbox broadcast/history/presence/heartbeat, the realtime user
+  event center (event inbox + SSE + tickets), compute nodes/reservations/queues and
+  scene-assistant settings, and platform administration (settings/dictionaries/content
+  operations/content review/dashboard/diagnostics/task monitor).
+- `right-hand-server` is the only deployable application module. It owns HTTP and WebSocket entry
+  points, transport types and converters, security wiring, realtime connections, and scheduled-job
+  registration. Domain modules own use cases, domain rules, and persistence. Cross-module calls
+  use published services or domain events, never another module's persistence types, and domain
+  modules never depend on `right-hand-server`.
+- `right-hand-support` is the business-free shared technical foundation. `right-hand-core` owns
+  shared Spring infrastructure and security wiring and must not depend on business modules.
+- Provider adapters live under `right-hand-provider/` and depend only on
+  `right-hand-provider-core`. They translate provider protocols; task state, scheduling, billing,
+  and retry remain in business modules. `right-hand-generation` orchestrates generation through
+  the provider contracts.
+- Capability ownership: `right-hand-identity` owns BrainID integration, principal mapping, local
+  user profiles, roles, permissions, local user/role administration and authorization policy
+  checks. `right-hand-communal` holds thin cross-domain contracts; `right-hand-model` owns the
+  model catalog, capabilities, protocol bindings, channels, routing, model pools/libraries,
+  provider operations and request/monitoring read models; `right-hand-asset` owns files,
+  references, uploads, categories, audio/reference assets, style analysis and extraction;
+  `right-hand-billing` owns quotes, pricing multipliers, ledger, holds, settlement, refunds and
+  administrative adjustments (no payment-channel integration); `right-hand-assistant` owns
+  sessions, planning, approvals, budgets, input requests, artifacts, source imports, agent runs,
+  tools and memory; `right-hand-skill` owns skills, draft/version lifecycle, dependencies,
+  resources, publication settings, style analysis and run events; `right-hand-studio` owns
+  works, episodes and stage documents; `right-hand-runtime` owns versioned runtime agents,
+  bindings, catalog, grants and runtime runs; `right-hand-sandbox` owns Tencent Cloud Agent
+  Runtime (AgentSandbox, E2B-compatible) sessions, executions, code/command/file access,
+  lifecycle and expired-session cleanup and is consumed by the runtime agent loop;
+  `right-hand-compute` owns compute nodes, probes,
+  reservations, queues and scene-assistant settings; `right-hand-admin` owns platform
+  administration and operations (settings, dictionaries, content operations, content review,
+  dashboard, diagnostics and task monitor); `right-hand-audit` owns operation audit;
+  `right-hand-notification` owns in-app notifications, campaigns, notices and delivery;
+  `right-hand-realtime` owns WebSocket/SSE connections, the user event center, tickets and
+  cluster broadcast.
+- Supporting modules (`right-hand-audit`, `right-hand-realtime`) must not depend on business
+  domains. `right-hand-identity` also must not depend on business domains; resource-owning domains
+  may depend on its published identity and policy contracts. `right-hand-assistant` may
+  orchestrate domain APIs, but those domains must not depend on it. `right-hand-admin` is a
+  cross-domain administration/operations layer: it may depend on domain modules, but no domain
+  may depend on it. Its dashboard and task-monitor read models use read-only `JdbcTemplate`
+  aggregate queries; all writes go through domain services. Add modules only for concrete
+  capabilities and do not create empty source packages before code needs them.
+- Authentication is delegated to BrainID. BrainID is the sole identity provider: Right-Hand must
+  not build or duplicate login, registration, password recovery, password storage, verification
+  codes, or third-party login. `right-hand-identity` is the single module for the BrainID
+  OIDC/OAuth2 integration, principal mapping, local roles, permissions, and authorization policy
+  checks. Resource-scoped membership remains with its owning domain. It is not a local login
+  system. See `.agents/rules/authentication-session.md`.
+- Browser login uses BrainID authorization code with PKCE through Spring Security OAuth2 Client
+  when enabled. It creates no application-side HTTP session: the callback returns a verified
+  access token in a `no-store` response. Login state is one-time and persisted only to enforce
+  expiry and replay protection.
+
+## HTTP API and Errors
+
+- All business HTTP routes live under the versioned prefix `/api/v1` and derive it from
+  `com.righthand.server.api.ApiPaths`. Do not expose an unprefixed alias for a business route.
+- Successful resource responses return the representation directly, or a page object with
+  `items`, `page`, `size`, and `total`. Do not wrap successful responses in a `code`/`data`
+  envelope.
+- The single error envelope is `{code, message, traceId, fieldErrors}`, where `fieldErrors`
+  contains `{field, message}` entries. HTTP status carries the failure class. `X-Trace-Id` also
+  carries the request trace identifier. Do not add a second error shape.
+- SSE endpoints stream committed generation events and workspace changes with database as the
+  source of truth. They resume from `afterSeq` or `Last-Event-ID`. Assistant streaming completion
+  persists per-delta sequence numbers and provides a resumable run-event stream; client disconnect
+  cancels the active run and interrupts the provider stream. Realtime fan-out uses a database
+  outbox plus polling for cross-instance delivery (at-least-once; duplicates are possible).
+- WebSocket `/ws/realtime?ticket=...` uses a one-time, short-lived, channel-scoped ticket issued
+  after the normal REST authorization checks. Optional `afterSeq` replays recent signals from
+  the database outbox; connections maintain presence and heartbeat state. WebSocket messages carry
+  channel signals only and never expose entity or storage-key data.
+
+## Data and Migrations
+
+- PostgreSQL is the production relational store and H2 in PostgreSQL compatibility mode is used
+  by tests. Both are accessed through Spring Data JPA. Do not introduce another relational,
+  document, or vector store without recording a decision here first.
+- Liquibase XML is the only schema source. The master changelog is
+  `right-hand-communal/src/main/resources/db/right-hand-changelog-master.xml`; it includes
+  versioned `db/x.y.z-changelog.xml` files. Use `rh_changelog_table` and
+  `rh_changelog_lock_table` for Liquibase metadata. Never edit an applied changeset and do not
+  add ad-hoc SQL schema files.
+- Authentication is stateless request authentication: `right-hand-identity` validates BrainID
+  access tokens with the configured issuer, JWKS URI, and audience, then maps verified `iss` and
+  `sub` to a local user. New users receive the seeded `USER` role; configured bootstrap admin
+  subjects receive `ADMIN`. Local permissions become Spring Security authorities.
+- Migration `1.3.0` adds assistant runs, audit logs, notifications, the skill catalog and the
+  `audit:read`, `skill:read`, `skill:manage` permissions.
+- Migration `1.4.0` adds asset soft deletion and the `model:read` permission.
+- Migration `1.5.0` adds assistant agent fields/tool calls/memories, skill runs, notification
+  webhook delivery tables and the `skill:execute` permission.
+- Migration `1.6.0` adds assistant stream deltas, realtime signal outbox/presence tables, and
+  asset provider/purge fields plus cleanup cursors.
+- Migration `1.7.0` adds one-time browser login state and studio production works/episodes/stage
+  documents plus the `studio:read` and `studio:write` permissions.
+- Migration `1.8.0` adds studio generation jobs, skill resources/run steps/input values and
+  notification delivery lease fields.
+- Migration `1.9.0` adds studio generation job attempts, stage-application revisions and job
+  event records.
+- Migration `1.10.0` adds assistant governance and artifact tables (approvals, budgets, input
+  requests, artifacts/reviews/sources/adoptions, source imports/parts, commands, session events)
+  plus session soft deletion and the `assistant:admin` permission.
+- Migration `1.11.0` adds skill drafts/dependencies/run events/input requests/publication
+  settings/style analysis and the `right-hand-runtime` agent/version/binding/grant/run/event/
+  retirement tables; grants `skill:run:read`, `skill:moderate`, `runtime:read`,
+  `runtime:manage` and `runtime:execute`.
+- Migration `1.12.0` adds model capability/protocol/alias/connection/template/migration, pool,
+  library, channel/routing, provider-operation, balance-monitoring, request-log, health/queue,
+  function-config and token-dance tables plus model lifecycle columns and model permissions.
+- Migration `1.13.0` adds pricing multipliers, quotes, adjustments and refunds, extends the
+  balance log with reason/operator columns, and adds billing management permissions.
+- Migration `1.14.0` adds asset categories/tags/custom assets/style analysis/audio/reference
+  audio/voice library/extraction/storage-config tables and extends `rh_asset` metadata.
+- Migration `1.15.0` adds notification preferences, campaigns, campaign recipients and notices,
+  extends audit logs with an action column/filter support, and adds notification/audit manage
+  permissions.
+- Migration `1.16.0` adds the realtime user-event inbox/stream tables and realtime read/write
+  permissions.
+- Migration `1.17.0` adds compute nodes, probes, health, reservations, queues and scene-assistant
+  settings plus compute permissions.
+- Migration `1.18.0` adds admin settings, dictionaries, banners, FAQs, prompts, onboarding tours,
+  SEO pages, content reviews and diagnostics, and the `admin:manage` permission.
+- Migration `1.19.0` adds Tencent Agent Sandbox sessions and executions (`rh_sandbox_session`,
+  `rh_sandbox_execution`) plus the `sandbox:read`, `sandbox:write`, `sandbox:execute` and
+  `sandbox:manage` permissions.
+- Migration `1.20.0` adds nullable `assistant_run_id` to `rh_sandbox_session` so Assistant agent
+  runs can reuse a sandbox session without colliding with runtime-run links.
+- Asset bytes are stored under `right-hand.asset.storage-root` when
+  `right-hand.asset.download-enabled` is true. Metadata remains in `rh_asset`; never expose
+  storage keys through API responses. Assets created without local content return
+  `ASSET_CONTENT_NOT_FOUND` for content reads.
+- Asset downloads are capped by `right-hand.asset.max-download-bytes` (50 MiB default), may be
+  restricted by `right-hand.asset.allowed-hosts`, never auto-follow redirects, and remove their
+  stored file when the surrounding database transaction fails.
 
 ## Current State
 
@@ -138,17 +307,76 @@ directory.
   credit balance is fixed local experience data and does not call billing APIs. Login,
   registration, account settings, logout, recharge, and session components remain as source
   material only in `backup/` and are not imported or mounted.
-- No backend API, authentication, collaboration sync, remote task runtime, model pricing, or
-  production billing is wired. Canvas data is browser-local only.
+- The backend is a runnable Spring Boot multi-project. Implemented capabilities include BrainID
+  JWT authentication with local roles/permissions, browser authorization-code+PKCE login, local
+  user/role/permission administration, projects and idempotent canvas operations with change
+  feeds, model catalog with channels/routing/pools/libraries/licensing/skus and provider
+  operations/balance monitoring/request logs, OpenAI-compatible image/text/media adapters,
+  image generation tasks with retry/recovery and resumable SSE, assistant sessions/messages/
+  streaming runs/delta resume/agent planning/tools/approvals/memory plus governance (budgets,
+  input requests, artifacts, source imports, commands, quotes), skill catalog/versioning/drafts/
+  dependencies/publication/runtime SSE and the versioned runtime-agent/generic runtime module,
+  studio works/episodes/stage documents and TEXT/IMAGE/VIDEO/AUDIO/COMPOSITE generation jobs
+  with writeback and job-event SSE, billing holds/settlement/refunds plus quotes/multipliers/
+  adjustments/failure refunds, asset uploads/categories/audio/reference audio/style analysis/
+  extraction/storage config with soft delete/restore/purge/GC, in-app notifications plus
+  campaigns/notices/webhook delivery, audit logs with filters/export/retention, ticket-authenticated
+  WebSocket signals with cluster outbox broadcast/history/presence/heartbeat, the realtime user
+  event center (event inbox + SSE + tickets), compute nodes/reservations/queues and scene-assistant
+  settings, and platform administration (settings/dictionaries/content operations/content review/
+  dashboard/diagnostics/task monitor). The frontend still uses its anonymous browser-local canvas
+  and does not call backend endpoints.
+- Not yet implemented: frontend API integration (including wiring the browser login endpoints),
+  async vendor-specific media job polling, generated-media asset ingestion, and publication
+  marketplace workflows. The shipped `http-media-generation` adapter is synchronous.
+- Platform-domain extensions deliberately keep several external integrations as persisted
+  snapshots/state machines for now: vendor provider operations do not call external HTTP APIs,
+  asset style analysis and text extraction have no worker, compute probe/health observations are
+  submitted by an administrator rather than polled, and payments/recharges are out of scope per
+  explicit instruction.
+- The sandbox integration talks to Tencent Cloud Agent Runtime (AgentSandbox). In the default SDK
+  auth mode it uses the official Tencent Cloud Java SDK `com.tencentcloudapi:tencentcloud-sdk-java-ags`
+  (3.2.72, `AgsClient`) for the control plane: StartSandboxInstance, StopSandboxInstance,
+  PauseSandboxInstance, ResumeSandboxInstance, UpdateSandboxInstance, DescribeSandboxInstances and
+  AcquireSandboxInstanceToken, with credentials from TENCENTCLOUD_SECRET_ID /
+  TENCENTCLOUD_SECRET_KEY (/ optional TENCENTCLOUD_SESSION_TOKEN), region from TENCENT_AGS_REGION and
+  optional sdk-endpoint override. The legacy E2B API_KEY mode (TENCENT_AGS_API_KEY +
+  auth-mode=API_KEY, E2B-compatible control-plane REST) is retained for compatibility. Code execution
+  and file access use Tencent's E2B-compatible envd HTTP protocol (`{port}-{sandboxId}.{domain}`
+  `/execute` NDJSON and `/files`) because the official Java SDK does not cover envd; envd tokens
+  come from AcquireSandboxInstanceToken (or the API_KEY create/connect response) and are stored
+  server-side only. The integration is enabled with RIGHT_HAND_SANDBOX_ENABLED=true (SDK auth is the
+  default) (the API key is never stored or returned). When enabled, runtime AGENT runs create one
+  sandbox session per run and loop over JSON tool plans (`sandbox_run_code`, `sandbox_run_command`,
+  `sandbox_write_file`, `sandbox_read_file`) before terminating the session; when disabled, runtime
+  agents keep the single text-provider turn. When enabled, the Assistant agent also registers the
+  same four sandbox tools (resolved to an ACTIVE session linked by `assistant_run_id`) and terminates
+  its sessions after terminal run transitions; when disabled those tool beans are not registered.
+
+- Tencent Cloud TokenHub integration follows the aid-studio model-adapter pattern: generic
+  protocol adapters plus data-driven model protocol bindings, not one Java client per model.
+  The official SDK `com.tencentcloudapi:tencentcloud-sdk-java-tokenhub` (3.2.68) remains limited to
+  model catalog/online endpoint management (`DescribeModelList` / `DescribeModelEndpointList`) in
+  right-hand-model. Inference uses documented HTTP: protocol-level text adapters `tokenhub-chat`,
+  `tokenhub-responses`, `tokenhub-anthropic-messages`, and one configurable adapter
+  `tokenhub-configurable-http` for IMAGE/VIDEO/AUDIO media. `ModelCatalogService` loads the first
+  matching `rh_model_protocol_binding.definition_json` (model capability + resolved protocol) into
+  the image/media spec; the request carries it to the generic HTTP interpreter, which renders
+  request templates (context vars, defaults, `$each` for reference media), follows task id →
+  queryPath → status → resultUrlPaths with bounded polling, reads metadataPaths and maps errors
+  through TokenHubErrorMapper. Adding a TokenHub model means adding a definition row, not code.
+  Per-model TokenHub protocol classes introduced during development were removed. TextProvider
+  contract includes reasoningContent/tool_calls/usage, tool & sampling options, default stream
+  callbacks, retryAfter() and opt-in completeWithRetry/streamWithRetry; Image/Media requests carry
+  references/operation/parameters, and Image/Media exceptions expose retryAfter().
 - Tests cover graph mutations and connection failures, local Agent command proposals, local
   draft helpers, local studio prompt handoff, and core store transitions under
   `src/**/*.test.ts` and `src/**/*.test.tsx`.
 - The current frontend has no login, registration, password recovery, account settings, or
   authentication route guard, and no active logout or session controls; it uses an anonymous
-  local workspace.
-- Do not create speculative modules, packages, or directories ahead of a concrete need.
-- When the first implementation lands, record in this file: the stacks and versions, module or
-  package layout, entry points, and the exact verification commands.
+  local workspace. Any future sign-in must delegate to BrainID.
+- Do not create speculative modules, packages, or directories beyond the approved backend
+  scaffold and a concrete need.
 
 ## Language
 
@@ -181,8 +409,8 @@ either.
 
 ## Verification
 
-- Run the full verification from `right-hand-web/` after source, resource, contract, or build
-  changes:
+- Run the full frontend verification from `right-hand-web/` after source, resource, contract, or
+  build changes:
 
 ```text
 npm ci
@@ -198,6 +426,17 @@ npm ls antd
 - The component-only frontend currently registers no default page route. Once a page route is
   introduced, `npm run dev` must be used to confirm that the page loads without console errors
   when verifying UI wiring.
+- Run the full backend verification from the repository root after backend build or module
+  changes:
+
+```text
+./gradlew build
+```
+
+- Backend tests use H2 and Liquibase XML and do not require a live PostgreSQL or BrainID instance.
+  Live startup requires PostgreSQL and BrainID OIDC configuration (see
+  `right-hand-server/README.md`). Focused backend tests use
+  `./gradlew :right-hand-server:test --tests <fully-qualified-test>`.
 - Report only checks that actually ran. Never present a skipped or failed check as passing.
 - A task is done only when every applicable check passes or the user explicitly waives it.
 
