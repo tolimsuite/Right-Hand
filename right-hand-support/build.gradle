@@ -1,0 +1,7 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api platform(libs.spring.boot.dependencies)
+}

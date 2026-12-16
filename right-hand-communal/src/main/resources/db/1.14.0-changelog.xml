@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.14.0-asset-categories">
+        <createTable tableName="${rh_table_prefix}asset_category">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_category"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_id" type="BIGINT"/>
+            <column name="category_type" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_category" columnNames="owner_user_id, category_type, code" constraintName="uq_rh_asset_category_owner_type_code"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_category" baseColumnNames="parent_id" constraintName="fk_rh_asset_category_parent" referencedTableName="${rh_table_prefix}asset_category" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_category" indexName="idx_rh_asset_category_owner_type_parent">
+            <column name="owner_user_id"/>
+            <column name="category_type"/>
+            <column name="parent_id"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}asset_category" indexName="idx_rh_asset_category_parent">
+            <column name="parent_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-metadata">
+        <addColumn tableName="${rh_table_prefix}asset">
+            <column name="category_id" type="BIGINT"/>
+            <column name="original_file_name" type="VARCHAR(255)"/>
+            <column name="description" type="VARCHAR(1000)"/>
+            <column name="source" type="VARCHAR(32)" defaultValue="UPLOAD">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset" baseColumnNames="category_id" constraintName="fk_rh_asset_category" referencedTableName="${rh_table_prefix}asset_category" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset" indexName="idx_rh_asset_category">
+            <column name="category_id"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}asset" indexName="idx_rh_asset_owner_kind">
+            <column name="owner_user_id"/>
+            <column name="kind"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-tags">
+        <createTable tableName="${rh_table_prefix}asset_tag">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_tag"/>
+            </column>
+            <column name="asset_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tag" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_tag" columnNames="asset_id, tag" constraintName="uq_rh_asset_tag_asset_tag"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_tag" baseColumnNames="asset_id" constraintName="fk_rh_asset_tag_asset" referencedTableName="${rh_table_prefix}asset" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="${rh_table_prefix}asset_tag" indexName="idx_rh_asset_tag_tag">
+            <column name="tag"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-custom">
+        <createTable tableName="${rh_table_prefix}asset_custom">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_custom"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="asset_type" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="asset_name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="personality_desc" type="TEXT"/>
+            <column name="prompt_text" type="TEXT"/>
+            <column name="image_url" type="VARCHAR(1024)"/>
+            <column name="asset_id" type="BIGINT"/>
+            <column name="source_type" type="VARCHAR(20)" defaultValue="USER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="remark" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_custom" baseColumnNames="owner_user_id" constraintName="fk_rh_asset_custom_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_custom" baseColumnNames="asset_id" constraintName="fk_rh_asset_custom_asset" referencedTableName="${rh_table_prefix}asset" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_custom" indexName="idx_rh_asset_custom_owner_type">
+            <column name="owner_user_id"/>
+            <column name="asset_type"/>
+            <column name="deleted_at"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}asset_custom" indexName="idx_rh_asset_custom_asset">
+            <column name="asset_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-style-analysis">
+        <createTable tableName="${rh_table_prefix}asset_style_analysis">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_style_analysis"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="request_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="image_url" type="VARCHAR(1024)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="asset_name" type="VARCHAR(100)"/>
+            <column name="personality_desc" type="VARCHAR(500)"/>
+            <column name="prompt_text" type="VARCHAR(4000)"/>
+            <column name="remark" type="VARCHAR(500)"/>
+            <column name="error_message" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="finished_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_style_analysis" columnNames="owner_user_id, request_id" constraintName="uq_rh_asset_style_analysis_owner_request"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_style_analysis" baseColumnNames="owner_user_id" constraintName="fk_rh_asset_style_analysis_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_style_analysis" indexName="idx_rh_asset_style_analysis_owner_status">
+            <column name="owner_user_id"/>
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-audio">
+        <createTable tableName="${rh_table_prefix}asset_audio">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_audio"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="asset_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="project_id" type="BIGINT"/>
+            <column name="episode_id" type="BIGINT"/>
+            <column name="title" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="audio_url" type="VARCHAR(1024)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="audio_format" type="VARCHAR(16)"/>
+            <column name="content_type" type="VARCHAR(128)"/>
+            <column name="size_bytes" type="BIGINT"/>
+            <column name="duration_ms" type="BIGINT"/>
+            <column name="voice_name" type="VARCHAR(128)"/>
+            <column name="emotion" type="VARCHAR(32)"/>
+            <column name="source" type="VARCHAR(16)" defaultValue="UPLOAD">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_audio" columnNames="asset_id" constraintName="uq_rh_asset_audio_asset"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_audio" baseColumnNames="owner_user_id" constraintName="fk_rh_asset_audio_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_audio" baseColumnNames="asset_id" constraintName="fk_rh_asset_audio_asset" referencedTableName="${rh_table_prefix}asset" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_audio" indexName="idx_rh_asset_audio_owner_created">
+            <column name="owner_user_id"/>
+            <column name="deleted_at"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-reference-audio">
+        <createTable tableName="${rh_table_prefix}asset_reference_audio">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_reference_audio"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="asset_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="project_id" type="BIGINT"/>
+            <column name="episode_id" type="BIGINT"/>
+            <column name="audio_name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="audio_url" type="VARCHAR(1024)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="audio_format" type="VARCHAR(16)"/>
+            <column name="content_type" type="VARCHAR(128)"/>
+            <column name="file_size" type="BIGINT"/>
+            <column name="duration_ms" type="BIGINT"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_reference_audio" columnNames="asset_id" constraintName="uq_rh_asset_reference_audio_asset"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_reference_audio" baseColumnNames="owner_user_id" constraintName="fk_rh_asset_reference_audio_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_reference_audio" baseColumnNames="asset_id" constraintName="fk_rh_asset_reference_audio_asset" referencedTableName="${rh_table_prefix}asset" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_reference_audio" indexName="idx_rh_asset_reference_audio_owner_project">
+            <column name="owner_user_id"/>
+            <column name="project_id"/>
+            <column name="deleted_at"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-voice-library">
+        <createTable tableName="${rh_table_prefix}asset_voice">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_voice"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voice_code" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voice_name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="avatar_url" type="VARCHAR(1024)"/>
+            <column name="sample_url" type="VARCHAR(1024)"/>
+            <column name="language" type="VARCHAR(16)"/>
+            <column name="gender" type="VARCHAR(16)"/>
+            <column name="age_range" type="VARCHAR(16)"/>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="ENABLED">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_voice" columnNames="owner_user_id, voice_code" constraintName="uq_rh_asset_voice_owner_code"/>
+        <createIndex tableName="${rh_table_prefix}asset_voice" indexName="idx_rh_asset_voice_status_sort">
+            <column name="status"/>
+            <column name="deleted_at"/>
+            <column name="sort_order"/>
+        </createIndex>
+        <createTable tableName="${rh_table_prefix}asset_voice_tag">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_voice_tag"/>
+            </column>
+            <column name="voice_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tag_type" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tag_code" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tag_name" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_voice_tag" columnNames="voice_id, tag_type, tag_code" constraintName="uq_rh_asset_voice_tag_voice_type_code"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_voice_tag" baseColumnNames="voice_id" constraintName="fk_rh_asset_voice_tag_voice" referencedTableName="${rh_table_prefix}asset_voice" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="${rh_table_prefix}asset_voice_tag" indexName="idx_rh_asset_voice_tag_type_code">
+            <column name="tag_type"/>
+            <column name="tag_code"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-extraction-job">
+        <createTable tableName="${rh_table_prefix}asset_extraction_job">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_extraction_job"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="job_type" type="VARCHAR(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="project_id" type="BIGINT"/>
+            <column name="episode_id" type="BIGINT"/>
+            <column name="input_snapshot" type="TEXT"/>
+            <column name="result_data" type="TEXT"/>
+            <column name="error_code" type="VARCHAR(64)"/>
+            <column name="error_message" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="finished_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_extraction_job" baseColumnNames="owner_user_id" constraintName="fk_rh_asset_extraction_job_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}asset_extraction_job" indexName="idx_rh_asset_extraction_job_owner_created">
+            <column name="owner_user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}asset_extraction_job" indexName="idx_rh_asset_extraction_job_status_type">
+            <column name="status"/>
+            <column name="job_type"/>
+        </createIndex>
+        <createTable tableName="${rh_table_prefix}asset_extraction_generation">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_extraction_generation"/>
+            </column>
+            <column name="job_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="generation_task_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="item_key" type="VARCHAR(128)"/>
+            <column name="status" type="VARCHAR(20)" defaultValue="DISPATCHED">
+                <constraints nullable="false"/>
+            </column>
+            <column name="result_asset_id" type="BIGINT"/>
+            <column name="error_code" type="VARCHAR(64)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}asset_extraction_generation" columnNames="generation_task_id" constraintName="uq_rh_asset_extraction_generation_task"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}asset_extraction_generation" baseColumnNames="job_id" constraintName="fk_rh_asset_extraction_generation_job" referencedTableName="${rh_table_prefix}asset_extraction_job" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="${rh_table_prefix}asset_extraction_generation" indexName="idx_rh_asset_extraction_generation_job">
+            <column name="job_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-storage-config">
+        <createTable tableName="${rh_table_prefix}asset_storage_config">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_asset_storage_config"/>
+            </column>
+            <column name="provider" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="local_root" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="remote_base_url" type="VARCHAR(1024)"/>
+            <column name="remote_token" type="VARCHAR(512)"/>
+            <column name="remote_allowed_hosts" type="VARCHAR(1024)"/>
+            <column name="max_upload_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="allowed_content_types" type="VARCHAR(1024)"/>
+            <column name="download_enabled" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-permissions">
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="70"/><column name="code" value="asset:read"/><column name="description" value="Read asset metadata, categories, audio assets and asset center"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="71"/><column name="code" value="asset:write"/><column name="description" value="Change metadata of owned assets"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="72"/><column name="code" value="asset:manage"/><column name="description" value="Manage system asset categories and assets across users"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="73"/><column name="code" value="asset:upload"/><column name="description" value="Upload asset content through multipart requests"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="74"/><column name="code" value="asset:category:write"/><column name="description" value="Create and change owned asset categories"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="75"/><column name="code" value="asset:audio:read"/><column name="description" value="Read owned audio assets"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="76"/><column name="code" value="asset:audio:write"/><column name="description" value="Upload, rename and delete owned audio assets"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="77"/><column name="code" value="asset:reference-audio:read"/><column name="description" value="Read owned reference audio"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="78"/><column name="code" value="asset:reference-audio:write"/><column name="description" value="Upload, rename and delete owned reference audio"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="79"/><column name="code" value="asset:style:analyze"/><column name="description" value="Submit and read style analysis jobs"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="80"/><column name="code" value="asset:extract"/><column name="description" value="Submit asset extraction jobs"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="81"/><column name="code" value="asset:extract:read"/><column name="description" value="Read asset extraction jobs"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="82"/><column name="code" value="asset:storage:manage"/><column name="description" value="Read and save asset storage configuration"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="83"/><column name="code" value="asset:voice:read"/><column name="description" value="Read the user voice library and its tags"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="84"/><column name="code" value="asset:custom:write"/><column name="description" value="Create and change owned custom reference assets"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="70"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="71"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="73"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="74"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="75"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="76"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="77"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="78"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="79"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="80"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="81"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="83"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="84"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="70"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="71"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="72"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="73"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="74"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="75"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="76"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="77"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="78"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="79"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="80"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="81"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="82"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="83"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="84"/></insert>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-category-seed">
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="script"/><column name="name" value="Script"/><column name="sort_order" valueNumeric="10"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="role"/><column name="name" value="Role"/><column name="sort_order" valueNumeric="20"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="scene"/><column name="name" value="Scene"/><column name="sort_order" valueNumeric="30"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="prop"/><column name="name" value="Prop"/><column name="sort_order" valueNumeric="40"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="role_setting"/><column name="name" value="Role setting"/><column name="sort_order" valueNumeric="50"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="scene_setting"/><column name="name" value="Scene setting"/><column name="sort_order" valueNumeric="60"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="prop_setting"/><column name="name" value="Prop setting"/><column name="sort_order" valueNumeric="70"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="role_image"/><column name="name" value="Role image"/><column name="sort_order" valueNumeric="80"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="scene_image"/><column name="name" value="Scene image"/><column name="sort_order" valueNumeric="90"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="prop_image"/><column name="name" value="Prop image"/><column name="sort_order" valueNumeric="100"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="storyboard_script"/><column name="name" value="Storyboard script"/><column name="sort_order" valueNumeric="110"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="storyboard_image"/><column name="name" value="Storyboard image"/><column name="sort_order" valueNumeric="120"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="storyboard_video"/><column name="name" value="Storyboard video"/><column name="sort_order" valueNumeric="130"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="dubbing"/><column name="name" value="Dubbing"/><column name="sort_order" valueNumeric="140"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="ASSET"/><column name="code" value="preview_video"/><column name="name" value="Preview video"/><column name="sort_order" valueNumeric="150"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="STYLE"/><column name="code" value="style_anime"/><column name="name" value="Anime"/><column name="sort_order" valueNumeric="10"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="STYLE"/><column name="code" value="style_realistic"/><column name="name" value="Realistic"/><column name="sort_order" valueNumeric="20"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="STYLE"/><column name="code" value="style_watercolor"/><column name="name" value="Watercolor"/><column name="sort_order" valueNumeric="30"/></insert>
+        <insert tableName="${rh_table_prefix}asset_category"><column name="owner_user_id" valueNumeric="0"/><column name="category_type" value="STYLE"/><column name="code" value="style_3d"/><column name="name" value="3D"/><column name="sort_order" valueNumeric="40"/></insert>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.14.0-asset-voice-seed">
+        <insert tableName="${rh_table_prefix}asset_voice"><column name="owner_user_id" valueNumeric="0"/><column name="voice_code" value="zh_female_warm"/><column name="voice_name" value="Warm Female"/><column name="language" value="zh-CN"/><column name="gender" value="female"/><column name="age_range" value="young"/><column name="description" value="Warm and gentle Mandarin voice"/><column name="status" value="ENABLED"/><column name="sort_order" valueNumeric="100"/></insert>
+        <insert tableName="${rh_table_prefix}asset_voice"><column name="owner_user_id" valueNumeric="0"/><column name="voice_code" value="zh_male_calm"/><column name="voice_name" value="Calm Male"/><column name="language" value="zh-CN"/><column name="gender" value="male"/><column name="age_range" value="adult"/><column name="description" value="Calm Mandarin narration voice"/><column name="status" value="ENABLED"/><column name="sort_order" valueNumeric="90"/></insert>
+        <sql>
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'CHARACTER_TYPE', 'young', 'Young' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_female_warm';
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'VOICE_STYLE', 'dialogue', 'Dialogue' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_female_warm';
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'TONE', 'warm', 'Warm' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_female_warm';
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'CHARACTER_TYPE', 'adult', 'Adult' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_male_calm';
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'VOICE_STYLE', 'narration', 'Narration' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_male_calm';
+            insert into ${rh_table_prefix}asset_voice_tag (voice_id, tag_type, tag_code, tag_name)
+            select id, 'TONE', 'calm', 'Calm' from ${rh_table_prefix}asset_voice where owner_user_id = 0 and voice_code = 'zh_male_calm';
+        </sql>
+    </changeSet>
+</databaseChangeLog>

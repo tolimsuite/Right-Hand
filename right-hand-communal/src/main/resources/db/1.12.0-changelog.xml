@@ -1,0 +1,572 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.12.0-model-lifecycle-columns">
+        <addColumn tableName="${rh_table_prefix}model">
+            <column name="lifecycle_status" type="VARCHAR(24)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="retire_reason" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.12.0-model-v2-tables">
+        <createTable tableName="${rh_table_prefix}model_capability">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_capability"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="generate_mode" type="VARCHAR(64)"></column>
+            <column name="definition_json" type="TEXT"></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_protocol_binding">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_protocol_binding"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="binding_code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="protocol" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="definition_json" type="TEXT"></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_alias">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_alias"/></column>
+            <column name="legacy_model_id" type="BIGINT"></column>
+            <column name="legacy_model_code" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"></column>
+            <column name="binding_code" type="VARCHAR(96)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_connection">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_connection"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="revision" type="INT"><constraints nullable="false"/></column>
+            <column name="base_url" type="VARCHAR(1024)"><constraints nullable="false"/></column>
+            <column name="credential_hint" type="VARCHAR(64)"></column>
+            <column name="credential_ref" type="VARCHAR(256)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_parameter_template">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_parameter_template"/></column>
+            <column name="template_code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"></column>
+            <column name="schema_json" type="TEXT"><constraints nullable="false"/></column>
+            <column name="defaults_json" type="TEXT"></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_migration">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_migration"/></column>
+            <column name="request_key" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="request_digest" type="VARCHAR(64)"></column>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="affected_models" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="source_model_id" type="BIGINT"></column>
+            <column name="target_model_id" type="BIGINT"></column>
+            <column name="before_json" type="TEXT"></column>
+            <column name="after_json" type="TEXT"></column>
+            <column name="created_by" type="VARCHAR(128)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_pool">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_pool"/></column>
+            <column name="code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="description" type="VARCHAR(500)"></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_pool_binding">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_pool_binding"/></column>
+            <column name="pool_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_library_category">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_library_category"/></column>
+            <column name="name" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_library_item">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_library_item"/></column>
+            <column name="model_id" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="version_no" type="INT"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="category_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="tags" type="VARCHAR(500)"></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="storage_path" type="VARCHAR(1024)"><constraints nullable="false"/></column>
+            <column name="thumbnail_path" type="VARCHAR(1024)"></column>
+            <column name="file_size" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="content_hash" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="metadata_json" type="TEXT"></column>
+            <column name="revision" type="INT" defaultValueNumeric="1"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_library_usage">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_library_usage"/></column>
+            <column name="item_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="workspace_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="operation_id" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_channel">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_channel"/></column>
+            <column name="name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="protocol" type="VARCHAR(64)"></column>
+            <column name="priority" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="weight" type="INT" defaultValueNumeric="1"><constraints nullable="false"/></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="strategy" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="base_url_override" type="VARCHAR(512)"></column>
+            <column name="selection_count" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_setting">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_setting"/></column>
+            <column name="setting_key" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="setting_value" type="TEXT"></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_provider_task">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_provider_task"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="task_id" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="model_code" type="VARCHAR(128)"></column>
+            <column name="status" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="payload_json" type="TEXT"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_official_relay_credential">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_official_relay_credential"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="credential_fingerprint" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="credential_hint" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="authorized_models_json" type="TEXT"></column>
+            <column name="is_valid" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="synced_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="updated_by" type="VARCHAR(128)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_official_relay_selection">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_official_relay_selection"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="selected" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="displayed" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="updated_by" type="VARCHAR(128)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_newapi_account">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_newapi_account"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="upstream_user_id" type="BIGINT"></column>
+            <column name="access_token" type="VARCHAR(2048)"></column>
+            <column name="access_token_hint" type="VARCHAR(32)"></column>
+            <column name="group_name" type="VARCHAR(128)"></column>
+            <column name="token_id" type="BIGINT"></column>
+            <column name="updated_by" type="VARCHAR(128)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_newapi_token">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_newapi_token"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="upstream_token_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(128)"></column>
+            <column name="group_name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="remain_quota" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="used_quota" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_newapi_catalog">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_newapi_catalog"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="group_name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="external_model" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="display_name" type="VARCHAR(128)"></column>
+            <column name="capability" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="pricing_json" type="TEXT"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_tokendance_authorization">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_authorization"/></column>
+            <column name="authorization_ref" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="credential_version" type="INT"></column>
+            <column name="failure_code" type="VARCHAR(64)"></column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="exchanged_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_tokendance_credential">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_credential"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="credential_version" type="INT"><constraints nullable="false"/></column>
+            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="credential_value" type="TEXT"><constraints nullable="false"/></column>
+            <column name="credential_fingerprint" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="credential_hint" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="source_type" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="authorized_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="retired_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_tokendance_payment">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_payment"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="credential_version" type="INT"></column>
+            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="request_hash" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="upstream_session_id" type="VARCHAR(191)"></column>
+            <column name="amount" type="INT"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(24)"><constraints nullable="false"/></column>
+            <column name="user_confirmed_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="payment_url" type="VARCHAR(2048)"></column>
+            <column name="status_url" type="VARCHAR(2048)"></column>
+            <column name="paid_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="last_error_code" type="VARCHAR(64)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_tokendance_catalog">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_catalog"/></column>
+            <column name="external_model_id" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="display_name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="capability" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="pricing_json" type="TEXT"></column>
+            <column name="raw_json" type="TEXT"></column>
+            <column name="fetched_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_balance_config">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_balance_config"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="api_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="notification_enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="simulated_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="error_rule_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="forecast_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="currency" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="warning_threshold" type="DECIMAL(20,8)"><constraints nullable="false"/></column>
+            <column name="critical_threshold" type="DECIMAL(20,8)"><constraints nullable="false"/></column>
+            <column name="recovery_threshold" type="DECIMAL(20,8)"><constraints nullable="false"/></column>
+            <column name="forecast_days" type="INT" defaultValueNumeric="3"><constraints nullable="false"/></column>
+            <column name="repeat_interval_minutes" type="INT" defaultValueNumeric="360"><constraints nullable="false"/></column>
+            <column name="query_interval_minutes" type="INT" defaultValueNumeric="10"><constraints nullable="false"/></column>
+            <column name="confirm_count" type="INT" defaultValueNumeric="2"><constraints nullable="false"/></column>
+            <column name="current_status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="current_balance" type="DECIMAL(20,8)"></column>
+            <column name="simulated_balance" type="DECIMAL(20,8)"></column>
+            <column name="last_check_time" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="last_success_time" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="last_error" type="VARCHAR(300)"></column>
+            <column name="silence_until" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="consecutive_low" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="updated_by" type="VARCHAR(128)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_balance_recipient">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_balance_recipient"/></column>
+            <column name="recipient_name" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="channel" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="target_value" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="target_hash" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="display_value" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="daily_report_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="provider_ids" type="VARCHAR(1000)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_balance_snapshot">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_balance_snapshot"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="source_type" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="balance" type="DECIMAL(20,8)"></column>
+            <column name="currency" type="VARCHAR(16)"></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="precision_type" type="VARCHAR(16)"></column>
+            <column name="detail_json" type="TEXT"></column>
+            <column name="error_message" type="VARCHAR(300)"></column>
+            <column name="checked_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_balance_incident">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_balance_incident"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="severity" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="trigger_source" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="balance" type="DECIMAL(20,8)"></column>
+            <column name="threshold_amount" type="DECIMAL(20,8)"></column>
+            <column name="currency" type="VARCHAR(16)"></column>
+            <column name="reason" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="opened_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="last_triggered_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="next_notify_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="acknowledged_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="acknowledged_by" type="VARCHAR(128)"></column>
+            <column name="resolved_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_balance_delivery">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_balance_delivery"/></column>
+            <column name="incident_id" type="BIGINT"></column>
+            <column name="provider_id" type="BIGINT"></column>
+            <column name="recipient_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="channel" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="delivery_type" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="message_id" type="VARCHAR(128)"></column>
+            <column name="error_message" type="VARCHAR(300)"></column>
+            <column name="attempted_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="succeeded_at" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_error_rule">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_error_rule"/></column>
+            <column name="provider_code" type="VARCHAR(64)"></column>
+            <column name="model_code" type="VARCHAR(128)"></column>
+            <column name="rule_name" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="match_type" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="match_pattern" type="TEXT"><constraints nullable="false"/></column>
+            <column name="match_field" type="VARCHAR(64)"></column>
+            <column name="case_sensitive" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="error_code" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="user_message" type="VARCHAR(255)"></column>
+            <column name="priority" type="INT" defaultValueNumeric="100"><constraints nullable="false"/></column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="is_builtin" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="remark" type="VARCHAR(500)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_request_log">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_request_log"/></column>
+            <column name="model_code" type="VARCHAR(191)"><constraints nullable="false"/></column>
+            <column name="provider_code" type="VARCHAR(100)"></column>
+            <column name="model_type" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="operation" type="VARCHAR(48)"><constraints nullable="false"/></column>
+            <column name="task_id" type="BIGINT"></column>
+            <column name="business_id" type="BIGINT"></column>
+            <column name="business_type" type="VARCHAR(64)"></column>
+            <column name="started_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="elapsed_ms" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(32)"><constraints nullable="false"/></column>
+            <column name="http_status" type="INT"></column>
+            <column name="error_code" type="VARCHAR(64)"></column>
+            <column name="request_json" type="TEXT"></column>
+            <column name="response_json" type="TEXT"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_health_stat">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_health_stat"/></column>
+            <column name="bucket_time" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="provider_code" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="model_code" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="media_type" type="VARCHAR(20)"></column>
+            <column name="success_count" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="fail_count" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="total_latency_ms" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="last_error_message" type="VARCHAR(200)"></column>
+            <column name="last_error_time" type="TIMESTAMP WITH TIME ZONE"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_queue_snapshot">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_queue_snapshot"/></column>
+            <column name="snapshot_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="payload_json" type="TEXT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_func_config">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_func_config"/></column>
+            <column name="func_name" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="func_code" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="model_type" type="VARCHAR(32)"></column>
+            <column name="generate_mode" type="VARCHAR(32)"></column>
+            <column name="model_ids_json" type="TEXT"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="remark" type="VARCHAR(500)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_business_binding">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_business_binding"/></column>
+            <column name="func_code" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="model_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="capability_code" type="VARCHAR(96)"><constraints nullable="false"/></column>
+            <column name="default_capability" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="defaults_json" type="TEXT"></column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createTable tableName="${rh_table_prefix}model_user_ai_config">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_user_ai_config"/></column>
+            <column name="user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="custom_base_url" type="VARCHAR(500)"></column>
+            <column name="custom_api_key" type="VARCHAR(500)"></column>
+            <column name="custom_api_key_hint" type="VARCHAR(32)"></column>
+            <column name="is_enabled" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="remark" type="VARCHAR(500)"></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_capability" columnNames="model_id, capability_code" constraintName="uq_rh_model_capability_model_code"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_capability" baseColumnNames="model_id" constraintName="fk_rh_model_capability_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_protocol_binding" columnNames="model_id, capability_code, binding_code" constraintName="uq_rh_model_protocol_binding_model_cap_code"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_protocol_binding" baseColumnNames="model_id" constraintName="fk_rh_model_protocol_binding_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_alias" columnNames="legacy_model_code" constraintName="uq_rh_model_alias_legacy_code"/>
+        <createIndex tableName="${rh_table_prefix}model_alias" indexName="idx_rh_model_alias_model"><column name="model_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_alias" baseColumnNames="model_id" constraintName="fk_rh_model_alias_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_connection" columnNames="model_id, revision" constraintName="uq_rh_model_connection_model_revision"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_connection" baseColumnNames="model_id" constraintName="fk_rh_model_connection_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_parameter_template" columnNames="template_code" constraintName="uq_rh_model_parameter_template_code"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_migration" columnNames="request_key" constraintName="uq_rh_model_migration_request_key"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_pool" columnNames="code" constraintName="uq_rh_model_pool_code"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_pool_binding" columnNames="pool_id, model_id" constraintName="uq_rh_model_pool_binding_pool_model"/>
+        <createIndex tableName="${rh_table_prefix}model_pool_binding" indexName="idx_rh_model_pool_binding_model"><column name="model_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_pool_binding" baseColumnNames="pool_id" constraintName="fk_rh_model_pool_binding_pool" referencedTableName="${rh_table_prefix}model_pool" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_pool_binding" baseColumnNames="model_id" constraintName="fk_rh_model_pool_binding_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}model_library_category" indexName="idx_rh_model_library_category_status"><column name="status"/><column name="sort_order"/></createIndex>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_library_item" columnNames="model_id, version_no" constraintName="uq_rh_model_library_item_model_version"/>
+        <createIndex tableName="${rh_table_prefix}model_library_item" indexName="idx_rh_model_library_item_catalog"><column name="status"/><column name="category_id"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_library_item" indexName="idx_rh_model_library_item_category"><column name="category_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_library_item" baseColumnNames="category_id" constraintName="fk_rh_model_library_item_category" referencedTableName="${rh_table_prefix}model_library_category" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_library_usage" columnNames="item_id, user_id, operation_id" constraintName="uq_rh_model_library_usage_item_user_op"/>
+        <createIndex tableName="${rh_table_prefix}model_library_usage" indexName="idx_rh_model_library_usage_user_ws"><column name="user_id"/><column name="workspace_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_library_usage" baseColumnNames="item_id" constraintName="fk_rh_model_library_usage_item" referencedTableName="${rh_table_prefix}model_library_item" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_channel" columnNames="name" constraintName="uq_rh_model_channel_name"/>
+        <createIndex tableName="${rh_table_prefix}model_channel" indexName="idx_rh_model_channel_model_enabled"><column name="model_id"/><column name="enabled"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_channel" indexName="idx_rh_model_channel_provider"><column name="provider_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_channel" baseColumnNames="provider_id" constraintName="fk_rh_model_channel_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_channel" baseColumnNames="model_id" constraintName="fk_rh_model_channel_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_setting" columnNames="setting_key" constraintName="uq_rh_model_setting_key"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_provider_task" columnNames="provider_id, task_id" constraintName="uq_rh_model_provider_task_provider_task"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_provider_task" baseColumnNames="provider_id" constraintName="fk_rh_model_provider_task_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_official_relay_credential" columnNames="provider_id" constraintName="uq_rh_model_relay_credential_provider"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_official_relay_credential" baseColumnNames="provider_id" constraintName="fk_rh_model_relay_credential_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_official_relay_selection" columnNames="provider_id, model_id" constraintName="uq_rh_model_relay_selection_provider_model"/>
+        <createIndex tableName="${rh_table_prefix}model_official_relay_selection" indexName="idx_rh_model_relay_selection_model"><column name="model_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_official_relay_selection" baseColumnNames="provider_id" constraintName="fk_rh_model_relay_selection_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_official_relay_selection" baseColumnNames="model_id" constraintName="fk_rh_model_relay_selection_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_newapi_account" columnNames="provider_id" constraintName="uq_rh_model_newapi_account_provider"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_newapi_account" baseColumnNames="provider_id" constraintName="fk_rh_model_newapi_account_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_newapi_token" columnNames="provider_id, upstream_token_id" constraintName="uq_rh_model_newapi_token_provider_token"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_newapi_token" baseColumnNames="provider_id" constraintName="fk_rh_model_newapi_token_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_newapi_catalog" columnNames="provider_id, group_name, external_model" constraintName="uq_rh_model_newapi_catalog_provider_group_model"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_newapi_catalog" baseColumnNames="provider_id" constraintName="fk_rh_model_newapi_catalog_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_authorization" columnNames="authorization_ref" constraintName="uq_rh_model_tokendance_auth_ref"/>
+        <createIndex tableName="${rh_table_prefix}model_tokendance_authorization" indexName="idx_rh_model_tokendance_auth_provider"><column name="provider_id"/><column name="status"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_tokendance_authorization" baseColumnNames="provider_id" constraintName="fk_rh_model_tokendance_auth_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_credential" columnNames="provider_id, credential_version" constraintName="uq_rh_model_tokendance_credential_version"/>
+        <createIndex tableName="${rh_table_prefix}model_tokendance_credential" indexName="idx_rh_model_tokendance_credential_status"><column name="provider_id"/><column name="status"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_tokendance_credential" baseColumnNames="provider_id" constraintName="fk_rh_model_tokendance_credential_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_payment" columnNames="provider_id, admin_user_id, request_hash" constraintName="uq_rh_model_tokendance_payment_request"/>
+        <createIndex tableName="${rh_table_prefix}model_tokendance_payment" indexName="idx_rh_model_tokendance_payment_status"><column name="provider_id"/><column name="status"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_tokendance_payment" baseColumnNames="provider_id" constraintName="fk_rh_model_tokendance_payment_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_catalog" columnNames="external_model_id" constraintName="uq_rh_model_tokendance_catalog_external"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_balance_config" columnNames="provider_id" constraintName="uq_rh_model_balance_config_provider"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_balance_config" baseColumnNames="provider_id" constraintName="fk_rh_model_balance_config_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_balance_recipient" columnNames="channel, target_hash" constraintName="uq_rh_model_balance_recipient_target"/>
+        <createIndex tableName="${rh_table_prefix}model_balance_snapshot" indexName="idx_rh_model_balance_snapshot_provider_time"><column name="provider_id"/><column name="checked_at"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_balance_snapshot" baseColumnNames="provider_id" constraintName="fk_rh_model_balance_snapshot_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}model_balance_incident" indexName="idx_rh_model_balance_incident_provider_status"><column name="provider_id"/><column name="status"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_balance_incident" baseColumnNames="provider_id" constraintName="fk_rh_model_balance_incident_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}model_balance_delivery" indexName="idx_rh_model_balance_delivery_incident"><column name="incident_id"/><column name="attempted_at"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_balance_delivery" baseColumnNames="recipient_id" constraintName="fk_rh_model_balance_delivery_recipient" referencedTableName="${rh_table_prefix}model_balance_recipient" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}model_error_rule" indexName="idx_rh_model_error_rule_provider"><column name="provider_code"/><column name="enabled"/><column name="priority"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_error_rule" indexName="idx_rh_model_error_rule_model"><column name="model_code"/><column name="enabled"/><column name="priority"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_request_log" indexName="idx_rh_model_request_log_type"><column name="model_type"/><column name="id"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_request_log" indexName="idx_rh_model_request_log_provider"><column name="provider_code"/><column name="id"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_request_log" indexName="idx_rh_model_request_log_model"><column name="model_code"/><column name="id"/></createIndex>
+        <createIndex tableName="${rh_table_prefix}model_request_log" indexName="idx_rh_model_request_log_time"><column name="started_at"/><column name="id"/></createIndex>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_health_stat" columnNames="bucket_time, model_code" constraintName="uq_rh_model_health_stat_bucket_model"/>
+        <createIndex tableName="${rh_table_prefix}model_health_stat" indexName="idx_rh_model_health_stat_model"><column name="model_code"/></createIndex>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_func_config" columnNames="func_code" constraintName="uq_rh_model_func_config_code"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_business_binding" columnNames="func_code, model_id, capability_code" constraintName="uq_rh_model_business_binding_func_model_cap"/>
+        <createIndex tableName="${rh_table_prefix}model_business_binding" indexName="idx_rh_model_business_binding_model"><column name="model_id"/></createIndex>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_business_binding" baseColumnNames="model_id" constraintName="fk_rh_model_business_binding_model" referencedTableName="${rh_table_prefix}model" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_user_ai_config" columnNames="user_id, provider_id" constraintName="uq_rh_model_user_ai_config_user_provider"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_user_ai_config" baseColumnNames="provider_id" constraintName="fk_rh_model_user_ai_config_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
+    </changeSet>
+    <changeSet author="Right-Hand" id="1.12.0-model-v2-permissions">
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="45"/><column name="code" value="model:capability:manage"/><column name="description" value="Manage model capabilities, bindings, aliases and migrations"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="45"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="46"/><column name="code" value="model:library:read"/><column name="description" value="Read the model library"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="46"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="46"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="47"/><column name="code" value="model:library:manage"/><column name="description" value="Manage model library categories and items"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="47"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="48"/><column name="code" value="model:channel:manage"/><column name="description" value="Manage model channels and routing"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="48"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="49"/><column name="code" value="model:provider:operate"/><column name="description" value="Operate provider integrations and relay settings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="49"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="50"/><column name="code" value="model:balance:manage"/><column name="description" value="Manage provider balance monitoring"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="50"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="51"/><column name="code" value="model:error-rule:manage"/><column name="description" value="Manage provider error rules"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="51"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="52"/><column name="code" value="model:request-log:read"/><column name="description" value="Read model request logs and settings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="52"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="53"/><column name="code" value="model:request-log:manage"/><column name="description" value="Manage model request logs and settings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="53"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="54"/><column name="code" value="model:func-config:manage"/><column name="description" value="Manage model function configuration and bindings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="54"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="55"/><column name="code" value="model:monitor:read"/><column name="description" value="Read model health and queue monitor snapshots"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="55"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="56"/><column name="code" value="model:user-config:manage"/><column name="description" value="Manage user AI provider overrides"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="56"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="57"/><column name="code" value="model:orchestration:manage"/><column name="description" value="Preview and retire model orchestration resources"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="57"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="58"/><column name="code" value="model:monitor:write"/><column name="description" value="Write model health and queue monitor snapshots"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="58"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="59"/><column name="code" value="model:library:use"/><column name="description" value="Use and read model library resources"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="59"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="59"/></insert>
+    </changeSet>
+</databaseChangeLog>

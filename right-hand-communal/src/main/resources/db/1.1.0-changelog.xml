@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.1.0-asset-local-storage">
+        <addColumn tableName="${rh_table_prefix}asset">
+            <column name="storage_key" type="VARCHAR(512)"/>
+            <column name="content_type" type="VARCHAR(128)"/>
+            <column name="size_bytes" type="BIGINT"/>
+            <column name="sha256" type="VARCHAR(64)"/>
+            <column name="source_url" type="VARCHAR(2048)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

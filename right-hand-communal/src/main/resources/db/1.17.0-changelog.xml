@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.17.0-compute-node">
+        <createTable tableName="${rh_table_prefix}compute_node">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_node"/>
+            </column>
+            <column name="name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="endpoint" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pool_code" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="state" type="VARCHAR(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="health_status" type="VARCHAR(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="health_checked_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="worker_id" type="VARCHAR(100)"/>
+            <column name="security_mode" type="VARCHAR(32)"/>
+            <column name="engines" type="VARCHAR(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_kinds" type="VARCHAR(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_concurrency" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cpu_millis" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="memory_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scratch_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="probe_valid_until" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deactivated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node" baseColumnNames="created_by_user_id" constraintName="fk_rh_compute_node_creator" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node" baseColumnNames="updated_by_user_id" constraintName="fk_rh_compute_node_updater" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_node" indexName="idx_rh_compute_node_pool_state">
+            <column name="pool_code"/>
+            <column name="state"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node" indexName="idx_rh_compute_node_state">
+            <column name="state"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node" indexName="idx_rh_compute_node_updated">
+            <column name="updated_at"/>
+            <column name="id"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node" indexName="idx_rh_compute_node_creator">
+            <column name="created_by_user_id"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node" indexName="idx_rh_compute_node_updater">
+            <column name="updated_by_user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-node-probe">
+        <createTable tableName="${rh_table_prefix}compute_node_probe">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_node_probe"/>
+            </column>
+            <column name="node_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="worker_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="security_mode" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="engines" type="VARCHAR(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_kinds" type="VARCHAR(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cpu_millis" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="memory_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scratch_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_concurrency" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="active_jobs" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message" type="VARCHAR(500)"/>
+            <column name="checked_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="checked_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node_probe" baseColumnNames="node_id" constraintName="fk_rh_compute_node_probe_node" referencedTableName="${rh_table_prefix}compute_node" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node_probe" baseColumnNames="checked_by_user_id" constraintName="fk_rh_compute_node_probe_checker" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_node_probe" indexName="idx_rh_compute_node_probe_node_checked">
+            <column name="node_id"/>
+            <column name="checked_at"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node_probe" indexName="idx_rh_compute_node_probe_checker">
+            <column name="checked_by_user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-node-health">
+        <createTable tableName="${rh_table_prefix}compute_node_health">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_node_health"/>
+            </column>
+            <column name="node_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message" type="VARCHAR(500)"/>
+            <column name="checked_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="checked_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node_health" baseColumnNames="node_id" constraintName="fk_rh_compute_node_health_node" referencedTableName="${rh_table_prefix}compute_node" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_node_health" baseColumnNames="checked_by_user_id" constraintName="fk_rh_compute_node_health_checker" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_node_health" indexName="idx_rh_compute_node_health_node_checked">
+            <column name="node_id"/>
+            <column name="checked_at"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_node_health" indexName="idx_rh_compute_node_health_checker">
+            <column name="checked_by_user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-reservation">
+        <createTable tableName="${rh_table_prefix}compute_reservation">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_reservation"/>
+            </column>
+            <column name="request_key" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_key" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="project_key" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pool_code" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="engine" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_kind" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cpu_millis" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="memory_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scratch_bytes" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="state" type="VARCHAR(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="node_id" type="BIGINT"/>
+            <column name="created_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="completed_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="cancelled_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}compute_reservation" columnNames="request_key" constraintName="uq_rh_compute_reservation_request_key"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_reservation" baseColumnNames="node_id" constraintName="fk_rh_compute_reservation_node" referencedTableName="${rh_table_prefix}compute_node" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_reservation" baseColumnNames="created_by_user_id" constraintName="fk_rh_compute_reservation_creator" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_reservation" indexName="idx_rh_compute_reservation_node_state">
+            <column name="node_id"/>
+            <column name="state"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_reservation" indexName="idx_rh_compute_reservation_state_created">
+            <column name="state"/>
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_reservation" indexName="idx_rh_compute_reservation_bucket">
+            <column name="pool_code"/>
+            <column name="engine"/>
+            <column name="task_kind"/>
+            <column name="state"/>
+        </createIndex>
+        <createIndex tableName="${rh_table_prefix}compute_reservation" indexName="idx_rh_compute_reservation_creator">
+            <column name="created_by_user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-queue">
+        <createTable tableName="${rh_table_prefix}compute_queue">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_queue"/>
+            </column>
+            <column name="reservation_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pool_code" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="engine" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_kind" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}compute_queue" columnNames="reservation_id" constraintName="uq_rh_compute_queue_reservation"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_queue" baseColumnNames="reservation_id" constraintName="fk_rh_compute_queue_reservation" referencedTableName="${rh_table_prefix}compute_reservation" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_queue" indexName="idx_rh_compute_queue_bucket">
+            <column name="pool_code"/>
+            <column name="engine"/>
+            <column name="task_kind"/>
+            <column name="id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-scene-assistant">
+        <createTable tableName="${rh_table_prefix}compute_scene_assistant_setting">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_scene_assistant_setting"/>
+            </column>
+            <column name="setting_scope" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pool_code" type="VARCHAR(100)"/>
+            <column name="updated_by_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}compute_scene_assistant_setting" columnNames="setting_scope" constraintName="uq_rh_compute_scene_assistant_setting_scope"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_scene_assistant_setting" baseColumnNames="updated_by_user_id" constraintName="fk_rh_compute_scene_assistant_setting_updater" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}compute_scene_assistant_setting" indexName="idx_rh_compute_scene_assistant_setting_updater">
+            <column name="updated_by_user_id"/>
+        </createIndex>
+        <createTable tableName="${rh_table_prefix}compute_scene_assistant_user_setting">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_compute_scene_assistant_user_setting"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}compute_scene_assistant_user_setting" columnNames="user_id" constraintName="uq_rh_compute_scene_assistant_user_setting_user"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}compute_scene_assistant_user_setting" baseColumnNames="user_id" constraintName="fk_rh_compute_scene_assistant_user_setting_user" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.17.0-compute-permissions">
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="110"/><column name="code" value="compute:read"/><column name="description" value="Read compute nodes, reservations and scene assistant settings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="111"/><column name="code" value="compute:manage"/><column name="description" value="Manage compute nodes, reservations and scene assistant settings"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="110"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="110"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="111"/></insert>
+    </changeSet>
+</databaseChangeLog>

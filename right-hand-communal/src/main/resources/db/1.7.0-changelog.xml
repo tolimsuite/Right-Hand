@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.7.0-browser-login-state">
+        <createTable tableName="${rh_table_prefix}browser_login_state">
+            <column name="state" type="VARCHAR(128)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_browser_login_state"/>
+            </column>
+            <column name="code_verifier" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="redirect_uri" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="consumed_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="${rh_table_prefix}browser_login_state" indexName="idx_rh_browser_login_state_expires">
+            <column name="expires_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.7.0-studio-pipeline">
+        <createTable tableName="${rh_table_prefix}studio_work">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_studio_work"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="genre" type="VARCHAR(64)"/>
+            <column name="style" type="VARCHAR(128)"/>
+            <column name="aspect_ratio" type="VARCHAR(16)"/>
+            <column name="script_type" type="VARCHAR(32)"/>
+            <column name="creation_mode" type="VARCHAR(32)"/>
+            <column name="status" type="VARCHAR(32)" defaultValue="DRAFT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="current_step" type="VARCHAR(32)" defaultValue="GLOBAL_SETTING">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}studio_work" baseColumnNames="owner_user_id" constraintName="fk_rh_studio_work_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}studio_work" indexName="idx_rh_studio_work_owner_created">
+            <column name="owner_user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <createTable tableName="${rh_table_prefix}studio_episode">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_studio_episode"/>
+            </column>
+            <column name="work_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="episode_no" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR(200)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="current_step" type="VARCHAR(32)" defaultValue="GLOBAL_SETTING">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(32)" defaultValue="DRAFT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}studio_episode" columnNames="work_id, episode_no" constraintName="uq_rh_studio_episode_work_no"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}studio_episode" baseColumnNames="work_id" constraintName="fk_rh_studio_episode_work" referencedTableName="${rh_table_prefix}studio_work" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}studio_episode" baseColumnNames="owner_user_id" constraintName="fk_rh_studio_episode_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}studio_episode" indexName="idx_rh_studio_episode_work_created">
+            <column name="work_id"/>
+            <column name="created_at"/>
+        </createIndex>
+
+        <createTable tableName="${rh_table_prefix}studio_stage_document">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_studio_stage_document"/>
+            </column>
+            <column name="episode_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="stage" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content_json" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revision" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}studio_stage_document" columnNames="episode_id, stage" constraintName="uq_rh_studio_stage_episode_stage"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}studio_stage_document" baseColumnNames="episode_id" constraintName="fk_rh_studio_stage_episode" referencedTableName="${rh_table_prefix}studio_episode" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.7.0-studio-permissions">
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="16"/><column name="code" value="studio:read"/><column name="description" value="Read studio production works"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="17"/><column name="code" value="studio:write"/><column name="description" value="Change studio production works"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="16"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="17"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="16"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="17"/></insert>
+    </changeSet>
+</databaseChangeLog>

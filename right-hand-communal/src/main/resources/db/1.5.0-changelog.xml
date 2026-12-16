@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
+          http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
+    <changeSet author="Right-Hand" id="1.5.0-assistant-agent">
+        <addColumn tableName="${rh_table_prefix}assistant_run">
+            <column name="kind" type="VARCHAR(32)" defaultValue="COMPLETION">
+                <constraints nullable="false"/>
+            </column>
+            <column name="plan_json" type="TEXT"/>
+            <column name="iteration_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_steps" type="INT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+
+        <createTable tableName="${rh_table_prefix}assistant_tool_call">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_assistant_tool_call"/>
+            </column>
+            <column name="run_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="iteration" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tool_name" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="arguments_json" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="requires_approval" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="result_json" type="TEXT"/>
+            <column name="error_code" type="VARCHAR(64)"/>
+            <column name="error_message" type="VARCHAR(500)"/>
+            <column name="decided_by_user_id" type="BIGINT"/>
+            <column name="decided_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}assistant_tool_call" columnNames="run_id, iteration" constraintName="uq_rh_assistant_tool_call_run_iteration"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_tool_call" baseColumnNames="run_id" constraintName="fk_rh_assistant_tool_call_run" referencedTableName="${rh_table_prefix}assistant_run" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_tool_call" baseColumnNames="session_id" constraintName="fk_rh_assistant_tool_call_session" referencedTableName="${rh_table_prefix}assistant_session" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_tool_call" baseColumnNames="owner_user_id" constraintName="fk_rh_assistant_tool_call_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_tool_call" baseColumnNames="decided_by_user_id" constraintName="fk_rh_assistant_tool_call_decider" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}assistant_tool_call" indexName="idx_rh_assistant_tool_call_session_status">
+            <column name="session_id"/>
+            <column name="status"/>
+        </createIndex>
+
+        <createTable tableName="${rh_table_prefix}assistant_memory">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_assistant_memory"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="VARCHAR(2000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="source_run_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_memory" baseColumnNames="owner_user_id" constraintName="fk_rh_assistant_memory_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}assistant_memory" baseColumnNames="source_run_id" constraintName="fk_rh_assistant_memory_source_run" referencedTableName="${rh_table_prefix}assistant_run" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}assistant_memory" indexName="idx_rh_assistant_memory_owner_created">
+            <column name="owner_user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.5.0-skill-run">
+        <createTable tableName="${rh_table_prefix}skill_run">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_skill_run"/>
+            </column>
+            <column name="skill_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="skill_version_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="model_code" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_request_id" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="input_text" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="output_text" type="TEXT"/>
+            <column name="status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="billing_status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="unit_cost" type="DECIMAL(18,4)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actual_cost" type="DECIMAL(18,4)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="billing_trace_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="error_code" type="VARCHAR(64)"/>
+            <column name="error_message" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}skill_run" columnNames="owner_user_id, client_request_id" constraintName="uq_rh_skill_run_owner_client_request"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}skill_run" baseColumnNames="skill_id" constraintName="fk_rh_skill_run_skill" referencedTableName="${rh_table_prefix}skill" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}skill_run" baseColumnNames="skill_version_id" constraintName="fk_rh_skill_run_version" referencedTableName="${rh_table_prefix}skill_version" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}skill_run" baseColumnNames="owner_user_id" constraintName="fk_rh_skill_run_owner" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}skill_run" indexName="idx_rh_skill_run_owner_created">
+            <column name="owner_user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.5.0-notification-delivery">
+        <createTable tableName="${rh_table_prefix}notification_webhook">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_notification_webhook"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="url" type="VARCHAR(2048)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}notification_webhook" baseColumnNames="user_id" constraintName="fk_rh_notification_webhook_user" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}notification_webhook" indexName="idx_rh_notification_webhook_user">
+            <column name="user_id"/>
+        </createIndex>
+
+        <createTable tableName="${rh_table_prefix}notification_delivery">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_notification_delivery"/>
+            </column>
+            <column name="notification_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="webhook_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempts" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_attempt_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_error" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="${rh_table_prefix}notification_delivery" columnNames="notification_id, webhook_id" constraintName="uq_rh_notification_delivery_target"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}notification_delivery" baseColumnNames="notification_id" constraintName="fk_rh_notification_delivery_notification" referencedTableName="${rh_table_prefix}notification" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}notification_delivery" baseColumnNames="webhook_id" constraintName="fk_rh_notification_delivery_webhook" referencedTableName="${rh_table_prefix}notification_webhook" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}notification_delivery" indexName="idx_rh_notification_delivery_due">
+            <column name="status"/>
+            <column name="next_attempt_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet author="Right-Hand" id="1.5.0-skill-execute-permission">
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="15"/><column name="code" value="skill:execute"/><column name="description" value="Run published skill versions"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="1"/><column name="permission_id" valueNumeric="15"/></insert>
+        <insert tableName="${rh_table_prefix}identity_role_permission"><column name="role_id" valueNumeric="2"/><column name="permission_id" valueNumeric="15"/></insert>
+    </changeSet>
+</databaseChangeLog>
