@@ -100,6 +100,48 @@ const OwnStyles = createGlobalStyle`
   justify-content: flex-end;
   gap: 10px;
 }
+.studio-flow-editor__step-workspace {
+  display: grid;
+  gap: 16px;
+}
+.studio-flow-editor__step-count {
+  margin: 0;
+  color: rgba(237, 244, 255, 0.62);
+  font-size: 13px;
+}
+.studio-flow-editor__step-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.studio-flow-editor__step-node {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--studio-ui-border, rgba(255, 255, 255, 0.09));
+  border-radius: 14px;
+  background: var(--studio-ui-surface, #111722);
+}
+.studio-flow-editor__step-node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-flow-editor__step-node-summary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: rgba(237, 244, 255, 0.72);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 `
 
 registerGlobalStyle('components/studio/flow/studio-flow-editor-styles', OwnStyles)

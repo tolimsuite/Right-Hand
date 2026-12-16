@@ -49,8 +49,9 @@ directory.
   The archived onboarding content/store and production recharge modal/consumption drawer are
   intentionally not migrated. Reusable shell and modal primitives needed by retained components
   live under `src/components/app/`, `src/components/home/`, `src/components/layout/`, and
-  `src/components/modal-title-watermark.tsx`. Flow components accept injected step renderers and
-  no longer import page modules. TypeScript uses the root `right-hand-web/tsconfig.json`, which
+  `src/components/modal-title-watermark.tsx`. Flow components render flow nodes through
+  `StudioFlowComposerRouter` and do not import page modules. TypeScript uses the root
+  `right-hand-web/tsconfig.json`, which
   extends the generated Umi config with `@/*`, `~/*`, `~/composables/*`, `next/*`, and Umi path
   aliases. ESLint uses `right-hand-web/.eslintrc.js` with ESLint 8.57.1, and ignores only the
   generated MediaPipe vision bundle under `src/assets/studio/emotion/vision/`. UI styling uses one
@@ -114,11 +115,12 @@ directory.
   `src/components/studio`, flow orchestration and composers under `src/components/studio/flow`,
   and Agent components under `src/components/assistant`,
   `src/components/share/agent-conversation`, and `src/components/studio/flow/agent`.
-- The forked flow implementations remain under `src/components/studio/flow/composer` and
-  `src/components/studio/flow/agent`; they are not mounted by any route. The
-  pre-fork Umi flow runtime, pipeline, composer, and drawer are preserved in
-  `src/components/studio/flow/legacy/`; keep them when adapting the fork instead of deleting the
-  local implementations.
+- The current flow implementations live under `src/components/studio/flow/composer` and
+  `src/components/studio/flow/agent`; they are not mounted by any route. The pre-fork legacy flow
+  runtime, pipeline, composer, and drawer have been removed during consolidation.
+  `StudioFlowEditorDrawer` renders a built-in workspace that summarizes the active step's flow
+  nodes and locates them on the canvas; it neither depends on a host-injected step renderer nor
+  remounts node composers.
 - `src/shims/` provides minimal `next`, `next/navigation`, `next/dynamic`, `next/link`,
   `next/image`, and `@ant-design/nextjs-registry` compatibility. `config/config.ts` must keep
   narrow `next/*` aliases before the broad `next` alias.

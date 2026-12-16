@@ -1,7 +1,7 @@
 'use client'
 
 import {useTranslation} from '@/locales'
-import {type ReactNode, useCallback, useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {Button, Drawer} from 'antd'
 import {useCreationStore} from "@/stores/canvas/creation"
 import type {CreationStep} from "@/types/creation"
@@ -26,6 +26,7 @@ import {studioFlowEmbeddedRoutePath} from '@/utils/studio/flow-editor-route'
 import {ExtractAgentModal} from '@/components/steps/extract-agent-modal'
 import {ProjectGenConfigModal} from '@/components/steps/project-gen-config-modal'
 import {useStudioFlowRuntime} from './studio-flow-runtime-provider'
+import {StudioFlowStepWorkspace} from './studio-flow-step-workspace'
 import './studio-flow-editor-styles'
 
 const STEP_TITLE_KEYS: Record<CreationStep, string> = {
@@ -38,26 +39,19 @@ const STEP_TITLE_KEYS: Record<CreationStep, string> = {
     preview: 'components.studio.flow.studio.flow.editor.drawer.6cf91e95'
 }
 
-export type StudioFlowStepRenderer = (step: CreationStep) => ReactNode
-
-export function StudioFlowEditorDrawer({
-                                           renderStep
-                                       }: {
-    renderStep?: StudioFlowStepRenderer
-}) {
-    useTranslation()
+export function StudioFlowEditorDrawer() {
     const runtime = useStudioFlowRuntime()
     const activeStep = runtime?.activeEditorStep ?? null
     if (!runtime) return null
     const routePath = studioFlowEmbeddedRoutePath(runtime.editorOpen, activeStep)
     return (
         <EmbeddedRouteLikeProvider path={routePath}>
-            <StudioFlowEditorDrawerHost renderStep={renderStep}/>
+            <StudioFlowEditorDrawerHost/>
         </EmbeddedRouteLikeProvider>
     )
 }
 
-function StudioFlowEditorDrawerHost({renderStep}: { renderStep?: StudioFlowStepRenderer }) {
+function StudioFlowEditorDrawerHost() {
     const translate = useTranslation()
     const runtime = useStudioFlowRuntime()
     const activeStep = runtime?.activeEditorStep ?? null
@@ -204,10 +198,9 @@ function StudioFlowEditorDrawerHost({renderStep}: { renderStep?: StudioFlowStepR
                             className={`studio-flow-editor__content preview-content create-step-route step-${activeStep}`}
                             data-dubbing-generating={dubbingGenerating ? 'true' : 'false'}
                         >
-                            <StepContent
+                            <StudioFlowStepWorkspace
                                 key={`${activeStep}:${runtime.editorMountRevision}`}
                                 step={activeStep}
-                                renderStep={renderStep}
                             />
                         </div>
                     </createFlowShellContext.Provider>
@@ -233,15 +226,4 @@ function StudioFlowEditorDrawerHost({renderStep}: { renderStep?: StudioFlowStepR
             />
         </>
     )
-}
-
-function StepContent({
-                         step,
-                         renderStep
-                     }: {
-    step: CreationStep
-    renderStep?: StudioFlowStepRenderer
-}) {
-    useTranslation()
-    return <>{renderStep?.(step) ?? null}</>
 }
