@@ -54,7 +54,9 @@ directory.
   `right-hand-web/tsconfig.json`, which
   extends the generated Umi config with `@/*`, `~/*`, `~/composables/*`, `next/*`, and Umi path
   aliases. ESLint uses `right-hand-web/.eslintrc.js` with ESLint 8.57.1, and ignores only the
-  generated MediaPipe vision bundle under `src/assets/studio/emotion/vision/`. UI styling uses one
+  generated MediaPipe vision bundle under `src/assets/studio/emotion/vision/`. Code formatting
+  uses Prettier 3.10.3 with `right-hand-web/.prettierrc.json` and `right-hand-web/.prettierignore`;
+  run `npm run format` from `right-hand-web/` to format. UI styling uses one
   shared `antd-style` instance exported from
   `src/styles/antd-style.ts`, with design tokens exposed through `--ant-*` and `--right-hand-*`
   variables. Legacy global class and DOM contracts are owned by `createGlobalStyle` modules under
@@ -187,6 +189,7 @@ npm ci
 npm run setup
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run build
 npm ls antd
