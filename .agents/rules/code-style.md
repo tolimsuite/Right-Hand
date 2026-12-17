@@ -6,8 +6,9 @@ These rules apply to Java production and test code in this repository.
 
 - Organize code by feature under the owning module's established `com.righthand.*` namespace.
   Gradle project names and Java packages are separate: `right-hand-apps` contains
-  `com.righthand.server.*` and `right-hand-mgt` contains `com.righthand.mgt.*`. Keep application
-  services, domain types, and infrastructure/persistence code in their established subpackages.
+  `com.righthand.apps.*` and `right-hand-mgt` contains `com.righthand.mgt.*`. Keep entities in
+  `entity`, repositories in `repository`, Spring configuration in `configuration`, and application
+  services with their command/view records in `service`, as described in `architecture.md`.
 - HTTP and WebSocket transport code belongs in `right-hand-apps`; domain rules and use cases
   belong in domain modules. See `.agents/rules/architecture.md`.
 - Keep framework annotations out of domain value types. Prefer records, sealed types, and

@@ -2,13 +2,14 @@ package com.righthand.project.service;
 
 import com.righthand.communal.page.PageResult;
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.project.infrastructure.persistence.ProjectEntity;
-import com.righthand.project.infrastructure.persistence.ProjectRepository;
-import com.righthand.project.infrastructure.persistence.WorkspaceEntity;
-import com.righthand.project.infrastructure.persistence.WorkspaceRepository;
+import com.righthand.project.entity.ProjectEntity;
+import com.righthand.project.entity.WorkspaceEntity;
+import com.righthand.project.repository.ProjectRepository;
+import com.righthand.project.repository.WorkspaceRepository;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import org.springframework.util.StringUtils;
 
 @Service
 public class ProjectService {
-    private static final int MAX_PAGE_SIZE = 100;
 
     private final ProjectRepository projectRepository;
     private final WorkspaceRepository workspaceRepository;
@@ -82,12 +82,7 @@ public class ProjectService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException("INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 
     private static ProjectView toView(ProjectEntity project, long workspaceId) {

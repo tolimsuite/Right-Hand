@@ -1,27 +1,28 @@
 package com.righthand.sandbox.service;
 
 import com.righthand.communal.page.PageResult;
-import com.righthand.sandbox.config.SandboxAuthMode;
-import com.righthand.sandbox.config.SandboxSettings;
+import com.righthand.sandbox.configuration.SandboxAuthMode;
+import com.righthand.sandbox.configuration.SandboxSettings;
 import com.righthand.sandbox.domain.SandboxDomainException;
 import com.righthand.sandbox.domain.SandboxExecutionMode;
 import com.righthand.sandbox.domain.SandboxExecutionStatus;
 import com.righthand.sandbox.domain.SandboxProvider;
 import com.righthand.sandbox.domain.SandboxSessionState;
-import com.righthand.sandbox.infrastructure.persistence.SandboxExecutionEntity;
-import com.righthand.sandbox.infrastructure.persistence.SandboxExecutionRepository;
-import com.righthand.sandbox.infrastructure.persistence.SandboxSessionEntity;
-import com.righthand.sandbox.infrastructure.persistence.SandboxSessionRepository;
-import com.righthand.sandbox.infrastructure.tencent.SandboxApiKeyProvider;
-import com.righthand.sandbox.infrastructure.tencent.SandboxCodeResult;
-import com.righthand.sandbox.infrastructure.tencent.TencentAgsCredentialProvider;
-import com.righthand.sandbox.infrastructure.tencent.TencentSandboxClient;
-import com.righthand.sandbox.infrastructure.tencent.TencentSandboxInfo;
+import com.righthand.sandbox.entity.SandboxExecutionEntity;
+import com.righthand.sandbox.entity.SandboxSessionEntity;
+import com.righthand.sandbox.repository.SandboxExecutionRepository;
+import com.righthand.sandbox.repository.SandboxSessionRepository;
+import com.righthand.sandbox.tencent.SandboxApiKeyProvider;
+import com.righthand.sandbox.tencent.SandboxCodeResult;
+import com.righthand.sandbox.tencent.TencentAgsCredentialProvider;
+import com.righthand.sandbox.tencent.TencentSandboxClient;
+import com.righthand.sandbox.tencent.TencentSandboxInfo;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.DomainException;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import jakarta.persistence.criteria.Predicate;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -51,7 +52,6 @@ public class SandboxService {
     private static final Logger LOG = LoggerFactory.getLogger(SandboxService.class);
     private static final Set<SandboxSessionState> EXPIRABLE_STATES =
             EnumSet.of(SandboxSessionState.ACTIVE, SandboxSessionState.PAUSED);
-    private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_TEMPLATE_LENGTH = 200;
     private static final int MAX_LANGUAGE_LENGTH = 64;
     private static final int MAX_PATH_LENGTH = 1024;
@@ -669,13 +669,7 @@ public class SandboxService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException(
-                    "INVALID_PAGE_SIZE", "Page size must be between 1 and " + MAX_PAGE_SIZE + ".");
-        }
+        PageValidator.validate(page, size);
     }
 
     private static SandboxSessionState parseStateFilter(String value) {

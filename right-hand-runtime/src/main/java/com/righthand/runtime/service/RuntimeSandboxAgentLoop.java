@@ -1,11 +1,11 @@
 package com.righthand.runtime.service;
 
-import com.righthand.model.service.TextModelSpec;
+import com.righthand.model.service.model.TextModelSpec;
 import com.righthand.provider.core.text.TextProviderClient;
 import com.righthand.provider.core.text.TextProviderMessage;
 import com.righthand.provider.core.text.TextProviderRequest;
 import com.righthand.provider.core.text.TextProviderResult;
-import com.righthand.runtime.infrastructure.persistence.RuntimeRunEntity;
+import com.righthand.runtime.entity.RuntimeRunEntity;
 import com.righthand.sandbox.service.SandboxExecutionView;
 import com.righthand.sandbox.service.SandboxFileContent;
 import com.righthand.sandbox.service.SandboxFileWriteResult;

@@ -28,7 +28,7 @@ without an explicit project decision.
   Gradle 9.9.3, Java 25 toolchain, Spring Boot 4.2.0, Spring MVC, Spring Security OAuth2 Client
   with OIDC session login, Spring Data JPA (Hibernate 7.4.x), Liquibase XML, PostgreSQL (runtime),
   H2 (tests), springdoc 3.2.1, Jackson 3 (`tools.jackson.*`), JUnit 5, MockMvc, and AssertJ.
-- `com.righthand.server.RightHandApplication` is the deployable entry point; the root package is
+- `com.righthand.apps.RightHandApplication` is the deployable entry point; the root package is
   `com.righthand`. `right-hand-apps` is the only Spring Boot application module.
 - The project version comes from the root `VERSIONS` file (`0.1.0` at present) and is applied to
   every project in the root `build.gradle`. `right-hand-support` generates
@@ -45,13 +45,27 @@ without an explicit project decision.
 `settings.gradle` includes `api-docs`, the modules below, and the three provider projects. The
 Gradle build files are the source of truth for module dependency edges.
 
+Java module packages use flat, role-named subpackages directly under the owning module's root
+namespace: `service`, `domain`, `entity`, `repository`, `configuration`, `security`, `web`, `tool`,
+`storage`, and `tencent` as applicable. JPA entities live in `<module>.entity`, persistence
+repositories in `<module>.repository`, Spring configuration/properties in
+`<module>.configuration`, and services with their command/view records in `<module>.service`.
+When a role package contains several sub-features, split it into lowercase feature
+subpackages instead of leaving dozens of classes flat—for example `apps.endpoint.model.provider`,
+`assistant.service.run`, `assistant.entity.session`, or `model.repository.balance`. Use the same
+feature names across `service`, `entity`, and `repository` where they describe one concept, and
+keep shared helpers such as paging utilities in the role package root.
+Do not reintroduce umbrella `infrastructure`, `persistence`, or `config` package names. See
+`.agents/rules/architecture.md`.
+
 ### Shared foundations
 
 - `right-hand-support` - business-free shared foundations: the exception hierarchy
-  (`DomainException` and its concrete subclasses), the generated `Version` constant, and the
-  shared `ApiPaths.API_PATH` prefix constant.
-- `right-hand-communal` - thin cross-domain contracts and events (`PageResult`, image generation
-  completion/failure events).
+  (`DomainException` and its concrete subclasses), the generated `Version` constant, the
+  shared `ApiPaths.API_PATH` prefix constant, pagination constraints (`PageValidator`), text
+  validation (`TextValidator`), and SHA-256 helpers (`Sha256`).
+- `right-hand-communal` - thin cross-domain contracts and events (`PageResult`, image-generation
+  completed/failed/cancelled events), plus the central Liquibase changelog.
 - `right-hand-core` - shared Spring/web/security infrastructure: `SecurityConfiguration`, OIDC
   login session and CSRF wiring, trace filter/context, error response types, and clock configuration.
 
@@ -106,7 +120,7 @@ Gradle build files are the source of truth for module dependency edges.
 - `right-hand-apps` - the only deployable Spring Boot application and composition root. It
   owns HTTP/WebSocket entry points, transport types and converters, security wiring, realtime
   connections, scheduled-job registration, and Springdoc configuration. Domain modules never
-  depend on it. Its Java namespace is `com.righthand.server.*`.
+  depend on it. Its Java namespace is `com.righthand.apps.*`.
 - `api-docs` - OpenAPI document merge/validation tooling only; it has no business code and
   depends on no domain module. Its Gradle tasks consume a server fragment file.
 
@@ -194,7 +208,7 @@ See `.agents/rules/architecture.md` for the full boundary rules. Summary:
   Swagger UI, Actuator health/info, and `/error` are operational surfaces outside the business
   API. The shared security allowlist and asset content URLs use the same constant.
 - Successful resource responses return the representation directly. Stored-resource collections
-  use `com.righthand.server.api.PageResponse<T>`, whose fields are `items`, `page`, `size`, and
+  use `com.righthand.apps.api.PageResponse<T>`, whose fields are `items`, `page`, `size`, and
   `total` (the service layer's internal page carrier is `com.righthand.communal.page.PageResult`).
   Do not wrap success responses in `code`/`data` or a `success` flag.
 - The single error envelope is `{code, message, traceId, fieldErrors}` as defined by
@@ -294,7 +308,7 @@ See `.agents/rules/architecture.md` for the full boundary rules. Summary:
 ```
 
 - Focused tests: `./gradlew :<module>:test --tests <fully-qualified-test>` (for example
-  `./gradlew :right-hand-apps:test --tests com.righthand.server.SomeTest`). A focused run does
+  `./gradlew :right-hand-apps:test --tests com.righthand.apps.SomeTest`). A focused run does
   not replace the full build before hand-off.
 - OpenAPI changes: `./gradlew :api-docs:generateOpenApiDocs` and
   `./gradlew :api-docs:validateOpenApiDocs` (see OpenAPI Contract above). `build` validates the

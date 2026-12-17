@@ -1,10 +1,10 @@
 package com.righthand.project.service;
 
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.project.infrastructure.persistence.ProjectEntity;
-import com.righthand.project.infrastructure.persistence.ProjectRepository;
-import com.righthand.project.infrastructure.persistence.WorkspaceEntity;
-import com.righthand.project.infrastructure.persistence.WorkspaceRepository;
+import com.righthand.project.entity.ProjectEntity;
+import com.righthand.project.repository.ProjectRepository;
+import com.righthand.project.entity.WorkspaceEntity;
+import com.righthand.project.repository.WorkspaceRepository;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
 import java.time.Clock;

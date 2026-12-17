@@ -2,16 +2,17 @@ package com.righthand.runtime.service;
 
 import com.righthand.communal.page.PageResult;
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.model.service.AvailableModelView;
-import com.righthand.model.service.ModelCatalogService;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionRepository;
-import com.righthand.skill.service.SkillLifecycleService;
-import com.righthand.skill.service.SkillLifecycleViews;
+import com.righthand.model.service.model.AvailableModelView;
+import com.righthand.model.service.model.ModelCatalogService;
+import com.righthand.runtime.entity.RuntimeAgentEntity;
+import com.righthand.runtime.entity.RuntimeAgentVersionEntity;
+import com.righthand.runtime.repository.RuntimeAgentRepository;
+import com.righthand.runtime.repository.RuntimeAgentVersionRepository;
+import com.righthand.skill.service.skill.SkillLifecycleService;
+import com.righthand.skill.service.skill.SkillLifecycleViews;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,7 +29,6 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class RuntimeCatalogService {
-    private static final int MAX_PAGE_SIZE = 100;
     private static final String GROUP_SKILLS = "skills";
     private static final String GROUP_AGENTS = "agents";
 
@@ -232,12 +232,6 @@ public class RuntimeCatalogService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException(
-                    "INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 }

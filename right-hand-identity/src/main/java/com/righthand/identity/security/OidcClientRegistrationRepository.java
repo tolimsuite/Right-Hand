@@ -1,5 +1,7 @@
 package com.righthand.identity.security;
 
+import com.righthand.identity.configuration.BrowserLoginProperties;
+import com.righthand.identity.configuration.IdentityProperties;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;

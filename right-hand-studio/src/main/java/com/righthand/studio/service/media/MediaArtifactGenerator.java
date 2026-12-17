@@ -1,16 +1,16 @@
 package com.righthand.studio.service.media;
 
-import com.righthand.model.service.MediaModelSpec;
-import com.righthand.model.service.ModelCatalogService;
+import com.righthand.model.service.model.MediaModelSpec;
+import com.righthand.model.service.model.ModelCatalogService;
 import com.righthand.provider.core.media.MediaProviderClient;
 import com.righthand.provider.core.media.MediaProviderException;
 import com.righthand.provider.core.media.MediaProviderRequest;
 import com.righthand.provider.core.media.MediaProviderResult;
-import com.righthand.studio.service.StudioArtifactGenerationException;
-import com.righthand.studio.service.StudioArtifactGenerationRequest;
-import com.righthand.studio.service.StudioArtifactGenerator;
-import com.righthand.studio.service.StudioArtifactResult;
-import com.righthand.studio.service.StudioArtifactType;
+import com.righthand.studio.service.generation.StudioArtifactGenerationException;
+import com.righthand.studio.service.generation.StudioArtifactGenerationRequest;
+import com.righthand.studio.service.generation.StudioArtifactGenerator;
+import com.righthand.studio.service.generation.StudioArtifactResult;
+import com.righthand.studio.service.generation.StudioArtifactType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

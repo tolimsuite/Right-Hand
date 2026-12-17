@@ -2,35 +2,36 @@ package com.righthand.runtime.service;
 
 import com.righthand.communal.page.PageResult;
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.model.service.ModelCatalogService;
-import com.righthand.model.service.TextModelSpec;
+import com.righthand.model.service.model.ModelCatalogService;
+import com.righthand.model.service.model.TextModelSpec;
 import com.righthand.provider.core.text.TextProviderClient;
 import com.righthand.provider.core.text.TextProviderException;
 import com.righthand.provider.core.text.TextProviderMessage;
 import com.righthand.provider.core.text.TextProviderRequest;
 import com.righthand.provider.core.text.TextProviderResult;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeRunEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeRunEventEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeRunEventRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeRunRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeTestGrantEntity;
-import com.righthand.sandbox.config.SandboxProperties;
+import com.righthand.runtime.entity.RuntimeAgentEntity;
+import com.righthand.runtime.entity.RuntimeAgentVersionEntity;
+import com.righthand.runtime.entity.RuntimeRunEntity;
+import com.righthand.runtime.entity.RuntimeRunEventEntity;
+import com.righthand.runtime.entity.RuntimeTestGrantEntity;
+import com.righthand.runtime.repository.RuntimeAgentRepository;
+import com.righthand.runtime.repository.RuntimeAgentVersionRepository;
+import com.righthand.runtime.repository.RuntimeRunEventRepository;
+import com.righthand.runtime.repository.RuntimeRunRepository;
+import com.righthand.sandbox.configuration.SandboxProperties;
 import com.righthand.sandbox.service.SandboxService;
 import com.righthand.sandbox.service.SandboxSessionView;
-import com.righthand.skill.service.SkillLifecycleService;
-import com.righthand.skill.service.SkillLifecycleViews;
-import com.righthand.skill.service.SkillInputValue;
-import com.righthand.skill.service.SkillRunView;
-import com.righthand.skill.service.SkillRuntimeService;
+import com.righthand.skill.service.run.SkillInputValue;
+import com.righthand.skill.service.run.SkillRunView;
+import com.righthand.skill.service.run.SkillRuntimeService;
+import com.righthand.skill.service.skill.SkillLifecycleService;
+import com.righthand.skill.service.skill.SkillLifecycleViews;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.DomainException;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -58,7 +59,6 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class RuntimeExecutionService {
     private static final Logger LOG = LoggerFactory.getLogger(RuntimeExecutionService.class);
-    private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_EVENT_PAGE_SIZE = 200;
     private static final Set<String> MEMBER_TYPES = Set.of("SKILL", "AGENT");
     private static final Set<String> TERMINAL_STATUSES = Set.of("SUCCEEDED", "FAILED", "CANCELLED");
@@ -701,12 +701,6 @@ public class RuntimeExecutionService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException(
-                    "INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 }

@@ -4,6 +4,7 @@ import com.righthand.communal.page.PageResult;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -19,7 +20,6 @@ import org.springframework.util.StringUtils;
 
 @Service
 public class IdentityMgtService {
-    private static final int MAX_PAGE_SIZE = 100;
     private static final Set<String> USER_STATUSES = Set.of("ACTIVE", "DISABLED");
     private static final Set<String> PROTECTED_ROLES = Set.of("USER", "MGT");
 
@@ -265,12 +265,7 @@ public class IdentityMgtService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException("INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 
     private static String normalizeRoleCode(String code) {

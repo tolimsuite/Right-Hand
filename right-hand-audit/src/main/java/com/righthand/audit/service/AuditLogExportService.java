@@ -1,7 +1,7 @@
 package com.righthand.audit.service;
 
-import com.righthand.audit.infrastructure.persistence.AuditLogEntity;
-import com.righthand.audit.infrastructure.persistence.AuditLogExportRepository;
+import com.righthand.audit.entity.AuditLogEntity;
+import com.righthand.audit.repository.AuditLogExportRepository;
 import java.io.IOException;
 import java.io.Writer;
 import java.time.Instant;

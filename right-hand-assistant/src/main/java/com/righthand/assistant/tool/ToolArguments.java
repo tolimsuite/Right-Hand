@@ -4,19 +4,19 @@ import com.righthand.support.error.ValidationException;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 
-final class ToolArguments {
-    static final String INVALID_CODE = "ASSISTANT_AGENT_INVALID_TOOL_ARGUMENTS";
+public final class ToolArguments {
+    public static final String INVALID_CODE = "ASSISTANT_AGENT_INVALID_TOOL_ARGUMENTS";
 
     private ToolArguments() {
     }
 
-    static void requireObject(JsonNode arguments) {
+    public static void requireObject(JsonNode arguments) {
         if (arguments == null || !arguments.isObject()) {
             throw invalid("Tool arguments must be a JSON object.");
         }
     }
 
-    static String requiredText(JsonNode arguments, String field, int maxLength) {
+    public static String requiredText(JsonNode arguments, String field, int maxLength) {
         JsonNode node = arguments.get(field);
         if (node == null || !node.isString() || !StringUtils.hasText(node.stringValue())) {
             throw invalid(field + " is required and must be a non-blank string.");
@@ -28,7 +28,7 @@ final class ToolArguments {
         return value;
     }
 
-    static String optionalText(JsonNode arguments, String field, int maxLength) {
+    public static String optionalText(JsonNode arguments, String field, int maxLength) {
         JsonNode node = arguments.get(field);
         if (node == null || node.isNull()) {
             return null;
@@ -43,7 +43,7 @@ final class ToolArguments {
         return value;
     }
 
-    static Long optionalPositiveLong(JsonNode arguments, String field) {
+    public static Long optionalPositiveLong(JsonNode arguments, String field) {
         JsonNode node = arguments.get(field);
         if (node == null || node.isNull()) {
             return null;
@@ -54,7 +54,7 @@ final class ToolArguments {
         return node.longValue();
     }
 
-    static ValidationException invalid(String message) {
+    public static ValidationException invalid(String message) {
         return new ValidationException(INVALID_CODE, message);
     }
 }

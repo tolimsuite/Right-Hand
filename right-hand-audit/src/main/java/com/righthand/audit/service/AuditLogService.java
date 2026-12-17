@@ -2,12 +2,13 @@ package com.righthand.audit.service;
 
 import com.righthand.audit.domain.AuditAction;
 import com.righthand.audit.domain.AuditOutcome;
-import com.righthand.audit.infrastructure.persistence.AuditLogEntity;
-import com.righthand.audit.infrastructure.persistence.AuditLogQueryRepository;
-import com.righthand.audit.infrastructure.persistence.AuditLogRepository;
+import com.righthand.audit.entity.AuditLogEntity;
+import com.righthand.audit.repository.AuditLogQueryRepository;
+import com.righthand.audit.repository.AuditLogRepository;
 import com.righthand.communal.page.PageResult;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.data.domain.Page;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuditLogService {
-    private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_ACTION_LENGTH = 32;
 
     private final AuditLogRepository auditLogRepository;
@@ -81,12 +81,7 @@ public class AuditLogService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException("INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 
     private static AuditLogView toView(AuditLogEntity entity) {

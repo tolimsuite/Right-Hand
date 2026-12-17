@@ -1,8 +1,8 @@
 package com.righthand.studio.service.media;
 
-import com.righthand.model.service.ModelCatalogService;
+import com.righthand.model.service.model.ModelCatalogService;
 import com.righthand.provider.core.media.MediaProviderClient;
-import com.righthand.studio.service.StudioArtifactType;
+import com.righthand.studio.service.generation.StudioArtifactType;
 import java.util.List;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;

@@ -1,10 +1,10 @@
 package com.righthand.identity.service;
 
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.identity.infrastructure.persistence.IdentityUserEntity;
-import com.righthand.identity.infrastructure.persistence.IdentityUserRepository;
+import com.righthand.identity.entity.IdentityUserEntity;
+import com.righthand.identity.repository.IdentityUserRepository;
 import com.righthand.identity.security.LocalOidcUser;
-import com.righthand.identity.security.IdentityProperties;
+import com.righthand.identity.configuration.IdentityProperties;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.UnauthorizedException;
 import java.time.Clock;

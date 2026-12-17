@@ -4,7 +4,7 @@ plugins {
 }
 
 springBoot {
-    mainClass = 'com.righthand.server.RightHandApplication'
+    mainClass = 'com.righthand.apps.RightHandApplication'
 }
 
 dependencies {
@@ -52,7 +52,7 @@ tasks.register('generateOpenApiDocs', Test) {
         includeTags 'api-docs'
     }
     filter {
-        includeTestsMatching 'com.righthand.server.ApiDocsGenerationTest'
+        includeTestsMatching 'com.righthand.apps.ApiDocsGenerationTest'
     }
     systemProperty 'right-hand.api-docs.output', apiDocsFragment.get().asFile.absolutePath
     systemProperty 'right-hand.api-docs.version', project.version.toString()

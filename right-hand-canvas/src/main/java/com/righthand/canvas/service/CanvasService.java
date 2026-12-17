@@ -1,28 +1,25 @@
 package com.righthand.canvas.service;
 
-import com.righthand.canvas.infrastructure.persistence.CanvasObjectEntity;
-import com.righthand.canvas.infrastructure.persistence.CanvasObjectRepository;
-import com.righthand.canvas.infrastructure.persistence.CanvasOperationEntity;
-import com.righthand.canvas.infrastructure.persistence.CanvasOperationRepository;
+import com.righthand.canvas.entity.CanvasObjectEntity;
+import com.righthand.canvas.repository.CanvasObjectRepository;
+import com.righthand.canvas.entity.CanvasOperationEntity;
+import com.righthand.canvas.repository.CanvasOperationRepository;
 import com.righthand.communal.event.ImageGenerationCompletedEvent;
 import com.righthand.identity.domain.LocalPrincipal;
 import com.righthand.project.service.WorkspaceAccessService;
 import com.righthand.project.service.WorkspaceSnapshot;
-import com.righthand.realtime.RealtimeChannels;
-import com.righthand.realtime.RealtimeHub;
-import com.righthand.realtime.RealtimeSignal;
+import com.righthand.realtime.service.hub.RealtimeChannels;
+import com.righthand.realtime.service.hub.RealtimeHub;
+import com.righthand.realtime.service.hub.RealtimeSignal;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.crypto.Sha256;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -289,10 +286,8 @@ public class CanvasService {
 
     private String sha256(Object value) {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(
-                    objectMapper.writeValueAsString(value).getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException | JacksonException exception) {
+            return Sha256.hex(objectMapper.writeValueAsString(value));
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Canvas operation hash could not be calculated.", exception);
         }
     }

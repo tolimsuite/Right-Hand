@@ -1,6 +1,6 @@
 package com.righthand.audit.service;
 
-import com.righthand.audit.infrastructure.persistence.AuditLogRepository;
+import com.righthand.audit.repository.AuditLogRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

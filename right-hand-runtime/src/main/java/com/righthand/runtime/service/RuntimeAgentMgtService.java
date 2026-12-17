@@ -2,37 +2,36 @@ package com.righthand.runtime.service;
 
 import com.righthand.communal.page.PageResult;
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.model.service.AvailableModelView;
-import com.righthand.model.service.ModelCatalogService;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentDraftEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentDraftRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentSkillBindingEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentSkillBindingRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentToolBindingEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentToolBindingRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeAgentVersionRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeModelRetirementEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeModelRetirementRepository;
-import com.righthand.runtime.infrastructure.persistence.RuntimeModuleBindingEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeModuleBindingRepository;
-import com.righthand.skill.service.SkillDraftPayload;
-import com.righthand.skill.service.SkillLifecycleService;
-import com.righthand.skill.service.SkillLifecycleViews;
+import com.righthand.model.service.model.AvailableModelView;
+import com.righthand.model.service.model.ModelCatalogService;
+import com.righthand.runtime.entity.RuntimeAgentDraftEntity;
+import com.righthand.runtime.entity.RuntimeAgentEntity;
+import com.righthand.runtime.entity.RuntimeAgentSkillBindingEntity;
+import com.righthand.runtime.entity.RuntimeAgentToolBindingEntity;
+import com.righthand.runtime.entity.RuntimeAgentVersionEntity;
+import com.righthand.runtime.entity.RuntimeModelRetirementEntity;
+import com.righthand.runtime.entity.RuntimeModuleBindingEntity;
+import com.righthand.runtime.repository.RuntimeAgentDraftRepository;
+import com.righthand.runtime.repository.RuntimeAgentRepository;
+import com.righthand.runtime.repository.RuntimeAgentSkillBindingRepository;
+import com.righthand.runtime.repository.RuntimeAgentToolBindingRepository;
+import com.righthand.runtime.repository.RuntimeAgentVersionRepository;
+import com.righthand.runtime.repository.RuntimeModelRetirementRepository;
+import com.righthand.runtime.repository.RuntimeModuleBindingRepository;
+import com.righthand.skill.service.skill.SkillLifecycleService;
+import com.righthand.skill.service.skill.SkillLifecycleViews;
+import com.righthand.skill.service.version.SkillDraftPayload;
+import com.righthand.support.crypto.Sha256;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
 import com.righthand.support.error.ValidationException;
+import com.righthand.support.pagination.PageValidator;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,7 +50,6 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class RuntimeAgentMgtService {
-    private static final int MAX_PAGE_SIZE = 100;
     private static final Set<String> STATUSES = Set.of("ACTIVE", "DISABLED");
     private static final Set<String> VISIBILITIES = Set.of("PRIVATE", "PUBLIC");
     private static final Set<String> EXECUTOR_TYPES = Set.of("MODEL_PLAN", "SKILL_ORCHESTRATOR", "ASSISTANT_LOOP");
@@ -846,13 +844,7 @@ public class RuntimeAgentMgtService {
     }
 
     private static void validatePage(int page, int size) {
-        if (page < 0) {
-            throw new ValidationException("INVALID_PAGE", "Page must not be negative.");
-        }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ValidationException(
-                    "INVALID_PAGE_SIZE", "Page size must be between 1 and 100.");
-        }
+        PageValidator.validate(page, size);
     }
 
     private static String requireText(String value, String code, String message) {
@@ -882,12 +874,7 @@ public class RuntimeAgentMgtService {
     }
 
     private static String sha256Hex(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is not available.", exception);
-        }
+        return Sha256.hex(value);
     }
 
     private record BuiltinSkill(String code, String name, String description, String systemPrompt) {

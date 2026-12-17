@@ -8,7 +8,7 @@ These rules apply to HTTP handlers in `right-hand-apps`.
   result to a response. Do not branch on domain state, call a repository, open a transaction, or
   reference a persistence type in a handler.
 - Keep transport framework annotations out of domain types. Controllers live in
-  `com.righthand.server.endpoint`; transport request/response records and converters live in the
+  `com.righthand.apps.endpoint`; transport request/response records and converters live in the
   server module.
 - Use constructor injection and one application service per operation where practical.
 
@@ -32,7 +32,7 @@ These rules apply to HTTP handlers in `right-hand-apps`.
 - A create returns 201 with a Location header where the existing endpoint contract does so; a
   delete returns 204 with no body; reads and updates return 200 with the representation.
 - Paged stored-resource collections use `PageResponse<T>` from
-  `com.righthand.server.api.PageResponse` with `items`, `page`, `size`, and `total`; it wraps
+  `com.righthand.apps.api.PageResponse` with `items`, `page`, `size`, and `total`; it wraps
   the service layer's `com.righthand.communal.page.PageResult`. Accept explicit page and size
   parameters, cap the size at the boundary, and return page metadata.
 - Use paging for new large or growing stored-resource lists. Some existing small or

@@ -1,9 +1,9 @@
 package com.righthand.canvas.service;
 
-import com.righthand.canvas.infrastructure.persistence.CanvasObjectEntity;
-import com.righthand.canvas.infrastructure.persistence.CanvasObjectRepository;
-import com.righthand.generation.service.GenerationTarget;
-import com.righthand.generation.service.ImageGenerationTargetGuard;
+import com.righthand.canvas.entity.CanvasObjectEntity;
+import com.righthand.canvas.repository.CanvasObjectRepository;
+import com.righthand.generation.service.task.GenerationTarget;
+import com.righthand.generation.service.task.ImageGenerationTargetGuard;
 import com.righthand.identity.domain.LocalPrincipal;
 import com.righthand.project.service.WorkspaceAccessService;
 import com.righthand.project.service.WorkspaceSnapshot;

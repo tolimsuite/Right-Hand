@@ -1,8 +1,8 @@
 package com.righthand.runtime.service;
 
 import com.righthand.identity.domain.LocalPrincipal;
-import com.righthand.runtime.infrastructure.persistence.RuntimeTestGrantEntity;
-import com.righthand.runtime.infrastructure.persistence.RuntimeTestGrantRepository;
+import com.righthand.runtime.entity.RuntimeTestGrantEntity;
+import com.righthand.runtime.repository.RuntimeTestGrantRepository;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
