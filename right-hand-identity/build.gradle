@@ -1,8 +1,0 @@
-plugins {
-    id 'java-library'
-}
-
-dependencies {
-    api project(':right-hand-core')
-    implementation libs.spring.boot.starter.security.oauth2.client
-}
