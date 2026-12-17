@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public record BillingAccountDetailView(
-        BillingAccountAdminView account,
+        BillingAccountMgtView account,
         long ledgerEntryCount,
         long quoteCount,
         long adjustmentCount,

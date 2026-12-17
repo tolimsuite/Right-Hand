@@ -59,7 +59,7 @@ public class WorkspaceAccessService {
     }
 
     private void assertCanAccess(WorkspaceEntity workspace, LocalPrincipal actor) {
-        if (actor.isAdmin()) {
+        if (actor.isMgt()) {
             return;
         }
         ProjectEntity project = projectRepository.findById(workspace.getProjectId())

@@ -179,7 +179,7 @@ public class AssistantInputService {
     }
 
     @Transactional(readOnly = true)
-    public InputRequestView getForAdmin(long inputId) {
+    public InputRequestView getForMgt(long inputId) {
         return toView(require(inputId));
     }
 

@@ -19,8 +19,8 @@ public class ModelTokendanceAuthorizationEntity {
     private String authorizationRef;
     @Column(name = "provider_id", nullable = false)
     private Long providerId;
-    @Column(name = "admin_user_id", nullable = false)
-    private Long adminUserId;
+    @Column(name = "mgt_user_id", nullable = false)
+    private Long mgtUserId;
     @Column(name = "status", nullable = false, length = 16)
     private String status;
     @Column(name = "credential_version")
@@ -45,8 +45,8 @@ public class ModelTokendanceAuthorizationEntity {
     public void setAuthorizationRef(String authorizationRef) { this.authorizationRef = authorizationRef; }
     public Long getProviderId() { return providerId; }
     public void setProviderId(Long providerId) { this.providerId = providerId; }
-    public Long getAdminUserId() { return adminUserId; }
-    public void setAdminUserId(Long adminUserId) { this.adminUserId = adminUserId; }
+    public Long getMgtUserId() { return mgtUserId; }
+    public void setMgtUserId(Long mgtUserId) { this.mgtUserId = mgtUserId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public Integer getCredentialVersion() { return credentialVersion; }

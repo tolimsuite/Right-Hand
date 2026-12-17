@@ -103,7 +103,7 @@ public class SkillLifecycleService {
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView createSkill(
+    public SkillLifecycleViews.SkillMgtView createSkill(
             String code,
             String name,
             String description,
@@ -124,7 +124,7 @@ public class SkillLifecycleService {
         String normalizedName = requireLength(name, "Skill name is required.", 200);
         String normalizedVisibility = normalizeChoice(visibility == null ? "PRIVATE" : visibility, VISIBILITIES, "INVALID_SKILL_VISIBILITY", "Skill visibility must be PRIVATE or PUBLIC.");
         String normalizedScope = normalizeChoice(invocationScope == null ? "ENTRYPOINT" : invocationScope, INVOCATION_SCOPES, "INVALID_SKILL_INVOCATION_SCOPE", "Skill invocation scope must be ENTRYPOINT or INTERNAL.");
-        if ("PUBLIC".equals(normalizedVisibility) && !actor.isAdmin() && !currentSetting().isAllowUserPublicSkills()) {
+        if ("PUBLIC".equals(normalizedVisibility) && !actor.isMgt() && !currentSetting().isAllowUserPublicSkills()) {
             throw new ConflictException("SKILL_PUBLICATION_DISABLED", "User skill publication is disabled.");
         }
         Instant now = clock.instant();
@@ -139,11 +139,11 @@ public class SkillLifecycleService {
                 STATUS_PUBLISHED,
                 actor.id(),
                 now));
-        return toAdminView(saved);
+        return toMgtView(saved);
     }
 
     @Transactional(readOnly = true)
-    public PageResult<SkillLifecycleViews.SkillAdminView> listSkills(
+    public PageResult<SkillLifecycleViews.SkillMgtView> listSkills(
             int page, int size, String keyword, String status, String visibility,
             Boolean includeDeleted, Long ownerUserId) {
         validatePage(page, size);
@@ -169,22 +169,22 @@ public class SkillLifecycleService {
                     cb.like(cb.lower(root.get("code")), pattern)));
         }
         Page<SkillEntity> result = skillRepository.findAll(spec, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
-        return new PageResult<>(result.getContent().stream().map(this::toAdminView).toList(), page, size, result.getTotalElements());
+        return new PageResult<>(result.getContent().stream().map(this::toMgtView).toList(), page, size, result.getTotalElements());
     }
 
     @Transactional(readOnly = true)
-    public PageResult<SkillLifecycleViews.SkillAdminView> listOwnedSkills(
+    public PageResult<SkillLifecycleViews.SkillMgtView> listOwnedSkills(
             long ownerUserId, int page, int size, String keyword, String status) {
         return listSkills(page, size, keyword, status, null, false, ownerUserId);
     }
 
     @Transactional(readOnly = true)
-    public SkillLifecycleViews.SkillAdminView getSkill(long skillId) {
-        return toAdminView(requireSkill(skillId));
+    public SkillLifecycleViews.SkillMgtView getSkill(long skillId) {
+        return toMgtView(requireSkill(skillId));
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView updateIdentity(
+    public SkillLifecycleViews.SkillMgtView updateIdentity(
             long skillId, String name, String description, String capabilityDescription,
             String iconUrl, String visibility, String invocationScope, LocalPrincipal actor, boolean ownerOnly) {
         SkillEntity skill = requireActiveSkill(skillId);
@@ -193,7 +193,7 @@ public class SkillLifecycleService {
         String normalizedVisibility = normalizeChoice(visibility == null ? skill.getVisibility() : visibility, VISIBILITIES, "INVALID_SKILL_VISIBILITY", "Skill visibility must be PRIVATE or PUBLIC.");
         String normalizedScope = normalizeChoice(invocationScope == null ? skill.getInvocationScope() : invocationScope, INVOCATION_SCOPES, "INVALID_SKILL_INVOCATION_SCOPE", "Skill invocation scope must be ENTRYPOINT or INTERNAL.");
         if ("PUBLIC".equals(normalizedVisibility) && !"PUBLIC".equals(skill.getVisibility())
-                && !actor.isAdmin() && !currentSetting().isAllowUserPublicSkills()) {
+                && !actor.isMgt() && !currentSetting().isAllowUserPublicSkills()) {
             throw new ConflictException("SKILL_PUBLICATION_DISABLED", "User skill publication is disabled.");
         }
         skill.updateIdentity(
@@ -204,17 +204,17 @@ public class SkillLifecycleService {
                 normalizedVisibility,
                 normalizedScope,
                 clock.instant());
-        return toAdminView(skillRepository.save(skill));
+        return toMgtView(skillRepository.save(skill));
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView updateStatus(
+    public SkillLifecycleViews.SkillMgtView updateStatus(
             long skillId, String status, LocalPrincipal actor, boolean ownerOnly) {
         SkillEntity skill = requireActiveSkill(skillId);
         requireAccess(skill, actor, ownerOnly);
         String normalizedStatus = normalizeChoice(status, SKILL_STATUSES, "INVALID_SKILL_STATUS", "Skill status must be PUBLISHED or DISABLED.");
         skill.updateStatus(normalizedStatus, clock.instant());
-        return toAdminView(skillRepository.save(skill));
+        return toMgtView(skillRepository.save(skill));
     }
 
     @Transactional
@@ -228,17 +228,17 @@ public class SkillLifecycleService {
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView restoreSkill(long skillId) {
+    public SkillLifecycleViews.SkillMgtView restoreSkill(long skillId) {
         SkillEntity skill = requireSkill(skillId);
         if (skill.getDeletedAt() == null) {
             throw new ConflictException("SKILL_NOT_DELETED", "Skill is not deleted.");
         }
         skill.markRestored(clock.instant());
-        return toAdminView(skillRepository.save(skill));
+        return toMgtView(skillRepository.save(skill));
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView updateCover(
+    public SkillLifecycleViews.SkillMgtView updateCover(
             long skillId, String coverUrl, String coverAltText, Integer width, Integer height,
             LocalPrincipal actor, boolean ownerOnly) {
         SkillEntity skill = requireActiveSkill(skillId);
@@ -254,15 +254,15 @@ public class SkillLifecycleService {
             throw new ValidationException("INVALID_SKILL_COVER", "Skill cover dimensions must be positive.");
         }
         skill.updateCover(normalizedUrl, coverAltText, width, height, clock.instant());
-        return toAdminView(skillRepository.save(skill));
+        return toMgtView(skillRepository.save(skill));
     }
 
     @Transactional
-    public SkillLifecycleViews.SkillAdminView moderateUnpublish(long skillId, String reason, LocalPrincipal actor) {
+    public SkillLifecycleViews.SkillMgtView moderateUnpublish(long skillId, String reason, LocalPrincipal actor) {
         SkillEntity skill = requireActiveSkill(skillId);
         String normalizedReason = requireLength(reason, "Unpublish reason is required.", 500);
         skill.moderateUnpublish(normalizedReason, clock.instant());
-        return toAdminView(skillRepository.save(skill));
+        return toMgtView(skillRepository.save(skill));
     }
 
     @Transactional(readOnly = true)
@@ -352,13 +352,13 @@ public class SkillLifecycleService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<SkillLifecycleViews.SkillAdminView> findSkillByCode(String code) {
+    public Optional<SkillLifecycleViews.SkillMgtView> findSkillByCode(String code) {
         if (!StringUtils.hasText(code)) {
             return Optional.empty();
         }
         return skillRepository.findByCode(code.trim())
                 .filter(skill -> skill.getDeletedAt() == null)
-                .map(this::toAdminView);
+                .map(this::toMgtView);
     }
 
     @Transactional(readOnly = true)
@@ -755,12 +755,12 @@ public class SkillLifecycleService {
                 readPayload(draft.getPayloadJson()));
     }
 
-    private SkillLifecycleViews.SkillAdminView toAdminView(SkillEntity skill) {
+    private SkillLifecycleViews.SkillMgtView toMgtView(SkillEntity skill) {
         List<SkillLifecycleViews.SkillVersionDetailView> versions = versionRepository
                 .findBySkillIdAndTrialFalseOrderByCreatedAtDescIdDesc(skill.getId()).stream()
                 .map(version -> toVersionDetail(version, skill))
                 .toList();
-        return new SkillLifecycleViews.SkillAdminView(
+        return new SkillLifecycleViews.SkillMgtView(
                 skill.getId(), skill.getCode(), skill.getName(), skill.getDescription(),
                 skill.getCapabilityDescription(), skill.getIconUrl(), skill.getStatus(),
                 skill.getVisibility(), skill.getInvocationScope(), skill.getOwnerUserId(),

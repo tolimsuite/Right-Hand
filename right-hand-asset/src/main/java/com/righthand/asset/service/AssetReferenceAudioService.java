@@ -107,7 +107,7 @@ public class AssetReferenceAudioService {
     }
 
     private static void assertCanAccess(AssetReferenceAudioEntity entity, LocalPrincipal actor) {
-        if (!actor.isAdmin() && entity.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && entity.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "REFERENCE_AUDIO_ACCESS_DENIED", "You do not have access to this reference audio.");
         }

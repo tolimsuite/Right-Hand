@@ -29,15 +29,15 @@ public class RuntimeTestGrantService {
 
     @Transactional
     public RuntimeViews.RuntimeTestGrantView createGrant(
-            long adminUserId, String memberType, long memberId, String draftDigest,
+            long mgtUserId, String memberType, long memberId, String draftDigest,
             LocalPrincipal actor) {
         if (!MEMBER_TYPES.contains(memberType)) {
             throw new ValidationException(
                     "INVALID_TEST_GRANT_MEMBER_TYPE", "memberType must be SKILL or AGENT.");
         }
-        if (adminUserId < 1 || memberId < 1) {
+        if (mgtUserId < 1 || memberId < 1) {
             throw new ValidationException(
-                    "INVALID_TEST_GRANT_TARGET", "adminUserId and memberId must be positive.");
+                    "INVALID_TEST_GRANT_TARGET", "mgtUserId and memberId must be positive.");
         }
         if (!StringUtils.hasText(draftDigest) || draftDigest.length() > 64) {
             throw new ValidationException(
@@ -45,7 +45,7 @@ public class RuntimeTestGrantService {
         }
         Instant now = clock.instant();
         RuntimeTestGrantEntity saved = grantRepository.save(new RuntimeTestGrantEntity(
-                actor.id(), adminUserId, memberType, memberId, draftDigest.trim(),
+                actor.id(), mgtUserId, memberType, memberId, draftDigest.trim(),
                 now.plusSeconds(GRANT_TTL_SECONDS), now));
         return toView(saved);
     }
@@ -55,7 +55,7 @@ public class RuntimeTestGrantService {
         RuntimeTestGrantEntity grant = grantRepository.findById(grantId)
                 .orElseThrow(() -> new NotFoundException(
                         "TEST_GRANT_NOT_FOUND", "Runtime test grant was not found."));
-        if (grant.getUserId() != actor.id() && grant.getAdminUserId() != actor.id() && !actor.isAdmin()) {
+        if (grant.getUserId() != actor.id() && grant.getMgtUserId() != actor.id() && !actor.isMgt()) {
             throw new ForbiddenException(
                     "TEST_GRANT_FORBIDDEN", "You do not have access to this runtime test grant.");
         }
@@ -68,9 +68,9 @@ public class RuntimeTestGrantService {
         RuntimeTestGrantEntity grant = grantRepository.findByIdForUpdate(grantId)
                 .orElseThrow(() -> new NotFoundException(
                         "TEST_GRANT_NOT_FOUND", "Runtime test grant was not found."));
-        if (grant.getAdminUserId() != actor.id()) {
+        if (grant.getMgtUserId() != actor.id()) {
             throw new ForbiddenException(
-                    "TEST_GRANT_FORBIDDEN", "This test grant is issued to another administrator.");
+                    "TEST_GRANT_FORBIDDEN", "This test grant is issued to another manager.");
         }
         if (!grant.getMemberType().equals(memberType) || grant.getMemberId() != memberId) {
             throw new ConflictException(
@@ -99,7 +99,7 @@ public class RuntimeTestGrantService {
 
     private static RuntimeViews.RuntimeTestGrantView toView(RuntimeTestGrantEntity grant) {
         return new RuntimeViews.RuntimeTestGrantView(
-                grant.getId(), grant.getUserId(), grant.getAdminUserId(), grant.getMemberType(),
+                grant.getId(), grant.getUserId(), grant.getMgtUserId(), grant.getMemberType(),
                 grant.getMemberId(), grant.getDraftDigest(), grant.getStatus(),
                 grant.getExpiresAt(), grant.getCreatedAt());
     }

@@ -134,7 +134,7 @@ public class AssistantService {
     }
 
     private static void assertCanAccess(AssistantSessionEntity session, LocalPrincipal actor) {
-        if (!actor.isAdmin() && session.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && session.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }

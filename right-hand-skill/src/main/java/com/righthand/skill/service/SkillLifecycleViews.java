@@ -8,7 +8,7 @@ public final class SkillLifecycleViews {
     private SkillLifecycleViews() {
     }
 
-    public record SkillAdminView(
+    public record SkillMgtView(
             long id,
             String code,
             String name,
@@ -29,7 +29,7 @@ public final class SkillLifecycleViews {
             Instant createdAt,
             Instant updatedAt,
             List<SkillVersionDetailView> versions) {
-        public SkillAdminView {
+        public SkillMgtView {
             versions = List.copyOf(versions);
         }
     }

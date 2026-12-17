@@ -598,7 +598,7 @@ public class RuntimeExecutionService {
                         "RUNTIME_AGENT_NOT_FOUND", "Runtime agent was not found."));
         if (!"PUBLIC".equals(agent.getVisibility())
                 && agent.getOwnerUserId() != actor.id()
-                && !actor.isAdmin()) {
+                && !actor.isMgt()) {
             throw new NotFoundException("RUNTIME_AGENT_NOT_FOUND", "Runtime agent was not found.");
         }
         return agent;
@@ -611,7 +611,7 @@ public class RuntimeExecutionService {
     }
 
     private void requireAccess(RuntimeRunEntity run, LocalPrincipal actor) {
-        if (run.getOwnerUserId() != actor.id() && !actor.isAdmin()) {
+        if (run.getOwnerUserId() != actor.id() && !actor.isMgt()) {
             throw new ForbiddenException(
                     "RUNTIME_RUN_ACCESS_DENIED", "You do not have access to this runtime run.");
         }

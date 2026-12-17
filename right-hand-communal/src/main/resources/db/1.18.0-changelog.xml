@@ -4,10 +4,10 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd
           http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/pro/liquibase-pro-4.3.xsd">
-    <changeSet author="Right-Hand" id="1.18.0-admin-settings-and-dictionaries">
-        <createTable tableName="${rh_table_prefix}admin_setting">
+    <changeSet author="Right-Hand" id="1.18.0-mgt-settings-and-dictionaries">
+        <createTable tableName="${rh_table_prefix}mgt_setting">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_setting"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_setting"/>
             </column>
             <column name="setting_key" type="VARCHAR(128)">
                 <constraints nullable="false"/>
@@ -21,11 +21,11 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="${rh_table_prefix}admin_setting" columnNames="setting_key" constraintName="uq_rh_admin_setting_key"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}mgt_setting" columnNames="setting_key" constraintName="uq_rh_mgt_setting_key"/>
 
-        <createTable tableName="${rh_table_prefix}admin_dict_type">
+        <createTable tableName="${rh_table_prefix}mgt_dict_type">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_dict_type"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_dict_type"/>
             </column>
             <column name="code" type="VARCHAR(64)">
                 <constraints nullable="false"/>
@@ -41,11 +41,11 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="${rh_table_prefix}admin_dict_type" columnNames="code" constraintName="uq_rh_admin_dict_type_code"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}mgt_dict_type" columnNames="code" constraintName="uq_rh_mgt_dict_type_code"/>
 
-        <createTable tableName="${rh_table_prefix}admin_dict_entry">
+        <createTable tableName="${rh_table_prefix}mgt_dict_entry">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_dict_entry"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_dict_entry"/>
             </column>
             <column name="type_id" type="BIGINT">
                 <constraints nullable="false"/>
@@ -69,14 +69,14 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="${rh_table_prefix}admin_dict_entry" columnNames="type_id, entry_value" constraintName="uq_rh_admin_dict_entry_type_value"/>
-        <addForeignKeyConstraint baseTableName="${rh_table_prefix}admin_dict_entry" baseColumnNames="type_id" constraintName="fk_rh_admin_dict_entry_type" referencedTableName="${rh_table_prefix}admin_dict_type" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}mgt_dict_entry" columnNames="type_id, entry_value" constraintName="uq_rh_mgt_dict_entry_type_value"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}mgt_dict_entry" baseColumnNames="type_id" constraintName="fk_rh_mgt_dict_entry_type" referencedTableName="${rh_table_prefix}mgt_dict_type" referencedColumnNames="id"/>
     </changeSet>
 
-    <changeSet author="Right-Hand" id="1.18.0-admin-content">
-        <createTable tableName="${rh_table_prefix}admin_banner">
+    <changeSet author="Right-Hand" id="1.18.0-mgt-content">
+        <createTable tableName="${rh_table_prefix}mgt_banner">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_banner"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_banner"/>
             </column>
             <column name="title" type="VARCHAR(200)">
                 <constraints nullable="false"/>
@@ -101,9 +101,9 @@
             </column>
         </createTable>
 
-        <createTable tableName="${rh_table_prefix}admin_faq">
+        <createTable tableName="${rh_table_prefix}mgt_faq">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_faq"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_faq"/>
             </column>
             <column name="question" type="VARCHAR(500)">
                 <constraints nullable="false"/>
@@ -126,9 +126,9 @@
             </column>
         </createTable>
 
-        <createTable tableName="${rh_table_prefix}admin_prompt">
+        <createTable tableName="${rh_table_prefix}mgt_prompt">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_prompt"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_prompt"/>
             </column>
             <column name="title" type="VARCHAR(200)">
                 <constraints nullable="false"/>
@@ -149,9 +149,9 @@
             </column>
         </createTable>
 
-        <createTable tableName="${rh_table_prefix}admin_onboarding_tour">
+        <createTable tableName="${rh_table_prefix}mgt_onboarding_tour">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_onboarding_tour"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_onboarding_tour"/>
             </column>
             <column name="code" type="VARCHAR(64)">
                 <constraints nullable="false"/>
@@ -176,11 +176,11 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="${rh_table_prefix}admin_onboarding_tour" columnNames="code" constraintName="uq_rh_admin_onboarding_tour_code"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}mgt_onboarding_tour" columnNames="code" constraintName="uq_rh_mgt_onboarding_tour_code"/>
 
-        <createTable tableName="${rh_table_prefix}admin_seo_page">
+        <createTable tableName="${rh_table_prefix}mgt_seo_page">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_seo_page"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_seo_page"/>
             </column>
             <column name="path" type="VARCHAR(512)">
                 <constraints nullable="false"/>
@@ -201,13 +201,13 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <addUniqueConstraint tableName="${rh_table_prefix}admin_seo_page" columnNames="path" constraintName="uq_rh_admin_seo_page_path"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}mgt_seo_page" columnNames="path" constraintName="uq_rh_mgt_seo_page_path"/>
     </changeSet>
 
-    <changeSet author="Right-Hand" id="1.18.0-admin-content-review">
-        <createTable tableName="${rh_table_prefix}admin_content_review">
+    <changeSet author="Right-Hand" id="1.18.0-mgt-content-review">
+        <createTable tableName="${rh_table_prefix}mgt_content_review">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_content_review"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_content_review"/>
             </column>
             <column name="target_type" type="VARCHAR(32)">
                 <constraints nullable="false"/>
@@ -232,34 +232,34 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <createIndex tableName="${rh_table_prefix}admin_content_review" indexName="idx_rh_admin_content_review_status">
+        <createIndex tableName="${rh_table_prefix}mgt_content_review" indexName="idx_rh_mgt_content_review_status">
             <column name="status"/>
             <column name="submitted_at"/>
         </createIndex>
-        <createIndex tableName="${rh_table_prefix}admin_content_review" indexName="idx_rh_admin_content_review_owner">
+        <createIndex tableName="${rh_table_prefix}mgt_content_review" indexName="idx_rh_mgt_content_review_owner">
             <column name="owner_user_id"/>
         </createIndex>
-        <createIndex tableName="${rh_table_prefix}admin_content_review" indexName="idx_rh_admin_content_review_target">
+        <createIndex tableName="${rh_table_prefix}mgt_content_review" indexName="idx_rh_mgt_content_review_target">
             <column name="target_type"/>
             <column name="target_id"/>
         </createIndex>
     </changeSet>
 
-    <changeSet author="Right-Hand" id="1.18.0-admin-permission">
+    <changeSet author="Right-Hand" id="1.18.0-mgt-permission">
         <insert tableName="${rh_table_prefix}identity_permission">
             <column name="id" valueNumeric="120"/>
-            <column name="code" value="admin:manage"/>
-            <column name="description" value="Manage platform administration and operations"/>
+            <column name="code" value="mgt:manage"/>
+            <column name="description" value="Manage platform management and operations"/>
         </insert>
         <insert tableName="${rh_table_prefix}identity_role_permission">
             <column name="role_id" valueNumeric="2"/>
             <column name="permission_id" valueNumeric="120"/>
         </insert>
     </changeSet>
-    <changeSet author="Right-Hand" id="1.18.0-admin-diagnostics">
-        <createTable tableName="${rh_table_prefix}admin_diagnostic_event">
+    <changeSet author="Right-Hand" id="1.18.0-mgt-diagnostics">
+        <createTable tableName="${rh_table_prefix}mgt_diagnostic_event">
             <column name="id" type="BIGINT" autoIncrement="true">
-                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_admin_diagnostic_event"/>
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_rh_mgt_diagnostic_event"/>
             </column>
             <column name="user_id" type="BIGINT"/>
             <column name="severity" type="VARCHAR(16)">
@@ -276,10 +276,10 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-        <createIndex tableName="${rh_table_prefix}admin_diagnostic_event" indexName="idx_rh_admin_diagnostic_event_created">
+        <createIndex tableName="${rh_table_prefix}mgt_diagnostic_event" indexName="idx_rh_mgt_diagnostic_event_created">
             <column name="created_at"/>
         </createIndex>
-        <createIndex tableName="${rh_table_prefix}admin_diagnostic_event" indexName="idx_rh_admin_diagnostic_event_severity">
+        <createIndex tableName="${rh_table_prefix}mgt_diagnostic_event" indexName="idx_rh_mgt_diagnostic_event_severity">
             <column name="severity"/>
         </createIndex>
     </changeSet>

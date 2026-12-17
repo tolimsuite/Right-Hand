@@ -159,20 +159,20 @@ public class SandboxService {
     }
 
     @Transactional(readOnly = true)
-    public SandboxSessionView getSessionForOwner(long sessionId, long ownerUserId, boolean admin) {
+    public SandboxSessionView getSessionForOwner(long sessionId, long ownerUserId, boolean mgt) {
         requireEnabled();
-        return toSessionView(requireAccessibleSession(sessionId, ownerUserId, admin));
+        return toSessionView(requireAccessibleSession(sessionId, ownerUserId, mgt));
     }
 
     @Transactional(readOnly = true)
     public PageResult<SandboxSessionView> listSessions(
-            long ownerUserId, boolean admin, String statusFilter, int page, int size) {
+            long ownerUserId, boolean mgt, String statusFilter, int page, int size) {
         requireEnabled();
         validatePage(page, size);
         SandboxSessionState state = parseStateFilter(statusFilter);
         Specification<SandboxSessionEntity> specification = (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
-            if (!admin) {
+            if (!mgt) {
                 predicates.add(builder.equal(root.get("ownerUserId"), ownerUserId));
             }
             if (state != null) {
@@ -192,9 +192,9 @@ public class SandboxService {
                 result.getTotalElements());
     }
 
-    public SandboxSessionView pauseSession(long sessionId, long ownerUserId, boolean admin) {
+    public SandboxSessionView pauseSession(long sessionId, long ownerUserId, boolean mgt) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         if (session.getState() == SandboxSessionState.PAUSED) {
             return toSessionView(session);
         }
@@ -209,9 +209,9 @@ public class SandboxService {
         return toSessionView(sessionRepository.save(session));
     }
 
-    public SandboxSessionView resumeSession(long sessionId, long ownerUserId, boolean admin) {
+    public SandboxSessionView resumeSession(long sessionId, long ownerUserId, boolean mgt) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         if (session.getState() == SandboxSessionState.ACTIVE) {
             return toSessionView(session);
         }
@@ -238,9 +238,9 @@ public class SandboxService {
     }
 
     public SandboxSessionView updateTimeout(
-            long sessionId, long ownerUserId, boolean admin, int timeoutSeconds) {
+            long sessionId, long ownerUserId, boolean mgt, int timeoutSeconds) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         validateTimeout(timeoutSeconds);
         if (session.getState() != SandboxSessionState.ACTIVE) {
             throw new ConflictException(
@@ -254,9 +254,9 @@ public class SandboxService {
         return toSessionView(sessionRepository.save(session));
     }
 
-    public SandboxSessionView terminateSession(long sessionId, long ownerUserId, boolean admin) {
+    public SandboxSessionView terminateSession(long sessionId, long ownerUserId, boolean mgt) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         if (session.getState() == SandboxSessionState.STOPPED) {
             return toSessionView(session);
         }
@@ -304,9 +304,9 @@ public class SandboxService {
     }
 
     public SandboxExecutionView executeCode(
-            long sessionId, long ownerUserId, boolean admin, String code, String language) {
+            long sessionId, long ownerUserId, boolean mgt, String code, String language) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         requireActive(session);
         String validCode = validateCode(code);
         String normalizedLanguage = normalizeLanguage(language);
@@ -361,9 +361,9 @@ public class SandboxService {
     }
 
     public SandboxExecutionView executeCommand(
-            long sessionId, long ownerUserId, boolean admin, String command) {
+            long sessionId, long ownerUserId, boolean mgt, String command) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         requireActive(session);
         String validCommand = validateCommand(command);
         requireProviderCredentials();
@@ -458,9 +458,9 @@ public class SandboxService {
     }
 
     public SandboxFileContent readFile(
-            long sessionId, long ownerUserId, boolean admin, String path) {
+            long sessionId, long ownerUserId, boolean mgt, String path) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         requireActive(session);
         String validPath = validatePath(path);
         requireProviderCredentials();
@@ -476,9 +476,9 @@ public class SandboxService {
     }
 
     public SandboxFileWriteResult writeFile(
-            long sessionId, long ownerUserId, boolean admin, String path, String content) {
+            long sessionId, long ownerUserId, boolean mgt, String path, String content) {
         requireEnabled();
-        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, admin);
+        SandboxSessionEntity session = requireAccessibleSession(sessionId, ownerUserId, mgt);
         requireActive(session);
         String validPath = validatePath(path);
         if (content == null) {
@@ -505,10 +505,10 @@ public class SandboxService {
 
     @Transactional(readOnly = true)
     public PageResult<SandboxExecutionView> listExecutions(
-            long sessionId, long ownerUserId, boolean admin, int page, int size) {
+            long sessionId, long ownerUserId, boolean mgt, int page, int size) {
         requireEnabled();
         validatePage(page, size);
-        requireAccessibleSession(sessionId, ownerUserId, admin);
+        requireAccessibleSession(sessionId, ownerUserId, mgt);
         Page<SandboxExecutionEntity> result = executionRepository.findBySessionId(
                 sessionId,
                 PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
@@ -549,11 +549,11 @@ public class SandboxService {
         return new SandboxCleanupResult(cleaned, failed);
     }
 
-    private SandboxSessionEntity requireAccessibleSession(long sessionId, long ownerUserId, boolean admin) {
+    private SandboxSessionEntity requireAccessibleSession(long sessionId, long ownerUserId, boolean mgt) {
         SandboxSessionEntity session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new NotFoundException(
                         "SANDBOX_SESSION_NOT_FOUND", "Sandbox session was not found."));
-        if (!admin && session.getOwnerUserId() != ownerUserId) {
+        if (!mgt && session.getOwnerUserId() != ownerUserId) {
             throw new ForbiddenException(
                     "SANDBOX_SESSION_ACCESS_DENIED", "You do not have access to this sandbox session.");
         }

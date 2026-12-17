@@ -112,7 +112,7 @@ public class AssetAudioService {
     }
 
     private static void assertCanAccess(AssetAudioEntity entity, LocalPrincipal actor) {
-        if (!actor.isAdmin() && entity.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && entity.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("AUDIO_ASSET_ACCESS_DENIED", "You do not have access to this audio asset.");
         }
     }

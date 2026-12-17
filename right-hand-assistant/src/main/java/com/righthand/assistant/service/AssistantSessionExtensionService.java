@@ -100,7 +100,7 @@ public class AssistantSessionExtensionService {
                         "source-import",
                         "command-recovery",
                         "skill-directory",
-                        "admin"),
+                        "mgt"),
                 List.of("http", "sse"),
                 true);
     }

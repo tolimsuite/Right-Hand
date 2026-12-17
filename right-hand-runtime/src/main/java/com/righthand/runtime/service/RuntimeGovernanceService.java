@@ -123,7 +123,7 @@ public class RuntimeGovernanceService {
     private List<RuntimeViews.RuntimeImpactReference> modelReferences(String modelCode) {
         List<RuntimeViews.RuntimeImpactReference> references = new ArrayList<>();
         for (SkillLifecycleViews.SkillOptionView option : skillLifecycleService.listSkillOptions()) {
-            SkillLifecycleViews.SkillAdminView skill = skillLifecycleService.getSkill(option.skillId());
+            SkillLifecycleViews.SkillMgtView skill = skillLifecycleService.getSkill(option.skillId());
             if (skill.currentVersionId() == null) {
                 continue;
             }

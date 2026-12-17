@@ -10,6 +10,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ModelTokendancePaymentRepository extends JpaRepository<ModelTokendancePaymentEntity, Long> {
     Optional<ModelTokendancePaymentEntity> findByIdAndProviderId(Long id, Long providerId);
-    Optional<ModelTokendancePaymentEntity> findByProviderIdAndAdminUserIdAndRequestHash(Long providerId, Long adminUserId, String requestHash);
+    Optional<ModelTokendancePaymentEntity> findByProviderIdAndMgtUserIdAndRequestHash(Long providerId, Long mgtUserId, String requestHash);
     Page<ModelTokendancePaymentEntity> findByProviderIdOrderByIdDesc(Long providerId, Pageable pageable);
 }

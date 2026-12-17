@@ -241,7 +241,7 @@ public class AssistantCompletionService {
     public AssistantRunView getRun(long sessionId, long runId, LocalPrincipal actor) {
         AssistantRunEntity run = runRepository.findByIdAndSessionId(runId, sessionId)
                 .orElseThrow(() -> new NotFoundException("ASSISTANT_RUN_NOT_FOUND", "Assistant run was not found."));
-        if (!actor.isAdmin() && run.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && run.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }
@@ -261,7 +261,7 @@ public class AssistantCompletionService {
             throw new NotFoundException(
                     "ASSISTANT_SESSION_NOT_FOUND", "Assistant session was not found.");
         }
-        if (!actor.isAdmin() && session.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && session.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }
@@ -295,7 +295,7 @@ public class AssistantCompletionService {
         AssistantRunEntity run = runRepository.findByIdForUpdate(runId)
                 .filter(candidate -> candidate.getSessionId() == sessionId)
                 .orElseThrow(() -> new NotFoundException("ASSISTANT_RUN_NOT_FOUND", "Assistant run was not found."));
-        if (!actor.isAdmin() && run.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && run.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }
@@ -350,7 +350,7 @@ public class AssistantCompletionService {
             throw new NotFoundException(
                     "ASSISTANT_SESSION_NOT_FOUND", "Assistant session was not found.");
         }
-        if (!actor.isAdmin() && session.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && session.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }

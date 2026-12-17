@@ -9,6 +9,7 @@ import com.righthand.asset.infrastructure.persistence.AssetTagEntity;
 import com.righthand.asset.infrastructure.persistence.AssetTagRepository;
 import com.righthand.communal.page.PageResult;
 import com.righthand.identity.domain.LocalPrincipal;
+import com.righthand.support.ApiPaths;
 import com.righthand.support.error.ConflictException;
 import com.righthand.support.error.ForbiddenException;
 import com.righthand.support.error.NotFoundException;
@@ -161,7 +162,7 @@ public class AssetService {
                 null);
         asset.updateMetadata(categoryId, originalFileName, description, now);
         asset = assetRepository.save(asset);
-        asset.assignUrl("/api/v1/assets/" + asset.getId() + "/content", now);
+        asset.assignUrl(ApiPaths.API_PATH + "/assets/" + asset.getId() + "/content", now);
         replaceTags(asset.getId(), tags, now);
         asset = assetRepository.save(asset);
         return toView(asset, tags, categoryName(categoryId));
@@ -350,7 +351,7 @@ public class AssetService {
         AssetCategoryEntity category = assetCategoryRepository.findById(categoryId)
                 .orElseThrow(() -> new NotFoundException(
                         "ASSET_CATEGORY_NOT_FOUND", "Asset category was not found."));
-        if (!actor.isAdmin() && category.getOwnerUserId() != 0 && category.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && category.getOwnerUserId() != 0 && category.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSET_CATEGORY_ACCESS_DENIED", "You do not have access to this asset category.");
         }
@@ -445,7 +446,7 @@ public class AssetService {
     }
 
     private static void assertCanAccess(AssetEntity asset, LocalPrincipal actor) {
-        if (!actor.isAdmin() && asset.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && asset.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("ASSET_ACCESS_DENIED", "You do not have access to this asset.");
         }
     }

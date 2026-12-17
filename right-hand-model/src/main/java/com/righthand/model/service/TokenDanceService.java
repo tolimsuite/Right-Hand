@@ -97,7 +97,7 @@ public class TokenDanceService {
         ModelTokendanceAuthorizationEntity authorization = new ModelTokendanceAuthorizationEntity();
         authorization.setAuthorizationRef(ref);
         authorization.setProviderId(providerId);
-        authorization.setAdminUserId(principal.id());
+        authorization.setMgtUserId(principal.id());
         authorization.setStatus("PENDING");
         authorization.setExpiresAt(now.plus(Duration.ofMinutes(10)));
         authorization.setCreatedAt(now);
@@ -137,7 +137,7 @@ public class TokenDanceService {
         ModelTokendanceCredentialEntity credential = new ModelTokendanceCredentialEntity();
         credential.setProviderId(providerId);
         credential.setCredentialVersion(version);
-        credential.setAdminUserId(principal.id());
+        credential.setMgtUserId(principal.id());
         credential.setCredentialValue(code);
         credential.setCredentialFingerprint(sha256(code));
         credential.setCredentialHint(hintOf(code));
@@ -217,7 +217,7 @@ public class TokenDanceService {
             throw new ValidationException("INVALID_REQUEST_HASH", "requestHash must be at most 64 characters.");
         }
         ModelTokendancePaymentEntity existing = paymentRepository
-                .findByProviderIdAndAdminUserIdAndRequestHash(providerId, principal.id(), requestHash).orElse(null);
+                .findByProviderIdAndMgtUserIdAndRequestHash(providerId, principal.id(), requestHash).orElse(null);
         if (existing != null) {
             return toPaymentView(existing);
         }
@@ -228,7 +228,7 @@ public class TokenDanceService {
         ModelTokendancePaymentEntity payment = new ModelTokendancePaymentEntity();
         payment.setProviderId(providerId);
         payment.setCredentialVersion(credentialVersion);
-        payment.setAdminUserId(principal.id());
+        payment.setMgtUserId(principal.id());
         payment.setRequestHash(requestHash);
         payment.setAmount(amount);
         payment.setStatus("AWAITING_CONFIRMATION");

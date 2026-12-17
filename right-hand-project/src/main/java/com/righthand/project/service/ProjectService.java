@@ -73,7 +73,7 @@ public class ProjectService {
     public ProjectView getProject(long projectId, LocalPrincipal actor) {
         ProjectEntity project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new NotFoundException("PROJECT_NOT_FOUND", "Project was not found."));
-        if (!actor.isAdmin() && project.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && project.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("PROJECT_ACCESS_DENIED", "You do not have access to this project.");
         }
         WorkspaceEntity workspace = workspaceRepository.findByProjectId(project.getId())

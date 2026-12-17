@@ -193,7 +193,7 @@ public class ImageGenerationService {
     }
 
     private static void assertCanRead(ImageGenerationTaskEntity task, LocalPrincipal actor) {
-        if (!actor.isAdmin() && task.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && task.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("GENERATION_ACCESS_DENIED", "You do not have access to this generation task.");
         }
     }

@@ -398,7 +398,7 @@
             <column name="user_id" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
-            <column name="admin_user_id" type="BIGINT">
+            <column name="mgt_user_id" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
             <column name="member_type" type="VARCHAR(16)">
@@ -426,9 +426,9 @@
             </column>
         </createTable>
         <addForeignKeyConstraint baseTableName="${rh_table_prefix}runtime_test_grant" baseColumnNames="user_id" constraintName="fk_rh_runtime_test_grant_user" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
-        <addForeignKeyConstraint baseTableName="${rh_table_prefix}runtime_test_grant" baseColumnNames="admin_user_id" constraintName="fk_rh_runtime_test_grant_admin" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
-        <createIndex tableName="${rh_table_prefix}runtime_test_grant" indexName="idx_rh_runtime_test_grant_admin">
-            <column name="admin_user_id"/>
+        <addForeignKeyConstraint baseTableName="${rh_table_prefix}runtime_test_grant" baseColumnNames="mgt_user_id" constraintName="fk_rh_runtime_test_grant_mgt" referencedTableName="${rh_table_prefix}identity_user" referencedColumnNames="id"/>
+        <createIndex tableName="${rh_table_prefix}runtime_test_grant" indexName="idx_rh_runtime_test_grant_mgt">
+            <column name="mgt_user_id"/>
         </createIndex>
     </changeSet>
     <changeSet author="Right-Hand" id="1.11.0-runtime-run">

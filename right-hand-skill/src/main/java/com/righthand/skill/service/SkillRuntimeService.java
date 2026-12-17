@@ -202,7 +202,7 @@ public class SkillRuntimeService {
                 .orElseThrow(() -> new NotFoundException("SKILL_NOT_FOUND", "Skill was not found."));
         if (!STATUS_PUBLIC.equals(skill.getVisibility())
                 && !Objects.equals(skill.getOwnerUserId(), actor.id())
-                && !actor.isAdmin()) {
+                && !actor.isMgt()) {
             throw new NotFoundException("SKILL_NOT_FOUND", "Skill was not found.");
         }
         return skill;

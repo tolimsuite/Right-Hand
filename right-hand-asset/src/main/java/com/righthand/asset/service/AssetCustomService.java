@@ -148,7 +148,7 @@ public class AssetCustomService {
     }
 
     private static void assertCanAccess(AssetCustomEntity entity, LocalPrincipal actor) {
-        if (!actor.isAdmin() && entity.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && entity.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "CUSTOM_ASSET_ACCESS_DENIED", "You do not have access to this custom asset.");
         }
@@ -160,7 +160,7 @@ public class AssetCustomService {
         if (asset.isDeleted()) {
             throw new NotFoundException("ASSET_NOT_FOUND", "Asset was not found.");
         }
-        if (!actor.isAdmin() && asset.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && asset.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("ASSET_ACCESS_DENIED", "You do not have access to this asset.");
         }
         return assetId;

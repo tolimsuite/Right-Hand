@@ -135,7 +135,7 @@ public class SkillExecutionService {
     }
 
     @Transactional(readOnly = true)
-    public SkillRunView getRunForAdmin(long runId) {
+    public SkillRunView getRunForMgt(long runId) {
         SkillRunEntity run = runRepository.findById(runId)
                 .orElseThrow(() -> new NotFoundException("SKILL_RUN_NOT_FOUND", "Skill run was not found."));
         return toView(run);
@@ -611,7 +611,7 @@ public class SkillExecutionService {
     }
 
     private static void requireRunAccess(SkillRunEntity run, LocalPrincipal actor) {
-        if (!actor.isAdmin() && run.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && run.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException("SKILL_RUN_ACCESS_DENIED", "You do not have access to this skill run.");
         }
     }

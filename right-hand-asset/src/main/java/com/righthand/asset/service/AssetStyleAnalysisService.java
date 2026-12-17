@@ -62,7 +62,7 @@ public class AssetStyleAnalysisService {
     @Transactional(readOnly = true)
     public StyleAnalysisView status(long analysisId, LocalPrincipal actor) {
         AssetStyleAnalysisEntity analysis = require(analysisId);
-        if (!actor.isAdmin() && analysis.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && analysis.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "STYLE_ANALYSIS_ACCESS_DENIED", "You do not have access to this style analysis.");
         }

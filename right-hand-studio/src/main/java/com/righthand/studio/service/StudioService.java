@@ -303,14 +303,14 @@ public class StudioService {
     }
 
     private static void authorizeWork(StudioWorkEntity work, LocalPrincipal actor) {
-        if (!actor.isAdmin() && work.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && work.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "STUDIO_WORK_ACCESS_DENIED", "You do not have access to this studio work.");
         }
     }
 
     private static void authorizeEpisode(StudioEpisodeEntity episode, LocalPrincipal actor) {
-        if (!actor.isAdmin() && episode.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && episode.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "STUDIO_EPISODE_ACCESS_DENIED", "You do not have access to this studio episode.");
         }

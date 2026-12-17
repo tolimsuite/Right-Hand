@@ -108,9 +108,9 @@ public class AssetCategoryService {
         String type = normalizeType(command.categoryType() == null ? TYPE_ASSET : command.categoryType());
         String name = validateName(command.name());
         boolean system = Boolean.TRUE.equals(command.system());
-        if (system && !actor.isAdmin() && !actor.hasPermission("asset:manage")) {
+        if (system && !actor.isMgt() && !actor.hasPermission("asset:manage")) {
             throw new ForbiddenException(
-                    "ASSET_CATEGORY_ACCESS_DENIED", "Only administrators can create system asset categories.");
+                    "ASSET_CATEGORY_ACCESS_DENIED", "Only managers can create system asset categories.");
         }
         long ownerUserId = system ? SYSTEM_OWNER_ID : actor.id();
         Long parentId = command.parentId();
@@ -227,7 +227,7 @@ public class AssetCategoryService {
                         "ASSET_CATEGORY_NOT_FOUND", "Asset category was not found."));
         if (category.getOwnerUserId() != SYSTEM_OWNER_ID
                 && category.getOwnerUserId() != actor.id()
-                && !actor.isAdmin()) {
+                && !actor.isMgt()) {
             throw new ForbiddenException(
                     "ASSET_CATEGORY_ACCESS_DENIED", "You do not have access to this asset category.");
         }
@@ -235,7 +235,7 @@ public class AssetCategoryService {
     }
 
     private static void assertCanManage(AssetCategoryEntity category, LocalPrincipal actor) {
-        if (!actor.isAdmin()
+        if (!actor.isMgt()
                 && !actor.hasPermission("asset:manage")
                 && category.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(

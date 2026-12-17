@@ -19,8 +19,8 @@ public class ModelTokendanceCredentialEntity {
     private Long providerId;
     @Column(name = "credential_version", nullable = false)
     private Integer credentialVersion;
-    @Column(name = "admin_user_id", nullable = false)
-    private Long adminUserId;
+    @Column(name = "mgt_user_id", nullable = false)
+    private Long mgtUserId;
     @Column(name = "credential_value", nullable = false)
     private String credentialValue;
     @Column(name = "credential_fingerprint", nullable = false, length = 64)
@@ -51,8 +51,8 @@ public class ModelTokendanceCredentialEntity {
     public void setProviderId(Long providerId) { this.providerId = providerId; }
     public Integer getCredentialVersion() { return credentialVersion; }
     public void setCredentialVersion(Integer credentialVersion) { this.credentialVersion = credentialVersion; }
-    public Long getAdminUserId() { return adminUserId; }
-    public void setAdminUserId(Long adminUserId) { this.adminUserId = adminUserId; }
+    public Long getMgtUserId() { return mgtUserId; }
+    public void setMgtUserId(Long mgtUserId) { this.mgtUserId = mgtUserId; }
     public String getCredentialValue() { return credentialValue; }
     public void setCredentialValue(String credentialValue) { this.credentialValue = credentialValue; }
     public String getCredentialFingerprint() { return credentialFingerprint; }

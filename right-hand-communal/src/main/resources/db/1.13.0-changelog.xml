@@ -237,7 +237,7 @@
     </changeSet>
 
     <changeSet author="Right-Hand" id="1.13.0-billing-permissions">
-        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="60"/><column name="code" value="billing:manage"/><column name="description" value="Manage billing pricing and admin billing views"/></insert>
+        <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="60"/><column name="code" value="billing:manage"/><column name="description" value="Manage billing pricing and mgt billing views"/></insert>
         <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="61"/><column name="code" value="billing:adjust"/><column name="description" value="Adjust user billing balances"/></insert>
         <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="62"/><column name="code" value="billing:refund"/><column name="description" value="Refund failed billing businesses"/></insert>
         <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="63"/><column name="code" value="billing:quote"/><column name="description" value="Request billing quotes"/></insert>

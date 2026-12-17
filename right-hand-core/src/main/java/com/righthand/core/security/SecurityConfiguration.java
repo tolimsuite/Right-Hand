@@ -2,68 +2,79 @@ package com.righthand.core.security;
 
 import com.righthand.core.web.ApiErrorResponseWriter;
 import com.righthand.core.web.TraceContext;
+import com.righthand.support.ApiPaths;
 import java.util.List;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfiguration {
+    private static final String OIDC_LOGIN_START = "/oauth2/authorization/brainid";
+    private static final String OIDC_LOGIN_CALLBACK = "/login/oauth2/code/brainid";
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            ObjectProvider<JwtPrincipalConverter> converterProvider,
-            ObjectMapper objectMapper,
-            @Value("${right-hand.identity.browser.enabled:false}") boolean browserLoginEnabled) throws Exception {
+            ObjectMapper objectMapper) throws Exception {
         AuthenticationEntryPoint authenticationEntryPoint = (request, response, exception) ->
                 ApiErrorResponseWriter.write(response, objectMapper, HttpStatus.UNAUTHORIZED,
                         "UNAUTHORIZED", "Authentication is required.",
                         TraceContext.traceId(request), List.of());
-        AccessDeniedHandler accessDeniedHandler = (request, response, exception) ->
-                ApiErrorResponseWriter.write(response, objectMapper, HttpStatus.FORBIDDEN,
-                        "FORBIDDEN", "You do not have permission to perform this action.",
-                        TraceContext.traceId(request), List.of());
+        AccessDeniedHandler accessDeniedHandler = (request, response, exception) -> {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || !authentication.isAuthenticated()
+                    || authentication instanceof AnonymousAuthenticationToken) {
+                authenticationEntryPoint.commence(
+                        request, response,
+                        new InsufficientAuthenticationException("Authentication is required.", exception));
+                return;
+            }
+            ApiErrorResponseWriter.write(response, objectMapper, HttpStatus.FORBIDDEN,
+                    "FORBIDDEN", "You do not have permission to perform this action.",
+                    TraceContext.traceId(request), List.of());
+        };
 
-        http.csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        http.csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(authorize -> {
                     authorize.requestMatchers("/actuator/health", "/actuator/info", "/error",
                             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/ws/**").permitAll();
-                    if (browserLoginEnabled) {
-                        authorize.requestMatchers(HttpMethod.POST,
-                                "/api/v1/auth/browser/authorization-requests").permitAll();
-                        authorize.requestMatchers(HttpMethod.GET,
-                                "/api/v1/auth/browser/callback").permitAll();
-                    }
+                    authorize.requestMatchers(OIDC_LOGIN_START, OIDC_LOGIN_CALLBACK).permitAll();
+                    authorize.requestMatchers(
+                            ApiPaths.API_PATH + "/mgt/**",
+                            ApiPaths.API_PATH + "/assistant/mgt/**").hasAuthority(SecurityAuthorities.USER_TYPE_ADMIN);
                     authorize.anyRequest().authenticated();
                 })
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
-                .oauth2ResourceServer(oauth2 -> {
-                    oauth2.authenticationEntryPoint(authenticationEntryPoint)
-                            .accessDeniedHandler(accessDeniedHandler);
-                    JwtPrincipalConverter converter = converterProvider.getIfAvailable();
-                    if (converter == null) {
-                        oauth2.jwt(Customizer.withDefaults());
-                    } else {
-                        oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(converter));
-                    }
-                });
+                .oauth2Login(oauth2 -> oauth2
+                        .defaultSuccessUrl(ApiPaths.API_PATH + "/identity/me", true)
+                        .failureHandler((request, response, exception) ->
+                                ApiErrorResponseWriter.write(response, objectMapper, HttpStatus.UNAUTHORIZED,
+                                        "OIDC_LOGIN_FAILED", "OIDC login could not be completed.",
+                                        TraceContext.traceId(request), List.of())))
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
         return http.build();
     }
 }

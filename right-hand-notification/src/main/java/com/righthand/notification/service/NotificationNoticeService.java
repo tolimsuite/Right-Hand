@@ -44,13 +44,13 @@ public class NotificationNoticeService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<NotificationNoticeView> adminList(
+    public PageResult<NotificationNoticeView> mgtList(
             String status, String category, String keyword, int page, int size) {
         validatePage(page, size);
         String normalizedStatus = normalizeOptionalStatus(status);
         String normalizedCategory = normalizeOptionalCategory(category);
         String normalizedKeyword = normalizeKeyword(keyword);
-        Page<NotificationNoticeEntity> result = queryRepository.searchAdmin(
+        Page<NotificationNoticeEntity> result = queryRepository.searchMgt(
                 normalizedStatus, normalizedCategory, normalizedKeyword, PageRequest.of(page, size));
         List<NotificationNoticeView> items =
                 result.getContent().stream().map(NotificationNoticeService::toView).toList();
@@ -58,7 +58,7 @@ public class NotificationNoticeService {
     }
 
     @Transactional(readOnly = true)
-    public NotificationNoticeView adminDetail(long noticeId) {
+    public NotificationNoticeView mgtDetail(long noticeId) {
         return toView(requireNotice(noticeId));
     }
 

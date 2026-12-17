@@ -7,9 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "right-hand.identity")
 public class IdentityProperties {
     private String issuerUri = "";
-    private String jwkSetUri = "";
-    private String audience = "";
-    private List<String> bootstrapAdminSubjects = new ArrayList<>();
+    private List<String> bootstrapMgtSubjects = new ArrayList<>();
 
     public String getIssuerUri() {
         return issuerUri;
@@ -19,31 +17,15 @@ public class IdentityProperties {
         this.issuerUri = issuerUri;
     }
 
-    public String getJwkSetUri() {
-        return jwkSetUri;
+    public List<String> getBootstrapMgtSubjects() {
+        return bootstrapMgtSubjects;
     }
 
-    public void setJwkSetUri(String jwkSetUri) {
-        this.jwkSetUri = jwkSetUri;
+    public void setBootstrapMgtSubjects(List<String> bootstrapMgtSubjects) {
+        this.bootstrapMgtSubjects = bootstrapMgtSubjects;
     }
 
-    public String getAudience() {
-        return audience;
-    }
-
-    public void setAudience(String audience) {
-        this.audience = audience;
-    }
-
-    public List<String> getBootstrapAdminSubjects() {
-        return bootstrapAdminSubjects;
-    }
-
-    public void setBootstrapAdminSubjects(List<String> bootstrapAdminSubjects) {
-        this.bootstrapAdminSubjects = bootstrapAdminSubjects;
-    }
-
-    public boolean isBootstrapAdminSubject(String subject) {
-        return bootstrapAdminSubjects.stream().map(String::trim).anyMatch(subject::equals);
+    public boolean isBootstrapMgtSubject(String subject) {
+        return bootstrapMgtSubjects.stream().map(String::trim).anyMatch(subject::equals);
     }
 }

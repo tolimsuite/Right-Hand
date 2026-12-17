@@ -25,4 +25,5 @@
     <include file="db/1.18.0-changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/1.19.0-changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/1.20.0-changelog.xml" relativeToChangelogFile="false"/>
+    <include file="db/1.21.0-changelog.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

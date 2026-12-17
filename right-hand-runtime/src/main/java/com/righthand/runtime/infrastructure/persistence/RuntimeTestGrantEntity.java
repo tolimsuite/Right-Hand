@@ -18,8 +18,8 @@ public class RuntimeTestGrantEntity {
     @Column(name = "user_id", nullable = false)
     private long userId;
 
-    @Column(name = "admin_user_id", nullable = false)
-    private long adminUserId;
+    @Column(name = "mgt_user_id", nullable = false)
+    private long mgtUserId;
 
     @Column(name = "member_type", nullable = false, length = 16)
     private String memberType;
@@ -52,10 +52,10 @@ public class RuntimeTestGrantEntity {
     }
 
     public RuntimeTestGrantEntity(
-            long userId, long adminUserId, String memberType, long memberId,
+            long userId, long mgtUserId, String memberType, long memberId,
             String draftDigest, Instant expiresAt, Instant now) {
         this.userId = userId;
-        this.adminUserId = adminUserId;
+        this.mgtUserId = mgtUserId;
         this.memberType = memberType;
         this.memberId = memberId;
         this.draftDigest = draftDigest;
@@ -79,7 +79,7 @@ public class RuntimeTestGrantEntity {
 
     public Long getId() { return id; }
     public long getUserId() { return userId; }
-    public long getAdminUserId() { return adminUserId; }
+    public long getMgtUserId() { return mgtUserId; }
     public String getMemberType() { return memberType; }
     public long getMemberId() { return memberId; }
     public String getDraftDigest() { return draftDigest; }

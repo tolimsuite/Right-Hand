@@ -225,7 +225,7 @@
             <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_authorization"/></column>
             <column name="authorization_ref" type="VARCHAR(64)"><constraints nullable="false"/></column>
             <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
-            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="mgt_user_id" type="BIGINT"><constraints nullable="false"/></column>
             <column name="status" type="VARCHAR(16)"><constraints nullable="false"/></column>
             <column name="credential_version" type="INT"></column>
             <column name="failure_code" type="VARCHAR(64)"></column>
@@ -238,7 +238,7 @@
             <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_credential"/></column>
             <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
             <column name="credential_version" type="INT"><constraints nullable="false"/></column>
-            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="mgt_user_id" type="BIGINT"><constraints nullable="false"/></column>
             <column name="credential_value" type="TEXT"><constraints nullable="false"/></column>
             <column name="credential_fingerprint" type="VARCHAR(64)"><constraints nullable="false"/></column>
             <column name="credential_hint" type="VARCHAR(16)"><constraints nullable="false"/></column>
@@ -254,7 +254,7 @@
             <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false" primaryKeyName="pk_rh_model_tokendance_payment"/></column>
             <column name="provider_id" type="BIGINT"><constraints nullable="false"/></column>
             <column name="credential_version" type="INT"></column>
-            <column name="admin_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="mgt_user_id" type="BIGINT"><constraints nullable="false"/></column>
             <column name="request_hash" type="VARCHAR(64)"><constraints nullable="false"/></column>
             <column name="upstream_session_id" type="VARCHAR(191)"></column>
             <column name="amount" type="INT"><constraints nullable="false"/></column>
@@ -507,7 +507,7 @@
         <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_credential" columnNames="provider_id, credential_version" constraintName="uq_rh_model_tokendance_credential_version"/>
         <createIndex tableName="${rh_table_prefix}model_tokendance_credential" indexName="idx_rh_model_tokendance_credential_status"><column name="provider_id"/><column name="status"/></createIndex>
         <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_tokendance_credential" baseColumnNames="provider_id" constraintName="fk_rh_model_tokendance_credential_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
-        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_payment" columnNames="provider_id, admin_user_id, request_hash" constraintName="uq_rh_model_tokendance_payment_request"/>
+        <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_payment" columnNames="provider_id, mgt_user_id, request_hash" constraintName="uq_rh_model_tokendance_payment_request"/>
         <createIndex tableName="${rh_table_prefix}model_tokendance_payment" indexName="idx_rh_model_tokendance_payment_status"><column name="provider_id"/><column name="status"/></createIndex>
         <addForeignKeyConstraint baseTableName="${rh_table_prefix}model_tokendance_payment" baseColumnNames="provider_id" constraintName="fk_rh_model_tokendance_payment_provider" referencedTableName="${rh_table_prefix}model_provider" referencedColumnNames="id"/>
         <addUniqueConstraint tableName="${rh_table_prefix}model_tokendance_catalog" columnNames="external_model_id" constraintName="uq_rh_model_tokendance_catalog_external"/>

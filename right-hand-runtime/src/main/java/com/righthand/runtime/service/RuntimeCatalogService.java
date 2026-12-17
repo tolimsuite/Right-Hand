@@ -121,14 +121,14 @@ public class RuntimeCatalogService {
             if (!"PUBLISHED".equals(option.status()) || option.currentVersionId() == null) {
                 continue;
             }
-            SkillLifecycleViews.SkillAdminView skill = skillLifecycleService.getSkill(option.skillId());
+            SkillLifecycleViews.SkillMgtView skill = skillLifecycleService.getSkill(option.skillId());
             if (!"ENTRYPOINT".equals(skill.invocationScope())) {
                 continue;
             }
             if (!"PUBLIC".equals(skill.visibility())
                     && skill.ownerUserId() != null
                     && skill.ownerUserId() != actor.id()
-                    && !actor.isAdmin()) {
+                    && !actor.isMgt()) {
                 continue;
             }
             SkillLifecycleViews.SkillVersionDetailView current = skill.versions().stream()
@@ -156,7 +156,7 @@ public class RuntimeCatalogService {
             }
             if (!"PUBLIC".equals(agent.getVisibility())
                     && agent.getOwnerUserId() != actor.id()
-                    && !actor.isAdmin()) {
+                    && !actor.isMgt()) {
                 continue;
             }
             RuntimeAgentVersionEntity version = versionRepository

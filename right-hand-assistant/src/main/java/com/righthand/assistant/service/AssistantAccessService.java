@@ -64,7 +64,7 @@ public class AssistantAccessService {
         if (session.isDeleted()) {
             throw new NotFoundException("ASSISTANT_SESSION_NOT_FOUND", "Assistant session was not found.");
         }
-        if (!actor.isAdmin() && session.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && session.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSISTANT_SESSION_ACCESS_DENIED", "You do not have access to this assistant session.");
         }

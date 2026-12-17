@@ -8,7 +8,7 @@ dependencyResolutionManagement {
 }
 
 include 'api-docs'
-include 'right-hand-server'
+include 'right-hand-apps'
 include 'right-hand-support'
 include 'right-hand-communal'
 include 'right-hand-core'
@@ -28,7 +28,7 @@ include 'right-hand-realtime'
 include 'right-hand-sandbox'
 include 'right-hand-runtime'
 include 'right-hand-compute'
-include 'right-hand-admin'
+include 'right-hand-mgt'
 include 'right-hand-provider:right-hand-provider-core'
 include 'right-hand-provider:right-hand-provider-openai'
 include 'right-hand-provider:right-hand-provider-tokenhub'

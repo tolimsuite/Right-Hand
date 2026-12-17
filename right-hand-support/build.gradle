@@ -2,6 +2,29 @@ plugins {
     id 'java-library'
 }
 
+def versionSourceDir = layout.buildDirectory.dir('generated/sources/version/java')
+
+def generateVersionSource = tasks.register('generateVersionSource') {
+    def version = project.version.toString()
+    inputs.property('version', version)
+    outputs.dir(versionSourceDir)
+    doLast {
+        def target = versionSourceDir.get().file('com/righthand/support/Version.java').asFile
+        target.parentFile.mkdirs()
+        target.text = """package com.righthand.support;
+
+public final class Version {
+    public static final String VERSION = "${version}";
+
+    private Version() {
+    }
+}
+"""
+    }
+}
+
+sourceSets.main.java.srcDir(generateVersionSource)
+
 dependencies {
     api platform(libs.spring.boot.dependencies)
 }

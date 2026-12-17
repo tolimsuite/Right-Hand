@@ -41,7 +41,7 @@ public class BillingLedgerQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<LedgerEntryView> ledgerForAdmin(
+    public PageResult<LedgerEntryView> ledgerForMgt(
             Long userId, BillingLedgerFilter filter, int page, int size) {
         return search(userId, filter, page, size);
     }

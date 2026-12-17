@@ -33,7 +33,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class BillingAdjustmentService {
     private static final String CHANGE_TYPE = "ADJUST";
-    private static final String BIZ_TYPE = "ADMIN_ADJUSTMENT";
+    private static final String BIZ_TYPE = "MGT_ADJUSTMENT";
     private static final Set<String> DIRECTIONS = Set.of("ADD", "DEDUCT");
     private static final int MAX_PAGE_SIZE = 100;
 

@@ -19,8 +19,8 @@ public class ModelTokendancePaymentEntity {
     private Long providerId;
     @Column(name = "credential_version")
     private Integer credentialVersion;
-    @Column(name = "admin_user_id", nullable = false)
-    private Long adminUserId;
+    @Column(name = "mgt_user_id", nullable = false)
+    private Long mgtUserId;
     @Column(name = "request_hash", nullable = false, length = 64)
     private String requestHash;
     @Column(name = "upstream_session_id", length = 191)
@@ -53,8 +53,8 @@ public class ModelTokendancePaymentEntity {
     public void setProviderId(Long providerId) { this.providerId = providerId; }
     public Integer getCredentialVersion() { return credentialVersion; }
     public void setCredentialVersion(Integer credentialVersion) { this.credentialVersion = credentialVersion; }
-    public Long getAdminUserId() { return adminUserId; }
-    public void setAdminUserId(Long adminUserId) { this.adminUserId = adminUserId; }
+    public Long getMgtUserId() { return mgtUserId; }
+    public void setMgtUserId(Long mgtUserId) { this.mgtUserId = mgtUserId; }
     public String getRequestHash() { return requestHash; }
     public void setRequestHash(String requestHash) { this.requestHash = requestHash; }
     public String getUpstreamSessionId() { return upstreamSessionId; }

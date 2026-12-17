@@ -22,14 +22,14 @@ public class NotificationNoticeQueryRepository {
     private EntityManager entityManager;
 
     @Transactional(readOnly = true)
-    public Page<NotificationNoticeEntity> searchAdmin(
+    public Page<NotificationNoticeEntity> searchMgt(
             String status, String category, String keyword, Pageable pageable) {
         CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
         CriteriaQuery<NotificationNoticeEntity> query =
                 criteriaBuilder.createQuery(NotificationNoticeEntity.class);
         Root<NotificationNoticeEntity> root = query.from(NotificationNoticeEntity.class);
         query.select(root)
-                .where(adminPredicates(criteriaBuilder, root, status, category, keyword))
+                .where(mgtPredicates(criteriaBuilder, root, status, category, keyword))
                 .orderBy(
                         criteriaBuilder.desc(root.get("updatedAt")),
                         criteriaBuilder.desc(root.get("id")));
@@ -40,7 +40,7 @@ public class NotificationNoticeQueryRepository {
         CriteriaQuery<Long> countQuery = criteriaBuilder.createQuery(Long.class);
         Root<NotificationNoticeEntity> countRoot = countQuery.from(NotificationNoticeEntity.class);
         countQuery.select(criteriaBuilder.count(countRoot))
-                .where(adminPredicates(criteriaBuilder, countRoot, status, category, keyword));
+                .where(mgtPredicates(criteriaBuilder, countRoot, status, category, keyword));
         long total = entityManager.createQuery(countQuery).getSingleResult();
         return new PageImpl<>(content, pageable, total);
     }
@@ -70,7 +70,7 @@ public class NotificationNoticeQueryRepository {
         return new PageImpl<>(content, pageable, total);
     }
 
-    private static Predicate[] adminPredicates(
+    private static Predicate[] mgtPredicates(
             CriteriaBuilder criteriaBuilder,
             Root<NotificationNoticeEntity> root,
             String status,

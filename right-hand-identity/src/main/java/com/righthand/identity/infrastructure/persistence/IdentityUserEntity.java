@@ -28,6 +28,9 @@ public class IdentityUserEntity {
     @Column(length = 320)
     private String email;
 
+    @Column(name = "user_type", nullable = false, length = 32)
+    private String userType;
+
     @Column(name = "avatar_url", length = 1024)
     private String avatarUrl;
 
@@ -43,24 +46,28 @@ public class IdentityUserEntity {
     protected IdentityUserEntity() {
     }
 
-    public IdentityUserEntity(String issuer, String subject, String username, String email, String avatarUrl, Instant now) {
+    public IdentityUserEntity(
+            String issuer, String subject, String username, String email, String avatarUrl, String userType, Instant now) {
         this.issuer = issuer;
         this.subject = subject;
         this.username = username;
         this.email = email;
         this.avatarUrl = avatarUrl;
+        this.userType = userType;
         this.status = "ACTIVE";
         this.createdAt = now;
         this.updatedAt = now;
     }
 
-    public void syncProfile(String username, String email, String avatarUrl, Instant now) {
+    public void syncProfile(String username, String email, String avatarUrl, String userType, Instant now) {
         if (!Objects.equals(this.username, username)
                 || !Objects.equals(this.email, email)
-                || !Objects.equals(this.avatarUrl, avatarUrl)) {
+                || !Objects.equals(this.avatarUrl, avatarUrl)
+                || !Objects.equals(this.userType, userType)) {
             this.username = username;
             this.email = email;
             this.avatarUrl = avatarUrl;
+            this.userType = userType;
             this.updatedAt = now;
         }
     }
@@ -87,6 +94,10 @@ public class IdentityUserEntity {
 
     public String getAvatarUrl() {
         return avatarUrl;
+    }
+
+    public String getUserType() {
+        return userType;
     }
 
     public String getStatus() {

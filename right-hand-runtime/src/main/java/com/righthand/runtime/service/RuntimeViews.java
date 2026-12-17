@@ -117,7 +117,7 @@ public final class RuntimeViews {
     public record RuntimeTestGrantView(
             long id,
             long userId,
-            long adminUserId,
+            long mgtUserId,
             String memberType,
             long memberId,
             String draftDigest,

@@ -489,8 +489,8 @@
         </insert>
         <insert tableName="${rh_table_prefix}identity_role">
             <column name="id" valueNumeric="2"/>
-            <column name="code" value="ADMIN"/>
-            <column name="name" value="Administrator"/>
+            <column name="code" value="MGT"/>
+            <column name="name" value="Manager"/>
         </insert>
 
         <insert tableName="${rh_table_prefix}identity_permission"><column name="id" valueNumeric="1"/><column name="code" value="project:read"/><column name="description" value="Read projects"/></insert>

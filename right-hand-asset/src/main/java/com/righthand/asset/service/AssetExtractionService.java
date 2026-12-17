@@ -254,7 +254,7 @@ public class AssetExtractionService {
         AssetExtractionJobEntity job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new NotFoundException(
                         "ASSET_EXTRACTION_JOB_NOT_FOUND", "Asset extraction job was not found."));
-        if (!actor.isAdmin() && job.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && job.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "ASSET_EXTRACTION_ACCESS_DENIED", "You do not have access to this extraction job.");
         }
@@ -410,7 +410,7 @@ public class AssetExtractionService {
             if (asset.isDeleted()) {
                 throw new NotFoundException("ASSET_NOT_FOUND", "Asset was not found.");
             }
-            if (!actor.isAdmin() && asset.getOwnerUserId() != actor.id()) {
+            if (!actor.isMgt() && asset.getOwnerUserId() != actor.id()) {
                 throw new ForbiddenException("ASSET_ACCESS_DENIED", "You do not have access to this asset.");
             }
         }

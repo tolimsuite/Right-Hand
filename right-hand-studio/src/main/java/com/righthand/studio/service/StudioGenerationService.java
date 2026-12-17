@@ -796,7 +796,7 @@ public class StudioGenerationService {
     }
 
     private static void authorizeJob(StudioGenerationJobEntity job, LocalPrincipal actor) {
-        if (!actor.isAdmin() && job.getOwnerUserId() != actor.id()) {
+        if (!actor.isMgt() && job.getOwnerUserId() != actor.id()) {
             throw new ForbiddenException(
                     "STUDIO_GENERATION_JOB_ACCESS_DENIED",
                     "You do not have access to this studio generation job.");
