@@ -19,47 +19,48 @@ git diff --stat
 git diff --cached --stat
 ```
 
-Read the applicable rule files before judging the changes:
+Read the applicable rule files before judging the changes. Start with
+`architecture.md`, `code-style.md`, `testing.md`, and `comment.md`; then read the rules for the
+surfaces the change touches:
 
-- `.agents/rules/code-style.md`
-- `.agents/rules/web.md`
-- `.agents/rules/api-routing.md`
-- `.agents/rules/error-handling.md`
-- `.agents/rules/defensive-programming.md`
-- `.agents/rules/security.md`
-- `.agents/rules/authentication-session.md`
-- `.agents/rules/encryption.md`
-- `.agents/rules/database.md`
-- `.agents/rules/testing.md`
-- `.agents/rules/frontend-ui.md`
-- `.agents/rules/comment.md`
-- `.agents/rules/commit.md`
+- HTTP/API: `.agents/rules/web.md`, `api-routing.md`, `error-handling.md`, `openapi.md`
+- Persistence: `.agents/rules/database.md`
+- Security/auth/crypto: `.agents/rules/security.md`, `authentication-session.md`, `encryption.md`
+- Runtime/logging/deps: `.agents/rules/logging.md`, `dependencies.md`, `defensive-programming.md`
+- Git workflow: `.agents/rules/commit.md`, `pull-request.md`
 
-Read only the rules that apply to the changed files.
+This repository is backend-only: there is no frontend or Node toolchain. Do not ask for or run
+removed frontend checks.
 
 ## 2. Inspect the Change
 
 Review correctness, not formatting preferences:
 
 - Does the change satisfy the requested behavior and preserve existing contracts?
+- Does it respect the module boundaries in `architecture.md` (no server imports in domains, no
+  cross-module persistence access, no cycles or unexpected dependency edges)?
 - Are error, null, transaction, concurrency, and security boundaries correct?
-- Are new dependencies and abstractions justified by a present need?
-- Do tests cover the changed behavior and important failure paths?
-- Are secrets, generated files, temporary files, or unrelated edits included?
+- Are new dependencies and abstractions justified by a present need and declared in the version
+  catalog?
+- Do tests cover the changed behavior and important failure paths? Do they use H2/test profile
+  without live external services?
+- Did any controller, request/response type, route, or API annotation change? If so, was the
+  OpenAPI contract regenerated and does the generated diff match the change?
+- Are secrets, generated artifacts, temporary files, or unrelated edits included?
 - Do comments follow the comment rule, and did any non-source file gain a comment?
 
 ## 3. Run Verification
 
-Run the verification commands documented in `AGENTS.md` and record their actual results, plus:
+Use the verification section of `AGENTS.md`:
 
-```bash
-git diff --check
-git diff --cached --check
-```
-
-Until `AGENTS.md` records commands, state that no automated verification exists. If a command
-does not exist yet or cannot run, state that instead of claiming a pass. Do not claim a check
-passed if it was skipped or failed.
+- For source, resource, contract, or build changes run `./gradlew build`; add focused tests while
+  developing but do not treat them as a replacement for the full build.
+- For API changes, check `./gradlew :api-docs:generateOpenApiDocs` and
+  `./gradlew :api-docs:validateOpenApiDocs` as documented in `openapi.md`.
+- For every review run `git diff --check` and `git diff --cached --check`.
+- A docs-only change does not require a Gradle build; report that tests were not applicable.
+- If a command does not exist or cannot run, state that instead of claiming a pass. Do not claim
+  a check passed if it was skipped or failed.
 
 ## 4. Report
 

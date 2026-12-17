@@ -1,49 +1,47 @@
 # Web Rules
 
-These rules apply to HTTP handlers once a web surface exists in the repository.
+These rules apply to HTTP handlers in `right-hand-apps`.
 
 ## Handler Role
 
-- A handler binds the request, validates it, calls one application service, and maps the result
-  to a status code and response body. Nothing else belongs in it.
-- Do not branch on business state, call a repository directly, open a transaction, or reference a
-  persistence type in a handler.
-- Keep transport framework annotations out of domain types.
-- Name handler types after their feature and keep them in the feature module.
+- A controller binds the request, validates it, calls an application service, and maps the
+  result to a response. Do not branch on domain state, call a repository, open a transaction, or
+  reference a persistence type in a handler.
+- Keep transport framework annotations out of domain types. Controllers live in
+  `com.righthand.server.endpoint`; transport request/response records and converters live in the
+  server module.
+- Use constructor injection and one application service per operation where practical.
 
-## Request and Response Types
+## Requests and Responses
 
-- Define request and response types as dedicated, immutable transport types.
-- When a committed contract exists, transport types mirror it exactly (fields, nullability,
-  constraints). Do not invent parallel shapes; update the contract and all sides in the same
-  change.
-- Do not accept or return untyped maps, arbitrary objects, raw data trees, entities, or domain
-  types that carry persistence concerns.
-- Do not wrap a successful response in an envelope such as `{"data": ...}`.
-- Validate the request at the boundary with the framework's standard validation and let the
-  error handler map failures. Do not write manual presence, length, or range checks in the
-  handler.
-- Apply validation to nested objects and collection elements.
-- Use camelCase field names in JSON bodies unless the external contract requires otherwise.
+- Use dedicated immutable transport types (records) for request and response bodies. Do not
+  accept or return untyped maps, entities, or domain types carrying persistence concerns.
+- Transport types mirror the OpenAPI contract exactly (fields, nullability, constraints).
+  Change the server types and regenerate the OpenAPI contract in the same change.
+- Use camelCase JSON field names unless an external contract requires otherwise.
+- Validate requests at the boundary with Jakarta Bean Validation and the framework's handler
+  mapping. Do not write manual presence, length, or range checks in the controller; apply
+  validation to nested objects and collection elements.
+- Load and persist through domain services; do not add `try`/`catch` blocks in individual
+  handlers. Errors are translated by `.agents/rules/error-handling.md`.
+- Do not wrap a successful response in an envelope such as `{"data": ...}` or add a `success`
+  flag. Return the representation directly. Do not set a failure status from a handler.
 
-## Status Codes
+## Status Codes and Collections
 
-- A create returns `201` with a `Location` header when it creates a stored resource.
-- A delete returns `204` with no body.
-- A read or update returns `200` with the representation.
-- Never return `200` with a `success` flag or an error field.
-- Do not set a status code from the handler for a failure; the error handler owns it.
+- A create returns 201 with a Location header where the existing endpoint contract does so; a
+  delete returns 204 with no body; reads and updates return 200 with the representation.
+- Paged stored-resource collections use `PageResponse<T>` from
+  `com.righthand.server.api.PageResponse` with `items`, `page`, `size`, and `total`; it wraps
+  the service layer's `com.righthand.communal.page.PageResult`. Accept explicit page and size
+  parameters, cap the size at the boundary, and return page metadata.
+- Use paging for new large or growing stored-resource lists. Some existing small or
+  management endpoints return plain lists; do not widen that pattern.
+- For streaming and WebSocket endpoints follow `.agents/rules/architecture.md` and the
+  established SSE/ticket patterns in `right-hand-realtime` and `right-hand-apps`.
 
-## Collections
+## Operation IDs
 
-- An endpoint that returns stored resources is paginated.
-- Accept explicit page and size parameters, cap the size, and return page metadata in the
-  response.
-- Do not return a bare list from an endpoint that reads storage.
-
-## Review
-
-- For each changed handler, confirm it contains no branch on domain state, no repository call,
-  and no persistence type.
-- Confirm every response type is a dedicated transport type and every failure path returns the
-  shared error envelope.
+- `OperationIdConfiguration` derives stable operation IDs from handler/method names unless an
+  explicit `@Operation(operationId = "...")` is provided. Do not add auto-generated `_<number>`
+  suffix IDs. Keep IDs unique and stable across the generated contract.

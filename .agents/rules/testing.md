@@ -1,6 +1,6 @@
 # Testing Rules
 
-These rules apply to all test changes.
+These rules apply to all backend and tooling tests.
 
 ## Required Coverage
 
@@ -12,52 +12,41 @@ These rules apply to all test changes.
 - Cover the failure paths of boundaries: invalid input, missing resources, conflicts, and
   permission denials.
 
-## Commands
+## Location and Tools
 
-- Use the test framework committed with the implementation. Record the exact per-module or
-  per-package commands in `AGENTS.md` when a suite lands; do not claim results otherwise.
-- Until the repository documents verification commands, report that no automated suite exists.
-- Contract tests, if a committed contract exists, must keep the generated and mirrored types in
-  sync in the same change.
-
-## Test Design
-
-- Mirror the production module structure in the test tree and name test files after the unit
-  under test.
-- Name tests after the behavior and condition, not after the implementation.
-- Prefer a plain unit test when the unit can be isolated. Use integration tests when the subject
-  is wiring, persistence, or protocol behavior.
-- Use the project's established test framework and assertion library; keep one style across the
-  suite.
-- Keep tests deterministic and independent. Do not depend on execution order, wall-clock time,
-  shared mutable files, or a live network.
-- Do not use sleep-based waiting. Use the project's async test facilities or await observable
-  conditions.
-- Integration tests run against real dependencies when only that dependency provides the
-  semantics under test; do not substitute an in-memory fake for behavior the production system
-  defines.
+- Put tests in the owning module at `src/test/java`, mirroring the production package and naming
+  the test after the unit under test.
+- Use JUnit 5 and AssertJ. Spring context and HTTP tests use Spring Boot Test and MockMvc as the
+  existing tests do; module-local unit tests stay plain where no Spring context is needed.
+- The test profile uses H2 in PostgreSQL compatibility mode and runs Liquibase. Tests do not
+  require a live PostgreSQL or BrainID instance and must not call real external services.
+- Name tests after the behavior and condition, not after the implementation. Assert observable
+  behavior and the specific value or error.
+- Keep tests deterministic and independent. Do not use sleep-based waiting; await an observable
+  condition. Do not depend on execution order, wall-clock time, shared mutable files, or a live
+  network.
 - Tests must not weaken security controls: do not disable TLS verification, CSRF protection, or
   authorization checks to make a test pass.
 
-## Assertions
+## API Contract Tests
 
-- Assert observable behavior instead of private implementation details.
-- Test one logical behavior per test. Multiple assertions are allowed when they describe that
-  behavior.
-- Assert the specific value or error. Do not use a bare not-null assertion as the only outcome
-  check.
+- Controller or API-shape changes require the OpenAPI contract to be regenerated and validated;
+  see `.agents/rules/openapi.md`.
+- `ApiDocsGenerationTest` is tagged `api-docs` and excluded from the normal server test task.
+  Do not move that tag or run the contract generation through ordinary tests; use the documented
+  Gradle tasks.
 
-## Verification
+## Verification Commands
 
-- Run the commands documented in `AGENTS.md` before handing off changes. A focused subset is
-  useful during development but does not replace the full suite.
-- The verification must pass for the whole repository, not only the modules touched by the
-  change.
+From the repository root, after source, resource, contract, or build changes:
+
+```bash
+./gradlew build
+```
+
+- Focused test: `./gradlew :<module>:test --tests <fully-qualified-test>`. Do not treat a focused
+  run as a replacement for the full build before hand-off.
+- OpenAPI: `./gradlew :api-docs:generateOpenApiDocs` and
+  `./gradlew :api-docs:validateOpenApiDocs`. Regular `build` includes validation but does not
+  regenerate the contract.
 - Report any check that could not run and why. Never present an unexecuted check as passing.
-
-## Task Completion
-
-- Run the documented full verification before reporting the task as done. Skip it only when the
-  user explicitly waives testing for that task.
-- Report the commands that were run and their results. If a command cannot run, say why, and do
-  not report the task as complete.

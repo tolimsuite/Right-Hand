@@ -21,7 +21,7 @@ git diff --cached --stat
 
 Inspect the relevant unstaged and staged diffs. Identify the coherent changes that belong to the
 requested task and leave unrelated changes out. If the scoped work contains multiple independent
-changes, commit them separately. If a boundary cannot be separated safely, stop and ask instead
+changes, commit them separately. If a boundary cannot be safely separated, stop and ask instead
 of including unrelated work.
 
 Treat changes that were already staged as user-owned. Do not unstage or overwrite them. Because
@@ -30,10 +30,18 @@ the requested commit.
 
 ## 2. Validate
 
-Skip generated output and files ignored by Git. Run the verification commands documented in
-`AGENTS.md` before committing, and skip them only when the user explicitly waives testing. Until
-`AGENTS.md` records commands, state that no automated verification exists. Report failures
-instead of bypassing them. Also run:
+Skip untracked output under `*/build/` and other files ignored by Git. The OpenAPI contract
+under `api-docs/openapi/` is a tracked, intentionally regenerated artifact and must be committed
+with API changes; do not skip it as build output. Use the verification section in `AGENTS.md`
+before committing:
+
+- Source, resource, contract, or build changes: run `./gradlew build` from the repository root.
+  Include any additional targeted check the matching rule or `AGENTS.md` requires.
+- API contract changes: regenerate and validate the OpenAPI document as described in
+  `.agents/rules/openapi.md`; include the generated contract change in the commit.
+- Docs/rules-only changes: Gradle tests are not applicable; report that.
+
+Never claim a check that did not run. Report failures instead of bypassing them. Also run:
 
 ```bash
 git diff --check

@@ -1,50 +1,45 @@
-# Encryption Rules
+# Cryptography and Secret Handling Rules
 
-These rules apply whenever code performs encryption, decryption, hashing, message
-authentication, digital signatures, random-number generation, key generation, or key storage.
+These rules apply to hashing, message authentication, encryption, digital signatures, random
+generation, keys, and secrets.
 
-## Approved Facade
+## Current Project
 
-- When cryptography is introduced, a single repository-owned module owns the dependency and
-  exposes facades; every other module uses those facades and never imports the underlying
-  cryptography types.
-- Declare the cryptography version once in the single dependency management location; build
-  files reference it through that declaration.
-
-## Prohibited
-
-- Do not implement or copy cryptographic algorithms, modes, or padding.
-- Do not call low-level cryptography provider APIs directly from application code. Use the
-  approved facade; only the facade module may touch the provider API it wraps.
-- Do not add another general-purpose cryptography library.
-- Do not use ECB mode, DES, 3DES, RC4, MD5, or SHA-1 for any security purpose.
-- Do not catch a cryptographic failure and continue with a fallback value or a weaker
-  algorithm.
-- Do not hardcode keys, passwords, or secrets in source code or configuration files.
-- Do not compare secrets, tags, or digests with ordinary equality; use a constant-time
-  comparison from the approved facade.
-
-## TLS and Certificates
-
-- Configure TLS trust through the approved client library or protocol SDK; do not manage key
-  stores or trust managers directly in application code.
-- Parsing a certificate to extract public key material is allowed only in the integration
-  adapter that needs it, and signature verification must still go through the approved facade.
+- There is no shared cryptography facade and no cryptography dependency outside the JDK. Current
+  code uses JDK facilities directly: SHA-256 for content/storage fingerprints, HMAC-SHA256 in
+  `NotificationWebhookSigner` for webhook signatures, and `SecureRandom` for browser-login state
+  and realtime tickets.
+- The notification webhook signing secret comes from configuration
+  (`right-hand.notification.webhook-signing-secret`). A blank value means unsigned deliveries;
+  never log, return, or commit the secret.
+- Do not add an external cryptography library or a new key-management integration without an
+  explicit architectural decision recorded in `AGENTS.md` and this rule in the same change.
 
 ## Required
 
-- Use AEAD algorithms for symmetric encryption, such as AES-256-GCM or ChaCha20-Poly1305.
-- Use a unique, never-reused nonce or IV per encryption operation.
-- Obtain keys through the approved key-management facade; do not generate or store them ad hoc.
+- Use JDK-standard, well-reviewed algorithms and provider implementations; do not implement or
+  copy algorithms, modes, or padding.
+- Use SHA-256 or stronger for integrity/fingerprint hashing. Never use MD5, SHA-1, DES, 3DES,
+  RC4, or ECB mode for a security purpose.
+- Use constant-time comparison (`MessageDigest.isEqual` or the framework equivalent) for
+  secrets, tags, and digests, never ordinary equality.
+- Use `SecureRandom` for tokens, nonces, and secret material; never `Random` or predictable
+  seeds.
+- For new symmetric encryption, use an AEAD algorithm (for example AES-256-GCM or
+  ChaCha20-Poly1305), a unique never-reused nonce per operation, and a configured key source.
+- Obtain secrets from configuration/environment or a secret manager. Never hardcode keys,
+  passwords, or tokens in source or committed configuration.
+- Do not catch a cryptographic failure and continue with a fallback value or weaker algorithm.
 - Treat plaintext and key material as sensitive: never log them or include them in error
   messages.
-- When the approved facade lacks a required capability, stop and report it instead of building a
-  workaround.
+- Configure TLS trust through the JDK or the approved SDK/client; do not install a custom trust
+  manager in application code. Parsing a certificate to extract public key material belongs only
+  in the integration adapter that needs it (`ComputeNodeCertificateInspector`).
 
 ## Review
 
-For every change that touches cryptography, confirm:
-
-- the operation goes through the approved facade;
-- no direct low-level cryptography import was introduced outside the facade module;
-- no prohibited algorithm, hardcoded secret, or insecure fallback was added.
+- Confirm the operation uses a standard JDK/SDK facility and no weak algorithm, hardcoded secret,
+  or insecure fallback was added.
+- Confirm secrets and derived keys never appear in logs, responses, exceptions, or fixtures.
+- If a new cryptographic requirement cannot be met by the current approach, stop and record the
+  decision before adding a library or facade.

@@ -57,9 +57,11 @@ If the execution environment appends a mandatory attribution trailer, allow only
 Before committing:
 
 - Confirm the staged change is coherent and belongs to the current task.
-- Run the repository's documented verification commands when source, resource, contract, or
-  build files change. Until `AGENTS.md` documents commands, state that no automated verification
-  exists. If a command cannot run, state that and do not pretend it ran.
+- Follow the Verification section of `AGENTS.md`. Source, resource, contract, or build changes
+  require `./gradlew build`; API contract changes also require regeneration and validation as
+  described in `.agents/rules/openapi.md`. Docs/rules-only changes do not require Gradle tests;
+  report that they were not applicable.
+- If a command cannot run, state that and do not pretend it ran. Never weaken or bypass a check.
 - Run `git diff --check` and `git diff --cached --check`.
 - Confirm `git status --short` and `git diff --cached --stat` contain only intended paths.
 - Review the staged diff for secrets and unintended generated files.

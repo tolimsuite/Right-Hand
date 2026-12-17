@@ -1,61 +1,58 @@
 # Code Style Rules
 
-These rules apply to all source code in the repository, whatever the language or framework.
+These rules apply to Java production and test code in this repository.
 
 ## Structure
 
-- Organize code by feature. Do not create catch-all `util`, `common`, or `misc` modules; share
-  code only after a second concrete use and give it a narrowly named home.
-- Keep transport, application, domain, and persistence concerns in separate layers when those
-  layers exist. Transport code handles binding and translation; transaction boundaries belong to
-  the application layer.
-- Keep framework annotations out of domain types.
-- Keep mutable state out of shared singletons.
+- Organize code by feature under the owning module's established `com.righthand.*` namespace.
+  Gradle project names and Java packages are separate: `right-hand-apps` contains
+  `com.righthand.server.*` and `right-hand-mgt` contains `com.righthand.mgt.*`. Keep application
+  services, domain types, and infrastructure/persistence code in their established subpackages.
+- HTTP and WebSocket transport code belongs in `right-hand-apps`; domain rules and use cases
+  belong in domain modules. See `.agents/rules/architecture.md`.
+- Keep framework annotations out of domain value types. Prefer records, sealed types, and
+  immutable values for domain objects.
+- Use constructor injection. Keep Spring configuration classes narrow.
 - Do not create empty modules, packages, or directories beyond what a concrete change requires.
+- Do not create catch-all `util`, `common`, or `misc` packages. Share code only after a second
+  concrete use, in `right-hand-support`, `right-hand-communal`, or `right-hand-core` as
+  appropriate.
 
 ## Naming
 
-- Use intention-revealing names. Prefer a rename over a comment that explains a poor name.
-- Use English for identifiers, comments, and commit messages.
-- Use kebab-case for frontend source, style, and test filenames. Keep framework-reserved
-  filenames and generated `.umi*` files unchanged.
-- Name files, types, and functions after what they represent or do, not after the layer that
-  contains them.
+- Use English for identifiers, code comments, and commit messages.
+- Use UpperCamelCase for types, lowerCamelCase for methods and fields, and lowercase package
+  names. Name files, types, and functions after what they represent or do.
 - Do not prefix type or file names with the product name.
+- Database naming is covered by `.agents/rules/database.md`.
 
 ## Code
 
-- Prefer immutability. Build types that make illegal states unrepresentable.
-- Keep functions small and focused on one level of abstraction.
-- Prefer explicit code over clever code.
-- Do not return `null` for a collection or array; return an empty value. Use an optional or result
-  type only when absence is a real outcome.
-- Use the language's date and time library; store and transmit timestamps in UTC with an explicit
-  offset or zone.
+- Prefer immutability and types that make illegal states unrepresentable.
+- Keep functions small and focused on one level of abstraction; prefer explicit code over
+  clever code.
+- Do not return `null` for a collection or array; return an empty value. Use an optional or
+  result type only when absence is a real outcome.
+- Use `java.time` for dates and times; store and transmit timestamps in UTC.
+- Catch the narrowest error type possible; never swallow errors or discard their causes.
 - Do not leave dead code, unused parameters, or commented-out code. Delete it; version control
   keeps the history.
-- Catch the narrowest error type possible; never swallow errors or discard their causes.
-- Use the project's logging facility; never print to standard output or standard error.
+- Use the project logging facilities; never print to standard output or standard error.
 - Follow `.agents/rules/comment.md` before adding any comment.
 
-## Stack Notes
+## Java and Spring Notes
 
-- Apply these notes only once the corresponding stack exists in the repository.
-- Java: prefer records and sealed types for value types; keep framework annotations out of domain
-  packages.
-- Python: target 3.11 or newer; public functions carry type hints; use typed models rather than
-  ad-hoc dictionaries at boundaries.
+- The build uses the Java 25 toolchain, Spring Boot 4.2.0, and the Gradle version wrapper committed
+  in the repository. Do not upgrade the toolchain or framework incidentally.
+- The project uses Jackson 3 (`tools.jackson.*`) throughout. Do not add Jackson 2
+  (`com.fasterxml.jackson.*`) imports to new code.
+- Use Jakarta APIs (`jakarta.*`) with Spring Boot 4; do not add `javax.*` Servlet/JPA imports.
+- Security and error translation belong to the shared infrastructure in `right-hand-core` and
+  the boundary classes in `right-hand-apps`; follow the auth and error rules.
 
 ## Formatting
 
-- Follow the formatter and linter configuration committed in the repository. When tooling does not
-  settle a style question, match the surrounding code.
-- Add an auto-formatting or linting tool only with an explicit decision recorded in the repository.
-- Do not reformat or rename unrelated code.
-
-## Dependencies
-
-- Add a dependency only for a concrete, present need. Do not add a second library for a capability
-  the standard library or an existing dependency already provides.
-- State why a new dependency is required in the change description; follow
-  `.agents/rules/dependencies.md`.
+- There is currently no repository-wide Java formatter or linter task. Match the format of the
+  surrounding file and do not reformat or rename unrelated code.
+- `./gradlew build` is the compile, test, and contract-validation gate. Follow the verification
+  section in `AGENTS.md`.
