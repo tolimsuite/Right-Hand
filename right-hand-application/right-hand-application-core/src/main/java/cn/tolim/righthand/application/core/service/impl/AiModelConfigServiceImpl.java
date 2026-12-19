@@ -249,6 +249,13 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
         vo.setProtocol(model.getProtocol());
         vo.setInvocationMode(model.getInvocationMode());
         vo.setHeartRouteKey(model.getHeartRouteKey());
+        if (!cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                        vo.getInvocationMode())
+                && StrUtil.isNotBlank(vo.getHeartRouteKey())) {
+            // A Heart route key wins over a legacy DIRECT default: all
+            // route-key models now execute through Heart full orchestration.
+            vo.setInvocationMode(cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.HEART);
+        }
         vo.setPriority(model.getPriority());
         vo.setImageRefine(model.getImageRefine());
         vo.setBillingMode(model.getBillingMode());
