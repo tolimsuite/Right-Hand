@@ -48,9 +48,11 @@ class HeartGatewayHttpClientTest {
                       "strategy": "quality",
                       "models": [
                         {
-                          "route_key": "right-hand.video.seedance-pro",
+                          "route_key": "volcengine:doubao-seedance-2-5-260628",
                           "provider": "seedance",
-                          "model_name": "seedance-1-0-pro",
+                          "vendor": "volcengine",
+                          "harness_product": "seedance.video",
+                          "model_name": "doubao-seedance-2-5-260628",
                           "status": "active",
                           "priority": 90,
                           "region": "cn-beijing",
@@ -83,8 +85,12 @@ class HeartGatewayHttpClientTest {
         assertEquals("right-hand", tenant.get());
         assertTrue(catalog.isRoutingEnabled());
         assertEquals(1, catalog.getCount());
-        assertEquals("right-hand.video.seedance-pro", catalog.getModels().get(0).getRouteKey());
-        assertEquals("seedance-1-0-pro", catalog.getModels().get(0).getModelName());
+        assertEquals(
+                "volcengine:doubao-seedance-2-5-260628",
+                catalog.getModels().get(0).getRouteKey());
+        assertEquals("doubao-seedance-2-5-260628", catalog.getModels().get(0).getModelName());
+        assertEquals("volcengine", catalog.getModels().get(0).getVendor());
+        assertEquals("seedance.video", catalog.getModels().get(0).getHarnessProduct());
         assertTrue(catalog.getModels().get(0).isRelayReady());
         HeartRouteView route = catalog.getModels().get(0);
         assertEquals("480p", route.getCapabilities().path("resolutions").get(0).asText());

@@ -57,6 +57,8 @@ public class HeartGatewayHttpClient {
             HeartRouteView view = new HeartRouteView();
             view.setRouteKey(item.path("route_key").asText(null));
             view.setProvider(item.path("provider").asText(""));
+            view.setVendor(item.path("vendor").asText(null));
+            view.setHarnessProduct(item.path("harness_product").asText(null));
             view.setModelName(item.path("model_name").asText(""));
             view.setStatus(item.path("status").asText(""));
             view.setPriority(

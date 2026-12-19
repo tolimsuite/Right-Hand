@@ -108,9 +108,9 @@ public class HeartOrchestrationService {
         return switch (mediaType) {
             case "TEXT" -> "deepseek.text";
             case "IMAGE" -> "seedream.image";
-            case "VIDEO" -> "seedance_mock";
+            case "VIDEO" -> "seedance.video";
             case "AUDIO" -> "deepseek.text";
-            default -> "seedance_mock";
+            default -> "seedance.video";
         };
     }
 

@@ -178,6 +178,7 @@ RightHand 是业务层，负责用户、项目、任务、资产、额度、报�
 - `right_hand_ai_model` 上旧的 `capability_json`、`param_mapping_json`、`supports_duration`、`default_duration_seconds`、`max_output_count` 等能力字段已不再映射到数据库；它们只是从 Heart 实时填充的只读瞬态视图，保存时不会写回。
 - `GET /right-hand/right-hand-model/heart-routes` 用于查看 Heart 路由与能力摘要。保存模型时，没有 Heart 路由、Heart 未配置该路由的能力定义、或试图修改 Heart 所拥有的能力定义，都会被拒绝。
 - 计费执行仍归 RightHand：能力绑定里的价格元数据随 Heart 定义透传给 RightHand 的报价与结算，Heart 本身不执行计费。
+- 字节跳动/火山引擎模型统一使用 `vendor: "volcengine"`；`provider` 仍只是技术适配器键（`doubao`、`seedance`、`seedream`）。它们使用 `volcengine:` 前缀的路由键（例如 `volcengine:doubao-seedance-2-5-260628`）。旧的 `right-hand.text.doubao`、`right-hand.video.seedance-pro/lite` 和 `right-hand.video.mock` 路由已下线；升级前请把现有 `right_hand_ai_model.heart_route_key` 重映射到新的火山引擎路由（例如旧 seedance-pro 改为 `volcengine:doubao-seedance-2-5-260628`，旧 seedance-lite 改为 `volcengine:doubao-seedance-2-5-flash-261115`，mock 路由改为实际已配置的模型）。
 
 #### 迁移现有能力数据
 

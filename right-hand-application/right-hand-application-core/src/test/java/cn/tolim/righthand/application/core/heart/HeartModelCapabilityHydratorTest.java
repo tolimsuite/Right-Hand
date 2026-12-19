@@ -35,12 +35,12 @@ class HeartModelCapabilityHydratorTest {
                 "defaultDurationSeconds", 10,
                 "supportsImageInput", true));
         definition.setBindings(List.of(binding));
-        when(routes.definitionsByRouteKey(List.of("right-hand.video.seedance-pro")))
-                .thenReturn(Map.of("right-hand.video.seedance-pro", List.of(definition)));
+        when(routes.definitionsByRouteKey(List.of("volcengine:doubao-seedance-2-5-260628")))
+                .thenReturn(Map.of("volcengine:doubao-seedance-2-5-260628", List.of(definition)));
         RightHandAiModel model = new RightHandAiModel();
         model.setId(7L);
         model.setModelType("video");
-        model.setHeartRouteKey("right-hand.video.seedance-pro");
+        model.setHeartRouteKey("volcengine:doubao-seedance-2-5-260628");
 
         new HeartModelCapabilityHydrator(routes).hydrate(model);
 

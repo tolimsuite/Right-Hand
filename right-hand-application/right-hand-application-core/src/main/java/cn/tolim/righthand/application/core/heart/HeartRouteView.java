@@ -10,6 +10,10 @@ public class HeartRouteView {
 
     private String provider;
 
+    private String vendor;
+
+    private String harnessProduct;
+
     private String modelName;
 
     private String status;

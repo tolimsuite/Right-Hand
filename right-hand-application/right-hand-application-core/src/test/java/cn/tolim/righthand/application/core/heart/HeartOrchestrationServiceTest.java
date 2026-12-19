@@ -62,7 +62,7 @@ class HeartOrchestrationServiceTest {
         JsonNode sent = new ObjectMapper().readTree(body.get());
         assertEquals("hello", sent.path("raw_prompt").asText());
         assertEquals("deepseek.text", sent.path("product").asText());
-        assertEquals("right-hand.text.doubao", sent.path("route_key").asText());
+        assertEquals("volcengine:doubao-seed-1-6", sent.path("route_key").asText());
         assertEquals("doubao-seed-1-6", sent.path("model").asText());
         assertTrue(sent.path("options").path("right_hand_task_id").isNumber());
     }
@@ -78,7 +78,7 @@ class HeartOrchestrationServiceTest {
     private static AiModelConfigVo modelConfig() {
         AiModelConfigVo config = new AiModelConfigVo();
         config.setInvocationMode("HEART");
-        config.setHeartRouteKey("right-hand.text.doubao");
+        config.setHeartRouteKey("volcengine:doubao-seed-1-6");
         config.setRealModelCode("doubao-seed-1-6");
         config.setModelCode("doubao-seed-1-6");
         return config;

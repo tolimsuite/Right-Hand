@@ -16,19 +16,19 @@ class HeartGatewayConnectionServiceTest {
         HeartGatewayConnectionService service = new HeartGatewayConnectionService(enabledProperties());
         AiModelConfigVo config = originalConfig();
 
-        service.apply(config, "right-hand.text.doubao");
+        service.apply(config, "volcengine:doubao-seed-1-6");
 
-        assertEquals("http://heart.internal:8000/api/v1/upstream/right-hand.text.doubao", config.getBaseUrl());
+        assertEquals("http://heart.internal:8000/api/v1/upstream/volcengine%3Adoubao-seed-1-6", config.getBaseUrl());
         assertEquals("heart-service-token", config.getApiKey());
         assertNull(config.getApiSecret());
         assertEquals("Authorization", config.getAuthHeader());
         assertEquals("Bearer ", config.getAuthPrefix());
         assertEquals(ModelInvocationModes.HEART, config.getInvocationMode());
-        assertEquals("right-hand.text.doubao", config.getHeartRouteKey());
+        assertEquals("volcengine:doubao-seed-1-6", config.getHeartRouteKey());
         assertEquals("openai-chat", config.getProtocol());
         assertEquals("/chat/completions", config.getApiSuffix());
         assertEquals(
-                "http://heart.internal:8000/api/v1/upstream/right-hand.text.doubao/chat/completions",
+                "http://heart.internal:8000/api/v1/upstream/volcengine%3Adoubao-seed-1-6/chat/completions",
                 ProviderEndpointUtils.buildSubmitUrl(config.getBaseUrl(), config.getApiSuffix()));
         assertNull(config.getDedicatedConnectionRevision());
         assertNull(config.getCredentialVersion());
@@ -45,13 +45,14 @@ class HeartGatewayConnectionServiceTest {
         disabled.setEnabled(false);
         assertThrows(
                 ServiceException.class,
-                () -> new HeartGatewayConnectionService(disabled).apply(originalConfig(), "right-hand.text.doubao"));
+                () -> new HeartGatewayConnectionService(disabled)
+                        .apply(originalConfig(), "volcengine:doubao-seed-1-6"));
 
         HeartGatewayProperties noToken = enabledProperties();
         noToken.setServiceToken("");
         assertThrows(
                 ServiceException.class,
-                () -> new HeartGatewayConnectionService(noToken).apply(originalConfig(), "right-hand.text.doubao"));
+                () -> new HeartGatewayConnectionService(noToken).apply(originalConfig(), "volcengine:doubao-seed-1-6"));
 
         assertThrows(
                 ServiceException.class,
