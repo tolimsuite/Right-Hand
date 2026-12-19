@@ -8,7 +8,6 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
@@ -54,11 +53,7 @@ public class ModelInvocationResolver {
         List<ModelCapabilityDefinition> all = config.getResolvedCapabilities();
         if (all == null) {
             all = definitions.definitions(config.getId());
-            if (all.isEmpty()) {
-                RightHandAiModel legacy = new RightHandAiModel();
-                BeanUtil.copyProperties(config, legacy);
-                all = LegacyModelDefinitionConverter.convert(legacy);
-            }
+            if (all.isEmpty()) fail("模型能力不可用");
             config.setResolvedCapabilities(all);
             Map<String, Object> baseline = new LinkedHashMap<>();
             for (String field : PRESENTATION_FIELDS) baseline.put(field, BeanUtil.getProperty(config, field));

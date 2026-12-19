@@ -1,33 +1,25 @@
 package cn.tolim.righthand.application.core.model.definition;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.bean.copier.CopyOptions;
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelAlias;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelAliasMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelProtocolBindingMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
-import cn.tolim.righthand.application.core.platform.service.support.MediaCapabilityNormalizer;
-import cn.tolim.righthand.application.core.platform.service.support.ModelBillingRuleValidator;
-import cn.tolim.righthand.communal.utils.DateUtils;
-import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -41,36 +33,33 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ModelDefinitionService {
     private final IRightHandAiModelService models;
-    private final RightHandAiModelCapabilityMapper capabilities;
-    private final RightHandAiModelProtocolBindingMapper bindings;
     private final RightHandAiModelAliasMapper aliases;
-    private final ModelProtocolRegistry protocols;
     private final ModelBusinessBindingService businessBindings;
     private final IRightHandAiProviderService providers;
     private final ObjectMapper objectMapper;
+    private final HeartModelRouteService heartModelRoutes;
 
     public void preload(List<RightHandAiModel> models) {
-        if (models.isEmpty()) return;
-        var ids = models.stream().map(RightHandAiModel::getId).toList();
+        if (models == null || models.isEmpty()) return;
         preloadForManagement(models);
+        var ids = models.stream().map(RightHandAiModel::getId).toList();
         var old = aliases.selectList(
                 Wrappers.<RightHandAiModelAlias>lambdaQuery().in(RightHandAiModelAlias::getModelId, ids));
         var aliasesByModel =
                 old.stream().collect(java.util.stream.Collectors.groupingBy(RightHandAiModelAlias::getModelId));
         for (var model : models) {
-            if (Boolean.TRUE.equals(model.getStructuredCapabilities()))
-                ModelSupportOverview.apply(model, model.getCapabilities());
             model.setLegacyAliases(aliasesByModel.getOrDefault(model.getId(), List.of()));
         }
     }
 
     void preloadForManagement(List<RightHandAiModel> models) {
-        var definitionsById =
-                definitionsByIds(models.stream().map(RightHandAiModel::getId).toList());
+        if (models == null || models.isEmpty()) return;
+        var definitionsByModel = definitionsForModels(models);
         for (var model : models) {
-            var configured = definitionsById.getOrDefault(model.getId(), List.of());
+            var configured = definitionsByModel.getOrDefault(model.getId(), List.of());
             model.setStructuredCapabilities(!configured.isEmpty());
-            model.setCapabilities(configured.isEmpty() ? LegacyModelDefinitionConverter.convert(model) : configured);
+            model.setCapabilities(configured);
+            if (!configured.isEmpty()) ModelSupportOverview.apply(model, configured);
         }
     }
 
@@ -79,52 +68,36 @@ public class ModelDefinitionService {
     }
 
     public Map<Long, List<ModelCapabilityDefinition>> definitionsByIds(List<Long> ids) {
-        if (ids.isEmpty()) return Map.of();
-        var rows = capabilities.selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                .select(
-                        RightHandAiModelCapability::getModelId,
-                        RightHandAiModelCapability::getCapabilityCode,
-                        RightHandAiModelCapability::getDefinitionJson)
-                .in(RightHandAiModelCapability::getModelId, ids)
-                .orderByAsc(RightHandAiModelCapability::getSortOrder));
-        var routes = bindings.selectList(Wrappers.<RightHandAiModelProtocolBinding>lambdaQuery()
-                .select(
-                        RightHandAiModelProtocolBinding::getModelId,
-                        RightHandAiModelProtocolBinding::getCapabilityCode,
-                        RightHandAiModelProtocolBinding::getDefinitionJson)
-                .in(RightHandAiModelProtocolBinding::getModelId, ids)
-                .orderByAsc(RightHandAiModelProtocolBinding::getSortOrder));
-        var routesByModel = routes.stream()
-                .collect(java.util.stream.Collectors.groupingBy(RightHandAiModelProtocolBinding::getModelId));
-        Map<Long, List<ModelCapabilityDefinition>> result = new LinkedHashMap<>();
-        for (RightHandAiModelCapability row : rows) {
-            ModelCapabilityDefinition definition =
-                    JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class);
-            definition.setBindings(routesByModel.getOrDefault(row.getModelId(), List.of()).stream()
-                    .filter(route -> Objects.equals(route.getCapabilityCode(), row.getCapabilityCode()))
-                    .map(route -> parseBinding(route.getDefinitionJson()))
-                    .toList());
-            result.computeIfAbsent(row.getModelId(), id -> new ArrayList<>()).add(definition);
-        }
-        return result;
-    }
-
-    static ModelProtocolBinding parseBinding(String json) {
-        ModelProtocolBinding binding = JSON.parseObject(json, ModelProtocolBinding.class);
-        binding.setCapability(MediaCapabilityNormalizer.normalize(binding.getCapability()));
-        binding.setPresentation(MediaCapabilityNormalizer.normalize(binding.getPresentation()));
-        return binding;
+        if (ids == null || ids.isEmpty()) return Map.of();
+        List<RightHandAiModel> rows = models.list(Wrappers.<RightHandAiModel>lambdaQuery()
+                .select(RightHandAiModel::getId, RightHandAiModel::getHeartRouteKey)
+                .in(RightHandAiModel::getId, ids));
+        return definitionsForModels(rows);
     }
 
     public Set<Long> structuredModelIds(List<Long> modelIds) {
         if (modelIds == null || modelIds.isEmpty()) return Set.of();
-        return capabilities
-                .selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                        .select(RightHandAiModelCapability::getModelId)
-                        .in(RightHandAiModelCapability::getModelId, modelIds))
-                .stream()
-                .map(RightHandAiModelCapability::getModelId)
+        return definitionsByIds(modelIds).entrySet().stream()
+                .filter(entry -> !entry.getValue().isEmpty())
+                .map(Map.Entry::getKey)
                 .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private Map<Long, List<ModelCapabilityDefinition>> definitionsForModels(Collection<RightHandAiModel> rows) {
+        List<String> routeKeys = rows.stream()
+                .map(RightHandAiModel::getHeartRouteKey)
+                .filter(key -> key != null && !key.isBlank())
+                .toList();
+        if (routeKeys.isEmpty()) return Map.of();
+        Map<String, List<ModelCapabilityDefinition>> definitionsByRoute =
+                heartModelRoutes.definitionsByRouteKey(routeKeys);
+        Map<Long, List<ModelCapabilityDefinition>> result = new LinkedHashMap<>();
+        for (RightHandAiModel row : rows) {
+            List<ModelCapabilityDefinition> definitions =
+                    definitionsByRoute.getOrDefault(normalizeKey(row.getHeartRouteKey()), List.of());
+            if (!definitions.isEmpty()) result.put(row.getId(), definitions);
+        }
+        return result;
     }
 
     public RightHandAiModelAlias alias(String code) {
@@ -165,13 +138,8 @@ public class ModelDefinitionService {
             if (model.getDedicatedConnectionRevision() != null) {
                 model.setDedicatedBaseUrl(modelConnectionStore.baseUrl(id, model.getDedicatedConnectionRevision()));
             }
-            List<ModelCapabilityDefinition> configured = definitions(id);
-            model.setStructuredCapabilities(!configured.isEmpty());
-            model.setCapabilities(configured.isEmpty() ? LegacyModelDefinitionConverter.convert(model) : configured);
-            if (!configured.isEmpty()) ModelSupportOverview.apply(model, configured);
+            preloadForManagement(List.of(model));
             model.setBusinessBindings(businessBindings.forModel(id));
-            if (model.getBusinessBindings().isEmpty() && configured.isEmpty())
-                model.setBusinessBindings(businessBindings.legacyBindings(model));
         }
         return model;
     }
@@ -202,7 +170,7 @@ public class ModelDefinitionService {
                         ? stored.getBillingMultiplier()
                         : stored.getCostCredits();
                 if (prior == null || amount.compareTo(prior) != 0) return false;
-            } else if (!field.getValue().equals(ModelDefinitionService::compareSnapshotValue, previous)) {
+            } else if (compareSnapshotValue(field.getValue(), previous) != 0) {
                 return false;
             }
         }
@@ -221,7 +189,6 @@ public class ModelDefinitionService {
     public RightHandAiModel project(RightHandAiModel model, String capabilityCode, String businessDefaultsJson) {
         List<ModelCapabilityDefinition> configured =
                 model.getCapabilities() == null ? definitions(model.getId()) : model.getCapabilities();
-        if (configured.isEmpty()) configured = LegacyModelDefinitionConverter.convert(model);
         List<ModelCapabilityDefinition> choices = ModelCapabilitySelection.candidates(configured, capabilityCode);
         if (choices.size() != 1) return null;
         String bindingCode = ModelBusinessBindingService.protocolBinding(businessDefaultsJson);
@@ -237,7 +204,7 @@ public class ModelDefinitionService {
             definition = ModelSchemaPresentation.withBusinessDefaults(
                     ModelEffectiveParameterConstraints.resolve(choices.get(0), routes.get(0)),
                     ModelBusinessBindingService.parameterDefaults(businessDefaultsJson));
-        } catch (cn.tolim.righthand.support.exception.ServiceException incompatible) {
+        } catch (ServiceException incompatible) {
             return null;
         }
         var route = definition.getBindings().stream()
@@ -262,37 +229,20 @@ public class ModelDefinitionService {
         return view;
     }
 
-    public Map<String, Object> preview(ModelCapabilityDefinition definition, Map<String, Object> parameters) {
-        ModelParameterValidator.validateDefinition(definition);
-        Map<String, Object> normalized = parameters == null ? new LinkedHashMap<>() : parameters;
-        ModelParameterValidator.normalize(definition, normalized);
-        return normalized;
-    }
-
     @Transactional(rollbackFor = Exception.class)
     public int save(RightHandAiModel model, boolean create) {
-        return save(model, create, false);
-    }
-
-    int saveMigration(RightHandAiModel model) {
-        return save(model, false, true);
-    }
-
-    private int save(RightHandAiModel model, boolean create, boolean migration) {
-        model.setCapabilityJson(MediaCapabilityNormalizer.normalizeJson(model.getCapabilityJson()));
         RightHandAiModel current = create ? null : models.getById(model.getId());
-        if (!create && (current == null || !"0".equals(current.getDelFlag()))) fail("模型不存在，请重新打开统一模型配置");
+        if (!create && (current == null || !"0".equals(current.getDelFlag()))) {
+            fail("模型不存在，请重新打开统一模型配置");
+        }
         validateInvocationMode(model, current);
+        List<ModelCapabilityDefinition> heartDefinitions = heartModelRoutes.definitionsFresh(model.getHeartRouteKey());
+        if (heartDefinitions.isEmpty()) fail("Heart 模型注册表未配置此路由的能力定义");
+        assertCapabilitiesUnchanged(model, heartDefinitions, create);
         if (!create
                 && (model.getProviderId() != null && !Objects.equals(model.getProviderId(), current.getProviderId())
-                        || !migration
-                                && model.getModelCode() != null
+                        || model.getModelCode() != null
                                 && !Objects.equals(model.getModelCode(), current.getModelCode()))) fail("模型稳定标识不可修改");
-        if (current != null
-                && model.getCapabilities() != null
-                && model.getBusinessBindings() == null
-                && definitions(model.getId()).isEmpty())
-            model.setBusinessBindings(businessBindings.legacyBindings(current));
         Long providerId = model.getProviderId() != null
                 ? model.getProviderId()
                 : current == null ? null : current.getProviderId();
@@ -300,19 +250,6 @@ public class ModelDefinitionService {
                 ? model.getRealModelCode().trim()
                 : current == null ? null : current.getRealModelCode();
         if (model.getRealModelCode() != null) model.setRealModelCode(identity);
-        if (current != null
-                && model.getRealModelCode() != null
-                && !Objects.equals(current.getRealModelCode(), identity)) {
-            List<ModelCapabilityDefinition> configured =
-                    model.getCapabilities() == null ? definitions(model.getId()) : model.getCapabilities();
-            for (var capability : configured)
-                for (var route : capability.getBindings()) {
-                    if (route.getUpstreamModel() == null
-                            || Objects.equals(route.getUpstreamModel(), current.getRealModelCode()))
-                        route.setUpstreamModel(identity);
-                }
-            if (model.getCapabilities() == null && !configured.isEmpty()) model.setCapabilities(configured);
-        }
         if ((create || model.getRealModelCode() != null) && (identity == null || identity.isBlank())) fail("请填写真实模型标识");
         if (create
                 || current != null
@@ -327,290 +264,37 @@ public class ModelDefinitionService {
                             .eq(RightHandAiModel::getRealModelCode, identity)
                             .eq(RightHandAiModel::getDelFlag, "0")
                             .ne(model.getId() != null, RightHandAiModel::getId, model.getId()))
-                    > 0) fail("真实模型已存在，请为原模型添加能力或协议");
+                    > 0) fail("真实模型已存在，请为其配置独立的 Heart 路由");
         }
-        if (current != null && model.getRealModelCode() != null) {
-            List<ModelCapabilityDefinition> stored = definitions(current.getId());
-            List<ModelCapabilityDefinition> requested =
-                    model.getCapabilities() == null ? stored : model.getCapabilities();
-            if (synchronizeInheritedUpstreamModels(current, identity, stored, requested)
-                    && model.getCapabilities() == null) model.setCapabilities(requested);
-        }
-        if (model.getCapabilities() != null) {
-            String inheritedBillingMode = model.getBillingMode() != null
-                    ? model.getBillingMode()
-                    : current == null ? null : current.getBillingMode();
-            for (var capability : model.getCapabilities()) {
-                if (capability.getBindings() == null) continue;
-                for (var route : capability.getBindings()) {
-                    if (route != null) {
-                        route.setCapability(MediaCapabilityNormalizer.normalize(route.getCapability()));
-                        route.setPresentation(MediaCapabilityNormalizer.normalize(route.getPresentation()));
-                    }
-                    if (route != null && route.getBillingMode() == null) route.setBillingMode(inheritedBillingMode);
-                }
-            }
-            validate(model.getCapabilities());
-            for (var capability : model.getCapabilities())
-                for (var route : capability.getBindings())
-                    ModelParameterValidator.validateDefinition(
-                            ModelEffectiveParameterConstraints.resolve(capability, route));
-            List<ModelCapabilityDefinition> previousDefinitions = current == null ? null : definitions(model.getId());
-            if (previousDefinitions != null && previousDefinitions.isEmpty())
-                previousDefinitions = LegacyModelDefinitionConverter.convert(current);
-            assertHistoricalAliasRoutesRetained(
-                    previousDefinitions, model.getCapabilities(), aliasesForModel(model.getId()));
-            if (current != null && model.getBusinessBindings() == null) {
-                for (var business : businessBindings.forModel(model.getId())) {
-                    if (model.getCapabilities().stream()
-                            .noneMatch(cap -> Objects.equals(cap.getCode(), business.getCapabilityCode())
-                                    && Boolean.TRUE.equals(cap.getEnabled()))) fail("请先调整此能力的业务绑定");
-                }
-            }
-            protocols.validate(model);
-            validatePrices(model, current, model.getCapabilities());
-        }
-        List<ModelCapabilityDefinition> overviewDefinitions = model.getCapabilities() != null
-                ? model.getCapabilities()
-                : current == null ? List.of() : definitions(current.getId());
-        if (current != null
-                && "0".equals(model.getStatus())
-                && !"0".equals(current.getStatus())
-                && model.getCapabilities() == null
-                && !overviewDefinitions.isEmpty()) {
-            validatePrices(model, current, overviewDefinitions);
-        }
-        if (!overviewDefinitions.isEmpty()) ModelSupportOverview.apply(model, overviewDefinitions);
         int changed = create ? models.insertRightHandAiModel(model) : models.updateRightHandAiModel(model);
-        if (changed > 0 && model.getCapabilities() != null)
-            replace(model.getId(), model.getCapabilities(), create ? model.getCreateBy() : model.getUpdateBy());
         if (changed > 0 && model.getBusinessBindings() != null)
             businessBindings.replaceForModel(
                     model.getId(), model.getBusinessBindings(), create ? model.getCreateBy() : model.getUpdateBy());
         return changed;
     }
 
-    private void validatePrices(
-            RightHandAiModel model, RightHandAiModel current, List<ModelCapabilityDefinition> definitions) {
-        for (var capability : definitions)
-            for (var route : capability.getBindings()) {
-                RightHandAiModel priced = new RightHandAiModel();
-                if (current != null) BeanUtil.copyProperties(current, priced);
-                BeanUtil.copyProperties(model, priced, CopyOptions.create().setIgnoreNullValue(true));
-                if (route.getBillingMode() != null) priced.setBillingMode(route.getBillingMode());
-                if (route.getBillingRule() != null)
-                    priced.setBillingRuleJson(JSON.toJSONString(route.getBillingRule()));
-                if (route.getCostCredits() != null) priced.setCostCredits(route.getCostCredits());
-                if (!Boolean.TRUE.equals(route.getEnabled()) || !Boolean.TRUE.equals(capability.getEnabled()))
-                    priced.setStatus("1");
-                ModelBillingRuleValidator.validate(priced);
-                if (Boolean.TRUE.equals(route.getEnabled())
-                        && Boolean.TRUE.equals(capability.getEnabled())
-                        && "0".equals(priced.getStatus())
-                        && !Boolean.TRUE.equals(priced.getIsFree())
-                        && !"SKU".equals(priced.getBillingMode())
-                        && (priced.getCostCredits() == null
-                                || priced.getCostCredits().signum() < 0)) fail("请配置能力价格");
-            }
+    private void assertCapabilitiesUnchanged(
+            RightHandAiModel model, List<ModelCapabilityDefinition> heartDefinitions, boolean create) {
+        if (model.getCapabilities() == null || create && model.getCapabilities().isEmpty()) return;
+        JsonNode submitted = objectMapper.valueToTree(model.getCapabilities());
+        JsonNode existing = objectMapper.valueToTree(heartDefinitions);
+        if (submitted.equals(existing)) return;
+        log.info("模型能力写入被拒绝: modelCode={}, create={}", model.getModelCode(), create);
+        fail("模型能力、参数映射和协议绑定由 Heart 模型注册表维护");
     }
 
     private void validateInvocationMode(RightHandAiModel model, RightHandAiModel current) {
-        String mode = ModelInvocationModes.normalize(
-                model.getInvocationMode() != null
-                        ? model.getInvocationMode()
-                        : current == null ? null : current.getInvocationMode());
-        if (mode == null) mode = ModelInvocationModes.DIRECT;
-        if (!ModelInvocationModes.DIRECT.equals(mode) && !ModelInvocationModes.HEART.equals(mode)) {
-            fail("调用方式无效");
-        }
-        model.setInvocationMode(mode);
         String routeKey = model.getHeartRouteKey() != null
                 ? model.getHeartRouteKey().trim()
                 : current == null ? null : current.getHeartRouteKey();
-        if (model.getHeartRouteKey() != null) model.setHeartRouteKey(routeKey);
-        boolean heart = ModelInvocationModes.HEART.equals(mode);
-        if (heart && (routeKey == null || routeKey.isBlank())) fail("请配置 Heart 模型路由键");
-        if (routeKey != null && !routeKey.isBlank() && !routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")) {
-            fail("Heart 模型路由键格式无效");
-        }
+        if (routeKey == null || routeKey.isBlank()) fail("请配置 Heart 模型路由键");
+        if (!routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")) fail("Heart 模型路由键格式无效");
+        model.setHeartRouteKey(routeKey);
+        model.setInvocationMode(ModelInvocationModes.HEART);
     }
 
-    static boolean synchronizeInheritedUpstreamModels(
-            RightHandAiModel current,
-            String newIdentity,
-            List<ModelCapabilityDefinition> stored,
-            List<ModelCapabilityDefinition> requested) {
-        String oldIdentity = current.getRealModelCode() != null
-                        && !current.getRealModelCode().isBlank()
-                ? current.getRealModelCode().trim()
-                : current.getModelCode();
-        boolean changed = false;
-        for (ModelCapabilityDefinition capability : requested) {
-            if (capability.getBindings() == null) continue;
-            ModelCapabilityDefinition previous = stored.stream()
-                    .filter(item -> Objects.equals(item.getCode(), capability.getCode()))
-                    .findFirst()
-                    .orElse(null);
-            for (ModelProtocolBinding route : capability.getBindings()) {
-                ModelProtocolBinding priorRoute = previous == null || previous.getBindings() == null
-                        ? null
-                        : previous.getBindings().stream()
-                                .filter(item -> Objects.equals(item.getCode(), route.getCode()))
-                                .findFirst()
-                                .orElse(null);
-                String upstream = route.getUpstreamModel() == null
-                        ? null
-                        : route.getUpstreamModel().trim();
-                if (priorRoute != null
-                        && !Objects.equals(
-                                upstream,
-                                priorRoute.getUpstreamModel() == null
-                                        ? null
-                                        : priorRoute.getUpstreamModel().trim())) continue;
-                if ((Objects.equals(upstream, oldIdentity) || Objects.equals(upstream, current.getModelCode()))
-                        && !Objects.equals(upstream, newIdentity)) {
-                    route.setUpstreamModel(newIdentity);
-                    changed = true;
-                }
-            }
-        }
-        return changed;
-    }
-
-    static void assertHistoricalAliasRoutesRetained(
-            List<ModelCapabilityDefinition> previous,
-            List<ModelCapabilityDefinition> proposed,
-            List<RightHandAiModelAlias> historicalAliases) {
-        for (var alias : historicalAliases) {
-            if (previous != null && !containsAliasRoute(previous, alias)) continue;
-            if (!containsAliasRoute(proposed, alias)) fail("历史引用仍使用此能力或协议，不能删除");
-        }
-    }
-
-    private static boolean containsAliasRoute(
-            List<ModelCapabilityDefinition> definitions, RightHandAiModelAlias alias) {
-        return definitions.stream()
-                .anyMatch(cap -> Objects.equals(cap.getCode(), alias.getCapabilityCode())
-                        && cap.getBindings() != null
-                        && cap.getBindings().stream()
-                                .anyMatch(route ->
-                                        route != null && Objects.equals(route.getCode(), alias.getBindingCode())));
-    }
-
-    public void validate(List<ModelCapabilityDefinition> definitions) {
-        if (definitions == null || definitions.isEmpty() || definitions.size() > 100) fail("请配置模型能力");
-        Set<String> codes = new HashSet<>();
-        long defaults = 0;
-        for (ModelCapabilityDefinition definition : definitions) {
-            ModelParameterValidator.validateDefinition(definition);
-            Set<String> parameterPaths = ModelParameterValidator.parameterPaths(definition);
-            checkCode(definition.getCode());
-            if (!codes.add(definition.getCode())) fail("能力编码重复");
-            if (definition.getGenerateMode() == null
-                    || definition.getGenerateMode().isBlank()) fail("请选择能力类型");
-            if (Boolean.TRUE.equals(definition.getDefaultCapability()) && Boolean.TRUE.equals(definition.getEnabled()))
-                defaults++;
-            Set<String> routeCodes = new HashSet<>();
-            int defaultRoutes = 0;
-            if (definition.getBindings() == null) fail("请配置调用协议");
-            for (ModelProtocolBinding binding : definition.getBindings()) {
-                if (binding == null) fail("调用协议无效");
-                checkCode(binding.getCode());
-                if (!routeCodes.add(binding.getCode())) fail("协议编码重复");
-                if (binding.getProtocol() == null || binding.getProtocol().isBlank()) fail("请选择调用协议");
-                if (!Set.of("FIXED", "SKU").contains(binding.getBillingMode() == null ? "" : binding.getBillingMode()))
-                    fail("请选择计费方式");
-                if (binding.getApiSuffix() != null && !binding.getApiSuffix().isBlank()) {
-                    try {
-                        binding.setApiSuffix(ProviderEndpointUtils.normalizeSubmitPath(binding.getApiSuffix()));
-                    } catch (IllegalArgumentException ex) {
-                        fail("接口路径无效");
-                    }
-                }
-                if (binding.getTaskQuerySuffix() != null
-                        && !binding.getTaskQuerySuffix().isBlank()) {
-                    try {
-                        binding.setTaskQuerySuffix(
-                                ProviderEndpointUtils.normalizeTaskQueryTemplate(binding.getTaskQuerySuffix()));
-                    } catch (IllegalArgumentException ex) {
-                        fail("查询路径无效");
-                    }
-                }
-                if (Boolean.TRUE.equals(binding.getDefaultBinding()) && Boolean.TRUE.equals(binding.getEnabled()))
-                    defaultRoutes++;
-                Set<String> targets = new HashSet<>();
-                if (binding.getMappings() != null)
-                    for (ModelProtocolBinding.FieldMapping mapping : binding.getMappings()) {
-                        if (mapping == null
-                                || !parameterPaths.contains(mapping.getSource())
-                                || !validPath(mapping.getSource())
-                                || !validPath(mapping.getTarget())
-                                || !targets.add(mapping.getTarget())) fail("参数映射无效");
-                        if (targets.stream()
-                                .anyMatch(target -> !target.equals(mapping.getTarget())
-                                        && (target.startsWith(mapping.getTarget() + ".")
-                                                || mapping.getTarget().startsWith(target + "."))))
-                            fail("映射目标的父字段与子字段不能重复配置");
-                        if (mapping.getType() != null
-                                && !Set.of("preserve", "string", "number", "integer", "boolean", "object", "array")
-                                        .contains(mapping.getType())) fail("映射类型不支持");
-                    }
-            }
-            if (Boolean.TRUE.equals(definition.getEnabled()) && defaultRoutes != 1) {
-                fail(definition.getLabel() + "："
-                        + (defaultRoutes == 0 ? "请选择一个启用的默认协议" : "已选 " + defaultRoutes + " 个默认协议，请只保留一个"));
-            }
-        }
-        if (defaults != 1) fail(defaults == 0 ? "请选择一个启用的默认能力" : "已选 " + defaults + " 个默认能力，请只保留一个");
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public void replace(Long modelId, List<ModelCapabilityDefinition> definitions, String actor) {
-        validate(definitions);
-        bindings.delete(Wrappers.<RightHandAiModelProtocolBinding>lambdaQuery()
-                .eq(RightHandAiModelProtocolBinding::getModelId, modelId));
-        capabilities.delete(
-                Wrappers.<RightHandAiModelCapability>lambdaQuery().eq(RightHandAiModelCapability::getModelId, modelId));
-        int index = 0;
-        for (ModelCapabilityDefinition definition : definitions) {
-            ModelCapabilityDefinition stored =
-                    JSON.parseObject(JSON.toJSONString(definition), ModelCapabilityDefinition.class);
-            stored.setBindings(null);
-            RightHandAiModelCapability row = new RightHandAiModelCapability();
-            row.setModelId(modelId);
-            row.setCapabilityCode(definition.getCode());
-            row.setGenerateMode(definition.getGenerateMode());
-            row.setSortOrder(index++);
-            row.setDefinitionJson(JSON.toJSONString(stored));
-            row.setCreateBy(actor);
-            row.setCreateTime(DateUtils.getNowDate());
-            capabilities.insert(row);
-            int routeIndex = 0;
-            for (ModelProtocolBinding route : definition.getBindings()) {
-                RightHandAiModelProtocolBinding item = new RightHandAiModelProtocolBinding();
-                item.setModelId(modelId);
-                item.setCapabilityCode(definition.getCode());
-                item.setBindingCode(route.getCode());
-                item.setProtocol(route.getProtocol());
-                item.setDefinitionJson(JSON.toJSONString(route));
-                item.setSortOrder(routeIndex++);
-                item.setCreateBy(actor);
-                item.setCreateTime(DateUtils.getNowDate());
-                bindings.insert(item);
-            }
-        }
-    }
-
-    private static boolean validPath(String path) {
-        return path != null
-                && path.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)*")
-                && !path.contains("__proto__")
-                && !path.contains("constructor")
-                && !path.contains("prototype");
-    }
-
-    private static void checkCode(String code) {
-        if (code == null || !code.matches("[a-z][a-z0-9_-]{0,95}")) fail("配置编码无效");
+    private static String normalizeKey(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     private static void fail(String message) {

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.agent.IRightHandAgentService;
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
 import cn.tolim.righthand.application.core.model.definition.ModelCapabilitySelection;
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
 import cn.tolim.righthand.application.core.orchestration.ModelPoolReferenceCodes;
@@ -21,18 +22,13 @@ import cn.tolim.righthand.application.core.orchestration.vo.OrchestrationImpactV
 import cn.tolim.righthand.application.core.platform.domain.RightHandAgent;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiBusinessModelBinding;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelFuncConfig;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
 import cn.tolim.righthand.application.core.platform.domain.RightHandGenAgentPool;
 import cn.tolim.righthand.application.core.platform.domain.RightHandProjectGenConfig;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
-import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiBusinessModelBindingMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelProtocolBindingMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandProjectGenConfigMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
@@ -45,7 +41,6 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -98,16 +93,13 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
     private RightHandProjectGenConfigMapper projectGenConfigMapper;
 
     @Autowired
-    private RightHandAiModelCapabilityMapper modelCapabilityMapper;
+    private HeartModelRouteService heartModelRoutes;
 
     @Autowired
     private ModelPoolReferenceCodes referenceCodes;
 
     @Autowired
     private RightHandAiBusinessModelBindingMapper businessBindingMapper;
-
-    @Autowired
-    private RightHandAiModelProtocolBindingMapper protocolBindingMapper;
 
     @Autowired
     private IRightHandAiVoiceLibraryService voiceLibraryService;
@@ -348,16 +340,9 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             return Collections.emptyMap();
         }
         Map<Long, List<ModelPoolCapabilityVO>> result = new LinkedHashMap<>();
-        List<RightHandAiModelCapability> rows =
-                modelCapabilityMapper.selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                        .in(RightHandAiModelCapability::getModelId, modelIds)
-                        .orderByAsc(RightHandAiModelCapability::getModelId)
-                        .orderByAsc(RightHandAiModelCapability::getSortOrder));
-        for (RightHandAiModelCapability row : rows) {
-            try {
-                ModelCapabilityDefinition definition =
-                        JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class);
-                result.computeIfAbsent(row.getModelId(), ignored -> new ArrayList<>())
+        for (RightHandAiModel model : modelsByIds(modelIds)) {
+            for (ModelCapabilityDefinition definition : definitions(model)) {
+                result.computeIfAbsent(model.getId(), ignored -> new ArrayList<>())
                         .add(ModelPoolCapabilityVO.builder()
                                 .code(definition.getCode())
                                 .label(definition.getLabel())
@@ -365,11 +350,26 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                 .enabled(Boolean.TRUE.equals(definition.getEnabled()))
                                 .defaultCapability(Boolean.TRUE.equals(definition.getDefaultCapability()))
                                 .build());
-            } catch (RuntimeException e) {
-                log.warn("模型池关系快照忽略无法解析的能力: modelId={}, capabilityCode={}", row.getModelId(), row.getCapabilityCode());
             }
         }
         return result;
+    }
+
+    private List<RightHandAiModel> modelsByIds(Set<Long> modelIds) {
+        if (modelIds == null || modelIds.isEmpty()) return List.of();
+        return modelService.list(Wrappers.<RightHandAiModel>lambdaQuery()
+                .select(RightHandAiModel::getId, RightHandAiModel::getHeartRouteKey)
+                .in(RightHandAiModel::getId, modelIds));
+    }
+
+    private List<ModelCapabilityDefinition> definitions(Long modelId) {
+        RightHandAiModel model = modelService.getById(modelId);
+        return model == null ? List.of() : definitions(model);
+    }
+
+    private List<ModelCapabilityDefinition> definitions(RightHandAiModel model) {
+        if (model == null || StrUtil.isBlank(model.getHeartRouteKey())) return List.of();
+        return heartModelRoutes.definitions(model.getHeartRouteKey());
     }
 
     @Override
@@ -514,10 +514,7 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             if (bind) {
                 for (Long newlyBoundId : nextIds) {
                     if (currentIds.contains(newlyBoundId)) continue;
-                    boolean structured =
-                            modelCapabilityMapper.selectCount(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                                            .eq(RightHandAiModelCapability::getModelId, newlyBoundId))
-                                    > 0;
+                    boolean structured = !definitions(newlyBoundId).isEmpty();
                     if (structured && !selectionsForPool.containsKey(newlyBoundId)) {
                         throw new ServiceException("重新绑定模型池时请重新选择模型能力");
                     }
@@ -828,12 +825,7 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         RightHandAiModelFuncConfig previous = functionConfigService.getById(config.getId());
         if (previous == null || !parseModelIdsSafe(previous.getModelIds()).contains(replacement.getId()))
             throw replacementError("替代模型须已在池内");
-        List<ModelCapabilityDefinition> definitions = modelCapabilityMapper
-                .selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                        .eq(RightHandAiModelCapability::getModelId, replacement.getId()))
-                .stream()
-                .map(row -> JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class))
-                .toList();
+        List<ModelCapabilityDefinition> definitions = definitions(replacement);
         if (!definitions.isEmpty()) {
             var selections = (config.getModelBindings() == null
                             ? businessBindingMapper.selectList(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
@@ -847,17 +839,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             var selected = ModelCapabilitySelection.candidates(
                     definitions, selections.get(0).getCapabilityCode());
             if (selected.size() != 1) throw replacementError("替代模型能力不可用");
-            long routes = protocolBindingMapper
-                    .selectList(Wrappers.<RightHandAiModelProtocolBinding>lambdaQuery()
-                            .eq(RightHandAiModelProtocolBinding::getModelId, replacement.getId())
-                            .eq(
-                                    RightHandAiModelProtocolBinding::getCapabilityCode,
-                                    selected.get(0).getCode()))
-                    .stream()
-                    .map(row -> JSON.parseObject(row.getDefinitionJson(), ModelProtocolBinding.class))
-                    .filter(route ->
-                            Boolean.TRUE.equals(route.getEnabled()) && Boolean.TRUE.equals(route.getDefaultBinding()))
-                    .count();
+            long routes = selected.get(0).getBindings() == null
+                    ? 0
+                    : selected.get(0).getBindings().stream()
+                            .filter(route -> Boolean.TRUE.equals(route.getEnabled())
+                                    && Boolean.TRUE.equals(route.getDefaultBinding()))
+                            .count();
             if (routes != 1) throw replacementError("替代模型协议不可用");
         }
         return replacement;

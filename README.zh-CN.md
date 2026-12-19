@@ -167,39 +167,49 @@ JVM jar，没有配置 `bootRun` 或可执行的 Boot jar 任务。请在 IDE �
   `right-hand.api-crypto.path`。
 - 仓库没有 SQL 迁移脚本。已有部署必须把表名与字段名、权限码、配置键和环境变量对齐到当前代码。
 
-### Heart 完整 AI 编排（可选）
+### Heart 完整 AI 编排集成
 
-> 最新接法（2026-12-19）：`invocationMode=HEART` 的模型提交到 Heart 的 `/api/v1/generation/tasks`，走 Prompt 增强、记忆、Harness、路由、质量门禁完整编排。下面提到的 `/api/v1/upstream/{routeKey}` 是历史兼容转接路径。
+RightHand 是业务层，负责用户、项目、任务、资产、额度、报价与计费；模型调用由 Heart 统一编排。RightHand 把原始需求、模型路由和业务上下文提交到 `POST /api/v1/generation/tasks`，由 Heart 完成 Prompt 解析与增强、记忆、Harness、路由、Provider 适配、质量门禁和响应后处理。
 
-RightHand 保留文本、图片、音频、视频的模型 SKU、ProviderClient 协议请求构造、业务任务与计费。
-Heart 只按 `routeKey` 把已经构造好的上游 HTTP 请求转接至上游并注入上游凭据，不执行 Prompt 增强、
-Harness 或质量门。`HEART` 模式对所有模型类型通用（text / image / audio / video），没有按模态的白名单。
+- 每个可用模型都必须配置 `heartRouteKey`，RightHand 保存 `invocationMode=HEART`；旧的直连 Provider 路径不再作为受支持的模型配置。
+- 配置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、`RIGHT_HAND_HEART_SERVICE_TOKEN`（与 Heart 服务令牌一致），以及可选的 `RIGHT_HAND_HEART_TENANT_ID` 与超时。
+- Heart 模型注册表是模型能力、参数表单与规则、协议绑定和参数映射的唯一权威。`GET /api/v1/models/registry` 通过 `capability_definitions` 返回定义（嵌套字段为 camelCase）；RightHand 将其解析为运行时 DTO，并在读取模型时从 Heart 水合能力视图。
+- RightHand 不再持久化模型能力定义：`right_hand_ai_model_capability` 与 `right_hand_ai_model_protocol_binding` 表不再读写，旧的能力/协议编辑接口已移除。模型能力与协议配置在 Heart 注册表中维护。旧的 NewAPI 模型导入以及 TokenDance 目录导入/空价格修复接口也会生成本地能力定义，因此一并下线；改为先在 Heart 配好路由与能力，再用 `heartRouteKey` 创建 RightHand 业务模型。
+- `right_hand_ai_model` 上旧的 `capability_json`、`param_mapping_json`、`supports_duration`、`default_duration_seconds`、`max_output_count` 等能力字段已不再映射到数据库；它们只是从 Heart 实时填充的只读瞬态视图，保存时不会写回。
+- `GET /right-hand/right-hand-model/heart-routes` 用于查看 Heart 路由与能力摘要。保存模型时，没有 Heart 路由、Heart 未配置该路由的能力定义、或试图修改 Heart 所拥有的能力定义，都会被拒绝。
+- 计费执行仍归 RightHand：能力绑定里的价格元数据随 Heart 定义透传给 RightHand 的报价与结算，Heart 本身不执行计费。
 
-- 在 Heart 的 `configs/models/registry.<vendor>.json` 中为模型配置 `route_key`、
-  `upstream.base_url`（或 `upstream.base_url_env`）与 `upstream.api_key_env` 等；并设置
-  `MEMORY_GATEWAY_SERVICE_TOKEN`。四类模态使用同一套 `upstream` 配置。
-- RightHand 设置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、
-  `RIGHT_HAND_HEART_SERVICE_TOKEN`（与 Heart 的 service token 相同）、可选的
-  `RIGHT_HAND_HEART_TENANT_ID` 与超时。`GET /right-hand/right-hand-model/heart-routes`
-  读取 Heart 路由，返回的 `relayReady` 表示该路由是否已配置 `upstream`。响应还带出
-  `modality`、`task`、`availability` 与能力上限摘要（`maxDurationSeconds`、`resolutions`、
-  `aspectRatios`、`dimensions`、`contextLength` 等）；这些是路由目录元数据，不替代 RightHand
-  模型能力定义里的参数约束。
-- 模型保存时设置 `invocationMode=HEART` 与 `heartRouteKey`；原有能力绑定的 protocol 不需要
-  改动。运行时 RightHand 会把该模型配置的 `baseUrl` 改为
-  `{RIGHT_HAND_HEART_BASE_URL}/api/v1/upstream/{heartRouteKey}`、`apiKey` 改为 Heart 服务令牌、
-  认证头改为 `Authorization: Bearer`，并保留原 protocol、apiSuffix 与 ProviderClient 请求构造。
-  Heart 用该 route 的上游凭据覆盖认证头，转发路径、查询串、请求头与请求体，上游响应（包括流式响应）
-  原样返回。Heart 模式会清除 provider 的 `extraHeadersJson` / `extraQueryJson`，必要的静态上游头请配置到
-  Heart 的 `upstream.extra_headers`。对依赖请求签名的上游协议（例如即梦），Heart 的通用转接不重新签名；
-  切换前需在 Heart 侧补充签名适配或暂缓该协议的 HEART 模式。
-- `HEART` 模型仍保留 `providerId` / `providerCode` 以兼容现有校验与协议选择，但不使用该 provider
-  的上游 `baseUrl` / `apiKey`。用户计费、额度和报价仍归 RightHand。
-- 硬切现有模型时，先确认 Heart 为每个 `route_key` 配好 `upstream`，再对模型执行
-  `UPDATE right_hand_ai_model SET invocation_mode='HEART', heart_route_key='<route_key>' WHERE id=...;`。
-- 升级前必须手工为 `right_hand_ai_model` 增加两列：
-  `ALTER TABLE right_hand_ai_model ADD COLUMN invocation_mode varchar(16) NOT NULL DEFAULT 'DIRECT', ADD COLUMN heart_route_key varchar(128) NULL;`。
-  回滚时把 `invocation_mode` 改为 `DIRECT` 即可，原有调用协议无需恢复；随后可删除这两列。
+#### 迁移现有能力数据
+
+1. 为每个可用 RightHand 模型设置存在于 Heart 的 `heart_route_key`。
+2. 运行 Heart 的 `scripts/migrate_right_hand_model_catalog.py`，把结构化能力与协议绑定（没有结构化数据时转换旧 `capability_json`）写入 Heart 注册表的 `capability_definitions`。
+3. 检查并重启 Heart，确认 `GET /api/v1/models/registry` 已包含这些定义，再切换 RightHand。
+4. 备份并验证迁移后，手工清理下线的列与表。本仓库没有 SQL 迁移执行器：
+
+```sql
+ALTER TABLE right_hand_ai_model
+  DROP COLUMN capability_json,
+  DROP COLUMN param_mapping_json,
+  DROP COLUMN image_refine,
+  DROP COLUMN supports_text_input,
+  DROP COLUMN supports_system_prompt,
+  DROP COLUMN supports_image_input,
+  DROP COLUMN supports_multi_image_input,
+  DROP COLUMN max_output_count,
+  DROP COLUMN default_output_count,
+  DROP COLUMN supports_aspect_ratio,
+  DROP COLUMN supports_size_preset,
+  DROP COLUMN supports_duration,
+  DROP COLUMN supports_first_frame,
+  DROP COLUMN supports_last_frame,
+  DROP COLUMN default_size_code,
+  DROP COLUMN default_aspect_ratio,
+  DROP COLUMN default_duration_seconds;
+DROP TABLE right_hand_ai_model_protocol_binding;
+DROP TABLE right_hand_ai_model_capability;
+```
+
+这些语句依赖部署库实际结构，执行前必须备份并核对。升级后的代码不会再读取或写入上述列和表。
 
 ## 构建与验证
 
@@ -217,7 +227,7 @@ Harness 或质量门。`HEART` 模式对所有模型类型通用（text / image 
 格式由 Spotless + Palantir Java Format 强制保证，版本统一在 `gradle/libs.versions.toml` 中管理。
 
 当前自动化测试位于 `right-hand-support`（5 个测试类，15 个测试）与
-`right-hand-application-core`（Heart 网关相关测试，2 个测试类，5 个测试），其他模块目前没有
+`right-hand-application-core`（Heart 网关与模型能力测试，6 个测试类，13 个测试），其他模块目前没有
 测试源码。不要把 `NO-SOURCE` 的测试结果当作已有覆盖。
 
 ## API 文档

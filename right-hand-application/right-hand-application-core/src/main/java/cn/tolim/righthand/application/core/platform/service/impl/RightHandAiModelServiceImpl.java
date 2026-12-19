@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.platform.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.vo.RightHandRealModelGroupVo;
@@ -17,11 +18,14 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +61,39 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
     @Autowired
     private ModelReferenceGuard modelReferenceGuard;
 
+    @Autowired
+    private HeartModelCapabilityHydrator modelCapabilities;
+
+    @Override
+    public RightHandAiModel getById(Serializable id) {
+        return hydrateOne(super.getById(id));
+    }
+
+    @Override
+    public RightHandAiModel getOne(Wrapper<RightHandAiModel> queryWrapper, boolean throwEx) {
+        return hydrateOne(super.getOne(queryWrapper, throwEx));
+    }
+
+    @Override
+    public List<RightHandAiModel> list(Wrapper<RightHandAiModel> queryWrapper) {
+        return hydrateAll(super.list(queryWrapper));
+    }
+
+    @Override
+    public List<RightHandAiModel> listByIds(Collection<? extends Serializable> idList) {
+        return hydrateAll(super.listByIds(idList));
+    }
+
+    private RightHandAiModel hydrateOne(RightHandAiModel model) {
+        if (model != null) modelCapabilities.hydrate(model);
+        return model;
+    }
+
+    private List<RightHandAiModel> hydrateAll(List<RightHandAiModel> models) {
+        modelCapabilities.hydrate(models);
+        return models;
+    }
+
     @Override
     public RightHandAiModel selectRightHandAiModelById(Long id) {
         RightHandAiModel model = this.getOne(
@@ -66,6 +103,7 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                         .last("limit 1"),
                 false);
         if (Objects.nonNull(model)) {
+            modelCapabilities.hydrate(model);
             model.setInputRequirement(ModelInputRequirementResolver.resolve(
                     model.getModelType(), model.getGenerateMode(),
                     model.getCapabilityJson(), model.getSupportsImageInput()));
@@ -92,21 +130,21 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         if (StrUtil.isNotBlank(rightHandAiModel.getModelType())) {
             wrapper.eq(RightHandAiModel::getModelType, rightHandAiModel.getModelType());
         }
-        if (StrUtil.isNotBlank(rightHandAiModel.getGenerateMode())) {
-            wrapper.apply(
-                    "(EXISTS (SELECT 1 FROM right_hand_ai_model_capability c WHERE c.model_id = right_hand_ai_model.id AND c.generate_mode = {0}) "
-                            + "OR (NOT EXISTS (SELECT 1 FROM right_hand_ai_model_capability c WHERE c.model_id = right_hand_ai_model.id) AND generate_mode = {0}))",
-                    rightHandAiModel.getGenerateMode());
-        }
         if (StrUtil.isNotBlank(rightHandAiModel.getStatus())) {
             wrapper.eq(RightHandAiModel::getStatus, rightHandAiModel.getStatus());
         }
         wrapper.orderByDesc(RightHandAiModel::getPriority);
         List<RightHandAiModel> list = this.list(wrapper);
+        modelCapabilities.hydrate(list);
         for (RightHandAiModel model : list) {
             model.setInputRequirement(ModelInputRequirementResolver.resolve(
                     model.getModelType(), model.getGenerateMode(),
                     model.getCapabilityJson(), model.getSupportsImageInput()));
+        }
+        if (StrUtil.isNotBlank(rightHandAiModel.getGenerateMode())) {
+            list = list.stream()
+                    .filter(model -> matchesGenerateMode(model, rightHandAiModel.getGenerateMode()))
+                    .collect(Collectors.toList());
         }
         if (StrUtil.isNotBlank(rightHandAiModel.getInputRequirement())) {
             String target = rightHandAiModel.getInputRequirement();
@@ -120,7 +158,6 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int insertRightHandAiModel(RightHandAiModel rightHandAiModel) {
-        ModelConfigurationMerge.validate(rightHandAiModel.getCapabilityJson());
         ModelConfigurationMerge.validate(rightHandAiModel.getBillingRuleJson());
         rightHandAiModel.setDedicatedConnectionRevision(null);
         var dedicatedConnection = prepareDedicatedConnection(rightHandAiModel, null);
@@ -164,7 +201,6 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                                 RightHandAiModel::getRealModelCode,
                                 RightHandAiModel::getBillingRuleJson,
                                 RightHandAiModel::getCostCredits,
-                                RightHandAiModel::getCapabilityJson,
                                 RightHandAiModel::getConfigVersion,
                                 RightHandAiModel::getDedicatedConnectionEnabled,
                                 RightHandAiModel::getDedicatedConnectionRevision)
@@ -183,10 +219,6 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         }
         rightHandAiModel.setDedicatedConnectionRevision(null);
         var dedicatedConnection = prepareDedicatedConnection(rightHandAiModel, before);
-        if (rightHandAiModel.getCapabilityJson() != null) {
-            rightHandAiModel.setCapabilityJson(
-                    ModelConfigurationMerge.merge(before.getCapabilityJson(), rightHandAiModel.getCapabilityJson()));
-        }
         if (rightHandAiModel.getBillingRuleJson() != null) {
             rightHandAiModel.setBillingRuleJson(
                     ModelConfigurationMerge.merge(before.getBillingRuleJson(), rightHandAiModel.getBillingRuleJson()));
@@ -402,8 +434,6 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         effective.setBillingRuleJson(
                 update.getBillingRuleJson() == null ? before.getBillingRuleJson() : update.getBillingRuleJson());
         effective.setCostCredits(update.getCostCredits() == null ? before.getCostCredits() : update.getCostCredits());
-        effective.setCapabilityJson(
-                update.getCapabilityJson() == null ? before.getCapabilityJson() : update.getCapabilityJson());
         return effective;
     }
 
@@ -468,6 +498,15 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         group.setActiveCount(activeCount);
         group.setModels(items);
         return group;
+    }
+
+    private static boolean matchesGenerateMode(RightHandAiModel model, String requested) {
+        if (model.getCapabilities() != null && !model.getCapabilities().isEmpty()) {
+            return model.getCapabilities().stream()
+                    .filter(capability -> Boolean.TRUE.equals(capability.getEnabled()))
+                    .anyMatch(capability -> Objects.equals(capability.getGenerateMode(), requested));
+        }
+        return Objects.equals(model.getGenerateMode(), requested);
     }
 
     private String currentUsername() {

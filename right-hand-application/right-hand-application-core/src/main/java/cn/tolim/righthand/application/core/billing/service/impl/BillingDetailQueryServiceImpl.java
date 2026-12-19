@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.billing.vo.BillingDetailGroupVO;
 import cn.tolim.righthand.application.core.billing.vo.BillingRuleItemVO;
 import cn.tolim.righthand.application.core.billing.vo.InputPricingVO;
 import cn.tolim.righthand.application.core.billing.vo.ModelBillingDetailVO;
+import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.model.util.BuiltInBrandIcons;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
@@ -70,6 +71,7 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
     private final IRightHandAiModelService aiModelService;
     private final IRightHandAiProviderService aiProviderService;
     private final BillingPriceMultiplierService billingPriceMultiplierService;
+    private final HeartModelCapabilityHydrator modelCapabilities;
 
     @Override
     public BillingDetailGroupVO queryBillingDetail(BillingDetailRequest request) {
@@ -117,8 +119,7 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
                 RightHandAiModel::getBillingMode,
                 RightHandAiModel::getBillingRuleJson,
                 RightHandAiModel::getIsFree,
-                RightHandAiModel::getSupportsImageInput,
-                RightHandAiModel::getCapabilityJson,
+                RightHandAiModel::getHeartRouteKey,
                 RightHandAiModel::getPriority);
         modelWrapper.eq(RightHandAiModel::getStatus, STATUS_NORMAL);
         modelWrapper.eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL);
@@ -193,6 +194,7 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
 
     private ModelBillingDetailVO buildModelDetail(
             RightHandAiModel model, String providerName, String providerLogo, BigDecimal globalFactor) {
+        if (model.getCapabilities() == null) modelCapabilities.hydrate(model);
         ModelBillingDetailVO vo = new ModelBillingDetailVO();
         vo.setId(model.getId());
         vo.setModelCode(model.getModelCode());

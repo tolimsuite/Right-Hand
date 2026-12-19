@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
+import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
@@ -79,6 +80,9 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
 
     @Resource
     private IVoiceTagBusinessService voiceTagBusinessService;
+
+    @Resource
+    private HeartModelCapabilityHydrator modelCapabilities;
 
     @Override
     public IPage<VoiceLibraryVO> listForAdmin(VoiceLibraryListRequest request) {
@@ -479,8 +483,7 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
                 RightHandAiModel::getId,
                 RightHandAiModel::getProviderId,
                 RightHandAiModel::getStatus,
-                RightHandAiModel::getDelFlag,
-                RightHandAiModel::getCapabilityJson);
+                RightHandAiModel::getDelFlag);
         wrapper.eq(RightHandAiModel::getId, modelId);
         wrapper.last("LIMIT 1");
         RightHandAiModel model = rightHandAiModelService.getOne(wrapper, false);
@@ -488,6 +491,7 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
             log.info("selectModelForValidation 模型不存在, modelId={}", modelId);
             throw new ServiceException("模型不存在");
         }
+        modelCapabilities.hydrate(model);
         if (!Objects.equals(STATUS_ENABLED, model.getStatus())) {
             log.info("selectModelForValidation 模型未启用, modelId={}, status={}", modelId, model.getStatus());
             throw new ServiceException("模型已停用");
@@ -681,11 +685,12 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
 
     private List<VoiceTagItemVO> loadEmotionItems() {
         LambdaQueryWrapper<RightHandAiModel> wrapper = Wrappers.lambdaQuery();
-        wrapper.select(RightHandAiModel::getId, RightHandAiModel::getCapabilityJson);
+        wrapper.select(RightHandAiModel::getId, RightHandAiModel::getHeartRouteKey);
         wrapper.eq(RightHandAiModel::getModelType, MODEL_TYPE_AUDIO);
         wrapper.eq(RightHandAiModel::getStatus, STATUS_ENABLED);
         wrapper.eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL);
         List<RightHandAiModel> models = rightHandAiModelService.list(wrapper);
+        modelCapabilities.hydrate(models);
 
         List<VoiceTagItemVO> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();

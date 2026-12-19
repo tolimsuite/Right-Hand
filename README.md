@@ -185,42 +185,49 @@ manager, never in the repository.
 - The repository has no SQL migration scripts. Existing deployments must align table and column
   names, permission codes, configuration keys, and environment variables with the current code.
 
-### Heart upstream HTTP relay integration (optional)
+### Heart full AI orchestration integration
 
-RightHand keeps the model SKUs, ProviderClient request construction, business tasks, and billing for text,
-image, audio, and video. Heart only relays the already-built upstream HTTP request by `routeKey` and
-injects upstream credentials; it does not run prompt enrichment, harness, or quality gates. `HEART` mode
-applies to all model types (text, image, audio, video) with no modality allowlist.
+RightHand is the business layer: it owns users, projects, tasks, assets, credits, quotes and billing. Model inference is orchestrated by Heart. RightHand submits the raw requirement, model route and business context to `POST /api/v1/generation/tasks`; Heart performs prompt parsing and enhancement, memory, harness selection, routing, provider adaptation, quality gates and response post-processing.
 
-- In Heart's `configs/models/registry.<vendor>.json`, configure `route_key` and
-  `upstream.base_url` (or `upstream.base_url_env`) / `upstream.api_key_env` for the model, and set
-  `MEMORY_GATEWAY_SERVICE_TOKEN`. All four modalities share the same `upstream` configuration.
-- Configure RightHand with `RIGHT_HAND_HEART_ENABLED=true`, `RIGHT_HAND_HEART_BASE_URL`,
-  `RIGHT_HAND_HEART_SERVICE_TOKEN` (the same service token as Heart), and optional
-  `RIGHT_HAND_HEART_TENANT_ID` and timeouts. `GET /right-hand/right-hand-model/heart-routes` lists
-  Heart routes; `relayReady` tells whether a route has `upstream` configured. Each route also carries
-  `modality`, `task`, `availability`, and a capability summary (`maxDurationSeconds`, `resolutions`,
-  `aspectRatios`, `dimensions`, `contextLength`, and related flags). That is route-catalog metadata;
-  it does not replace parameter constraints in a RightHand model capability definition.
-- Save the model with `invocationMode=HEART` and a `heartRouteKey`; capability bindings do not need
-  their protocols changed. At runtime RightHand rewrites the selected model's `baseUrl` to
-  `{RIGHT_HAND_HEART_BASE_URL}/api/v1/upstream/{heartRouteKey}`, sets `apiKey` to the Heart service
-  token, and uses `Authorization: Bearer` — keeping the original protocol, apiSuffix, and
-  ProviderClient request construction. Heart replaces the auth header with the route's upstream
-  credential, forwards the path, query, headers, and body, and returns the upstream status/headers/body
-  including streamed responses. HEART mode clears the provider's `extraHeadersJson` / `extraQueryJson`;
-  configure any required static upstream headers in Heart's `upstream.extra_headers`. For upstream protocols
-  that require request signing (for example Jimeng), the generic relay does not re-sign requests; add
-  signing support in Heart or postpone HEART mode for those protocols.
-- A `HEART` model keeps `providerId` / `providerCode` for existing validation and protocol selection,
-  but that provider's upstream `baseUrl` / `apiKey` is not used. User billing, credits, and quotes
-  remain in RightHand.
-- For an immediate cutover, first make sure Heart has `upstream` configured for every `route_key`, then
-  run `UPDATE right_hand_ai_model SET invocation_mode='HEART', heart_route_key='<route_key>' WHERE id=...;`.
-- Before upgrading, add two columns manually:
-  `ALTER TABLE right_hand_ai_model ADD COLUMN invocation_mode varchar(16) NOT NULL DEFAULT 'DIRECT', ADD COLUMN heart_route_key varchar(128) NULL;`.
-  To roll back, set `invocation_mode` to `DIRECT`; the original call protocol needs no restoration,
-  and the two columns can then be dropped.
+- Every active model must have a `heartRouteKey`. RightHand saves `invocationMode=HEART`; the legacy direct-provider path is not a supported model configuration.
+- Configure `RIGHT_HAND_HEART_ENABLED=true`, `RIGHT_HAND_HEART_BASE_URL`, `RIGHT_HAND_HEART_SERVICE_TOKEN` (the same service token as Heart), and optional `RIGHT_HAND_HEART_TENANT_ID` and timeouts.
+- Heart's model registry is the only authority for model capabilities, parameter schemas and rules, protocol bindings and parameter mappings. `GET /api/v1/models/registry` exposes these as `capability_definitions` with camelCase nested keys; RightHand parses them into its runtime DTOs and hydrates every model view from Heart.
+- RightHand persists no capability definitions. The `right_hand_ai_model_capability` and `right_hand_ai_model_protocol_binding` tables are no longer read or written, and the old capability/protocol editing endpoints have been removed. Editing capability definitions belongs in Heart. The old NewAPI model-import and TokenDance catalog import/empty-pricing repair endpoints are also retired because they generated or rewrote local capability definitions; provision the Heart route first, then create the business model with its `heartRouteKey`.
+- Legacy columns on `right_hand_ai_model` such as `capability_json`, `param_mapping_json`, `supports_duration`, `default_duration_seconds`, `max_output_count` and the other flat capability flags are no longer mapped by MyBatis. They are read-only, transient views hydrated from Heart and are not written on save.
+- `GET /right-hand/right-hand-model/heart-routes` lists Heart routes and their capability summary. Save requests are rejected when a model has no Heart route, when Heart has no capability definitions for the route, or when the request tries to change definitions that Heart owns.
+- Billing execution remains in RightHand. Pricing metadata attached to a capability binding is carried through the Heart definition for RightHand's own quotes and settlement; Heart does not execute billing.
+
+#### Migrating existing capability data
+
+1. Assign each active RightHand model a `heart_route_key` that exists in Heart.
+2. Run Heart's `scripts/migrate_right_hand_model_catalog.py` to copy structured capability and protocol-binding rows (or convert legacy `capability_json`) into the Heart registry `capability_definitions`.
+3. Review and restart Heart, then verify `GET /api/v1/models/registry` contains the definitions before cutting over RightHand.
+4. After a backup and migration verification, remove the retired columns and tables manually. This repository has no SQL migration runner:
+
+```sql
+ALTER TABLE right_hand_ai_model
+  DROP COLUMN capability_json,
+  DROP COLUMN param_mapping_json,
+  DROP COLUMN image_refine,
+  DROP COLUMN supports_text_input,
+  DROP COLUMN supports_system_prompt,
+  DROP COLUMN supports_image_input,
+  DROP COLUMN supports_multi_image_input,
+  DROP COLUMN max_output_count,
+  DROP COLUMN default_output_count,
+  DROP COLUMN supports_aspect_ratio,
+  DROP COLUMN supports_size_preset,
+  DROP COLUMN supports_duration,
+  DROP COLUMN supports_first_frame,
+  DROP COLUMN supports_last_frame,
+  DROP COLUMN default_size_code,
+  DROP COLUMN default_aspect_ratio,
+  DROP COLUMN default_duration_seconds;
+DROP TABLE right_hand_ai_model_protocol_binding;
+DROP TABLE right_hand_ai_model_capability;
+```
+
+These statements are deployment-specific; validate a backup and the running schema before applying them. The code no longer reads or writes those columns or tables after upgrade.
 
 ## Build and verification
 
@@ -240,7 +247,7 @@ Formatting is enforced by Spotless with Palantir Java Format. Versions are manag
 `gradle/libs.versions.toml`.
 
 Current automated tests live in `right-hand-support` (five test classes, 15 tests) and
-`right-hand-application-core` (Heart gateway tests: two test classes, five tests). Other modules
+`right-hand-application-core` (Heart gateway and model capability tests: six test classes, 13 tests). Other modules
 currently have no test sources. Do not treat a `NO-SOURCE` test result as coverage.
 
 ## API documentation

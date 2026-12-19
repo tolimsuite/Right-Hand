@@ -212,6 +212,9 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
     private IRightHandAiModelService rightHandAiModelService;
 
     @Resource
+    private cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator modelCapabilities;
+
+    @Resource
     private cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService modelFunctions;
 
     @Resource
@@ -2155,13 +2158,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 RightHandAiModel::getModelCode,
                 RightHandAiModel::getModelName,
                 RightHandAiModel::getPriority,
-                RightHandAiModel::getCapabilityJson);
+                RightHandAiModel::getHeartRouteKey);
         wrapper.eq(RightHandAiModel::getModelType, MODEL_TYPE_VIDEO);
         wrapper.eq(RightHandAiModel::getStatus, STATUS_NORMAL);
         wrapper.eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL);
-        wrapper.like(RightHandAiModel::getCapabilityJson, CAPABILITY_LIP_SYNC);
         wrapper.orderByDesc(RightHandAiModel::getPriority);
         List<RightHandAiModel> candidates = rightHandAiModelService.list(wrapper);
+        modelCapabilities.hydrate(candidates);
         for (RightHandAiModel model : candidates) {
             try {
                 JSONObject capability = JSON.parseObject(model.getCapabilityJson());

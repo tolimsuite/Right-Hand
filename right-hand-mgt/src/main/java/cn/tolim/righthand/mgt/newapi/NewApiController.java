@@ -53,13 +53,4 @@ public class NewApiController extends BaseController {
     }
 
     public record CreateToken(@NotBlank String group) {}
-
-    @PostMapping("/import")
-    @PreAuthorize(
-            "@ss.hasPermi('right-hand:right-hand-provider:edit') and @ss.hasPermi('right-hand:right-hand-model:add')")
-    public AjaxResult importModels(@PathVariable Long providerId, @Valid @RequestBody ImportModels request) {
-        return success(service.importModels(providerId, request.group(), request.selections(), getUsername()));
-    }
-
-    public record ImportModels(@NotBlank String group, java.util.List<NewApiService.Selection> selections) {}
 }

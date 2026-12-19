@@ -2,11 +2,12 @@ package cn.tolim.righthand.application.core.skill.service;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.billing.service.IBillingDetailQueryService;
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
+import cn.tolim.righthand.application.core.model.definition.ModelSupportOverview;
 import cn.tolim.righthand.application.core.model.vo.CapabilityVO;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
@@ -14,7 +15,6 @@ import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.application.core.skill.vo.SkillCatalogVO;
 import cn.tolim.righthand.support.exception.ServiceException;
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -39,7 +39,7 @@ public class SkillModelService {
     private final IRightHandAiModelService modelService;
     private final IRightHandAiProviderService providerService;
     private final IBillingDetailQueryService billingDetailQueryService;
-    private final RightHandAiModelCapabilityMapper capabilityMapper;
+    private final HeartModelRouteService heartModelRoutes;
 
     public Selection resolve(RightHandSkillVersion version, String requestedModelCode) {
         SkillModelConfiguration config = SkillModelConfiguration.from(version);
@@ -169,15 +169,7 @@ public class SkillModelService {
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet()),
                 false);
-        Map<Long, List<RightHandAiModelCapability>> capabilities = capabilityMapper
-                .selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                        .in(
-                                RightHandAiModelCapability::getModelId,
-                                models.stream().map(RightHandAiModel::getId).toList())
-                        .orderByAsc(RightHandAiModelCapability::getSortOrder)
-                        .orderByAsc(RightHandAiModelCapability::getId))
-                .stream()
-                .collect(Collectors.groupingBy(RightHandAiModelCapability::getModelId));
+        Map<Long, List<ModelCapabilityDefinition>> capabilities = hydrateCapabilities(models);
         BigDecimal globalFactor = billingDetailQueryService.readGlobalPriceFactor();
         return models.stream()
                 .map(model -> {
@@ -194,20 +186,12 @@ public class SkillModelService {
                     item.setCapabilityJson(model.getCapabilityJson());
                     item.setCapability(capability(model));
                     item.setCapabilities(capabilities.getOrDefault(model.getId(), List.of()).stream()
-                            .map(row -> {
+                            .map(definition -> {
                                 SkillAdminVO.ModelCapabilityOption option = new SkillAdminVO.ModelCapabilityOption();
-                                option.setCode(row.getCapabilityCode());
-                                option.setLabel(StrUtil.blankToDefault(row.getGenerateMode(), row.getCapabilityCode()));
-                                boolean capabilityEnabled = true;
-                                try {
-                                    JSONObject definition =
-                                            JSON.parseObject(StrUtil.blankToDefault(row.getDefinitionJson(), "{}"));
-                                    capabilityEnabled = definition == null
-                                            || !Boolean.FALSE.equals(definition.getBoolean("enabled"));
-                                } catch (RuntimeException ignored) {
-                                    capabilityEnabled = false;
-                                }
-                                option.setEnabled(available && capabilityEnabled);
+                                option.setCode(definition.getCode());
+                                option.setLabel(
+                                        StrUtil.blankToDefault(definition.getGenerateMode(), definition.getCode()));
+                                option.setEnabled(available && !Boolean.FALSE.equals(definition.getEnabled()));
                                 return option;
                             })
                             .toList());
@@ -253,6 +237,7 @@ public class SkillModelService {
                 .in(RightHandAiModel::getModelCode, codes)
                 .eq(RightHandAiModel::getStatus, NORMAL)
                 .eq(RightHandAiModel::getDelFlag, NORMAL));
+        hydrateCapabilities(models);
         Set<Long> providerIds = models.stream()
                 .map(RightHandAiModel::getProviderId)
                 .filter(Objects::nonNull)
@@ -311,6 +296,26 @@ public class SkillModelService {
         } catch (RuntimeException ignored) {
             return new CapabilityVO();
         }
+    }
+
+    private Map<Long, List<ModelCapabilityDefinition>> hydrateCapabilities(List<RightHandAiModel> models) {
+        if (models.isEmpty()) return Map.of();
+        List<String> routeKeys = models.stream()
+                .map(RightHandAiModel::getHeartRouteKey)
+                .filter(StrUtil::isNotBlank)
+                .toList();
+        Map<String, List<ModelCapabilityDefinition>> byRoute = heartModelRoutes.definitionsByRouteKey(routeKeys);
+        Map<Long, List<ModelCapabilityDefinition>> result = new LinkedHashMap<>();
+        for (RightHandAiModel model : models) {
+            List<ModelCapabilityDefinition> definitions = byRoute.getOrDefault(
+                    StrUtil.blankToDefault(model.getHeartRouteKey(), "").trim().toLowerCase(java.util.Locale.ROOT),
+                    List.of());
+            if (!definitions.isEmpty()) {
+                result.put(model.getId(), definitions);
+                ModelSupportOverview.apply(model, definitions);
+            }
+        }
+        return result;
     }
 
     private String unavailableReason(RightHandAiModel model, RightHandAiProvider provider) {

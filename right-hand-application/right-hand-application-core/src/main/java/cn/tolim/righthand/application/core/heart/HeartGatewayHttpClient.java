@@ -66,6 +66,7 @@ public class HeartGatewayHttpClient {
             view.setRegion(item.path("region").asText(null));
             view.setVersion(item.path("version").asText(null));
             view.setCapabilities(item.get("capabilities"));
+            view.setCapabilityDefinitions(item.get("capability_definitions"));
             view.setPrice(item.get("price"));
             view.setRateLimit(item.get("rate_limit"));
             view.setModality(item.path("modality").asText(null));

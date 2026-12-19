@@ -124,6 +124,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 RightHandAiModel::getModelCode,
                 RightHandAiModel::getRealModelCode,
                 RightHandAiModel::getProtocol,
+                RightHandAiModel::getHeartRouteKey,
                 RightHandAiModel::getModelName,
                 RightHandAiModel::getLogoUrl,
                 RightHandAiModel::getModelType,
@@ -131,23 +132,8 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 RightHandAiModel::getCostCredits,
                 RightHandAiModel::getPriority,
                 RightHandAiModel::getProviderId,
-                RightHandAiModel::getImageRefine,
                 RightHandAiModel::getStatus,
                 RightHandAiModel::getDelFlag,
-                RightHandAiModel::getSupportsTextInput,
-                RightHandAiModel::getSupportsImageInput,
-                RightHandAiModel::getSupportsMultiImageInput,
-                RightHandAiModel::getMaxOutputCount,
-                RightHandAiModel::getDefaultOutputCount,
-                RightHandAiModel::getSupportsAspectRatio,
-                RightHandAiModel::getSupportsSizePreset,
-                RightHandAiModel::getSupportsDuration,
-                RightHandAiModel::getSupportsFirstFrame,
-                RightHandAiModel::getSupportsLastFrame,
-                RightHandAiModel::getDefaultSizeCode,
-                RightHandAiModel::getDefaultAspectRatio,
-                RightHandAiModel::getDefaultDurationSeconds,
-                RightHandAiModel::getCapabilityJson,
                 RightHandAiModel::getBillingMode,
                 RightHandAiModel::getBillingRuleJson,
                 RightHandAiModel::getBillingMultiplier,
@@ -294,6 +280,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 RightHandAiModel::getModelCode,
                 RightHandAiModel::getRealModelCode,
                 RightHandAiModel::getProtocol,
+                RightHandAiModel::getHeartRouteKey,
                 RightHandAiModel::getModelName,
                 RightHandAiModel::getLogoUrl,
                 RightHandAiModel::getModelType,
@@ -301,23 +288,8 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 RightHandAiModel::getCostCredits,
                 RightHandAiModel::getPriority,
                 RightHandAiModel::getProviderId,
-                RightHandAiModel::getImageRefine,
                 RightHandAiModel::getStatus,
                 RightHandAiModel::getDelFlag,
-                RightHandAiModel::getSupportsTextInput,
-                RightHandAiModel::getSupportsImageInput,
-                RightHandAiModel::getSupportsMultiImageInput,
-                RightHandAiModel::getMaxOutputCount,
-                RightHandAiModel::getDefaultOutputCount,
-                RightHandAiModel::getSupportsAspectRatio,
-                RightHandAiModel::getSupportsSizePreset,
-                RightHandAiModel::getSupportsDuration,
-                RightHandAiModel::getSupportsFirstFrame,
-                RightHandAiModel::getSupportsLastFrame,
-                RightHandAiModel::getDefaultSizeCode,
-                RightHandAiModel::getDefaultAspectRatio,
-                RightHandAiModel::getDefaultDurationSeconds,
-                RightHandAiModel::getCapabilityJson,
                 RightHandAiModel::getBillingMode,
                 RightHandAiModel::getBillingRuleJson,
                 RightHandAiModel::getBillingMultiplier,
@@ -383,8 +355,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                     .toList();
             if (structuredModelIds.contains(model.getId()) && defaults.size() != 1) continue;
             String selectedCapability = defaults.isEmpty()
-                    ? cn.tolim.righthand.application.core.model.definition.LegacyModelDefinitionConverter.businessCode(
-                            model, funcCode, funcConfig.getGenerateMode())
+                    ? funcConfig.getGenerateMode()
                     : defaults.get(0).getCapabilityCode();
             RightHandAiModel projected = model.getCapabilities().isEmpty()
                     ? model

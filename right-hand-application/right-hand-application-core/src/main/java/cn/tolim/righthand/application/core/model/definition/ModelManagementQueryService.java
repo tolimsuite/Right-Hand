@@ -134,7 +134,24 @@ public class ModelManagementQueryService {
 
         List<RightHandAiModel> rows;
         long total;
-        if (!byInput && !byPool) {
+        if (byInput) {
+            List<RightHandAiModel> candidates = models.list(projectRows(query));
+            if (byPool) {
+                Set<Long> poolIds = Set.copyOf(modelMapper.selectManagementIds(
+                        providerId, type, mode, null, poolId, hasText(keyword) ? keyword.trim() : null));
+                candidates = candidates.stream()
+                        .filter(row -> poolIds.contains(row.getId()))
+                        .toList();
+            }
+            definitions.preloadForManagement(candidates);
+            List<RightHandAiModel> filtered = candidates.stream()
+                    .filter(row -> Objects.equals(input, inputRequirement(row, row.getCapabilities())))
+                    .toList();
+            total = filtered.size();
+            long from = Math.min((long) (page - 1) * pageSize, total);
+            long to = Math.min(from + pageSize, total);
+            rows = new ArrayList<>(filtered.subList((int) from, (int) to));
+        } else if (!byPool) {
             var result = PageHelper.startPage(page, pageSize)
                     .<RightHandAiModel>doSelectPage(() -> models.list(projectRows(query)));
             rows = result.getResult();
@@ -143,7 +160,7 @@ public class ModelManagementQueryService {
             String term = hasText(keyword) ? keyword.trim() : null;
             var filtered = PageHelper.startPage(page, pageSize)
                     .<Long>doSelectPage(
-                            () -> modelMapper.selectManagementIds(providerId, type, mode, input, poolId, term));
+                            () -> modelMapper.selectManagementIds(providerId, type, mode, null, poolId, term));
             total = filtered.getTotal();
             rows = filtered.isEmpty()
                     ? List.of()
@@ -154,7 +171,7 @@ public class ModelManagementQueryService {
                             .orderByDesc(RightHandAiModel::getPriority)
                             .orderByAsc(RightHandAiModel::getId));
         }
-        definitions.preloadForManagement(rows);
+        if (!byInput) definitions.preloadForManagement(rows);
         Set<Long> relayIds = relay.activeOfficialPageIds(rows);
         return new ModelPage(
                 rows.stream()
@@ -182,10 +199,8 @@ public class ModelManagementQueryService {
                 RightHandAiModel::getBillingMultiplier,
                 RightHandAiModel::getCostCredits,
                 RightHandAiModel::getBillingRuleJson,
-                RightHandAiModel::getCapabilityJson,
-                RightHandAiModel::getSupportsImageInput,
-                RightHandAiModel::getSupportsFirstFrame,
-                RightHandAiModel::getSupportsLastFrame);
+                RightHandAiModel::getInvocationMode,
+                RightHandAiModel::getHeartRouteKey);
     }
 
     public PoolListing pools(List<Long> ids) {

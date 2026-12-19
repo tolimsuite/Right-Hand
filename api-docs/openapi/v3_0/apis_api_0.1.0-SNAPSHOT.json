@@ -161,8 +161,6 @@
   }, {
     "name" : "OfficialAudioController"
   }, {
-    "name" : "OfficialImageCapabilityTemplateController"
-  }, {
     "name" : "OfficialPromptController"
   }, {
     "name" : "OfficialRelayController"
@@ -308,7 +306,7 @@
     "name" : "TencentMediaConfigController"
   }, {
     "name" : "TokenDance 模型目录",
-    "description" : "浏览可信在线目录、预览能力与费用差异，并导入停用草稿"
+    "description" : "浏览可信在线目录并预览能力与费用差异"
   }, {
     "name" : "TokenDance 账户",
     "description" : "TokenDance 凭证授权与余额管理"
@@ -54152,78 +54150,6 @@
         }
       }
     },
-    "/right-hand/newapi/{providerId}/import" : {
-      "post" : {
-        "tags" : [ "NewApiController" ],
-        "summary" : "Import Models",
-        "operationId" : "newApiController_importModels",
-        "parameters" : [ {
-          "name" : "providerId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "required" : [ "group" ],
-                "type" : "object",
-                "properties" : {
-                  "group" : {
-                    "minLength" : 1,
-                    "type" : "string"
-                  },
-                  "selections" : {
-                    "type" : "array",
-                    "items" : {
-                      "$ref" : "#/components/schemas/Selection"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/right-hand/newapi/{providerId}/tokens" : {
       "get" : {
         "tags" : [ "NewApiController" ],
@@ -62774,56 +62700,6 @@
         }
       }
     },
-    "/right-hand/right-hand-model/image-capability-template/{modelId}" : {
-      "get" : {
-        "tags" : [ "OfficialImageCapabilityTemplateController" ],
-        "summary" : "预览官方图片能力补齐",
-        "description" : "保留已有参数、协议与价格；新增能力默认停用，仅预览不保存。",
-        "operationId" : "officialImageCapabilityTemplateController_preview",
-        "parameters" : [ {
-          "name" : "modelId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/right-hand/right-hand-model/list" : {
       "get" : {
         "tags" : [ "RightHandAiModelController" ],
@@ -63492,259 +63368,6 @@
         }
       }
     },
-    "/right-hand/right-hand-model/migrate" : {
-      "post" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "按已核验的映射迁移模型",
-        "description" : "校验所有源记录版本及能力覆盖，在同一事务内更新模型、旧标识和业务绑定。",
-        "operationId" : "rightHandAiModelController_migrate",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "decisions" : {
-                    "type" : "array",
-                    "items" : {
-                      "$ref" : "#/components/schemas/Decision"
-                    }
-                  },
-                  "requestKey" : {
-                    "type" : "string"
-                  }
-                }
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/right-hand-model/migration-preview" : {
-      "get" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "预检模型身份、能力与配置冲突",
-        "operationId" : "rightHandAiModelController_migrationPreview",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/right-hand-model/migrations" : {
-      "get" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "Migrations",
-        "operationId" : "rightHandAiModelController_migrations",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/right-hand-model/migrations/{id}/rollback" : {
-      "post" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "Rollback Migration",
-        "operationId" : "rightHandAiModelController_rollbackMigration",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/right-hand-model/parameter-preview" : {
-      "post" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "校验模型参数表单",
-        "description" : "仅运行参数约束，不提交生成任务或产生费用。",
-        "operationId" : "rightHandAiModelController_parameterPreview",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "definition" : {
-                    "$ref" : "#/components/schemas/ModelCapabilityDefinition"
-                  },
-                  "parameters" : {
-                    "type" : "object",
-                    "additionalProperties" : {
-                      "type" : "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/right-hand/right-hand-model/pool-bindings/bind" : {
       "post" : {
         "tags" : [ "RightHandAiModelController" ],
@@ -64010,54 +63633,6 @@
           },
           "required" : true
         },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/right-hand-model/protocol-options" : {
-      "get" : {
-        "tags" : [ "RightHandAiModelController" ],
-        "summary" : "查询模型类型支持的调用协议",
-        "operationId" : "rightHandAiModelController_protocolOptions",
-        "parameters" : [ {
-          "name" : "modelType",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -76649,72 +76224,6 @@
         }
       }
     },
-    "/right-hand/tokendance/catalog/import" : {
-      "post" : {
-        "tags" : [ "TokenDance 模型目录" ],
-        "summary" : "幂等导入模型草稿",
-        "description" : "仅新建停用草稿，已有模型保持不变",
-        "operationId" : "tokenDanceCatalogController_importModels",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "catalogVersion" : {
-                    "type" : "string"
-                  },
-                  "providerId" : {
-                    "type" : "integer",
-                    "format" : "int64"
-                  },
-                  "selections" : {
-                    "type" : "array",
-                    "items" : {
-                      "$ref" : "#/components/schemas/Selection"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/right-hand/tokendance/catalog/refresh" : {
       "post" : {
         "tags" : [ "TokenDance 模型目录" ],
@@ -76873,78 +76382,6 @@
             "type" : "string"
           }
         } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "required" : [ "code", "msg" ],
-                  "type" : "object",
-                  "properties" : {
-                    "code" : {
-                      "type" : "integer",
-                      "description" : "状态码",
-                      "format" : "int32"
-                    },
-                    "data" : {
-                      "type" : "object",
-                      "description" : "业务数据"
-                    },
-                    "msg" : {
-                      "type" : "string",
-                      "description" : "返回消息"
-                    }
-                  },
-                  "additionalProperties" : {
-                    "type" : "object",
-                    "description" : "附加字段"
-                  },
-                  "description" : "统一响应（AjaxResult）"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/right-hand/tokendance/catalog/{modelId}/repair-empty-pricing" : {
-      "post" : {
-        "tags" : [ "TokenDance 模型目录" ],
-        "summary" : "补齐已有模型的空 SKU",
-        "description" : "仅对成本完整且 SKU 为空的模型生效；校验配置版本，不覆盖能力、倍率及启用状态",
-        "operationId" : "tokenDanceCatalogController_repairEmptyPricing",
-        "parameters" : [ {
-          "name" : "modelId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "configVersion" : {
-                    "type" : "integer",
-                    "format" : "int64"
-                  },
-                  "protocol" : {
-                    "type" : "string"
-                  },
-                  "providerId" : {
-                    "type" : "integer",
-                    "format" : "int64"
-                  }
-                }
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -84531,68 +83968,6 @@
           }
         }
       },
-      "Decision" : {
-        "type" : "object",
-        "properties" : {
-          "businessBindings" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/RightHandAiBusinessModelBinding"
-            }
-          },
-          "businessDefaultSources" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "canonicalModelId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "capabilities" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/ModelCapabilityDefinition"
-            }
-          },
-          "capabilitySources" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "expectedVersions" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "identityVerified" : {
-            "type" : "boolean"
-          },
-          "modelIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "modelName" : {
-            "type" : "string"
-          },
-          "operationalModelId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "targetModelCode" : {
-            "type" : "string"
-          }
-        }
-      },
       "DisplayItem" : {
         "required" : [ "displayed", "expectedVersion", "modelId" ],
         "type" : "object",
@@ -86880,17 +86255,6 @@
             "minimum" : 0,
             "type" : "integer",
             "format" : "int32"
-          }
-        }
-      },
-      "Selection" : {
-        "type" : "object",
-        "properties" : {
-          "fingerprint" : {
-            "type" : "string"
-          },
-          "modelId" : {
-            "type" : "string"
           }
         }
       },

@@ -106,37 +106,55 @@ public class RightHandAiModel extends BaseEntity implements Serializable {
     @Excel(name = "Heart 模型路由键")
     private String heartRouteKey;
 
+    @TableField(exist = false)
     private Integer imageRefine;
+
+    @TableField(exist = false)
     private Boolean supportsTextInput;
 
+    @TableField(exist = false)
     private Boolean supportsSystemPrompt;
 
+    @TableField(exist = false)
     private Boolean supportsImageInput;
 
+    @TableField(exist = false)
     private Boolean supportsMultiImageInput;
 
+    @TableField(exist = false)
     private Integer maxOutputCount;
 
+    @TableField(exist = false)
     private Integer defaultOutputCount;
 
+    @TableField(exist = false)
     private Boolean supportsAspectRatio;
 
+    @TableField(exist = false)
     private Boolean supportsSizePreset;
 
+    @TableField(exist = false)
     private Boolean supportsDuration;
 
+    @TableField(exist = false)
     private Boolean supportsFirstFrame;
 
+    @TableField(exist = false)
     private Boolean supportsLastFrame;
 
+    @TableField(exist = false)
     private String defaultSizeCode;
 
+    @TableField(exist = false)
     private String defaultAspectRatio;
 
+    @TableField(exist = false)
     private Integer defaultDurationSeconds;
 
+    @TableField(exist = false)
     private String capabilityJson;
 
+    @TableField(exist = false)
     private String paramMappingJson;
 
     private String extraBody;

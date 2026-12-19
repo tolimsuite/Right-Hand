@@ -1,14 +1,12 @@
 package cn.tolim.righthand.application.core.model.definition;
 
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiBusinessModelBinding;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelFuncConfig;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiBusinessModelBindingMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.communal.utils.DateUtils;
@@ -53,12 +51,11 @@ public class ModelBusinessBindingService {
             "main_character_image", "main_scene_image", "main_prop_image", "main_storyboard_image", "image_edit");
 
     private final RightHandAiBusinessModelBindingMapper bindings;
-    private final RightHandAiModelCapabilityMapper capabilities;
-    private final cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelProtocolBindingMapper routes;
     private final IRightHandAiModelService models;
     private final IRightHandAiModelFuncConfigService functions;
     private final IAiOrchestrationService orchestration;
     private final ModelFunctionBindingReconciler reconciler;
+    private final HeartModelRouteService heartModelRoutes;
 
     public List<RightHandAiBusinessModelBinding> forModel(Long modelId) {
         return bindings.selectList(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
@@ -117,7 +114,9 @@ public class ModelBusinessBindingService {
 
     public List<RightHandAiBusinessModelBinding> legacyBindings(RightHandAiModel model) {
         List<RightHandAiBusinessModelBinding> result = new ArrayList<>();
-        Set<String> availableCapabilities = LegacyModelDefinitionConverter.convert(model).stream()
+        List<ModelCapabilityDefinition> definitions = definitions(model);
+        if (definitions.isEmpty()) return List.of();
+        Set<String> availableCapabilities = definitions.stream()
                 .filter(definition -> Boolean.TRUE.equals(definition.getEnabled()))
                 .map(ModelCapabilityDefinition::getCode)
                 .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
@@ -125,8 +124,8 @@ public class ModelBusinessBindingService {
                 Wrappers.<RightHandAiModelFuncConfig>lambdaQuery().eq(RightHandAiModelFuncConfig::getDelFlag, "0"))) {
             if (function.getModelIds() == null
                     || !JSON.parseArray(function.getModelIds(), Long.class).contains(model.getId())) continue;
-            String defaultCode = LegacyModelDefinitionConverter.businessCode(
-                    model, function.getFuncCode(), function.getGenerateMode());
+            String defaultCode =
+                    businessCode(model.getModelCode(), definitions, function.getFuncCode(), function.getGenerateMode());
             if (INPUT_ADAPTIVE_IMAGE_FUNCTIONS.contains(function.getFuncCode())
                     && availableCapabilities.contains("text_to_image")
                     && availableCapabilities.contains("image_to_image")) {
@@ -173,14 +172,18 @@ public class ModelBusinessBindingService {
                 .filter(b -> Objects.equals(b.getModelId(), modelId))
                 .toList();
         if (permitted.isEmpty()) {
-            if (capabilities.selectCount(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                            .eq(RightHandAiModelCapability::getModelId, modelId))
-                    > 0) fail("请先为业务绑定模型能力");
-            if (requested != null && !requested.isBlank()) return requested;
             RightHandAiModel model = models.getById(modelId);
             if (model == null) fail("模型不存在");
-            return LegacyModelDefinitionConverter.businessCode(
-                    model, function.getFuncCode(), function.getGenerateMode());
+            List<ModelCapabilityDefinition> definitions = definitions(model);
+            if (!definitions.isEmpty()) fail("请先为业务绑定模型能力");
+            if (requested != null && !requested.isBlank()) return requested;
+            String fallback = function.getGenerateMode() == null
+                    ? null
+                    : function.getGenerateMode()
+                            .trim()
+                            .toLowerCase(java.util.Locale.ROOT)
+                            .replace('-', '_');
+            return fallback != null ? fallback : model.getGenerateMode();
         }
         if (requested != null && !requested.isBlank()) {
             if (permitted.stream().noneMatch(b -> requested.equals(b.getCapabilityCode()))) fail("业务未绑定此能力");
@@ -196,11 +199,12 @@ public class ModelBusinessBindingService {
     private String requireCompatibleCapability(Long modelId, String funcCode, String capabilityCode) {
         if (!"main_storyboard_video".equals(funcCode) && !"main_storyboard_video_multi_pro".equals(funcCode))
             return capabilityCode;
-        RightHandAiModelCapability definition =
-                capabilities.selectOne(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                        .eq(RightHandAiModelCapability::getModelId, modelId)
-                        .eq(RightHandAiModelCapability::getCapabilityCode, capabilityCode));
-        if (definition != null && StoryboardVideoPoolCapabilityPolicy.rejects(funcCode, definition.getGenerateMode())) {
+        ModelCapabilityDefinition definition = definitions(modelId).stream()
+                .filter(item -> Objects.equals(item.getCode(), capabilityCode))
+                .findFirst()
+                .orElse(null);
+        if (definition == null) fail("模型能力不可用");
+        if (StoryboardVideoPoolCapabilityPolicy.rejects(funcCode, definition.getGenerateMode())) {
             fail("多参模型池绑定了首尾帧能力，请重新绑定正确的视频能力");
         }
         return capabilityCode;
@@ -216,18 +220,16 @@ public class ModelBusinessBindingService {
         existing.forEach(b -> functionCodes.add(b.getFuncCode()));
         legacyBindings(model).forEach(b -> functionCodes.add(b.getFuncCode()));
         Set<String> unique = new LinkedHashSet<>();
-        List<RightHandAiModelCapability> rows = capabilities.selectList(
-                Wrappers.<RightHandAiModelCapability>lambdaQuery().eq(RightHandAiModelCapability::getModelId, modelId));
+        List<ModelCapabilityDefinition> definitions = definitions(model);
         Set<String> allowed = new LinkedHashSet<>();
-        for (RightHandAiModelCapability row : rows) {
-            ModelCapabilityDefinition d = JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class);
-            if (Boolean.TRUE.equals(d.getEnabled())) allowed.add(d.getCode());
+        for (ModelCapabilityDefinition definition : definitions) {
+            if (Boolean.TRUE.equals(definition.getEnabled())) allowed.add(definition.getCode());
         }
         for (RightHandAiBusinessModelBinding binding : requested) {
             if (binding == null || binding.getFuncCode() == null || !allowed.contains(binding.getCapabilityCode()))
                 fail("业务能力绑定无效");
-            RightHandAiModelCapability chosen = rows.stream()
-                    .filter(row -> Objects.equals(row.getCapabilityCode(), binding.getCapabilityCode()))
+            ModelCapabilityDefinition chosen = definitions.stream()
+                    .filter(item -> Objects.equals(item.getCode(), binding.getCapabilityCode()))
                     .findFirst()
                     .orElse(null);
             if (chosen != null
@@ -236,21 +238,17 @@ public class ModelBusinessBindingService {
             }
             String route = protocolBinding(binding.getDefaultsJson());
             if (route != null
-                    && routes.selectCount(Wrappers.<RightHandAiModelProtocolBinding>lambdaQuery()
-                                    .eq(RightHandAiModelProtocolBinding::getModelId, modelId)
-                                    .eq(RightHandAiModelProtocolBinding::getCapabilityCode, binding.getCapabilityCode())
-                                    .eq(RightHandAiModelProtocolBinding::getBindingCode, route))
-                            != 1) fail("业务对应的调用协议不存在");
+                    && (chosen == null
+                            || chosen.getBindings() == null
+                            || chosen.getBindings().stream()
+                                    .noneMatch(item -> Boolean.TRUE.equals(item.getEnabled())
+                                            && Objects.equals(item.getCode(), route)))) fail("业务对应的调用协议不存在");
             if (!unique.add(binding.getFuncCode() + "/" + binding.getCapabilityCode())) fail("业务能力绑定重复");
             functionCodes.add(binding.getFuncCode());
             String defaults = parameterDefaults(binding.getDefaultsJson());
             if (defaults != null && !defaults.isBlank()) {
-                var definition = rows.stream()
-                        .filter(row -> Objects.equals(row.getCapabilityCode(), binding.getCapabilityCode()))
-                        .map(row -> JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class))
-                        .findFirst()
-                        .orElseThrow();
-                ModelParameterValidator.validateBusinessDefaults(definition, JSON.parseObject(defaults));
+                if (chosen == null) fail("模型能力不可用");
+                ModelParameterValidator.validateBusinessDefaults(chosen, JSON.parseObject(defaults));
             }
         }
         for (String code : functionCodes.stream().sorted().toList()) {
@@ -310,6 +308,50 @@ public class ModelBusinessBindingService {
                     || !Objects.equals(left.getDefaultsJson(), right.getDefaultsJson())) return false;
         }
         return true;
+    }
+
+    private List<ModelCapabilityDefinition> definitions(Long modelId) {
+        RightHandAiModel model = models.getById(modelId);
+        return model == null ? List.of() : definitions(model);
+    }
+
+    private List<ModelCapabilityDefinition> definitions(RightHandAiModel model) {
+        if (model == null
+                || model.getHeartRouteKey() == null
+                || model.getHeartRouteKey().isBlank()) return List.of();
+        return heartModelRoutes.definitions(model.getHeartRouteKey());
+    }
+
+    private static String businessCode(
+            String modelCode,
+            List<ModelCapabilityDefinition> definitions,
+            String functionCode,
+            String functionGenerateMode) {
+        if (definitions.isEmpty()) return functionGenerateMode;
+        String preferred = switch (functionCode) {
+            case "main_storyboard_video_edge" -> "start_end_to_video";
+            case "main_storyboard_video_image" -> "image_to_video";
+            case "main_storyboard_video_grid" ->
+                Set.of("agnes-video-2.5", "agnes-video-2.5-flash").contains(modelCode)
+                        ? "reference_to_video"
+                        : "image_to_video";
+            case "main_storyboard_video", "main_storyboard_video_multi_pro" -> "reference_to_video";
+            default ->
+                functionGenerateMode == null
+                        ? null
+                        : functionGenerateMode
+                                .trim()
+                                .toLowerCase(java.util.Locale.ROOT)
+                                .replace('-', '_');
+        };
+        return definitions.stream()
+                .filter(cap -> preferred != null && preferred.equals(cap.getCode()))
+                .findFirst()
+                .orElseGet(() -> definitions.stream()
+                        .filter(cap -> Boolean.TRUE.equals(cap.getDefaultCapability()))
+                        .findFirst()
+                        .orElseThrow())
+                .getCode();
     }
 
     private static void fail(String message) {

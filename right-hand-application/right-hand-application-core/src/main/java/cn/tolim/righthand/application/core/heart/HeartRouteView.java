@@ -22,6 +22,8 @@ public class HeartRouteView {
 
     private JsonNode capabilities;
 
+    private JsonNode capabilityDefinitions;
+
     private JsonNode price;
 
     private JsonNode rateLimit;

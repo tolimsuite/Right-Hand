@@ -1,6 +1,6 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
-import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
+import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.media.service.ConcurrencyConfigValidator;
 import cn.tolim.righthand.application.core.model.definition.ModelManagementQueryService;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
@@ -8,14 +8,11 @@ import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService
 import cn.tolim.righthand.application.core.orchestration.dto.ModelPoolBindingChangeRequest;
 import cn.tolim.righthand.application.core.orchestration.dto.ModelPoolBindingQueryRequest;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
-import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
-import cn.tolim.righthand.mgt.platform.controller.support.AiConfigJsonValidator;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -85,62 +82,7 @@ public class RightHandAiModelController extends BaseController {
     }
 
     @Autowired
-    private List<VideoProviderClient> videoProviderClients;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.newapi.NewApiService newApiService;
-
-    @Autowired
     private cn.tolim.righthand.application.core.model.definition.ModelDefinitionService modelDefinitions;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.model.definition.ModelProtocolRegistry modelProtocols;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.model.definition.ModelMigrationService modelMigration;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.model.definition.ModelMigrationJournal migrationJournal;
-
-    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit') and @ss.hasPermi('right-hand:funcconfig:edit')")
-    @GetMapping("/migrations")
-    public AjaxResult migrations() {
-        return success(migrationJournal.recent());
-    }
-
-    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit') and @ss.hasPermi('right-hand:funcconfig:edit')")
-    @PostMapping("/migrations/{id}/rollback")
-    @Log(title = "恢复模型迁移配置", businessType = BusinessType.UPDATE)
-    public AjaxResult rollbackMigration(@PathVariable Long id) {
-        return toAjax(migrationJournal.rollback(id, SecurityUtils.getUsername()));
-    }
-
-    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit')")
-    @GetMapping("/migration-preview")
-    @io.swagger.v3.oas.annotations.Operation(summary = "预检模型身份、能力与配置冲突")
-    public AjaxResult migrationPreview() {
-        return success(modelMigration.preview());
-    }
-
-    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit') and @ss.hasPermi('right-hand:funcconfig:edit')")
-    @PostMapping("/migrate")
-    @Log(title = "合并模型能力", businessType = BusinessType.UPDATE)
-    @io.swagger.v3.oas.annotations.Operation(
-            summary = "按已核验的映射迁移模型",
-            description = "校验所有源记录版本及能力覆盖，在同一事务内更新模型、旧标识和业务绑定。")
-    public AjaxResult migrate(
-            @RequestBody
-                    cn.tolim.righthand.application.core.model.definition.ModelMigrationService.MigrationRequest
-                            request) {
-        return toAjax(modelMigration.apply(request, SecurityUtils.getUsername()));
-    }
-
-    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:list')")
-    @GetMapping("/protocol-options")
-    @io.swagger.v3.oas.annotations.Operation(summary = "查询模型类型支持的调用协议")
-    public AjaxResult protocolOptions(String modelType) {
-        return success(modelProtocols.options(modelType));
-    }
 
     @Autowired
     private cn.tolim.righthand.application.core.heart.HeartModelRouteService heartModelRoutes;
@@ -154,22 +96,6 @@ public class RightHandAiModelController extends BaseController {
             @RequestParam(required = false) String routeKey, @RequestParam(required = false) String status) {
         return success(heartModelRoutes.listRoutes(routeKey, status));
     }
-
-    @lombok.Data
-    public static class ParameterPreviewRequest {
-        private cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition definition;
-        private java.util.Map<String, Object> parameters;
-    }
-
-    @PreAuthorize("@ss.hasAnyPermi('right-hand:right-hand-model:add,right-hand:right-hand-model:edit')")
-    @PostMapping("/parameter-preview")
-    @io.swagger.v3.oas.annotations.Operation(summary = "校验模型参数表单", description = "仅运行参数约束，不提交生成任务或产生费用。")
-    public AjaxResult parameterPreview(@RequestBody ParameterPreviewRequest request) {
-        return success(modelDefinitions.preview(request.getDefinition(), request.getParameters()));
-    }
-
-    @Autowired
-    private IRightHandAiProviderService rightHandAiProviderService;
 
     @Autowired
     private cn.tolim.righthand.application.core.model.service.ModelSkuCoverageService skuCoverageService;
@@ -186,18 +112,15 @@ public class RightHandAiModelController extends BaseController {
             if (current == null) throw new cn.tolim.righthand.support.exception.ServiceException("模型不存在");
             cn.hutool.core.bean.BeanUtil.copyProperties(current, effective);
         }
-        String priorCapability = effective.getCapabilityJson();
         String priorBilling = effective.getBillingRuleJson();
         cn.hutool.core.bean.BeanUtil.copyProperties(
                 draft,
                 effective,
                 cn.hutool.core.bean.copier.CopyOptions.create().setIgnoreNullValue(true));
-        effective.setCapabilityJson(
-                cn.tolim.righthand.application.core.platform.service.support.ModelConfigurationMerge.merge(
-                        priorCapability, draft.getCapabilityJson()));
         effective.setBillingRuleJson(
                 cn.tolim.righthand.application.core.platform.service.support.ModelConfigurationMerge.merge(
                         priorBilling, draft.getBillingRuleJson()));
+        modelCapabilities.hydrate(effective);
         return AjaxResult.success(skuCoverageService.inspect(effective));
     }
 
@@ -209,6 +132,9 @@ public class RightHandAiModelController extends BaseController {
 
     @Autowired
     private IAiOrchestrationService orchestrationService;
+
+    @Autowired
+    private HeartModelCapabilityHydrator modelCapabilities;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:list')")
     @GetMapping("/listByFunc")
@@ -291,13 +217,7 @@ public class RightHandAiModelController extends BaseController {
     @PostMapping
     public AjaxResult add(@RequestBody RightHandAiModel rightHandAiModel) {
         checkBusinessBindingPermission(rightHandAiModel);
-        validateModelConfiguration(rightHandAiModel);
         concurrencyConfigValidator.validateModelSave(rightHandAiModel);
-        RightHandAiProvider provider =
-                rightHandAiProviderService.selectRightHandAiProviderById(rightHandAiModel.getProviderId());
-        if (provider != null && "NEW_API".equals(provider.getIntegrationType())) {
-            newApiService.verifyManualModel(rightHandAiModel);
-        }
         return toAjax(modelDefinitions.save(rightHandAiModel, true));
     }
 
@@ -325,14 +245,10 @@ public class RightHandAiModelController extends BaseController {
                 rightHandAiModel,
                 effective,
                 cn.hutool.core.bean.copier.CopyOptions.create().setIgnoreNullValue(true));
-        effective.setCapabilityJson(
-                cn.tolim.righthand.application.core.platform.service.support.ModelConfigurationMerge.merge(
-                        current.getCapabilityJson(), rightHandAiModel.getCapabilityJson()));
         effective.setBillingRuleJson(
                 cn.tolim.righthand.application.core.platform.service.support.ModelConfigurationMerge.merge(
                         current.getBillingRuleJson(), rightHandAiModel.getBillingRuleJson()));
         if (rightHandAiModel.getModelCode() == null) rightHandAiModel.setModelCode(current.getModelCode());
-        validateModelConfiguration(effective);
         concurrencyConfigValidator.validateModelSave(effective);
         return toAjax(modelDefinitions.save(rightHandAiModel, false));
     }
@@ -341,38 +257,6 @@ public class RightHandAiModelController extends BaseController {
         if (model.getBusinessBindings() != null && !SecurityUtils.hasPermi("right-hand:funcconfig:edit")) {
             throw new cn.tolim.righthand.support.exception.ServiceException("没有修改业务绑定的权限");
         }
-    }
-
-    private void validateModelConfiguration(RightHandAiModel model) {
-        String providerCode = resolveProviderCode(model);
-        AiConfigJsonValidator.validate(
-                model,
-                providerCode,
-                protocol -> videoProviderClients.stream()
-                        .anyMatch(client -> client.supportsProviderCode(providerCode)
-                                && client.supportsProtocol(protocol)
-                                && client.supportsReferenceAudioInput()));
-        officialAudioConfigurationValidator.validate(model, providerCode);
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
-    private cn.tolim.righthand.application.core.media.provider.audio.OfficialAudioConfigurationValidator
-            officialAudioConfigurationValidator;
-
-    private String resolveProviderCode(RightHandAiModel model) {
-        if (model == null) {
-            return null;
-        }
-        Long providerId = model.getProviderId();
-        if (providerId == null && model.getId() != null) {
-            RightHandAiModel persisted = rightHandAiModelService.selectRightHandAiModelById(model.getId());
-            providerId = persisted == null ? null : persisted.getProviderId();
-        }
-        if (providerId == null) {
-            return null;
-        }
-        RightHandAiProvider provider = rightHandAiProviderService.selectRightHandAiProviderById(providerId);
-        return provider == null ? null : provider.getProviderCode();
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:remove')")

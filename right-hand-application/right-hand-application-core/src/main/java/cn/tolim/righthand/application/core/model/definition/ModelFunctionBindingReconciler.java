@@ -1,13 +1,12 @@
 package cn.tolim.righthand.application.core.model.definition;
 
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
 import cn.tolim.righthand.application.core.orchestration.dto.ModelPoolCapabilitySelection;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiBusinessModelBinding;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
-import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelFuncConfig;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiBusinessModelBindingMapper;
-import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.communal.utils.DateUtils;
@@ -31,9 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ModelFunctionBindingReconciler {
     private final RightHandAiBusinessModelBindingMapper bindings;
-    private final RightHandAiModelCapabilityMapper capabilities;
     private final IRightHandAiModelFuncConfigService functions;
     private final IRightHandAiModelService models;
+    private final HeartModelRouteService heartModelRoutes;
 
     @Transactional(rollbackFor = Exception.class)
     public void reconcile(RightHandAiModelFuncConfig function, String actor) {
@@ -56,12 +55,12 @@ public class ModelFunctionBindingReconciler {
                 : new LinkedHashSet<>(JSON.parseArray(persisted.getModelIds(), Long.class));
         List<RightHandAiBusinessModelBinding> selected = new ArrayList<>();
         for (Long id : ids) {
-            List<ModelCapabilityDefinition> definitions = capabilities
-                    .selectList(Wrappers.<RightHandAiModelCapability>lambdaQuery()
-                            .eq(RightHandAiModelCapability::getModelId, id))
-                    .stream()
-                    .map(row -> JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class))
-                    .toList();
+            RightHandAiModel configuredModel = models.getById(id);
+            List<ModelCapabilityDefinition> definitions = configuredModel == null
+                            || configuredModel.getHeartRouteKey() == null
+                            || configuredModel.getHeartRouteKey().isBlank()
+                    ? List.of()
+                    : heartModelRoutes.definitions(configuredModel.getHeartRouteKey());
             if (definitions.isEmpty()) continue;
             List<ModelCapabilityDefinition> candidates = definitions.stream()
                     .filter(d -> Boolean.TRUE.equals(d.getEnabled()))

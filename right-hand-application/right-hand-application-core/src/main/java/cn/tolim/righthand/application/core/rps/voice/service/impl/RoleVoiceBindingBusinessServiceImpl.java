@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.rps.voice.service.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.asset.audio.service.impl.PersonalVoiceAssetService;
+import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
@@ -72,6 +73,9 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
 
     @Resource
     private IRightHandAiModelService aiModelService;
+
+    @Resource
+    private HeartModelCapabilityHydrator modelCapabilities;
 
     @Resource
     private IRightHandAiProviderService aiProviderService;
@@ -474,13 +478,13 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
         }
         RightHandAiModel model = aiModelService.getOne(
                 Wrappers.<RightHandAiModel>lambdaQuery()
-                        .select(RightHandAiModel::getId, RightHandAiModel::getCapabilityJson)
                         .eq(RightHandAiModel::getId, voice.getModelId())
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(model)) {
             return;
         }
+        modelCapabilities.hydrate(model);
         List<String> supported = VoiceEmotionCapability.parseModelEmotions(model.getCapabilityJson());
         if (CollectionUtil.isEmpty(supported)) {
             return;

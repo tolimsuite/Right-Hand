@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.model.definition.ModelDefinitionServi
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
@@ -617,23 +618,26 @@ public class OfficialRelayService {
         if (Objects.equals(config.getProviderId(), config.getOfficialRelayProviderId())
                 || capabilityCode == null
                 || bindingCode == null) return config;
-        jdbc.query(
-                """
-                SELECT b.protocol,
-                       COALESCE(NULLIF(NULLIF((b.definition_json::jsonb ->> 'taskQuerySuffix'), 'null'), ''),
-                                p.task_query_suffix) AS query_path
-                FROM right_hand_ai_model_protocol_binding b
-                JOIN right_hand_ai_provider p ON p.id=?
-                WHERE b.model_id=? AND b.capability_code=? AND b.binding_code=?
-                """,
-                rs -> {
-                    config.setProtocol(rs.getString("protocol"));
-                    config.setTaskQuerySuffix(rs.getString("query_path"));
-                },
-                config.getProviderId(),
-                modelId,
-                capabilityCode,
-                bindingCode);
+        ModelCapabilityDefinition definition = definitions.definitions(modelId).stream()
+                .filter(item -> Objects.equals(item.getCode(), capabilityCode))
+                .findFirst()
+                .orElse(null);
+        ModelProtocolBinding binding = definition == null || definition.getBindings() == null
+                ? null
+                : definition.getBindings().stream()
+                        .filter(item -> Objects.equals(item.getCode(), bindingCode))
+                        .findFirst()
+                        .orElse(null);
+        if (binding == null) return config;
+        config.setProtocol(binding.getProtocol());
+        String queryPath = binding.getTaskQuerySuffix();
+        if (queryPath == null || queryPath.isBlank()) {
+            queryPath = jdbc.query(
+                    "SELECT task_query_suffix FROM right_hand_ai_provider WHERE id=? LIMIT 1",
+                    rs -> rs.next() ? rs.getString(1) : null,
+                    config.getProviderId());
+        }
+        config.setTaskQuerySuffix(queryPath);
         return config;
     }
 

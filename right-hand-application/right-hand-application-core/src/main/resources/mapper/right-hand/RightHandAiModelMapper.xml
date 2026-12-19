@@ -6,22 +6,6 @@
 
     <select id="selectManagementIds" resultType="long">
         SELECT m.id FROM right_hand_ai_model m
-        <if test="input != null and input != ''">
-          LEFT JOIN (
-            SELECT c.model_id, BIT_OR(CASE
-              WHEN c.generate_mode IN ('text_to_video','text_to_image') THEN 1
-              WHEN c.generate_mode IN ('image_to_video','last_frame_to_video','start_end_to_video')
-                OR (owner.model_type='image' AND LEFT(c.generate_mode,6)='image_') THEN 2
-              WHEN c.generate_mode IN ('video_edit','video_extend','video_enhance','feature_video','video_to_video','lip_sync') THEN 4
-              WHEN owner.model_type='video' THEN 8 ELSE 0 END) AS inputs
-            FROM right_hand_ai_model owner JOIN right_hand_ai_model_capability c ON c.model_id=owner.id
-            WHERE owner.provider_id=#{providerId} AND owner.del_flag='0' AND owner.model_type IN ('image','video')
-              AND COALESCE((c.definition_json::jsonb ->> 'enabled'),'true') IN ('1','true')
-              AND EXISTS (SELECT 1 FROM right_hand_ai_model_protocol_binding r WHERE r.model_id=c.model_id
-                AND r.capability_code=c.capability_code AND COALESCE((r.definition_json::jsonb ->> 'enabled'),'true') IN ('1','true'))
-            GROUP BY c.model_id
-          ) caps ON caps.model_id=m.id
-        </if>
         WHERE m.provider_id=#{providerId} AND m.del_flag='0'
         <if test="type != null and type != ''">AND m.model_type=#{type}</if>
         <if test="mode != null and mode != ''">AND m.generate_mode=#{mode}</if>
@@ -39,40 +23,6 @@
               ) AS _mid(value) WHERE _mid.value = CAST(m.id AS TEXT)
             )
           )
-        </if>
-        <if test="input != null and input != ''">
-          AND #{input}=CASE
-            WHEN caps.inputs>0 THEN CASE caps.inputs WHEN 1 THEN 'text_only' WHEN 2 THEN 'image_required'
-                 WHEN 3 THEN 'image_optional' WHEN 4 THEN 'video_required' ELSE 'by_capability' END
-            WHEN m.model_type='text' AND m.supports_image_input THEN 'image_optional'
-            WHEN m.model_type NOT IN ('video','image') THEN 'text_only'
-            WHEN m.model_type='image' THEN CASE
-              WHEN NOT COALESCE(m.supports_image_input,false) OR (m.capability_json::jsonb ->> 'maxReferenceImages')::numeric = 0 THEN 'text_only'
-              WHEN (m.capability_json::jsonb ->> 'minReferenceImages')::numeric >=1 THEN 'image_required'
-              WHEN m.capability_json::jsonb #> '{sceneRules,textToImage}' IS NOT NULL AND m.capability_json::jsonb #> '{sceneRules,imageToImage}' IS NOT NULL THEN 'image_optional'
-              WHEN m.capability_json::jsonb #> '{sceneRules,imageToImage}' IS NOT NULL THEN 'image_required'
-              WHEN m.capability_json::jsonb #> '{sceneRules,textToImage}' IS NOT NULL THEN 'text_only'
-              WHEN m.generate_mode='text_to_image' THEN CASE WHEN m.supports_image_input THEN 'image_optional' ELSE 'text_only' END
-              WHEN COALESCE(m.generate_mode,'')='' THEN 'image_optional' ELSE 'image_required' END
-            WHEN m.capability_json::jsonb #> '{sceneRules,videoToVideo}' IS NOT NULL THEN
-              CASE WHEN m.capability_json::jsonb #> '{sceneRules,textToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,imageToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,startEndToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,referenceToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,multiFrame}' IS NOT NULL
-                THEN 'by_capability' ELSE 'video_required' END
-            WHEN COALESCE(CASE WHEN jsonb_typeof(m.capability_json::jsonb -> 'sceneRules')='object' THEN jsonb_object_length(m.capability_json::jsonb -> 'sceneRules')
-                                WHEN jsonb_typeof(m.capability_json::jsonb -> 'sceneRules')='array' THEN jsonb_array_length(m.capability_json::jsonb -> 'sceneRules') END,0)=0 AND m.generate_mode='video_to_video' THEN 'video_required'
-            WHEN (m.capability_json::jsonb ->> 'minReferenceImages')::numeric >=1 THEN 'image_required'
-            WHEN m.capability_json::jsonb #> '{sceneRules,imageToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,startEndToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,referenceToVideo}' IS NOT NULL
-                    OR m.capability_json::jsonb #> '{sceneRules,multiFrame}' IS NOT NULL
-              THEN CASE WHEN m.capability_json::jsonb #> '{sceneRules,textToVideo}' IS NOT NULL THEN 'image_optional' ELSE 'image_required' END
-            WHEN m.capability_json::jsonb #> '{sceneRules,textToVideo}' IS NOT NULL OR m.generate_mode='text_to_video' THEN 'text_only'
-            WHEN m.generate_mode='reference_to_video' AND (m.capability_json::jsonb ->> 'minReferenceImages')::numeric = 0
-              AND ((m.capability_json::jsonb ->> 'supportsReferenceAudio')='true' OR (m.capability_json::jsonb ->> 'supportsVideoInput')='true') THEN 'image_optional'
-            WHEN COALESCE(m.generate_mode,'')='' THEN 'image_optional' ELSE 'image_required' END
         </if>
         ORDER BY m.priority DESC,m.id
     </select>

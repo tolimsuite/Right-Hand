@@ -1,15 +1,32 @@
 package cn.tolim.righthand.application.core.heart;
 
+import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
+import cn.tolim.righthand.application.core.platform.service.support.MediaCapabilityNormalizer;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class HeartModelRouteService {
     private final HeartGatewayHttpClient httpClient;
+    private final ObjectMapper objectMapper;
+    private static final TypeReference<List<ModelCapabilityDefinition>> DEFINITIONS = new TypeReference<>() {};
+    private static final long CATALOG_CACHE_NANOS = TimeUnit.SECONDS.toNanos(5);
+    private volatile CachedCatalog cachedCatalog;
 
     public HeartRouteCatalog listRoutes(String routeKey, String status) {
         HeartRouteCatalog catalog = httpClient.fetchRouteCatalog();
@@ -22,6 +39,86 @@ public class HeartModelRouteService {
         catalog.setModels(new java.util.ArrayList<>(filtered));
         catalog.setCount(filtered.size());
         return catalog;
+    }
+
+    public List<ModelCapabilityDefinition> definitions(String routeKey) {
+        return definitionsByRouteKey(List.of(routeKey == null ? "" : routeKey))
+                .getOrDefault(normalize(routeKey), List.of());
+    }
+
+    public List<ModelCapabilityDefinition> definitionsFresh(String routeKey) {
+        HeartRouteCatalog catalog = httpClient.fetchRouteCatalog();
+        cachedCatalog = new CachedCatalog(catalog, System.nanoTime() + CATALOG_CACHE_NANOS);
+        String key = normalize(routeKey);
+        for (HeartRouteView view : catalog.getModels()) {
+            if (normalize(view.getRouteKey()).equals(key)) return parseDefinitions(view.getCapabilityDefinitions());
+        }
+        return List.of();
+    }
+
+    public Map<String, List<ModelCapabilityDefinition>> definitionsByRouteKey(Collection<String> routeKeys) {
+        List<String> keys = routeKeys == null
+                ? List.of()
+                : routeKeys.stream()
+                        .map(HeartModelRouteService::normalize)
+                        .filter(key -> !key.isEmpty())
+                        .distinct()
+                        .toList();
+        if (keys.isEmpty()) return Map.of();
+        HeartRouteCatalog catalog = definitionsCatalog();
+        Map<String, List<ModelCapabilityDefinition>> result = new LinkedHashMap<>();
+        for (HeartRouteView view : catalog.getModels()) {
+            String key = normalize(view.getRouteKey());
+            if (!keys.contains(key)) continue;
+            result.put(key, parseDefinitions(view.getCapabilityDefinitions()));
+        }
+        return result;
+    }
+
+    private List<ModelCapabilityDefinition> parseDefinitions(JsonNode node) {
+        if (node == null || !node.isArray() || node.isEmpty()) return List.of();
+        try {
+            ObjectMapper reader =
+                    objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            List<ModelCapabilityDefinition> definitions = reader.convertValue(node, DEFINITIONS);
+            if (definitions == null) return List.of();
+            for (ModelCapabilityDefinition definition : definitions) {
+                if (definition.getBindings() == null) continue;
+                for (ModelProtocolBinding binding : definition.getBindings()) {
+                    binding.setCapability(MediaCapabilityNormalizer.normalize(binding.getCapability()));
+                    binding.setPresentation(MediaCapabilityNormalizer.normalize(binding.getPresentation()));
+                }
+            }
+            return definitions;
+        } catch (IllegalArgumentException invalid) {
+            throw new cn.tolim.righthand.support.exception.ServiceException("Heart 模型能力定义格式无效", 502);
+        }
+    }
+
+    private HeartRouteCatalog definitionsCatalog() {
+        long now = System.nanoTime();
+        CachedCatalog current = cachedCatalog;
+        if (current != null && current.expiresAtNanos() > now) return current.catalog();
+        synchronized (this) {
+            current = cachedCatalog;
+            if (current != null && current.expiresAtNanos() > now) return current.catalog();
+            try {
+                HeartRouteCatalog catalog = httpClient.fetchRouteCatalog();
+                cachedCatalog = new CachedCatalog(catalog, now + CATALOG_CACHE_NANOS);
+                return catalog;
+            } catch (cn.tolim.righthand.support.exception.ServiceException unavailable) {
+                if (current == null) throw unavailable;
+                cachedCatalog = new CachedCatalog(current.catalog(), now + CATALOG_CACHE_NANOS);
+                log.warn("Heart 模型注册表刷新失败，使用最近一次成功快照");
+                return current.catalog();
+            }
+        }
+    }
+
+    private record CachedCatalog(HeartRouteCatalog catalog, long expiresAtNanos) {}
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     private boolean equalsIgnoreCase(String left, String right) {
