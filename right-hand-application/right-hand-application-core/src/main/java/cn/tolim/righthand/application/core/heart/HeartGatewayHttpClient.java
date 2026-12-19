@@ -60,6 +60,8 @@ public class HeartGatewayHttpClient {
             view.setVendor(item.path("vendor").asText(null));
             view.setHarnessProduct(item.path("harness_product").asText(null));
             view.setModelName(item.path("model_name").asText(""));
+            view.setDisplayName(item.path("display_name").asText(null));
+            view.setSourceUrls(item.get("sourceUrls"));
             view.setStatus(item.path("status").asText(""));
             view.setPriority(
                     item.has("priority") && item.get("priority").isNumber()

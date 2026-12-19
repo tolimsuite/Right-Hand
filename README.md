@@ -192,7 +192,7 @@ RightHand is the business layer: it owns users, projects, tasks, assets, credits
 - Every active model must have a `heartRouteKey`. RightHand saves `invocationMode=HEART`; the legacy direct-provider path is not a supported model configuration.
 - Configure `RIGHT_HAND_HEART_ENABLED=true`, `RIGHT_HAND_HEART_BASE_URL`, `RIGHT_HAND_HEART_SERVICE_TOKEN` (the same service token as Heart), and optional `RIGHT_HAND_HEART_TENANT_ID` and timeouts.
 - Heart's model registry is the only authority for model capabilities, parameter schemas and rules, protocol bindings and parameter mappings. `GET /api/v1/models/registry` exposes these as `capability_definitions` with camelCase nested keys; RightHand parses them into its runtime DTOs and hydrates every model view from Heart.
-- RightHand persists no capability definitions. The `right_hand_ai_model_capability` and `right_hand_ai_model_protocol_binding` tables are no longer read or written, and the old capability/protocol editing endpoints have been removed. Editing capability definitions belongs in Heart. The old NewAPI model-import and TokenDance catalog import/empty-pricing repair endpoints are also retired because they generated or rewrote local capability definitions; provision the Heart route first, then create the business model with its `heartRouteKey`.
+- RightHand persists no capability definitions. The `right_hand_ai_model_capability` and `right_hand_ai_model_protocol_binding` tables are no longer read or written, and the old capability/protocol editing endpoints have been removed. Editing capability definitions belongs in Heart. The old NewAPI model-import and the entire TokenDance catalog subsystem (controller, catalog service and bundled snapshots) have been removed; remaining TokenDance code is limited to the provider account/client integration. Audio model capability templates also moved to Heart's `configs/models/registry.audio.json`; RightHand no longer bundles `official-audio-catalog.json` and loads audio templates from Heart. Only provider protocol schemas, error mappings and vendor metadata remain under `resources/provider/audio`.
 - Legacy columns on `right_hand_ai_model` such as `capability_json`, `param_mapping_json`, `supports_duration`, `default_duration_seconds`, `max_output_count` and the other flat capability flags are no longer mapped by MyBatis. They are read-only, transient views hydrated from Heart and are not written on save.
 - `GET /right-hand/right-hand-model/heart-routes` lists Heart routes and their capability summary. Save requests are rejected when a model has no Heart route, when Heart has no capability definitions for the route, or when the request tries to change definitions that Heart owns.
 - Billing execution remains in RightHand. Pricing metadata attached to a capability binding is carried through the Heart definition for RightHand's own quotes and settlement; Heart does not execute billing.
@@ -248,7 +248,7 @@ Formatting is enforced by Spotless with Palantir Java Format. Versions are manag
 `gradle/libs.versions.toml`.
 
 Current automated tests live in `right-hand-support` (five test classes, 15 tests) and
-`right-hand-application-core` (Heart gateway and model capability tests: six test classes, 13 tests). Other modules
+`right-hand-application-core` (Heart gateway, model capability and audio template tests: seven test classes, 14 tests). Other modules
 currently have no test sources. Do not treat a `NO-SOURCE` test result as coverage.
 
 ## API documentation

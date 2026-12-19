@@ -18,7 +18,7 @@ public final class OfficialAudioErrorMapper {
     private final JsonNode mappings;
 
     public OfficialAudioErrorMapper() {
-        try (var in = new ClassPathResource("model/audio/error-mappings.json").getInputStream()) {
+        try (var in = new ClassPathResource("provider/audio/error-mappings.json").getInputStream()) {
             mappings = JSON.readTree(in);
         } catch (Exception ex) {
             throw new IllegalStateException("音频错误映射无法加载", ex);

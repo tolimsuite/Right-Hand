@@ -56,6 +56,10 @@ public class HeartModelRouteService {
         return List.of();
     }
 
+    public List<HeartRouteView> catalogRoutes() {
+        return List.copyOf(definitionsCatalog().getModels());
+    }
+
     public Map<String, List<ModelCapabilityDefinition>> definitionsByRouteKey(Collection<String> routeKeys) {
         List<String> keys = routeKeys == null
                 ? List.of()

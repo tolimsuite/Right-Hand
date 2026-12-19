@@ -16,6 +16,8 @@ public class HeartRouteView {
 
     private String modelName;
 
+    private String displayName;
+
     private String status;
 
     private Integer priority;
@@ -27,6 +29,8 @@ public class HeartRouteView {
     private JsonNode capabilities;
 
     private JsonNode capabilityDefinitions;
+
+    private JsonNode sourceUrls;
 
     private JsonNode price;
 

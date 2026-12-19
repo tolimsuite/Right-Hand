@@ -304,7 +304,7 @@ public class OfficialAudioClientContract {
 
     private static JsonNode loadModelMetadata() {
         try (var stream = new org.springframework.core.io.ClassPathResource(
-                        "model/audio/official-audio-model-metadata.json")
+                        "provider/audio/official-audio-model-metadata.json")
                 .getInputStream()) {
             return JSON.readTree(stream);
         } catch (Exception invalid) {

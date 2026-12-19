@@ -174,7 +174,7 @@ RightHand 是业务层，负责用户、项目、任务、资产、额度、报�
 - 每个可用模型都必须配置 `heartRouteKey`，RightHand 保存 `invocationMode=HEART`；旧的直连 Provider 路径不再作为受支持的模型配置。
 - 配置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、`RIGHT_HAND_HEART_SERVICE_TOKEN`（与 Heart 服务令牌一致），以及可选的 `RIGHT_HAND_HEART_TENANT_ID` 与超时。
 - Heart 模型注册表是模型能力、参数表单与规则、协议绑定和参数映射的唯一权威。`GET /api/v1/models/registry` 通过 `capability_definitions` 返回定义（嵌套字段为 camelCase）；RightHand 将其解析为运行时 DTO，并在读取模型时从 Heart 水合能力视图。
-- RightHand 不再持久化模型能力定义：`right_hand_ai_model_capability` 与 `right_hand_ai_model_protocol_binding` 表不再读写，旧的能力/协议编辑接口已移除。模型能力与协议配置在 Heart 注册表中维护。旧的 NewAPI 模型导入以及 TokenDance 目录导入/空价格修复接口也会生成本地能力定义，因此一并下线；改为先在 Heart 配好路由与能力，再用 `heartRouteKey` 创建 RightHand 业务模型。
+- RightHand 不再持久化模型能力定义：`right_hand_ai_model_capability` 与 `right_hand_ai_model_protocol_binding` 表不再读写，旧的能力/协议编辑接口已移除。模型能力与协议配置在 Heart 注册表中维护。旧的 NewAPI 模型导入以及整套 TokenDance 目录体系（控制器、目录服务、内置快照）已删除；保留的 TokenDance 代码只负责供应商账户/接入。音频模型能力模板也已迁入 Heart 的 `configs/models/registry.audio.json`，RightHand 不再内置 `official-audio-catalog.json`，运行时从 Heart 读取音频模板；RightHand 只保留供应商协议 Schema、错误映射和厂商元数据在 `resources/provider/audio`。
 - `right_hand_ai_model` 上旧的 `capability_json`、`param_mapping_json`、`supports_duration`、`default_duration_seconds`、`max_output_count` 等能力字段已不再映射到数据库；它们只是从 Heart 实时填充的只读瞬态视图，保存时不会写回。
 - `GET /right-hand/right-hand-model/heart-routes` 用于查看 Heart 路由与能力摘要。保存模型时，没有 Heart 路由、Heart 未配置该路由的能力定义、或试图修改 Heart 所拥有的能力定义，都会被拒绝。
 - 计费执行仍归 RightHand：能力绑定里的价格元数据随 Heart 定义透传给 RightHand 的报价与结算，Heart 本身不执行计费。
@@ -228,7 +228,7 @@ DROP TABLE right_hand_ai_model_capability;
 格式由 Spotless + Palantir Java Format 强制保证，版本统一在 `gradle/libs.versions.toml` 中管理。
 
 当前自动化测试位于 `right-hand-support`（5 个测试类，15 个测试）与
-`right-hand-application-core`（Heart 网关与模型能力测试，6 个测试类，13 个测试），其他模块目前没有
+`right-hand-application-core`（Heart 网关、模型能力与音频模板测试，7 个测试类，14 个测试），其他模块目前没有
 测试源码。不要把 `NO-SOURCE` 的测试结果当作已有覆盖。
 
 ## API 文档

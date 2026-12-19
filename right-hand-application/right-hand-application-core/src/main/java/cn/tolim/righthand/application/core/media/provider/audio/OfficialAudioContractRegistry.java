@@ -1,6 +1,8 @@
 package cn.tolim.righthand.application.core.media.provider.audio;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
+import cn.tolim.righthand.application.core.heart.HeartRouteView;
 import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody;
 import cn.tolim.righthand.support.exception.ServiceException;
@@ -33,15 +35,13 @@ public final class OfficialAudioContractRegistry {
                     .schemaLoader(loader -> loader.fetchRemoteResources(false)
                             .resourceLoaders(loaders -> loaders.values(List::clear))));
     private final JsonNode contracts;
-    private final JsonNode templates;
+    private final HeartModelRouteService heartRoutes;
     private final Map<String, Schema> compiled = new ConcurrentHashMap<>();
 
-    public OfficialAudioContractRegistry() {
-        try (var stream = new ClassPathResource("model/audio/official-audio-contracts.json").getInputStream()) {
+    public OfficialAudioContractRegistry(HeartModelRouteService heartRoutes) {
+        this.heartRoutes = heartRoutes;
+        try (var stream = new ClassPathResource("provider/audio/official-audio-contracts.json").getInputStream()) {
             contracts = JSON.readTree(stream);
-            try (var catalog = new ClassPathResource("model/audio/official-audio-catalog.json").getInputStream()) {
-                templates = JSON.readTree(catalog);
-            }
         } catch (Exception ex) {
             throw new IllegalStateException("官方音频契约无法加载", ex);
         }
@@ -56,7 +56,7 @@ public final class OfficialAudioContractRegistry {
     public List<Map<String, Object>> catalog(String vendor) {
         List<Map<String, Object>> result = new ArrayList<>();
         Set<String> enabledOperations = new java.util.HashSet<>();
-        for (JsonNode model : templates)
+        for (JsonNode model : allTemplates())
             for (JsonNode capability : model.path("capabilities"))
                 for (JsonNode binding : capability.path("bindings"))
                     enabledOperations.add(binding.path("capability")
@@ -76,8 +76,31 @@ public final class OfficialAudioContractRegistry {
     }
 
     public JsonNode template(String model) {
-        for (JsonNode item : templates) if (item.path("realModelCode").asText().equals(model)) return item.deepCopy();
+        for (JsonNode item : allTemplates())
+            if (item.path("realModelCode").asText().equals(model)) return item.deepCopy();
         throw new ServiceException("当前真实模型尚无官方音频模板");
+    }
+
+    private List<JsonNode> allTemplates() {
+        List<JsonNode> result = new ArrayList<>();
+        for (HeartRouteView view : heartRoutes.catalogRoutes()) {
+            if (!"audio".equalsIgnoreCase(view.getModality())) continue;
+            JsonNode definitions = view.getCapabilityDefinitions();
+            if (definitions == null || !definitions.isArray() || definitions.isEmpty()) continue;
+            ObjectNode template = JSON.createObjectNode();
+            String modelCode = view.getModelName();
+            template.put("vendor", view.getVendor());
+            template.put("modelCode", modelCode);
+            template.put("realModelCode", modelCode);
+            template.put("modelName", view.getDisplayName() == null ? modelCode : view.getDisplayName());
+            template.put("modelType", "audio");
+            template.put("status", view.getStatus());
+            if (view.getSourceUrls() != null)
+                template.set("sourceUrls", view.getSourceUrls().deepCopy());
+            template.set("capabilities", definitions.deepCopy());
+            result.add(template);
+        }
+        return result;
     }
 
     public static String operation(AiModelConfigVo config) {
