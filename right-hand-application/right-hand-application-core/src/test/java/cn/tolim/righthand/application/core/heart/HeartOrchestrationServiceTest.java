@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
-import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
+import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -72,8 +72,7 @@ class HeartOrchestrationServiceTest {
         properties.setEnabled(true);
         properties.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
         properties.setServiceToken("test-token");
-        return new HeartOrchestrationService(
-                properties, new HeartGatewayHttpClient(properties, new ObjectMapper()));
+        return new HeartOrchestrationService(properties, new HeartGatewayHttpClient(properties, new ObjectMapper()));
     }
 
     private static AiModelConfigVo modelConfig() {

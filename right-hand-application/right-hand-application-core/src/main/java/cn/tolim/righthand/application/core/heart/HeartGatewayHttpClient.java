@@ -223,9 +223,8 @@ public class HeartGatewayHttpClient {
             if (StrUtil.isNotBlank(idempotencyKey)) {
                 builder.header("Idempotency-Key", idempotencyKey.trim());
             }
-            HttpRequest request = builder
-                    .POST(HttpRequest.BodyPublishers.ofString(json))
-                    .build();
+            HttpRequest request =
+                    builder.POST(HttpRequest.BodyPublishers.ofString(json)).build();
             return send(request, "Heart 完整 AI 编排");
         } catch (IOException failure) {
             throw new ServiceException("Heart 编排请求序列化失败", 500);
