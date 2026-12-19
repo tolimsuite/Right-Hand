@@ -167,7 +167,9 @@ JVM jar，没有配置 `bootRun` 或可执行的 Boot jar 任务。请在 IDE �
   `right-hand.api-crypto.path`。
 - 仓库没有 SQL 迁移脚本。已有部署必须把表名与字段名、权限码、配置键和环境变量对齐到当前代码。
 
-### Heart 上游接口转接（可选）
+### Heart 完整 AI 编排（可选）
+
+> 最新接法（2026-12-19）：`invocationMode=HEART` 的模型提交到 Heart 的 `/api/v1/generation/tasks`，走 Prompt 增强、记忆、Harness、路由、质量门禁完整编排。下面提到的 `/api/v1/upstream/{routeKey}` 是历史兼容转接路径。
 
 RightHand 保留文本、图片、音频、视频的模型 SKU、ProviderClient 协议请求构造、业务任务与计费。
 Heart 只按 `routeKey` 把已经构造好的上游 HTTP 请求转接至上游并注入上游凭据，不执行 Prompt 增强、
