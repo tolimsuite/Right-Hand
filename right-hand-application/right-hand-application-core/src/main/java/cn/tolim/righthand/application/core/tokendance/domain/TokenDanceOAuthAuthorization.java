@@ -1,0 +1,42 @@
+package cn.tolim.righthand.application.core.tokendance.domain;
+
+import cn.tolim.righthand.communal.core.domain.BaseEntity;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.util.Date;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
+@Data
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "verifierValue")
+@TableName("right_hand_tokendance_oauth_authorization")
+public class TokenDanceOAuthAuthorization extends BaseEntity {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    private String authorizationRef;
+    private Long providerId;
+    private Long adminUserId;
+    private String authorizationMode;
+
+    @JsonIgnore
+    private String verifierValue;
+
+    private String callbackUrl;
+    private String appUrl;
+    private String keyName;
+    private String status;
+    private Integer credentialVersion;
+    private String failureCode;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date expiresAt;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date exchangedAt;
+}

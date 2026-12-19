@@ -1,0 +1,41 @@
+package cn.tolim.righthand.application.core.media.service;
+
+import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.result.ApiErrorDetails;
+import java.util.List;
+
+public enum MediaPreparationErrorCode {
+    MODEL_REQUIRED,
+    MODEL_UNAVAILABLE,
+    MODEL_CAPABILITY_INVALID,
+    MODEL_PARAMETERS_INVALID,
+    MEDIA_INPUTS_INVALID,
+    MEDIA_INPUT_METADATA_REQUIRED,
+    QUOTE_UNAVAILABLE,
+    QUOTE_SNAPSHOT_INVALID;
+
+    public ServiceException reject(String message) {
+        return new ServiceException(message).setDetailMessage(name());
+    }
+
+    public static ServiceException imageMetadataRequired(String field, List<String> resourceIds) {
+        ApiErrorDetails details = new ApiErrorDetails();
+        details.setErrorCode(MEDIA_INPUT_METADATA_REQUIRED.name());
+        details.setField(field);
+        details.setReason("已授权图片缺少报价所需的可信元数据");
+        details.setRetryable(true);
+        details.setResourceIds(resourceIds);
+        return new ServiceException("图片素材可信元数据缺失或已变化", 422)
+                .setClientErrorData(details)
+                .setDetailMessage(MEDIA_INPUT_METADATA_REQUIRED.name());
+    }
+
+    public static MediaPreparationErrorCode read(String code) {
+        if (code == null || code.isBlank()) return null;
+        try {
+            return valueOf(code.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+}

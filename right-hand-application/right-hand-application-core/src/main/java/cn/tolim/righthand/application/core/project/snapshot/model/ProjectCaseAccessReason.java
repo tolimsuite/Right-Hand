@@ -1,0 +1,12 @@
+package cn.tolim.righthand.application.core.project.snapshot.model;
+
+public enum ProjectCaseAccessReason {
+    PROJECT_UNAVAILABLE,
+    NO_APPROVED_SNAPSHOT,
+    PROJECT_CONTENT_SHARING_DISABLED,
+    PROJECT_TYPE_UNSUPPORTED,
+    PROJECT_CONTENT_NOT_VIEWABLE,
+    PROJECT_COPY_DISABLED,
+    RIGHTS_RESTRICTED,
+    PUBLISHED_SNAPSHOT_UNAVAILABLE
+}

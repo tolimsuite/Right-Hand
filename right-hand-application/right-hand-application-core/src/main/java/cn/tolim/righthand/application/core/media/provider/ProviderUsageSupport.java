@@ -1,0 +1,134 @@
+package cn.tolim.righthand.application.core.media.provider;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+public final class ProviderUsageSupport {
+
+    private static final Set<String> TOKEN_KEYS = Set.of(
+            "input_tokens",
+            "prompt_tokens",
+            "output_tokens",
+            "completion_tokens",
+            "total_tokens",
+            "uncached_input_tokens",
+            "cached_input_tokens",
+            "cache_read_input_tokens",
+            "cache_write_input_tokens",
+            "visible_output_tokens",
+            "reasoning_tokens");
+
+    private ProviderUsageSupport() {}
+
+    public static Map<String, Object> actualUsage(Map<String, Object> source) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (source == null) return result;
+        for (String key : TOKEN_KEYS) {
+            Object value = source.get(key);
+            if (value == null) continue;
+            try {
+                int count = new java.math.BigDecimal(String.valueOf(value)).intValueExact();
+                if (count >= 0) result.put(key, count);
+            } catch (NumberFormatException | ArithmeticException ignored) {
+            }
+        }
+        for (String key : Set.of(
+                "provider_usage_captured",
+                "input_usage_complete",
+                "output_usage_complete",
+                "input_token_buckets_complete",
+                "output_token_buckets_complete")) {
+            if (source.get(key) instanceof Boolean flag) result.put(key, flag);
+        }
+        if (source.get("openai_actual_tier") instanceof String tier && OpenAiResponsesProtocol.isReportedTier(tier))
+            result.put("openai_actual_tier", tier);
+        if (source.get("openai_background_window") instanceof String window
+                && ("2h".equals(window) || "8h".equals(window))) {
+            result.put("openai_background_window", window);
+        }
+        if (source.get(OpenAiResponsesProtocol.WEB_SEARCH_CALLS) instanceof Integer calls && calls >= 0) {
+            result.put(OpenAiResponsesProtocol.WEB_SEARCH_CALLS, calls);
+        }
+        if (result.containsKey("input_tokens")) result.remove("prompt_tokens");
+        if (result.containsKey("output_tokens")) result.remove("completion_tokens");
+        if (!result.containsKey("input_tokens")
+                && !result.containsKey("prompt_tokens")
+                && (result.containsKey("uncached_input_tokens")
+                        || result.containsKey("cached_input_tokens")
+                        || result.containsKey("cache_read_input_tokens")
+                        || result.containsKey("cache_write_input_tokens"))) {
+            long sum = count(result, "uncached_input_tokens")
+                    + count(
+                            result,
+                            result.containsKey("cached_input_tokens")
+                                    ? "cached_input_tokens"
+                                    : "cache_read_input_tokens")
+                    + count(result, "cache_write_input_tokens");
+            if (sum <= Integer.MAX_VALUE) {
+                result.put("input_tokens", (int) sum);
+                result.put("input_usage_complete", false);
+                result.put("input_token_buckets_complete", true);
+                result.put("provider_usage_captured", false);
+            }
+        }
+        if (!result.containsKey("output_tokens")
+                && !result.containsKey("completion_tokens")
+                && (result.containsKey("visible_output_tokens") || result.containsKey("reasoning_tokens"))) {
+            long sum = count(result, "visible_output_tokens") + count(result, "reasoning_tokens");
+            if (sum <= Integer.MAX_VALUE) {
+                result.put("output_tokens", (int) sum);
+                result.put("output_usage_complete", false);
+                result.put("output_token_buckets_complete", true);
+                result.put("provider_usage_captured", false);
+            }
+        }
+        return result;
+    }
+
+    private static long count(Map<String, Object> values, String key) {
+        return values.get(key) instanceof Number number ? number.longValue() : 0L;
+    }
+
+    public static boolean hasAnyProviderUsage(Map<String, Object> usage) {
+        if (usage == null || usage.isEmpty()) {
+            return false;
+        }
+        for (String key : TOKEN_KEYS) {
+            if (usage.containsKey(key) && isValidTokenValue(usage.get(key))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static Map<String, Object> merge(Map<String, Object> current, Map<String, Object> incoming) {
+        if (incoming == null || incoming.isEmpty()) {
+            return current;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (current != null) {
+            merged.putAll(current);
+        }
+        merged.putAll(incoming);
+        if (hasAnyProviderUsage(current) || hasAnyProviderUsage(incoming)) {
+            merged.put("has_any_provider_usage", true);
+        }
+        return merged;
+    }
+
+    private static boolean isValidTokenValue(Object value) {
+        if (value instanceof Number number) {
+            double parsed = number.doubleValue();
+            return Double.isFinite(parsed) && parsed >= 0D;
+        }
+        if (value == null) {
+            return false;
+        }
+        try {
+            return Long.parseLong(String.valueOf(value).trim()) >= 0L;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+}

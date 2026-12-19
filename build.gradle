@@ -1,0 +1,50 @@
+plugins {
+    id 'base'
+    alias(libs.plugins.spring.boot) apply false
+    alias(libs.plugins.spotless)
+}
+
+allprojects {
+    group = 'cn.tolim'
+    version = '0.1.0-SNAPSHOT'
+}
+
+spotless {
+    java {
+        target('right-hand-*/**/*.java', 'api-docs/src/**/*.java')
+        targetExclude('**/build/**')
+        palantirJavaFormat(libs.versions.palantir.format.get())
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+def javaVersion = libs.versions.java.get().toInteger()
+
+subprojects {
+    pluginManager.withPlugin('java') {
+        java {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(javaVersion)
+            }
+        }
+
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+            options.compilerArgs.add('-parameters')
+        }
+
+        tasks.withType(Test).configureEach {
+            useJUnitPlatform()
+        }
+
+        dependencies {
+            implementation platform(libs.spring.boot.dependencies)
+            annotationProcessor platform(libs.spring.boot.dependencies)
+            testImplementation platform(libs.spring.boot.dependencies)
+            testAnnotationProcessor platform(libs.spring.boot.dependencies)
+            testImplementation libs.spring.boot.starter.test
+            testRuntimeOnly libs.junit.platform.launcher
+        }
+    }
+}

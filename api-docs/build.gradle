@@ -1,0 +1,72 @@
+plugins {
+    id 'java-library'
+}
+
+description = 'OpenAPI documentation generation and validation. No business code.'
+
+def document = layout.projectDirectory.file("openapi/v3_0/apis_api_${project.version}.json")
+def consumerClasses = project(':right-hand-consumer').layout.buildDirectory.dir('classes/java/main')
+def mgtClasses = project(':right-hand-mgt').layout.buildDirectory.dir('classes/java/main')
+
+dependencies {
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.swagger.core.jakarta
+    implementation libs.swagger.models.jakarta
+    implementation libs.swagger.annotations.jakarta
+    implementation libs.jackson.databind
+    implementation libs.jackson.datatype.jsr310
+    implementation libs.jackson.annotations
+
+    runtimeOnly project(':right-hand-consumer')
+    runtimeOnly project(':right-hand-mgt')
+}
+
+configurations.configureEach {
+    exclude group: 'io.swagger.core.v3', module: 'swagger-core'
+    exclude group: 'io.swagger.core.v3', module: 'swagger-models'
+    exclude group: 'io.swagger.core.v3', module: 'swagger-annotations'
+}
+
+tasks.register('generateOpenApiDocs', JavaExec) {
+    group = 'documentation'
+    description = 'Generate the OpenAPI contract from the Right-Hand consumer and management controllers.'
+    dependsOn ':right-hand-consumer:classes', ':right-hand-mgt:classes'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentGenerator'
+    inputs.files(consumerClasses, mgtClasses)
+    outputs.file(document)
+    args document.asFile.absolutePath,
+            project.version.toString(),
+            consumerClasses.get().asFile.absolutePath,
+            mgtClasses.get().asFile.absolutePath
+}
+
+tasks.register('validateOpenApiDocs', JavaExec) {
+    group = 'verification'
+    description = 'Validate the committed Right-Hand OpenAPI contract.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentValidator'
+    args document.asFile.absolutePath, project.version.toString()
+    inputs.file(document)
+    mustRunAfter tasks.named('generateOpenApiDocs')
+}
+
+tasks.named('test') {
+    systemProperty 'right-hand.api-docs.version', project.version
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('validateOpenApiDocs')
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('validateOpenApiDocs')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

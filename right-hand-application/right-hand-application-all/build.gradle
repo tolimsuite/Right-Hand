@@ -1,0 +1,8 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-application:right-hand-application-core')
+    api project(':right-hand-application:right-hand-application-quartz')
+}

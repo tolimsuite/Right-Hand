@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.tolim.righthand.application.core.platform.mapper.RightHandComicProjectMapper">
+
+
+    <resultMap id="PublishItemVoResult" type="cn.tolim.righthand.application.core.platform.domain.vo.RightHandPublishItemVo">
+        <result property="id"           column="id"/>
+        <result property="userId"       column="user_id"/>
+        <result property="nickName"     column="nick_name"/>
+        <result property="email"        column="email"/>
+        <result property="phonenumber"  column="phonenumber"/>
+        <result property="projectName"  column="project_name"/>
+        <result property="projectType"  column="project_type"/>
+        <result property="projectDesc"  column="project_desc"/>
+        <result property="coverUrl"     column="cover_url"/>
+        <result property="status"       column="status"/>
+        <result property="statusReason" column="status_reason"/>
+        <result property="isPublic"     column="is_public"/>
+        <result property="allowPreview" column="allow_preview"/>
+        <result property="allowCopy"    column="allow_copy"/>
+        <result property="sourceProjectId" column="source_project_id"/>
+        <result property="copyLabel"    column="copy_label"/>
+        <result property="publishTime"  column="publish_time"/>
+        <result property="updateTime"   column="update_time"/>
+        <result property="createTime"   column="create_time"/>
+    </resultMap>
+
+    <select id="selectPublishItemVoList" resultMap="PublishItemVoResult">
+        SELECT p.id, p.user_id, p.project_name, p.project_type, p.project_desc, p.cover_url,
+               p.status, p.status_reason, p.is_public, p.allow_preview, p.allow_copy,
+               p.source_project_id, p.copy_label, p.publish_time, p.update_time, p.create_time,
+               u.nick_name, u.email, u.phonenumber
+        FROM right_hand_comic_project p
+        LEFT JOIN sys_user u ON u.user_id = p.user_id AND u.del_flag = '0'
+        <where>
+            p.del_flag = '0'
+            <choose>
+                <when test="publishState == 'approved'">
+                    AND p.status = 4 AND p.is_public = '0'
+                </when>
+                <when test="publishState == 'published'">
+                    AND p.is_public = '1'
+                </when>
+                <otherwise>
+                    AND (p.is_public = '1' OR (p.status = 4 AND p.is_public = '0'))
+                </otherwise>
+            </choose>
+            <if test="projectName != null and projectName != ''">
+                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+            </if>
+            <if test="projectType != null and projectType != ''">
+                AND p.project_type = #{projectType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.nick_name LIKE CONCAT('%', #{keyword}, '%')
+                  OR u.email LIKE CONCAT('%', #{keyword}, '%')
+                  OR u.phonenumber LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY p.publish_time DESC, p.update_time DESC
+    </select>
+
+    <resultMap id="PublicProjectVoResult" type="cn.tolim.righthand.application.core.platform.domain.vo.RightHandPublicProjectVo">
+        <result property="id"             column="id"/>
+        <result property="userId"         column="user_id"/>
+        <result property="authorNickname" column="nick_name"/>
+        <result property="projectName"    column="project_name"/>
+        <result property="projectType"    column="project_type"/>
+        <result property="projectDesc"    column="project_desc"/>
+        <result property="coverUrl"       column="cover_url"/>
+        <result property="aspectRatio"    column="aspect_ratio"/>
+        <result property="status"         column="status"/>
+        <result property="allowPreview"   column="allow_preview"/>
+        <result property="allowCopy"      column="allow_copy"/>
+        <result property="publishedSnapshotId" column="published_snapshot_id"/>
+        <result property="copyLabel"      column="copy_label"/>
+        <result property="publishTime"    column="publish_time"/>
+    </resultMap>
+
+    <select id="selectPublicProjectVoList" resultMap="PublicProjectVoResult">
+        SELECT p.id, p.user_id, p.project_name, p.project_type, p.project_desc, p.cover_url, p.aspect_ratio,
+               p.status, p.allow_preview, p.allow_copy, p.published_snapshot_id,
+               p.copy_label, p.publish_time,
+               u.nick_name
+        FROM right_hand_comic_project p
+        LEFT JOIN sys_user u ON u.user_id = p.user_id AND u.del_flag = '0'
+        <where>
+            p.del_flag = '0'
+            AND p.is_public = '1'
+            AND p.status IN (3, 4)
+            <if test="projectName != null and projectName != ''">
+                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+            </if>
+            <if test="projectType != null and projectType != ''">
+                AND p.project_type = #{projectType}
+            </if>
+        </where>
+        ORDER BY p.publish_time DESC, p.update_time DESC
+    </select>
+
+</mapper>

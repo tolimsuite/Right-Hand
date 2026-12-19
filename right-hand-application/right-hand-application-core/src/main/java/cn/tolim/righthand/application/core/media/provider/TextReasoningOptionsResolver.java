@@ -1,0 +1,613 @@
+package cn.tolim.righthand.application.core.media.provider;
+
+import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public final class TextReasoningOptionsResolver {
+
+    public enum RuntimeNormalization {
+        OPENAI_CHAT,
+        OPENAI_RESPONSES,
+        ANTHROPIC_MESSAGES,
+        GEMINI
+    }
+
+    public static final String ENABLED_KEY = "_right_hand_reasoning_enabled";
+    public static final String LEVEL_KEY = "_right_hand_reasoning_level";
+    public static final String BUDGET_KEY = "_right_hand_reasoning_budget_tokens";
+    public static final String INCLUDE_KEY = "_right_hand_include_reasoning";
+    public static final String MAX_OUTPUT_TOKENS_KEY = "_right_hand_max_output_tokens";
+    private static final int TEXT_OUTPUT_TOKENS_HARD_CAP = 1_600_000;
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private TextReasoningOptionsResolver() {}
+
+    public static Map<String, Object> resolveOpenAiCompatible(AiModelConfigVo model, Map<String, Object> source) {
+        return resolveOpenAiCompatible(model, null, source);
+    }
+
+    public static Map<String, Object> resolveOpenAiCompatible(
+            AiModelConfigVo model, MediaTextGenerateRequest request, Map<String, Object> source) {
+        Map<String, Object> options = source == null ? new LinkedHashMap<>() : new LinkedHashMap<>(source);
+        Object legacyEnabledValue = options.remove(ENABLED_KEY);
+        Object legacyLevelValue = options.remove(LEVEL_KEY);
+        Object legacyBudgetValue = options.remove(BUDGET_KEY);
+        Object maxOutputTokens = options.remove(MAX_OUTPUT_TOKENS_KEY);
+        Object requestedApiField = options.remove(TextOutputLimitResolver.OUTPUT_TOKEN_API_FIELD_KEY);
+        options.remove(TextOutputLimitResolver.PROVIDER_OUTPUT_TOKENS_KEY);
+        options.remove(TextOutputLimitResolver.BILLING_OUTPUT_TOKENS_KEY);
+        Object legacyIncludeValue = options.remove(INCLUDE_KEY);
+        removeRuntimeReasoningOptions(options);
+        Object enabledValue = request != null && request.getReasoningEnabled() != null
+                ? request.getReasoningEnabled()
+                : legacyEnabledValue;
+        Object levelValue = request != null && StrUtil.isNotBlank(request.getReasoningLevel())
+                ? request.getReasoningLevel()
+                : legacyLevelValue;
+        Object budgetValue = request != null && request.getReasoningBudgetTokens() != null
+                ? request.getReasoningBudgetTokens()
+                : legacyBudgetValue;
+        Object includeValue = request != null && request.getIncludeReasoning() != null
+                ? request.getIncludeReasoning()
+                : legacyIncludeValue;
+        int outputLimit = boundedOutputTokens(maxOutputTokens);
+        if (maxOutputTokens != null) {
+            String targetField = outputTokenApiField(model, options, requestedApiField);
+            options.remove("max_tokens");
+            options.remove("max_completion_tokens");
+            options.put(targetField, outputLimit);
+        }
+        boolean enabled = enabledValue != null
+                ? Boolean.parseBoolean(String.valueOf(enabledValue))
+                : capabilityBoolean(model, "defaultReasoningEnabled");
+        if (!enabled && !hasReasoningCapabilityOrConfig(model, options)) {
+            return options.isEmpty() ? null : options;
+        }
+        boolean levelOverridePresent = levelValue != null && StrUtil.isNotBlank(String.valueOf(levelValue));
+        String level = levelOverridePresent
+                ? String.valueOf(levelValue).trim().toLowerCase(Locale.ROOT)
+                : isDeepSeekFlash(model) ? capabilityText(model, "defaultReasoningLevel", "high") : "medium";
+        String style = reasoningApiStyle(model);
+        switch (style) {
+            case "QWEN" -> {
+                int requestedBudget = boundedReasoningBudget(budgetValue);
+                options.put("enable_thinking", enabled);
+                if (enabled && requestedBudget > 0) {
+                    options.put("thinking_budget", requestedBudget);
+                } else if (enabled && modelIdentity(model).contains("qwen3.8")) {
+                    options.put("reasoning_effort", normalizeQwen38Level(level));
+                }
+            }
+            case "DEEPSEEK" -> {
+                options.put("thinking", Map.of("type", enabled ? "enabled" : "disabled"));
+                if (enabled) {
+                    options.put(
+                            "reasoning_effort",
+                            isDeepSeekFlash(model)
+                                    ? normalizeDeepSeekFlashLevel(level)
+                                    : normalizeDeepSeekLevel(level));
+                }
+            }
+            case "AGNES" -> {
+                Map<String, Object> templateOptions = copyMap(options.get("chat_template_kwargs"));
+                templateOptions.put("enable_thinking", enabled);
+                options.put("chat_template_kwargs", templateOptions);
+            }
+            default -> {
+                if (!enabled) {
+                    options.put("reasoning_effort", "none");
+                } else {
+                    options.put("reasoning_effort", normalizeOpenAiLevel(level));
+                }
+            }
+        }
+        if (includeValue != null && !Boolean.parseBoolean(String.valueOf(includeValue))) {
+            options.remove("reasoning_content");
+        }
+        return options;
+    }
+
+    public static Map<String, Object> resolveGemini(AiModelConfigVo model, Map<String, Object> source) {
+        return resolveGemini(model, null, source);
+    }
+
+    public static Map<String, Object> resolveGemini(
+            AiModelConfigVo model, MediaTextGenerateRequest request, Map<String, Object> source) {
+        Map<String, Object> options = source == null ? new LinkedHashMap<>() : new LinkedHashMap<>(source);
+        Object legacyEnabledValue = options.remove(ENABLED_KEY);
+        Object legacyLevelValue = options.remove(LEVEL_KEY);
+        Object legacyBudgetValue = options.remove(BUDGET_KEY);
+        Object legacyIncludeValue = options.remove(INCLUDE_KEY);
+        Object maxOutputTokens = options.remove(MAX_OUTPUT_TOKENS_KEY);
+        options.remove(TextOutputLimitResolver.OUTPUT_TOKEN_API_FIELD_KEY);
+        options.remove(TextOutputLimitResolver.PROVIDER_OUTPUT_TOKENS_KEY);
+        options.remove(TextOutputLimitResolver.BILLING_OUTPUT_TOKENS_KEY);
+        removeRuntimeReasoningOptions(options);
+        Object enabledValue = request != null && request.getReasoningEnabled() != null
+                ? request.getReasoningEnabled()
+                : legacyEnabledValue;
+        Object levelValue = request != null && StrUtil.isNotBlank(request.getReasoningLevel())
+                ? request.getReasoningLevel()
+                : legacyLevelValue;
+        Object budgetValue = request != null && request.getReasoningBudgetTokens() != null
+                ? request.getReasoningBudgetTokens()
+                : legacyBudgetValue;
+        Object includeValue = request != null && request.getIncludeReasoning() != null
+                ? request.getIncludeReasoning()
+                : legacyIncludeValue;
+        int outputLimit = boundedOutputTokens(maxOutputTokens);
+        if (maxOutputTokens != null) {
+            options.remove("max_tokens");
+            options.remove("max_completion_tokens");
+            options.remove("maxOutputTokens");
+            options.put("maxOutputTokens", outputLimit);
+        }
+        boolean enabled = enabledValue != null
+                ? Boolean.parseBoolean(String.valueOf(enabledValue))
+                : capabilityBoolean(model, "defaultReasoningEnabled");
+        if (!enabled && !hasReasoningCapabilityOrConfig(model, options)) {
+            return options;
+        }
+        Map<String, Object> thinking = new LinkedHashMap<>();
+        boolean levelOverridePresent = levelValue != null && StrUtil.isNotBlank(String.valueOf(levelValue));
+        int requestedBudget = boundedReasoningBudget(budgetValue);
+        if (!enabled) {
+            thinking.clear();
+            if (capabilityBoolean(model, "supportsReasoning")
+                    && !capabilityBoolean(model, "supportsReasoningDisable")) {
+                thinking.put("thinkingLevel", minimumReasoningLevel(model));
+                thinking.put("includeThoughts", false);
+            } else {
+                thinking.put("thinkingBudget", 0);
+            }
+        } else if (requestedBudget > 0) {
+            thinking.remove("thinkingLevel");
+            thinking.put("thinkingBudget", requestedBudget);
+        } else if (levelOverridePresent) {
+            thinking.remove("thinkingBudget");
+            thinking.put("thinkingLevel", normalizeGeminiLevel(String.valueOf(levelValue)));
+        } else if (thinking.isEmpty()) {
+            thinking.put("thinkingLevel", "medium");
+        }
+        if (includeValue != null) {
+            thinking.put("includeThoughts", enabled && Boolean.parseBoolean(String.valueOf(includeValue)));
+        }
+        options.put("thinkingConfig", thinking);
+        return options;
+    }
+
+    public static Map<String, Object> resolveResponses(
+            AiModelConfigVo model, MediaTextGenerateRequest request, Map<String, Object> source) {
+        Map<String, Object> options = source == null ? new LinkedHashMap<>() : new LinkedHashMap<>(source);
+        options.remove("reasoning");
+        if (!capabilityBoolean(model, "supportsReasoning")) return options;
+        boolean enabled = request != null && request.getReasoningEnabled() != null
+                ? request.getReasoningEnabled()
+                : capabilityBoolean(model, "defaultReasoningEnabled");
+        String requested = request != null && StrUtil.isNotBlank(request.getReasoningLevel())
+                ? request.getReasoningLevel().trim().toLowerCase(Locale.ROOT)
+                : capabilityText(model, "defaultReasoningLevel", "high");
+        String modelCode = modelIdentity(model);
+        String effort = enabled
+                ? (modelCode.contains("qwen3.8")
+                        ? normalizeQwen38Level(requested)
+                        : ("DEEPSEEK".equals(reasoningApiStyle(model))
+                                ? normalizeDeepSeekLevel(requested)
+                                : normalizeOpenAiLevel(requested)))
+                : "none";
+        Map<String, Object> reasoning = new LinkedHashMap<>();
+        reasoning.put("effort", effort);
+        if (enabled
+                && request != null
+                && Boolean.TRUE.equals(request.getIncludeReasoning())
+                && capabilityBoolean(model, "supportsReasoningSummary")) {
+            reasoning.put("summary", "auto");
+        }
+        options.put("reasoning", reasoning);
+        return options;
+    }
+
+    public static Map<String, Object> resolveAnthropic(
+            AiModelConfigVo model, MediaTextGenerateRequest request, Map<String, Object> source) {
+        Map<String, Object> options = source == null ? new LinkedHashMap<>() : new LinkedHashMap<>(source);
+        options.remove("output_config");
+        options.remove("thinking");
+        if (!capabilityBoolean(model, "supportsReasoning")) return options;
+        boolean enabled = request != null && request.getReasoningEnabled() != null
+                ? request.getReasoningEnabled()
+                : capabilityBoolean(model, "defaultReasoningEnabled");
+        Map<String, Object> thinking = new LinkedHashMap<>();
+        thinking.put("type", enabled ? "enabled" : "disabled");
+        if (enabled && request != null && request.getReasoningBudgetTokens() != null) {
+            int budget = boundedReasoningBudget(request.getReasoningBudgetTokens());
+            if (budget > 0) thinking.put("budget_tokens", budget);
+        }
+        options.put("thinking", thinking);
+        if (!enabled) return options;
+        String requested = request != null && StrUtil.isNotBlank(request.getReasoningLevel())
+                ? request.getReasoningLevel().trim().toLowerCase(Locale.ROOT)
+                : capabilityText(model, "defaultReasoningLevel", "high");
+        String modelCode = modelIdentity(model);
+        if (modelCode.contains("qwen3.8")) {
+            options.put("output_config", Map.of("effort", normalizeQwen38Level(requested)));
+        } else if (modelCode.contains("deepseek-v4") || modelCode.contains("glm-5.2")) {
+            options.put("output_config", Map.of("effort", normalizeDeepSeekLevel(requested)));
+        }
+        return options;
+    }
+
+    private static void removeRuntimeReasoningOptions(Map<String, Object> options) {
+        options.remove("stream");
+        options.remove("stream_options");
+        options.remove("enable_thinking");
+        options.remove("thinking");
+        options.remove("thinking_budget");
+        options.remove("reasoning_effort");
+        options.remove("thinking_level");
+        options.remove("thinkingConfig");
+        Object template = options.get("chat_template_kwargs");
+        if (template instanceof Map<?, ?> map) {
+            Map<String, Object> retained = copyMap(map);
+            retained.remove("enable_thinking");
+            if (retained.isEmpty()) {
+                options.remove("chat_template_kwargs");
+            } else {
+                options.put("chat_template_kwargs", retained);
+            }
+        }
+    }
+
+    public static Map<String, Object> withoutNormalizedRuntimeControls(
+            AiModelConfigVo model,
+            Map<String, Object> source,
+            Map<String, Object> normalizedBody,
+            RuntimeNormalization normalization) {
+        Map<String, Object> fixed = source == null ? new LinkedHashMap<>() : new LinkedHashMap<>(source);
+        if (normalizedBody == null || normalizedBody.isEmpty()) {
+            return fixed;
+        }
+        fixed.remove("stream");
+        if (normalizedBody.containsKey("stream_options")) {
+            removeNormalizedValue(fixed, "stream_options", normalizedBody.get("stream_options"));
+        } else {
+            fixed.remove("stream_options");
+        }
+        String style = declaredReasoningApiStyle(model);
+        if (style == null || !capabilityBoolean(model, "supportsReasoning")) {
+            return fixed;
+        }
+        if (RuntimeNormalization.OPENAI_RESPONSES.equals(normalization)) {
+            removeNormalizedValue(fixed, "reasoning", normalizedBody.get("reasoning"));
+            return fixed;
+        }
+        if (RuntimeNormalization.ANTHROPIC_MESSAGES.equals(normalization)) {
+            removeNormalizedValue(fixed, "thinking", normalizedBody.get("thinking"));
+            removeNormalizedValue(fixed, "output_config", normalizedBody.get("output_config"));
+            return fixed;
+        }
+        if (RuntimeNormalization.GEMINI.equals(normalization)) {
+            if (!"GEMINI".equals(style)) return fixed;
+            Object generationValue = normalizedBody.get("generationConfig");
+            Map<String, Object> generation = generationValue instanceof Map<?, ?> map ? copyMap(map) : Map.of();
+            if (generation.containsKey("thinkingConfig")) {
+                removeNormalizedValue(fixed, "thinkingConfig", generation.get("thinkingConfig"));
+                removeNestedNormalizedValue(
+                        fixed, "generationConfig", "thinkingConfig", generation.get("thinkingConfig"));
+            }
+            return fixed;
+        }
+        if (!RuntimeNormalization.OPENAI_CHAT.equals(normalization)) return fixed;
+        switch (style) {
+            case "QWEN" -> {
+                removeIfNormalized(fixed, normalizedBody, "enable_thinking");
+                removeIfNormalized(fixed, normalizedBody, "thinking_budget");
+                removeIfNormalized(fixed, normalizedBody, "reasoning_effort");
+            }
+            case "DEEPSEEK" -> {
+                removeNormalizedValue(fixed, "thinking", normalizedBody.get("thinking"));
+                removeIfNormalized(fixed, normalizedBody, "reasoning_effort");
+            }
+            case "AGNES" -> removeNestedIfNormalized(fixed, normalizedBody, "chat_template_kwargs", "enable_thinking");
+            case "GEMINI" -> removeNormalizedValue(fixed, "thinkingConfig", normalizedBody.get("thinkingConfig"));
+            case "OPENAI" -> removeIfNormalized(fixed, normalizedBody, "reasoning_effort");
+            default -> {}
+        }
+        return fixed;
+    }
+
+    private static String declaredReasoningApiStyle(AiModelConfigVo model) {
+        if (model == null || StrUtil.isBlank(model.getCapabilityJson())) return null;
+        try {
+            JsonNode value = MAPPER.readTree(model.getCapabilityJson()).get("reasoningApiStyle");
+            if (value == null || !value.isTextual() || StrUtil.isBlank(value.asText())) return null;
+            String style = value.asText().trim().toUpperCase(Locale.ROOT);
+            return Set.of("QWEN", "DEEPSEEK", "AGNES", "GEMINI", "OPENAI").contains(style) ? style : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static void removeIfNormalized(Map<String, Object> fixed, Map<String, Object> normalized, String key) {
+        if (normalized.containsKey(key)) fixed.remove(key);
+    }
+
+    private static void removeNormalizedValue(Map<String, Object> fixed, String key, Object normalizedValue) {
+        if (normalizedValue == null) return;
+        Object fixedValue = fixed.get(key);
+        if (fixedValue instanceof Map<?, ?> fixedMap && normalizedValue instanceof Map<?, ?> normalizedMap) {
+            Map<String, Object> retained = copyMap(fixedMap);
+            normalizedMap.keySet().forEach(field -> retained.remove(String.valueOf(field)));
+            if (retained.isEmpty()) fixed.remove(key);
+            else fixed.put(key, retained);
+            return;
+        }
+        fixed.remove(key);
+    }
+
+    private static void removeNestedNormalizedValue(
+            Map<String, Object> fixed, String parent, String child, Object normalizedValue) {
+        if (normalizedValue == null || !(fixed.get(parent) instanceof Map<?, ?> fixedParent)) return;
+        Map<String, Object> retainedParent = copyMap(fixedParent);
+        Object fixedValue = retainedParent.get(child);
+        if (fixedValue instanceof Map<?, ?> fixedMap && normalizedValue instanceof Map<?, ?> normalizedMap) {
+            Map<String, Object> retained = copyMap(fixedMap);
+            normalizedMap.keySet().forEach(field -> retained.remove(String.valueOf(field)));
+            if (retained.isEmpty()) retainedParent.remove(child);
+            else retainedParent.put(child, retained);
+        } else {
+            retainedParent.remove(child);
+        }
+        if (retainedParent.isEmpty()) fixed.remove(parent);
+        else fixed.put(parent, retainedParent);
+    }
+
+    private static void removeNestedIfNormalized(
+            Map<String, Object> fixed, Map<String, Object> normalized, String parent, String child) {
+        if (!(normalized.get(parent) instanceof Map<?, ?> normalizedNested)
+                || !normalizedNested.containsKey(child)
+                || !(fixed.get(parent) instanceof Map<?, ?> fixedNested)) return;
+        Map<String, Object> retained = copyMap(fixedNested);
+        retained.remove(child);
+        if (retained.isEmpty()) fixed.remove(parent);
+        else fixed.put(parent, retained);
+    }
+
+    private static Map<String, Object> copyMap(Object value) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (value instanceof Map<?, ?> map) {
+            map.forEach((key, item) -> {
+                if (key != null && item != null) {
+                    result.put(String.valueOf(key), item);
+                }
+            });
+        }
+        return result;
+    }
+
+    private static String reasoningApiStyle(AiModelConfigVo model) {
+        if (model != null && StrUtil.isNotBlank(model.getCapabilityJson())) {
+            try {
+                JsonNode value = MAPPER.readTree(model.getCapabilityJson()).get("reasoningApiStyle");
+                if (value != null && value.isTextual() && StrUtil.isNotBlank(value.asText())) {
+                    return value.asText().trim().toUpperCase(Locale.ROOT);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        String provider = model == null
+                ? ""
+                : StrUtil.blankToDefault(model.getProviderCode(), "").toLowerCase(Locale.ROOT);
+        String modelCode = model == null
+                ? ""
+                : (StrUtil.blankToDefault(model.getRealModelCode(), "") + " "
+                                + StrUtil.blankToDefault(model.getModelCode(), ""))
+                        .toLowerCase(Locale.ROOT);
+        if (modelCode.contains("qwen") || modelCode.contains("qwq")) {
+            return "QWEN";
+        }
+        if (modelCode.contains("deepseek")) {
+            return "DEEPSEEK";
+        }
+        if (modelCode.contains("agnes")) {
+            return "AGNES";
+        }
+        if (provider.contains("dashscope") || provider.contains("aliyun") || provider.contains("alibaba")) {
+            return "QWEN";
+        }
+        if (provider.contains("deepseek")) {
+            return "DEEPSEEK";
+        }
+        if (provider.contains("agnes")) {
+            return "AGNES";
+        }
+        return "OPENAI";
+    }
+
+    private static boolean configuredThinkingDisabled(Map<String, Object> thinking) {
+        return isDisabledReasoningValue(thinking.get("thinkingBudget"))
+                || isDisabledReasoningValue(thinking.get("thinkingLevel"));
+    }
+
+    private static boolean capabilityBoolean(AiModelConfigVo model, String key) {
+        if (model == null || StrUtil.isBlank(model.getCapabilityJson())) {
+            return false;
+        }
+        try {
+            return MAPPER.readTree(model.getCapabilityJson()).path(key).asBoolean(false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static String modelIdentity(AiModelConfigVo model) {
+        if (model == null) return "";
+        return (StrUtil.blankToDefault(model.getRealModelCode(), "") + " "
+                        + StrUtil.blankToDefault(model.getModelCode(), ""))
+                .trim()
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private static String capabilityText(AiModelConfigVo model, String key, String fallback) {
+        if (model == null || StrUtil.isBlank(model.getCapabilityJson())) return fallback;
+        try {
+            JsonNode node = MAPPER.readTree(model.getCapabilityJson()).get(key);
+            return node != null && node.isTextual() && StrUtil.isNotBlank(node.asText())
+                    ? node.asText().trim().toLowerCase(Locale.ROOT)
+                    : fallback;
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private static String minimumReasoningLevel(AiModelConfigVo model) {
+        if (model != null && StrUtil.isNotBlank(model.getCapabilityJson())) {
+            try {
+                JsonNode levels = MAPPER.readTree(model.getCapabilityJson()).path("allowedReasoningLevels");
+                if (levels.isArray() && !levels.isEmpty() && levels.get(0).isTextual()) {
+                    return normalizeGeminiLevel(levels.get(0).asText());
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return "low";
+    }
+
+    private static boolean isDisabledReasoningValue(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Number number) {
+            return number.longValue() <= 0;
+        }
+        String normalized = String.valueOf(value).trim().toLowerCase(Locale.ROOT);
+        return "none".equals(normalized)
+                || "off".equals(normalized)
+                || "disabled".equals(normalized)
+                || "false".equals(normalized)
+                || "0".equals(normalized);
+    }
+
+    private static String outputTokenApiField(
+            AiModelConfigVo model, Map<String, Object> options, Object requestedApiField) {
+        if (model != null && StrUtil.isNotBlank(model.getCapabilityJson())) {
+            try {
+                JsonNode value = MAPPER.readTree(model.getCapabilityJson()).get("outputTokenApiField");
+                if (value != null
+                        && value.isTextual()
+                        && ("max_tokens".equals(value.asText()) || "max_completion_tokens".equals(value.asText()))) {
+                    return value.asText();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        String modelCode = model == null
+                ? ""
+                : (StrUtil.blankToDefault(model.getRealModelCode(), "") + " "
+                                + StrUtil.blankToDefault(model.getModelCode(), ""))
+                        .toLowerCase(Locale.ROOT);
+        if (modelCode.contains("gpt-5") || modelCode.contains("gpt5.")) {
+            return "max_completion_tokens";
+        }
+        if ("max_tokens".equals(requestedApiField) || "max_completion_tokens".equals(requestedApiField)) {
+            return String.valueOf(requestedApiField);
+        }
+        if (options.containsKey("max_completion_tokens")) {
+            return "max_completion_tokens";
+        }
+        if (options.containsKey("max_tokens")) {
+            return "max_tokens";
+        }
+        String style = reasoningApiStyle(model);
+        return "QWEN".equals(style) ? "max_completion_tokens" : "max_tokens";
+    }
+
+    private static boolean hasReasoningCapabilityOrConfig(AiModelConfigVo model, Map<String, Object> options) {
+        if (model != null && StrUtil.isNotBlank(model.getCapabilityJson())) {
+            try {
+                JsonNode capability = MAPPER.readTree(model.getCapabilityJson());
+                if (capability.path("supportsReasoning").asBoolean(false)
+                        || (capability.hasNonNull("reasoningApiStyle")
+                                && StrUtil.isNotBlank(
+                                        capability.get("reasoningApiStyle").asText()))) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return options.containsKey("reasoning_effort")
+                || options.containsKey("enable_thinking")
+                || options.containsKey("thinking")
+                || options.containsKey("thinkingConfig")
+                || options.containsKey("thinking_level")
+                || options.containsKey("chat_template_kwargs");
+    }
+
+    private static String normalizeDeepSeekLevel(String level) {
+        return "max".equals(level) || "xhigh".equals(level) ? "max" : "high";
+    }
+
+    public static boolean isDeepSeekFlash(AiModelConfigVo model) {
+        if (model == null || !"deepseek".equalsIgnoreCase(model.getProviderCode())) return false;
+        String identity = modelIdentity(model);
+        return identity.contains("deepseek-flash")
+                || identity.contains("deepseek-v4-flash")
+                || identity.contains("deepseek-v4.1-flash");
+    }
+
+    private static String normalizeDeepSeekFlashLevel(String level) {
+        return switch (level) {
+            case "minimal", "low" -> "low";
+            case "max", "ultra" -> "max";
+            default -> "high";
+        };
+    }
+
+    private static String normalizeQwen38Level(String level) {
+        return switch (StrUtil.blankToDefault(level, "xhigh").toLowerCase(Locale.ROOT)) {
+            case "low" -> "low";
+            case "medium" -> "medium";
+            default -> "xhigh";
+        };
+    }
+
+    private static String normalizeOpenAiLevel(String level) {
+        return switch (level) {
+            case "minimal", "low", "medium", "high", "xhigh", "max" -> level;
+            default -> "medium";
+        };
+    }
+
+    private static String normalizeGeminiLevel(String level) {
+        String normalized = StrUtil.blankToDefault(level, "medium").toLowerCase(Locale.ROOT);
+        return switch (normalized) {
+            case "minimal", "low", "medium", "high" -> normalized;
+            case "xhigh", "max" -> "high";
+            default -> "medium";
+        };
+    }
+
+    private static int positiveInt(Object value) {
+        long parsed;
+        try {
+            parsed = value instanceof Number number ? number.longValue() : Long.parseLong(String.valueOf(value));
+        } catch (Exception ignored) {
+            return 0;
+        }
+        return (int) Math.max(0L, Math.min(parsed, Integer.MAX_VALUE));
+    }
+
+    private static int boundedOutputTokens(Object value) {
+        return Math.max(1, Math.min(positiveInt(value), TEXT_OUTPUT_TOKENS_HARD_CAP));
+    }
+
+    private static int boundedReasoningBudget(Object value) {
+        return Math.min(positiveInt(value), TEXT_OUTPUT_TOKENS_HARD_CAP);
+    }
+}

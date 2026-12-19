@@ -1,0 +1,74 @@
+package cn.tolim.righthand.application.core.media.provider.audio;
+
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
+import cn.tolim.righthand.support.exception.ServiceException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class OfficialAudioConfigurationValidator {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private final OfficialAudioContractRegistry contracts;
+
+    public void validate(RightHandAiModel model, String provider) {
+        if (model.getCapabilities() == null) return;
+        for (var definition : model.getCapabilities())
+            if (definition != null && definition.getBindings() != null)
+                for (var route : definition.getBindings()) {
+                    if (route == null
+                            || route.getCapability() == null
+                            || !route.getCapability().containsKey("officialAudioOperation")) continue;
+                    String operation = String.valueOf(route.getCapability().get("officialAudioOperation"));
+                    var contract = contracts.contract(operation);
+                    String vendor = contract.path("vendor").asText();
+                    String expected = Set.of("seed", SeedAudioArkRequest.VENDOR).contains(vendor)
+                            ? SeedAudioArkRequest.PROVIDER
+                            : vendor;
+                    String protocol = switch (vendor) {
+                        case "minimax" -> "minimax-music";
+                        case "seed" -> "seed-audio";
+                        case SeedAudioArkRequest.VENDOR -> SeedAudioArkRequest.PROTOCOL;
+                        default -> vendor + "-audio";
+                    };
+                    if (!"audio".equals(model.getModelType())
+                            || !expected.equalsIgnoreCase(provider)
+                            || !protocol.equals(route.getProtocol()))
+                        throw new ServiceException("官方音频操作与模型分类、供应商或协议不匹配");
+                    String real = route.getUpstreamModel() == null
+                                    || route.getUpstreamModel().isBlank()
+                            ? model.getRealModelCode()
+                            : route.getUpstreamModel();
+                    boolean available = false;
+                    for (var candidate : contracts.template(real).path("capabilities"))
+                        for (var binding : candidate.path("bindings"))
+                            if (operation.equals(binding.path("capability")
+                                    .path("officialAudioOperation")
+                                    .asText())) available = true;
+                    if (!available) throw new ServiceException("所选模型版本不支持此官方音频操作");
+                    if (route.getApiSuffix() == null || route.getApiSuffix().isBlank())
+                        throw new ServiceException("请配置官方音频提交接口路径");
+                    if (contract.path("async").asBoolean()
+                            && (route.getTaskQuerySuffix() == null
+                                    || route.getTaskQuerySuffix().isBlank()))
+                        throw new ServiceException("请配置官方音频异步任务查询路径");
+                    for (String field : List.of(
+                            "officialSharedVoiceIds",
+                            "officialSharedDictionaryIds",
+                            "officialSharedVocalIds",
+                            "officialSharedSeedSpeakerIds",
+                            "officialSharedSeedFileIds")) {
+                        Object value = route.getCapability().get(field);
+                        if (value == null) continue;
+                        if (!(value instanceof List<?> ids)
+                                || ids.size() > 200
+                                || ids.stream()
+                                        .anyMatch(id ->
+                                                !(id instanceof String text) || text.isBlank() || text.length() > 192))
+                            throw new ServiceException("共享音频资源列表无效：" + field);
+                    }
+                }
+    }
+}

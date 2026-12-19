@@ -1,0 +1,164 @@
+package cn.tolim.righthand.application.core.media.provider;
+
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.json.JSONUtil;
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.apache.commons.lang3.StringUtils;
+
+public final class TextChatOpenAiPayloadBuilder {
+
+    private TextChatOpenAiPayloadBuilder() {}
+
+    public static List<Map<String, Object>> buildMessageMaps(
+            AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
+        return buildMessageMaps(modelConfig, request, false);
+    }
+
+    public static List<Map<String, Object>> buildMessageMaps(
+            AiModelConfigVo modelConfig, MediaTextGenerateRequest request, boolean toolMessages) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        if (request != null && CollectionUtil.isNotEmpty(request.getMessages())) {
+            for (MediaTextGenerateRequest.TextMessageItem item : request.getMessages()) {
+                if (item == null
+                        || StringUtils.isBlank(item.getContent())
+                                && CollectionUtil.isEmpty(item.getParts())
+                                && !Boolean.TRUE.equals(item.getPrefix())
+                                && !(toolMessages
+                                        && (CollectionUtil.isNotEmpty(item.getToolCalls())
+                                                || "tool".equals(item.getRole())))) {
+                    continue;
+                }
+                String role = toolMessages && ("tool".equals(item.getRole()) || "developer".equals(item.getRole()))
+                        ? item.getRole()
+                        : normalizeRole(item.getRole());
+                Map<String, Object> value = message(role, item);
+                if (Boolean.TRUE.equals(item.getPrefix())) value.put("prefix", true);
+                if (toolMessages) {
+                    if (CollectionUtil.isNotEmpty(item.getToolCalls())) {
+                        List<Map<String, Object>> calls = new ArrayList<>();
+                        for (var call : item.getToolCalls())
+                            calls.add(Map.of(
+                                    "id",
+                                    call.getId(),
+                                    "type",
+                                    "function",
+                                    "function",
+                                    Map.of("name", call.getName(), "arguments", call.getArguments())));
+                        value.put("tool_calls", calls);
+                    }
+                    if (item.getToolCallId() != null) value.put("tool_call_id", item.getToolCallId());
+                    if (item.getReasoningContent() != null) value.put("reasoning_content", item.getReasoningContent());
+                }
+                list.add(value);
+            }
+        }
+        if (request != null && StringUtils.isNotBlank(request.getPrompt())) {
+            list.add(singleMessage("user", request.getPrompt()));
+        }
+        return list;
+    }
+
+    public static String buildChatCompletionsJsonBody(
+            String model, List<Map<String, Object>> messages, boolean stream, Map<String, Object> options) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model);
+        body.put("messages", messages);
+        body.put("stream", stream);
+        if (stream) {
+            Map<String, Object> streamOptions = new LinkedHashMap<>();
+            streamOptions.put("include_usage", true);
+            body.put("stream_options", streamOptions);
+        }
+        if (options != null && !options.isEmpty()) {
+            mergeOptions(body, options);
+        }
+        return JSONUtil.toJsonStr(body);
+    }
+
+    private static void mergeOptions(Map<String, Object> body, Map<String, Object> options) {
+        for (Map.Entry<String, Object> e : options.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) {
+                continue;
+            }
+            if (Objects.equals("stream", e.getKey())
+                    || Objects.equals("estimatedOutputChars", e.getKey())
+                    || Objects.equals("maxOutputChars", e.getKey())) {
+                continue;
+            }
+            if (Objects.equals("thinking_level", e.getKey()) || Objects.equals("thinkingConfig", e.getKey())) {
+                continue;
+            }
+            body.put(e.getKey(), e.getValue());
+        }
+    }
+
+    private static Map<String, Object> singleMessage(String role, String content) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("role", role);
+        m.put("content", content);
+        return m;
+    }
+
+    private static Map<String, Object> message(String role, MediaTextGenerateRequest.TextMessageItem item) {
+        if (CollectionUtil.isEmpty(item.getParts())) {
+            return singleMessage(role, item.getContent());
+        }
+        List<Map<String, Object>> content = new ArrayList<>();
+        if (StringUtils.isNotBlank(item.getContent())) {
+            content.add(Map.of("type", "text", "text", item.getContent()));
+        }
+        for (MediaTextGenerateRequest.TextContentPart part : item.getParts()) {
+            if (part == null) {
+                continue;
+            }
+            String type = StringUtils.defaultString(part.getType()).trim().toLowerCase();
+            if (Objects.equals("text", type)) {
+                content.add(Map.of("type", "text", "text", part.getText()));
+                continue;
+            }
+            Map<String, Object> source = new LinkedHashMap<>();
+            source.put("url", part.getUrl());
+            if (StringUtils.isNotBlank(part.getDetail())) {
+                source.put("detail", part.getDetail());
+            }
+            if (StringUtils.isNotBlank(part.getMimeType())) {
+                source.put("mime_type", part.getMimeType());
+            }
+            if (part.getFps() != null) {
+                source.put("fps", part.getFps());
+            }
+            String upstreamType = switch (type) {
+                case "image" -> "image_url";
+                case "video" -> "video_url";
+                case "audio" -> "audio_url";
+                case "document" -> "file";
+                default -> type;
+            };
+            Map<String, Object> value = new LinkedHashMap<>();
+            value.put("type", upstreamType);
+            value.put(Objects.equals("file", upstreamType) ? "file_url" : upstreamType, source);
+            content.add(value);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("role", role);
+        result.put("content", content);
+        return result;
+    }
+
+    private static String normalizeRole(String role) {
+        if (StringUtils.isBlank(role)) {
+            return "user";
+        }
+        String r = role.trim().toLowerCase();
+        if (Objects.equals("system", r) || Objects.equals("assistant", r) || Objects.equals("user", r)) {
+            return r;
+        }
+        return "user";
+    }
+}

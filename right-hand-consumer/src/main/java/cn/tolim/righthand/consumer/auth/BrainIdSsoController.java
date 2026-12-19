@@ -1,0 +1,61 @@
+package cn.tolim.righthand.consumer.auth;
+
+import cn.tolim.righthand.communal.annotation.Anonymous;
+import cn.tolim.righthand.communal.core.domain.model.LoginUser;
+import cn.tolim.righthand.communal.core.service.TokenService;
+import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.core.security.sso.BrainIdSsoService;
+import cn.tolim.righthand.support.result.AjaxResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "BrainID 登录", description = "通过 BrainID OIDC 统一登录")
+@RestController
+@RequestMapping("/auth")
+public class BrainIdSsoController {
+
+    private final BrainIdSsoService ssoService;
+    private final TokenService tokenService;
+
+    public BrainIdSsoController(BrainIdSsoService ssoService, TokenService tokenService) {
+        this.ssoService = ssoService;
+        this.tokenService = tokenService;
+    }
+
+    @Anonymous
+    @Operation(summary = "跳转到 BrainID 登录")
+    @GetMapping("/brainid/login")
+    public void login(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.sendRedirect(ssoService.buildAuthorizationUrl(request));
+    }
+
+    @Anonymous
+    @Operation(summary = "BrainID 登录回调")
+    @GetMapping("/brainid/callback")
+    public void callback(
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String state,
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+        response.sendRedirect(ssoService.completeLogin(code, state, request));
+    }
+
+    @Operation(summary = "退出登录")
+    @PostMapping("/logout")
+    public AjaxResult logout() {
+        LoginUser loginUser = SecurityUtils.getLoginUser();
+        if (loginUser != null) {
+            tokenService.delLoginUser(loginUser.getToken());
+        }
+        return AjaxResult.success("退出成功");
+    }
+}

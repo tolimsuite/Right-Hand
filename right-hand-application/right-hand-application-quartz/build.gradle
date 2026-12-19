@@ -1,0 +1,29 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-application:right-hand-application-core')
+
+    implementation libs.spring.boot.starter.quartz
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.spring.boot.starter.security
+    implementation libs.spring.boot.starter.validation
+    implementation libs.spring.boot.starter.jdbc
+    implementation libs.spring.boot.jackson2
+    implementation libs.jackson.databind
+    implementation libs.mybatis.plus.spring.boot4.starter
+    implementation libs.pagehelper.spring.boot.starter
+    implementation libs.hutool.all
+    implementation libs.fastjson2
+    implementation libs.commons.lang3
+    implementation libs.druid.spring.boot4.starter
+    implementation libs.poi.ooxml
+    implementation libs.poi.scratchpad
+    implementation libs.redisson.spring.boot.starter
+    implementation libs.redisson.spring.cache
+    implementation libs.swagger.annotations.jakarta
+
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+}

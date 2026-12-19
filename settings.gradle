@@ -1,0 +1,27 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = org.gradle.api.initialization.resolve.RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'Right-Hand'
+
+include 'api-docs'
+
+include 'right-hand-mgt'
+include 'right-hand-consumer'
+include 'right-hand-communal'
+include 'right-hand-core'
+include 'right-hand-application:right-hand-application-all'
+include 'right-hand-application:right-hand-application-core'
+include 'right-hand-application:right-hand-application-quartz'
+include 'right-hand-apps'
+include 'right-hand-support'

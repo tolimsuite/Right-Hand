@@ -1,0 +1,60 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-core')
+
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.spring.boot.starter.security
+    implementation libs.spring.boot.starter.validation
+    implementation libs.spring.boot.starter.data.redis
+    implementation libs.spring.boot.starter.websocket
+    implementation libs.spring.boot.starter.mail
+    implementation libs.spring.boot.starter.jdbc
+    implementation libs.spring.boot.starter.aspectj
+    implementation libs.spring.boot.jackson2
+    implementation libs.jackson.databind
+    implementation libs.jackson.datatype.jsr310
+    implementation libs.jackson.annotations
+    implementation libs.commons.lang3
+    implementation libs.commons.pool2
+    implementation libs.commons.io
+    implementation libs.commons.compress
+    implementation libs.mybatis.plus.spring.boot4.starter
+    implementation libs.mybatis.plus.jsqlparser
+    implementation libs.pagehelper.spring.boot.starter
+    implementation libs.hutool.all
+    implementation libs.fastjson2
+    implementation libs.poi.ooxml
+    implementation libs.poi.scratchpad
+    implementation libs.jjwt
+    implementation libs.yauaa
+    implementation libs.aws.http.auth.aws
+    implementation libs.aliyun.oss
+    implementation libs.aliyun.sms
+    implementation libs.tencent.cos
+    implementation libs.tencent.sms
+    implementation libs.qiniu.java.sdk
+    implementation libs.sensitive.word
+    implementation libs.weixin.java.mp
+    implementation libs.rocketmq.spring.boot.starter
+    implementation libs.redisson.spring.boot.starter
+    implementation libs.redisson.spring.cache
+    implementation libs.httpclient5
+    implementation libs.json.schema.validator
+    implementation libs.joni
+    implementation libs.aliyun.ice
+    implementation libs.volcengine.ark
+    implementation libs.imageio.webp
+    implementation libs.metadata.extractor
+    implementation libs.pdfbox
+    implementation libs.commonmark
+    implementation libs.commonmark.ext.gfm.tables
+    implementation libs.re2j
+    implementation libs.jsoup
+    implementation libs.swagger.annotations.jakarta
+
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+}

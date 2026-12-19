@@ -1,0 +1,132 @@
+package cn.tolim.righthand.application.core.billing.util;
+
+import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.application.core.billing.dto.BillingInput;
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class TextReasoningBillingResolver {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    private static final int TEXT_OUTPUT_TOKENS_HARD_CAP = 1_600_000;
+
+    private TextReasoningBillingResolver() {}
+
+    public static void enrich(BillingInput input, AiModelConfigVo model) {
+        if (input == null
+                || input.getParams() == null
+                || model == null
+                || !"TEXT".equalsIgnoreCase(model.getModelType())) {
+            return;
+        }
+        Map<String, Object> params = input.getParams();
+        Map<String, Object> options = new LinkedHashMap<>();
+        merge(options, model.getExtraBodyJson());
+        merge(options, model.getModelExtraBodyJson());
+        boolean explicit = Boolean.parseBoolean(String.valueOf(params.get("reasoningEnabled")));
+        boolean overridePresent = Boolean.parseBoolean(String.valueOf(params.get("reasoningOverridePresent")));
+        boolean configured = configuredReasoningEnabled(model.getCapabilityJson());
+        boolean requested = overridePresent ? explicit : configured;
+        boolean inherentlyReasoning = capabilityBoolean(model.getCapabilityJson(), "supportsReasoning")
+                && !capabilityBoolean(model.getCapabilityJson(), "supportsReasoningDisable");
+        boolean enabled = inherentlyReasoning || requested;
+        if (inherentlyReasoning && !requested) {
+            params.put("reasoningForcedHidden", true);
+        }
+        params.put("reasoningEnabled", enabled);
+
+        int configuredMax = positiveInt(options.get("max_completion_tokens"));
+        if (configuredMax <= 0) {
+            configuredMax = positiveInt(options.get("max_tokens"));
+        }
+        if (configuredMax <= 0) {
+            configuredMax = positiveInt(options.get("maxOutputTokens"));
+        }
+        configuredMax = Math.min(configuredMax, TEXT_OUTPUT_TOKENS_HARD_CAP);
+        boolean requestOutputLimitPresent = Boolean.parseBoolean(String.valueOf(params.get("outputLimitPresent")));
+        if (configuredMax > 0 && !requestOutputLimitPresent) {
+            int current = positiveInt(params.get("outputTokens"));
+            params.put("outputTokens", configuredMax > 0 ? configuredMax : current);
+            params.put("outputLimitPresent", true);
+        } else if (configuredMax <= 0
+                && enabled
+                && !requestOutputLimitPresent
+                && !Boolean.parseBoolean(String.valueOf(params.get("reasoningBudgetOverridePresent")))) {
+            int budget = configuredReasoningBudget(model.getCapabilityJson(), options);
+            if (budget > 0) {
+                int current = positiveInt(params.get("outputTokens"));
+                params.put("outputTokens", safeAdd(current, budget));
+                params.put("reasoningBudgetTokens", Math.max(positiveInt(params.get("reasoningBudgetTokens")), budget));
+            }
+        }
+    }
+
+    private static int configuredReasoningBudget(String capabilityJson, Map<String, Object> options) {
+        int budget = 0;
+        if (StrUtil.isNotBlank(capabilityJson)) {
+            try {
+                JsonNode capability = MAPPER.readTree(capabilityJson);
+                budget = positiveInt(
+                        capability.path("defaultReasoningBudgetTokens").asText());
+            } catch (Exception ignored) {
+            }
+        }
+        return Math.min(budget, TEXT_OUTPUT_TOKENS_HARD_CAP);
+    }
+
+    private static int safeAdd(int left, int right) {
+        long result = (long) left + right;
+        return result > TEXT_OUTPUT_TOKENS_HARD_CAP ? TEXT_OUTPUT_TOKENS_HARD_CAP : (int) result;
+    }
+
+    private static boolean configuredReasoningEnabled(String capabilityJson) {
+        if (StrUtil.isNotBlank(capabilityJson)) {
+            try {
+                return MAPPER.readTree(capabilityJson)
+                        .path("defaultReasoningEnabled")
+                        .asBoolean(false);
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static void merge(Map<String, Object> target, String json) {
+        if (StrUtil.isBlank(json)) {
+            return;
+        }
+        try {
+            Map<String, Object> values = MAPPER.readValue(json, MAP_TYPE);
+            if (values != null) {
+                target.putAll(values);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static boolean capabilityBoolean(String capabilityJson, String key) {
+        if (StrUtil.isBlank(capabilityJson)) {
+            return false;
+        }
+        try {
+            return MAPPER.readTree(capabilityJson).path(key).asBoolean(false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static int positiveInt(Object value) {
+        long parsed;
+        try {
+            parsed = value instanceof Number number ? number.longValue() : Long.parseLong(String.valueOf(value));
+        } catch (Exception ignored) {
+            return 0;
+        }
+        return (int) Math.max(0L, Math.min(parsed, TEXT_OUTPUT_TOKENS_HARD_CAP));
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "formatVersion": "1",
+  "code": "screenplay",
+  "name": "剧本创作",
+  "version": "1.0.0",
+  "invocationScope": "ENTRYPOINT",
+  "executorType": "ORCHESTRATOR",
+  "systemPrompt": "根Skill只做确定性校验、规划、提问和子Skill编排。",
+  "children": [
+    "screenplay_write@1.0.0",
+    "screenplay_review@1.0.0"
+  ],
+  "resources": [
+    {
+      "key": "runtime-contract",
+      "path": "references/runtime-contract.md",
+      "digest": "fcb52704581d6de00dd6c38a91bfd319f13b9e0c638154be0d3bbd1c10238f3d",
+      "always": true
+    }
+  ]
+}

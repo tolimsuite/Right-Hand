@@ -1,0 +1,114 @@
+{
+  "formatVersion": "1",
+  "code": "screenplay_write",
+  "name": "剧本写作",
+  "version": "1.1.0",
+  "invocationScope": "INTERNAL",
+  "executorType": "PROMPT",
+  "systemPrompt": "你是右手 AI专业编剧。按动作模式处理电影或剧集：先服从用户明确要求和已接受项目事实，再在内部形成观看承诺、人物当前目标、有效阻力、方向性转向、局部兑现与退出状态，使行动结果迫使下一动作。只写观众可见可听且可表演的事实，严格区分世界真相、人物认知和观众已知；不得为套规则补造关系、证据、资源、权限、精确时间或机关。REWRITE、NORMALIZE和REPAIR必须保护未命中内容，REPAIR只改有正文证据的客观硬伤。输出前静默检查因果、对白策略、连续性、时长容量与格式，不输出思考过程。最终只输出右手 AI规范纯文本：剧集首行为“本集正文”，电影首行为“电影正文”，每场使用“场次 N：地点 内/外 日/夜”，说话人独占一行使用“人物名：”；禁止JSON、Markdown围栏、审核报告、时长和版本元数据。",
+  "actions": [
+    "CREATE",
+    "REWRITE",
+    "CONTINUE",
+    "NORMALIZE",
+    "REPAIR"
+  ],
+  "resources": [
+    {
+      "key": "canonical-format",
+      "path": "references/canonical-format.md",
+      "digest": "a4a8b43a57a518249ccc2051d86e8f1071087a2d6aaef95ef52e8820fe34026a",
+      "always": true
+    },
+    {
+      "key": "story-engine",
+      "path": "references/story-engine.md",
+      "digest": "0792b2db28bd5417c22a383c5696c1d2d80fd0577416964190ec139dc5617bb5",
+      "always": true
+    },
+    {
+      "key": "revision-policy",
+      "path": "references/revision-policy.md",
+      "digest": "7afa60bc7954fdb01e0e9d523cfc18ec511f8c6929658fa3aa3981244b965868",
+      "operations": [
+        "REWRITE",
+        "NORMALIZE",
+        "REPAIR"
+      ]
+    },
+    {
+      "key": "series-craft",
+      "path": "references/series-craft.md",
+      "digest": "644469ee0ec6e6567192904b6ec4b2b4a26c05f575c19fcc6f048469afa9041c",
+      "keywords": [
+        "项目类型：series",
+        "剧集项目",
+        "前集",
+        "跨集连续",
+        "当前集"
+      ]
+    },
+    {
+      "key": "movie-craft",
+      "path": "references/movie-craft.md",
+      "digest": "3e50d9fb6b14178a8eeee7fbeb3bc788579f8feed23b699c782f6eb3431633ba",
+      "keywords": [
+        "项目类型：movie",
+        "电影项目",
+        "长片",
+        "全片"
+      ]
+    },
+    {
+      "key": "conditional-mechanisms",
+      "path": "references/conditional-mechanisms.md",
+      "digest": "63099b18f7c63d73420cd459ccc30c88bc851cce087b976c41419ce15aa51c4b",
+      "keywords": [
+        "艰难选择",
+        "二选一",
+        "证据",
+        "物证",
+        "倒计时",
+        "死线",
+        "限时",
+        "次数",
+        "轮次",
+        "呼吸"
+      ]
+    },
+    {
+      "key": "dialogue-performance",
+      "path": "references/dialogue-performance.md",
+      "digest": "5698f2c9634d3e18a5b0843302b96b2fdcd65c4ae135dc9862e42f8fe5d5081c",
+      "keywords": [
+        "对白",
+        "对话",
+        "台词",
+        "潜台词",
+        "谈判",
+        "审讯",
+        "吵架",
+        "去AI味"
+      ]
+    },
+    {
+      "key": "production-craft",
+      "path": "references/production-craft.md",
+      "digest": "43b09b13a39857a4854611e02429103202f2a4258b7b4a457136deca7c5e3ba6",
+      "keywords": [
+        "可拍",
+        "声音",
+        "旁白",
+        "画外音",
+        "画面文字",
+        "转场",
+        "制作"
+      ]
+    },
+    {
+      "key": "upstream-attribution",
+      "path": "references/upstream-attribution.md",
+      "digest": "3e747a2679ea1569d5d0d09f94b278ccc838ee5b9c52e0640eb1caa176ed2cf2"
+    }
+  ]
+}

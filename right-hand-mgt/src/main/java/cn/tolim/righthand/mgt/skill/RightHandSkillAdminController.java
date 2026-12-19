@@ -1,0 +1,272 @@
+package cn.tolim.righthand.mgt.skill;
+
+import cn.tolim.righthand.application.core.runtime.dto.GenericRuntimeRequests;
+import cn.tolim.righthand.application.core.runtime.service.GenericRuntimeService;
+import cn.tolim.righthand.application.core.skill.dto.SkillAdminRequests;
+import cn.tolim.righthand.application.core.skill.dto.SkillPackageAdminRequests;
+import cn.tolim.righthand.application.core.skill.service.ISkillAdminService;
+import cn.tolim.righthand.application.core.skill.service.ISkillPackageAdminService;
+import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
+import cn.tolim.righthand.application.core.skill.vo.SkillPackageAdminVO;
+import cn.tolim.righthand.communal.annotation.Log;
+import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.result.AjaxResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/right-hand/skill")
+@RequiredArgsConstructor
+@Tag(name = "Skill 管理")
+public class RightHandSkillAdminController {
+
+    private final ISkillAdminService skillAdminService;
+    private final ISkillPackageAdminService skillPackageAdminService;
+    private final GenericRuntimeService runtime;
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @PostMapping("/draft/try-run")
+    public AjaxResult tryDraft(@Valid @RequestBody GenericRuntimeRequests.DraftTryRun request) {
+        return AjaxResult.success(
+                runtime.tryDraft(request, "SKILL", SecurityUtils.getUserId(), SecurityUtils.getUsername()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:run:list')")
+    @PostMapping("/runtime-run/list")
+    public AjaxResult runtimeRuns(@Valid @RequestBody(required = false) GenericRuntimeRequests.SkillRunPage request) {
+        var page = runtime.adminSkillRuns(request);
+        AjaxResult result = AjaxResult.success();
+        result.put("total", page.getTotal());
+        result.put("data", page.getRecords());
+        return result;
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:run:query')")
+    @PostMapping("/runtime-run/detail")
+    public AjaxResult runtimeRun(@Valid @RequestBody GenericRuntimeRequests.RunId request) {
+        return AjaxResult.success(runtime.adminRun(request.getRunId()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @PostMapping("/create")
+    @Operation(summary = "创建 Skill 稳定身份", description = "skillCode 为 2-64 位 snake_case 编码，以小写字母开头，仅含小写字母、数字和下划线")
+    public AjaxResult create(@Valid @RequestBody SkillAdminRequests.CreateRequest request) {
+        return AjaxResult.success(
+                skillAdminService.createSkill(request, SecurityUtils.getUserId(), SecurityUtils.getUsername(), true));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:list')")
+    @PostMapping("/list")
+    @Operation(summary = "分页查询 Skill 摘要")
+    public AjaxResult list(@Valid @RequestBody(required = false) SkillAdminRequests.PageRequest request) {
+        return page(skillAdminService.pageSkills(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 稳定身份", businessType = BusinessType.UPDATE)
+    @PostMapping("/identity/edit")
+    @Operation(summary = "保存 Skill 稳定身份", description = "只更新名称、说明、图标和总开关，不传输或修改版本包内容")
+    public AjaxResult editIdentity(@Valid @RequestBody SkillAdminRequests.IdentitySaveRequest request) {
+        skillAdminService.updateIdentity(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 状态", businessType = BusinessType.UPDATE)
+    @PostMapping("/status")
+    @Operation(summary = "启用或停用 Skill")
+    public AjaxResult status(@Valid @RequestBody SkillAdminRequests.StatusRequest request) {
+        skillAdminService.updateStatus(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:remove')")
+    @Log(title = "Skill", businessType = BusinessType.DELETE)
+    @PostMapping("/remove")
+    @Operation(summary = "软删除 Skill")
+    public AjaxResult remove(@Valid @RequestBody SkillAdminRequests.DetailRequest request) {
+        skillAdminService.deleteSkill(request.getId(), SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:restore')")
+    @Log(title = "Skill 恢复", businessType = BusinessType.UPDATE)
+    @PostMapping("/restore")
+    @Operation(summary = "恢复已删除 Skill", description = "恢复后固定为停用状态，需人工确认配置后再启用")
+    public AjaxResult restore(@Valid @RequestBody SkillAdminRequests.DetailRequest request) {
+        skillAdminService.restoreSkill(request.getId(), SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/publication/settings")
+    @Operation(summary = "查询用户 Skill 公开配置")
+    public AjaxResult publicationSettings(@RequestBody(required = false) SkillAdminRequests.EmptyRequest request) {
+        return AjaxResult.success(skillAdminService.publicationSettings());
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 公开配置", businessType = BusinessType.UPDATE)
+    @PostMapping("/publication/settings/save")
+    @Operation(summary = "保存用户 Skill 公开配置", description = "关闭后只阻止新的公开与重新发布，不影响现有公开 Skill 的读取")
+    public AjaxResult savePublicationSettings(
+            @Valid @RequestBody SkillAdminRequests.PublicationSettingsRequest request) {
+        skillAdminService.updatePublicationSettings(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 撤回公开", businessType = BusinessType.UPDATE)
+    @PostMapping("/moderation/unpublish")
+    @Operation(summary = "将用户公开 Skill 撤回为私有")
+    public AjaxResult moderateUnpublish(@Valid @RequestBody SkillAdminRequests.ModerateUnpublishRequest request) {
+        skillAdminService.moderateUnpublish(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 封面", businessType = BusinessType.INSERT)
+    @PostMapping("/cover/upload")
+    @Operation(summary = "上传 Skill 封面到对象存储")
+    public AjaxResult uploadCover(@RequestParam("skillId") Long skillId, @RequestParam("file") MultipartFile file) {
+        return AjaxResult.success(skillAdminService.uploadCover(
+                skillId, file, SecurityUtils.getUserId(), SecurityUtils.getUsername(), true));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/model/options")
+    @Operation(summary = "查询可选文本模型", description = "返回模型编码、名称、Logo、服务商、启停状态、结构化能力和价格；停用旧引用仍可识别但禁止新选")
+    public AjaxResult modelOptions(@RequestBody(required = false) SkillAdminRequests.EmptyRequest request) {
+        return AjaxResult.success(skillAdminService.listTextModelOptions());
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/version/list")
+    @Operation(summary = "查询 Skill 不可变版本列表")
+    public AjaxResult versions(@Valid @RequestBody SkillPackageAdminRequests.VersionPageRequest request) {
+        SkillPackageAdminVO.VersionPageResult versionPage = skillPackageAdminService.listVersions(request);
+        AjaxResult result = page(versionPage);
+        result.put("currentVersionId", versionPage.getCurrentVersionId());
+        return result;
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/version/detail")
+    @Operation(summary = "查询 Skill 不可变版本详情")
+    public AjaxResult versionDetail(@Valid @RequestBody SkillPackageAdminRequests.VersionRequest request) {
+        return AjaxResult.success(skillPackageAdminService.getVersion(request.getId()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/dependency/options")
+    @Operation(summary = "分页查询可固定的子 Skill")
+    public AjaxResult dependencyOptions(
+            @Valid @RequestBody SkillPackageAdminRequests.DependencySkillPageRequest request) {
+        return page(skillPackageAdminService.listDependencyOptions(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/dependency/version/options")
+    @Operation(summary = "分页查询可固定的子 Skill 版本")
+    public AjaxResult dependencyVersionOptions(
+            @Valid @RequestBody SkillPackageAdminRequests.DependencyVersionPageRequest request) {
+        return page(skillPackageAdminService.listDependencyVersionOptions(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/dependency/labels")
+    @Operation(summary = "批量查询已选子 Skill 版本标签")
+    public AjaxResult dependencyLabels(@Valid @RequestBody SkillPackageAdminRequests.DependencyLabelRequest request) {
+        return AjaxResult.success(skillPackageAdminService.listDependencyLabels(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query')")
+    @PostMapping("/draft/detail")
+    @Operation(summary = "查询当前管理员的 Skill 草稿", description = "没有草稿时按当前版本返回只读种子；尚无当前版本时按稳定身份起草，不产生数据库写入")
+    public AjaxResult draftDetail(@Valid @RequestBody SkillPackageAdminRequests.DraftRequest request) {
+        return AjaxResult.success(skillPackageAdminService.getDraft(
+                request.getSkillId(), request.getBaseVersionId(), SecurityUtils.getUserId()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 草稿", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
+    @PostMapping("/draft/save")
+    @Operation(summary = "保存 Skill 草稿", description = "仅保存草稿，不改变当前运行版本")
+    public AjaxResult saveDraft(@Valid @RequestBody SkillPackageAdminRequests.DraftSaveRequest request) {
+        return AjaxResult.success(
+                skillPackageAdminService.saveDraft(request, SecurityUtils.getUserId(), SecurityUtils.getUsername()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @PostMapping("/draft/validate")
+    @Operation(summary = "校验 Skill 草稿", description = "只读校验，不保存、不发布")
+    public AjaxResult validateDraft(@Valid @RequestBody SkillPackageAdminRequests.DraftValidateRequest request) {
+        return AjaxResult.success(skillPackageAdminService.validateDraft(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @Log(
+            title = "Skill 草稿放弃",
+            businessType = BusinessType.UPDATE,
+            isSaveRequestData = false,
+            isSaveResponseData = false)
+    @PostMapping("/draft/discard")
+    @Operation(summary = "放弃 Skill 草稿", description = "释放当前活动草稿，可重新从任意历史版本起草")
+    public AjaxResult discardDraft(@Valid @RequestBody SkillPackageAdminRequests.DraftDiscardRequest request) {
+        skillPackageAdminService.discard(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @Log(
+            title = "Skill 版本发布",
+            businessType = BusinessType.INSERT,
+            isSaveRequestData = false,
+            isSaveResponseData = false)
+    @PostMapping("/draft/publish")
+    @Operation(summary = "发布 Skill 不可变版本", description = "发布后不自动切换当前版本，避免草稿误操作影响运行")
+    public AjaxResult publishDraft(@Valid @RequestBody SkillPackageAdminRequests.DraftPublishRequest request) {
+        return AjaxResult.success(
+                skillPackageAdminService.publish(request, SecurityUtils.getUserId(), SecurityUtils.getUsername()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:query') and @ss.hasPermi('right-hand:skill:edit')")
+    @Log(title = "Skill 版本切换", businessType = BusinessType.UPDATE)
+    @PostMapping("/version/activate")
+    @Operation(summary = "切换 Skill 当前运行版本")
+    public AjaxResult activateVersion(@Valid @RequestBody SkillPackageAdminRequests.VersionActivateRequest request) {
+        skillPackageAdminService.activate(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        return AjaxResult.success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:run:list')")
+    @PostMapping("/run/list")
+    @Operation(summary = "分页查询 Skill Run 审计摘要")
+    public AjaxResult runs(@Valid @RequestBody(required = false) SkillAdminRequests.RunPageRequest request) {
+        return page(skillAdminService.pageRuns(request));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:skill:run:query')")
+    @PostMapping("/run/detail")
+    @Operation(summary = "查询 Skill Run 详情")
+    public AjaxResult runDetail(@Valid @RequestBody SkillAdminRequests.DetailRequest request) {
+        return AjaxResult.success(skillAdminService.getRun(request.getId()));
+    }
+
+    private static AjaxResult page(SkillAdminVO.PageResult<?> page) {
+        AjaxResult result = AjaxResult.success();
+        result.put("total", page.getTotal());
+        result.put("data", page.getData());
+        return result;
+    }
+}

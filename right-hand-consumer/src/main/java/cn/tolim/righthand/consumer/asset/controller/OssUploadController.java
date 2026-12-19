@@ -1,0 +1,41 @@
+package cn.tolim.righthand.consumer.asset.controller;
+
+import cn.tolim.righthand.application.core.platform.domain.dto.OssUploadResponse;
+import cn.tolim.righthand.application.core.platform.service.IOssBusinessService;
+import cn.tolim.righthand.support.result.AjaxResult;
+import jakarta.annotation.Resource;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/user/oss")
+public class OssUploadController {
+    @Resource
+    private IOssBusinessService ossBusinessService;
+
+    @PostMapping("/upload")
+    public AjaxResult upload(
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam(value = "customDir", required = false) String customDir) {
+        try {
+            List<OssUploadResponse> responses = ossBusinessService.uploadList(files, customDir);
+
+            AjaxResult ajax = AjaxResult.success("上传成功");
+            ajax.put("data", responses);
+            ajax.put("count", responses.size());
+            return ajax;
+        } catch (RuntimeException e) {
+            log.error("统一上传失败：{}", e.getMessage(), e);
+            return AjaxResult.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("统一上传失败：{}", e.getMessage(), e);
+            return AjaxResult.error("上传失败，请重试");
+        }
+    }
+}

@@ -1,0 +1,563 @@
+package cn.tolim.righthand.application.core.voice.service;
+
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.SecureUtil;
+import cn.tolim.righthand.application.core.billing.service.BillingPreHoldCalculationService;
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
+import cn.tolim.righthand.application.core.media.dto.MediaTaskResponse;
+import cn.tolim.righthand.application.core.media.dto.PreparedMediaBillingInput;
+import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
+import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
+import cn.tolim.righthand.application.core.media.util.TrustedMediaProbe;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
+import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
+import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
+import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
+import cn.tolim.righthand.application.core.platform.service.IRightHandAiVoiceLibraryService;
+import cn.tolim.righthand.application.core.service.IAiModelConfigService;
+import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryUpsertRequest;
+import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchPublishRequest;
+import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchRequest;
+import cn.tolim.righthand.support.exception.ServiceException;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class VoiceWorkbenchService {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String PREFIX = "right-hand:voice-workbench:";
+    private static final String MIMO_PROTOCOL = "tokendance:openai:chat-completions";
+    private static final String MIMO_CLONE = "mimo-v2.5-tts-voiceclone";
+    private static final String MIMO_DESIGN = "mimo-v2.5-tts-voicedesign";
+    private static final Set<String> TTS = Set.of("tokendance:ark:tts", "tokendance:ark:tts_ws");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final IRightHandAiModelService models;
+    private final IRightHandAiProviderService providers;
+    private final IAiModelConfigService configs;
+    private final MediaBillingQuotePreparer preparer;
+    private final BillingPreHoldCalculationService calculation;
+    private final IMediaGenerationService media;
+    private final RightHandMediaTaskMapper tasks;
+    private final StringRedisTemplate redis;
+    private final TrustedMediaProbe probe;
+    private final IRightHandAiVoiceLibraryService voices;
+    private final IVoiceLibraryBusinessService voiceBusiness;
+    private final VoiceReferenceSampleService referenceSamples;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private cn.tolim.righthand.application.core.model.definition.ModelDefinitionService modelDefinitions;
+
+    public Map<String, Object> capabilities(Long modelId) {
+        RightHandAiModel model = requireModel(modelId, false);
+        RightHandAiModel synthesis = modelDefinitions.project(model, "audio");
+        String protocol = StrUtil.blankToDefault(synthesis == null ? model.getProtocol() : synthesis.getProtocol(), "");
+        boolean mimo = MIMO_PROTOCOL.equals(protocol);
+        List<Map<String, Object>> operations = List.of(
+                operation(
+                        "SYNTHESIZE",
+                        TTS.contains(protocol) || mimo && "mimo-v2.5-tts".equals(model.getRealModelCode()),
+                        9999,
+                        false,
+                        mimo),
+                operation("REFERENCE_CLONE", mimo && MIMO_CLONE.equals(model.getRealModelCode()), 9999, true, true),
+                operation("DESIGN", mimo && MIMO_DESIGN.equals(model.getRealModelCode()), 9999, false, true));
+        String targetRealModel =
+                mimo && (MIMO_DESIGN.equals(model.getRealModelCode()) || MIMO_CLONE.equals(model.getRealModelCode()))
+                        ? MIMO_CLONE
+                        : model.getRealModelCode();
+        Set<String> targetProtocols = mimo ? Set.of(MIMO_PROTOCOL) : TTS;
+        List<Long> publishTargets = models
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
+                        .eq(RightHandAiModel::getProviderId, model.getProviderId())
+                        .eq(RightHandAiModel::getRealModelCode, targetRealModel)
+                        .eq(RightHandAiModel::getModelType, "AUDIO")
+                        .eq(RightHandAiModel::getStatus, "0")
+                        .eq(RightHandAiModel::getDelFlag, "0"))
+                .stream()
+                .map(candidate ->
+                        modelDefinitions.definitions(candidate.getId()).isEmpty()
+                                ? candidate
+                                : modelDefinitions.project(candidate, "audio"))
+                .filter(candidate -> candidate != null && targetProtocols.contains(candidate.getProtocol()))
+                .map(RightHandAiModel::getId)
+                .toList();
+        operations.forEach(item -> item.put(
+                "publishTargetModelIds", Boolean.TRUE.equals(item.get("canPublish")) ? publishTargets : List.of()));
+        for (Map<String, Object> item : operations) {
+            if (!Boolean.TRUE.equals(item.get("supported")) || !"SYNTHESIZE".equals(item.get("operation"))) continue;
+            if (protocol.startsWith("tokendance:ark:")) {
+                item.put("audioFormats", List.of("mp3", "wav", "pcm", "ogg_opus"));
+                item.put("sampleRates", List.of(8000, 16000, 22050, 24000, 32000, 44100, 48000));
+                item.put("optionalFields", List.of("audioFormat", "sampleRate", "speechRate", "loudnessRate", "pitch"));
+            }
+        }
+        return Map.of(
+                "modelId",
+                modelId,
+                "providerId",
+                model.getProviderId(),
+                "realModelCode",
+                StrUtil.blankToDefault(model.getRealModelCode(), ""),
+                "payer",
+                "SITE_OWNER",
+                "operations",
+                operations,
+                "notice",
+                "费用由站长在供应商账户承担，不扣网站用户积分");
+    }
+
+    public Map<String, Object> quote(VoiceWorkbenchRequest request, Long adminId) {
+        RightHandAiModel model = requireModel(request.getModelId(), true);
+        MediaAudioGenerateRequest audio = audio(request, model, adminId);
+        PreparedMediaBillingInput prepared = preparer.prepareAudioBilling(audio);
+        var result = calculation.calculate(prepared.modelConfig(), prepared.billingInput());
+        if (!result.isMatched()
+                || result.getSnapshot() == null
+                || result.getSnapshot().getBaseAmount() == null) {
+            return Map.of("pricingStatus", "MISSING", "payer", "SITE_OWNER", "currency", "CNY", "breakdown", List.of());
+        }
+        BigDecimal cost = result.getSnapshot().getBaseAmount();
+        String ref = UUID.randomUUID().toString();
+        ObjectNode saved = JSON.createObjectNode();
+        saved.put("adminId", adminId);
+        saved.put("modelId", model.getId());
+        saved.put("configVersion", model.getConfigVersion() == null ? 0 : model.getConfigVersion());
+        saved.put("configHash", configurationHash(prepared.modelConfig()));
+        saved.put("requestHash", hash(audio));
+        saved.put("cost", cost);
+        redis.opsForValue().set(PREFIX + "quote:" + ref, saved.toString(), Duration.ofMinutes(10));
+        return Map.of(
+                "quoteRef",
+                ref,
+                "pricingStatus",
+                cost.signum() == 0 ? "FREE" : "READY",
+                "currency",
+                "CNY",
+                "totalCost",
+                cost,
+                "payer",
+                "SITE_OWNER",
+                "expiresAt",
+                LocalDateTime.now().plusMinutes(10).format(TIME),
+                "breakdown",
+                List.of(Map.of("label", "模型调用成本", "amount", cost)));
+    }
+
+    public Map<String, Object> create(VoiceWorkbenchRequest request, Long adminId) {
+        requireAdmin(adminId);
+        if (!request.isChargeConfirmed() || !request.isRightsConfirmed()) throw new ServiceException("请确认授权与费用");
+        if (request.getIdempotencyKey() == null || !request.getIdempotencyKey().matches("[A-Za-z0-9_-]{16,128}")) {
+            throw new ServiceException("请求标识无效");
+        }
+        String actionKey = PREFIX + "create:" + adminId + ":" + request.getIdempotencyKey();
+        String fingerprint = hashRequest(request);
+        String prior = redis.opsForValue().get(actionKey);
+        if (prior != null) return existingCreate(prior, fingerprint, adminId);
+        RightHandAiModel model = requireModel(request.getModelId(), true);
+        MediaAudioGenerateRequest audio = audio(request, model, adminId);
+        PreparedMediaBillingInput prepared = preparer.prepareAudioBilling(audio);
+        JsonNode quote =
+                read(redis.opsForValue().get(PREFIX + "quote:" + StrUtil.blankToDefault(request.getQuoteRef(), "")));
+        if (quote.path("adminId").asLong() != adminId
+                || quote.path("modelId").asLong() != model.getId()
+                || quote.path("configVersion").asLong(-1)
+                        != (model.getConfigVersion() == null ? 0 : model.getConfigVersion())
+                || !hash(audio).equals(quote.path("requestHash").asText())) throw new ServiceException("请重新确认报价");
+        if (!configurationHash(prepared.modelConfig())
+                .equals(quote.path("configHash").asText())) throw new ServiceException("配置已变请重报价");
+        audio.setExpectedModelConfigurationHash(quote.path("configHash").asText());
+        ObjectNode state =
+                JSON.createObjectNode().put("fingerprint", fingerprint).put("state", "STARTED");
+        if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(actionKey, state.toString(), Duration.ofDays(7)))) {
+            return existingCreate(redis.opsForValue().get(actionKey), fingerprint, adminId);
+        }
+        if (!Boolean.TRUE.equals(redis.opsForValue()
+                .setIfAbsent(PREFIX + "consumed:" + request.getQuoteRef(), actionKey, Duration.ofDays(7)))) {
+            throw new ServiceException("报价已使用");
+        }
+        MediaTaskResponse task = media.generateOperatorAudio(audio, adminId);
+        state.put("state", "CREATED").put("taskId", task.getTaskId());
+        redis.opsForValue().set(actionKey, state.toString(), Duration.ofDays(7));
+        return task(task.getTaskId(), adminId);
+    }
+
+    public Map<String, Object> task(Long taskId, Long adminId) {
+        RightHandMediaTask task = requireTask(taskId, adminId);
+        JsonNode input = read(task.getRequestJson());
+        JsonNode billing = read(task.getBillingSnapshotJson());
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("taskId", taskId);
+        String realModel =
+                read(task.getProviderRouteSnapshotJson()).path("realModelCode").asText();
+        result.put(
+                "operation",
+                MIMO_DESIGN.equals(realModel)
+                        ? "DESIGN"
+                        : MIMO_CLONE.equals(realModel) ? "REFERENCE_CLONE" : "SYNTHESIZE");
+        result.put("status", task.getStatus());
+        result.put("progress", "SUCCEEDED".equals(task.getStatus()) ? 100 : 0);
+        result.put(
+                "result",
+                Map.of(
+                        "voiceCode",
+                        input.path("voiceCode").asText(),
+                        "audioUrl",
+                        StrUtil.blankToDefault(task.getOssUrl(), "")));
+        result.put(
+                "quotedCost",
+                billing.path("providerEstimatedCostCny").isNumber()
+                        ? billing.path("providerEstimatedCostCny").decimalValue()
+                        : null);
+        result.put(
+                "finalCost",
+                billing.path("providerActualCostCny").isNumber()
+                        ? billing.path("providerActualCostCny").decimalValue()
+                        : null);
+        result.put("failureReason", StrUtil.blankToDefault(task.getErrorMessage(), ""));
+        result.put("payer", "SITE_OWNER");
+        return result;
+    }
+
+    public Map<String, Object> upload(Long modelId, MultipartFile file, boolean rightsConfirmed, Long adminId) {
+        requireAdmin(adminId);
+        RightHandAiModel model = requireModel(modelId, true);
+        if (!modelDefinitions.definitions(model.getId()).isEmpty()) model = operationModel(model);
+        boolean mimo = MIMO_PROTOCOL.equals(model.getProtocol()) && MIMO_CLONE.equals(model.getRealModelCode());
+        if (!rightsConfirmed) throw new ServiceException("请确认样本授权");
+        if (!mimo) throw new ServiceException("音色操作未接通");
+        if (file == null || file.isEmpty() || file.getSize() > VoiceReferenceSampleService.MAX_SAMPLE_BYTES)
+            throw new ServiceException("样本大小超限");
+        try {
+            byte[] bytes = file.getBytes();
+            TrustedMediaProbe.Metadata metadata = probe.audio(bytes);
+            String format = metadata.format();
+            String extension = format.contains("mp3") ? "mp3" : format.equals("wav") ? "wav" : null;
+            if (extension == null) throw new ServiceException("样本规格不支持");
+            AiModelConfigVo config = configs.selectByModelId(modelId);
+            String storedUrl = cn.tolim.righthand.communal.oss.factory.OssFactory.instance()
+                    .uploadSuffix(bytes, "." + extension, "audio/" + extension)
+                    .getUrl();
+            String ref = UUID.randomUUID().toString();
+            ObjectNode stored = JSON.createObjectNode()
+                    .put("adminId", adminId)
+                    .put("modelId", modelId)
+                    .put("credentialVersion", config.getCredentialVersion())
+                    .put("sampleUrl", storedUrl);
+            redis.opsForValue().set(PREFIX + "sample:" + ref, stored.toString(), Duration.ofHours(1));
+            return Map.of(
+                    "fileId",
+                    ref,
+                    "name",
+                    "sample." + extension,
+                    "mime",
+                    "audio/" + extension,
+                    "sizeBytes",
+                    metadata.sizeBytes(),
+                    "durationMs",
+                    metadata.durationMs(),
+                    "sampleRate",
+                    metadata.sampleRate(),
+                    "channels",
+                    metadata.channels(),
+                    "verified",
+                    true);
+        } catch (ServiceException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            log.info("后台音色样本上传失败: modelId={}, cause={}", modelId, ex.getClass().getSimpleName());
+            throw new ServiceException("样本上传失败");
+        }
+    }
+
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> publish(VoiceWorkbenchPublishRequest request, Long adminId) {
+        RightHandMediaTask task = requireTask(request.getTaskId(), adminId);
+        if (!"SUCCEEDED".equals(task.getStatus()) || StrUtil.isBlank(task.getOssUrl()))
+            throw new ServiceException("请等待样本持久化");
+        if (!Set.of("DRAFT", "PUBLISHED").contains(request.getPublishStatus())) throw new ServiceException("发布状态无效");
+        JsonNode route = read(task.getProviderRouteSnapshotJson());
+        if (!route.hasNonNull("providerId") || !route.hasNonNull("realModelCode") || !route.hasNonNull("protocol"))
+            throw new ServiceException("任务路由不可用");
+        RightHandAiModel source = new RightHandAiModel();
+        source.setProviderId(route.path("providerId").longValue());
+        source.setRealModelCode(route.path("realModelCode").asText());
+        source.setProtocol(route.path("protocol").asText());
+        boolean referenceResult = MIMO_PROTOCOL.equals(source.getProtocol())
+                && (MIMO_DESIGN.equals(source.getRealModelCode()) || MIMO_CLONE.equals(source.getRealModelCode()));
+        if (!referenceResult) throw new ServiceException("配音试听不能发布为新音色");
+        String targetRealModel = MIMO_CLONE;
+        Set<String> targetProtocols = Set.of(MIMO_PROTOCOL);
+        var sample = referenceSamples.fetch(task.getOssUrl());
+        var metadata = probe.audio(sample.bytes());
+        if (!Set.of("wav", "mp3").contains(metadata.format())) throw new ServiceException("请使用可复用格式");
+        RightHandAiModel target;
+        if (request.getTargetModelId() != null) target = requireModel(request.getTargetModelId(), true);
+        else {
+            List<RightHandAiModel> candidates = models.list(Wrappers.<RightHandAiModel>lambdaQuery()
+                    .eq(RightHandAiModel::getProviderId, source.getProviderId())
+                    .eq(RightHandAiModel::getRealModelCode, targetRealModel)
+                    .in(RightHandAiModel::getProtocol, targetProtocols)
+                    .eq(RightHandAiModel::getStatus, "0")
+                    .eq(RightHandAiModel::getDelFlag, "0"));
+            if (candidates.size() != 1) throw new ServiceException("请选择配音模型");
+            target = candidates.get(0);
+        }
+        if (!targetProtocols.contains(target.getProtocol())
+                || !Objects.equals(target.getProviderId(), source.getProviderId())
+                || !Objects.equals(target.getRealModelCode(), targetRealModel)) throw new ServiceException("音色模型不匹配");
+        target = models.getOne(
+                Wrappers.<RightHandAiModel>lambdaQuery()
+                        .eq(RightHandAiModel::getId, target.getId())
+                        .last("FOR UPDATE"),
+                false);
+        if (target == null
+                || !"0".equals(target.getStatus())
+                || !"0".equals(target.getDelFlag())
+                || !"audio".equalsIgnoreCase(target.getModelType())
+                || !targetProtocols.contains(target.getProtocol())
+                || !Objects.equals(target.getProviderId(), source.getProviderId())
+                || !Objects.equals(target.getRealModelCode(), targetRealModel)) throw new ServiceException("音色模型配置已变化");
+        JsonNode input = read(task.getRequestJson());
+        String voiceCode = input.path("voiceCode").asText();
+        RightHandAiVoiceLibrary existing = voices.getOne(
+                Wrappers.<RightHandAiVoiceLibrary>lambdaQuery()
+                        .eq(RightHandAiVoiceLibrary::getModelId, target.getId())
+                        .eq(RightHandAiVoiceLibrary::getVoiceCode, voiceCode)
+                        .last("limit 1"),
+                false);
+        if (existing != null
+                && (!Objects.equals(existing.getSampleUrl(), task.getOssUrl()) || !"0".equals(existing.getDelFlag()))) {
+            throw new ServiceException("音色编码已存在");
+        }
+        VoiceLibraryUpsertRequest upsert = new VoiceLibraryUpsertRequest();
+        upsert.setModelId(target.getId());
+        upsert.setVoiceCode(voiceCode);
+        upsert.setVoiceName(request.getName());
+        upsert.setSampleUrl(task.getOssUrl());
+        upsert.setSampleText(
+                input.path("ttsText").asText().length() <= 500
+                        ? input.path("ttsText").asText()
+                        : null);
+        upsert.setLanguage(request.getLanguage());
+        upsert.setGender(request.getGender());
+        upsert.setAgeRange(request.getAgeRange());
+        upsert.setStatus("PUBLISHED".equals(request.getPublishStatus()) ? "0" : "1");
+        upsert.setAudioFormat(input.path("audioFormat").asText("mp3"));
+        Long id;
+        if (existing == null) id = voiceBusiness.createVoice(upsert);
+        else {
+            RightHandAiVoiceLibrary update = new RightHandAiVoiceLibrary();
+            update.setId(existing.getId());
+            update.setVoiceName(request.getName());
+            update.setLanguage(request.getLanguage());
+            update.setGender(request.getGender());
+            update.setAgeRange(request.getAgeRange());
+            update.setStatus(upsert.getStatus());
+            update.setUpdateBy(cn.tolim.righthand.communal.utils.SecurityUtils.getUsername());
+            update.setUpdateTime(new java.util.Date());
+            voices.updateRightHandAiVoiceLibrary(update);
+            id = existing.getId();
+        }
+        return Map.of("voiceId", id, "status", request.getPublishStatus());
+    }
+
+    private MediaAudioGenerateRequest audio(VoiceWorkbenchRequest request, RightHandAiModel model, Long adminId) {
+        requireAdmin(adminId);
+        model = operationModel(model);
+        if (!request.isRightsConfirmed()) throw new ServiceException("请确认音色授权");
+        boolean mimo = MIMO_PROTOCOL.equals(model.getProtocol());
+        boolean reference =
+                "REFERENCE_CLONE".equals(request.getOperation()) && mimo && MIMO_CLONE.equals(model.getRealModelCode());
+        boolean design =
+                "DESIGN".equals(request.getOperation()) && mimo && MIMO_DESIGN.equals(model.getRealModelCode());
+        boolean synth = "SYNTHESIZE".equals(request.getOperation())
+                && (TTS.contains(model.getProtocol()) || mimo && "mimo-v2.5-tts".equals(model.getRealModelCode()));
+        if (!synth && !reference && !design) throw new ServiceException("音色操作未接通");
+        if (!mimo && StrUtil.isNotBlank(request.getDescription())
+                || (synth || design) && StrUtil.isNotBlank(request.getSourceFileId()))
+            throw new ServiceException("音色参数不支持");
+        if (design && StrUtil.isBlank(request.getDescription())) throw new ServiceException("请填写音色描述");
+        if (!design && Boolean.TRUE.equals(request.getOptimizeTextPreview())) throw new ServiceException("文本优化不支持");
+        MediaAudioGenerateRequest audio = new MediaAudioGenerateRequest();
+        audio.setModelName(model.getModelCode());
+        audio.setCapabilityCode(model.getSelectedCapabilityCode());
+        audio.setUserId(-adminId);
+        audio.setTtsText(request.getText());
+        audio.setVoiceCode(request.getVoiceCode());
+        if ((design || reference) && StrUtil.isBlank(audio.getVoiceCode())) {
+            audio.setVoiceCode("voice_"
+                    + SecureUtil.sha256(adminId + ":" + model.getId() + ":" + hashRequest(request))
+                            .substring(0, 24));
+        }
+        if (mimo && synth && StrUtil.isBlank(audio.getVoiceCode())) audio.setVoiceCode("mimo_default");
+        audio.setAudioFormat(request.getAudioFormat());
+        if (mimo && StrUtil.isBlank(audio.getAudioFormat())) audio.setAudioFormat("wav");
+        audio.setSampleRate(request.getSampleRate());
+        audio.setSpeechRate(request.getSpeechRate());
+        audio.setLoudnessRate(request.getLoudnessRate());
+        audio.setPitch(request.getPitch());
+        audio.setEmotion(request.getEmotion());
+        if (mimo && StrUtil.isNotBlank(request.getDescription()))
+            audio.setOptions(new LinkedHashMap<>(Map.of("voiceInstruction", request.getDescription())));
+        if (design && request.getOptimizeTextPreview() != null) {
+            Map<String, Object> options =
+                    new LinkedHashMap<>(audio.getOptions() == null ? Map.of() : audio.getOptions());
+            options.put("optimizeTextPreview", request.getOptimizeTextPreview());
+            audio.setOptions(options);
+        }
+        if (reference) {
+            JsonNode sample = read(redis.opsForValue()
+                    .get(PREFIX + "sample:" + StrUtil.blankToDefault(request.getSourceFileId(), "")));
+            AiModelConfigVo config = configs.selectByModelId(model.getId());
+            if (sample.path("adminId").asLong() != adminId
+                    || sample.path("modelId").asLong() != model.getId()
+                    || sample.path("credentialVersion").asInt(-1) != config.getCredentialVersion())
+                throw new ServiceException("请重新上传样本");
+            audio.setTrustedReferenceSampleUrl(sample.path("sampleUrl").asText());
+        }
+        return audio;
+    }
+
+    private RightHandAiModel operationModel(RightHandAiModel model) {
+        if (modelDefinitions.definitions(model.getId()).isEmpty()) return model;
+        RightHandAiModel selected = modelDefinitions.project(model, "audio");
+        if (selected == null) throw new ServiceException("模型未启用此音色能力");
+        return selected;
+    }
+
+    private RightHandAiModel requireModel(Long id, boolean enabled) {
+        RightHandAiModel model = id == null ? null : models.getById(id);
+        if (model == null
+                || !"0".equals(model.getDelFlag())
+                || !"audio".equalsIgnoreCase(model.getModelType())
+                || (enabled && !"0".equals(model.getStatus()))) throw new ServiceException("配音模型不可用");
+        var provider = providers.getById(model.getProviderId());
+        if (provider == null || !"tokendance".equalsIgnoreCase(provider.getProviderCode()))
+            throw new ServiceException("音色协议尚未接通");
+        return model;
+    }
+
+    private RightHandMediaTask requireTask(Long id, Long adminId) {
+        requireAdmin(adminId);
+        RightHandMediaTask task = id == null ? null : tasks.selectById(id);
+        if (task == null
+                || !Objects.equals(task.getUserId(), -adminId)
+                || !"operator_voice".equals(task.getBizTaskType())
+                || !"PROVIDER"
+                        .equals(read(task.getBillingSnapshotJson())
+                                .path("payerType")
+                                .asText())) throw new ServiceException("音色任务不存在");
+        return task;
+    }
+
+    private Map<String, Object> existingCreate(String json, String fingerprint, Long adminId) {
+        JsonNode state = read(json);
+        if (!fingerprint.equals(state.path("fingerprint").asText())) throw new ServiceException("请求标识已被使用");
+        if (state.hasNonNull("taskId")) return task(state.path("taskId").longValue(), adminId);
+        throw new ServiceException("任务提交待确认");
+    }
+
+    private Map<String, Object> operation(String value, boolean enabled, int textLimit, boolean sample, boolean mimo) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("operation", value);
+        result.put("supported", enabled);
+        result.put("canPublish", enabled && !"SYNTHESIZE".equals(value));
+        result.put("disabledReason", enabled ? "" : "当前协议尚未核验接通");
+        result.put(
+                "requiredFields",
+                "DESIGN".equals(value)
+                        ? List.of("description", "text")
+                        : "REFERENCE_CLONE".equals(value)
+                                ? List.of("text", "sourceFileId")
+                                : sample ? List.of("voiceCode", "text", "sourceFileId") : List.of("voiceCode", "text"));
+        result.put(
+                "optionalFields",
+                mimo
+                        ? List.of("description", "audioFormat")
+                        : sample
+                                ? List.of()
+                                : List.of(
+                                        "audioFormat", "sampleRate", "speechRate", "loudnessRate", "pitch", "emotion"));
+        if ("DESIGN".equals(value)) result.put("optionalFields", List.of("audioFormat", "optimizeTextPreview"));
+        result.put("textLimit", textLimit);
+        result.put(
+                "sampleLimit",
+                mimo
+                        ? Map.of(
+                                "maxBytes",
+                                VoiceReferenceSampleService.MAX_SAMPLE_BYTES,
+                                "maxEncodedBytes",
+                                10 * 1024 * 1024,
+                                "formats",
+                                List.of("mp3", "wav"))
+                        : Map.of(
+                                "minDurationMs",
+                                10000,
+                                "maxDurationMs",
+                                300000,
+                                "maxBytes",
+                                VoiceReferenceSampleService.MAX_SAMPLE_BYTES,
+                                "minSampleRate",
+                                16000,
+                                "channels",
+                                1,
+                                "formats",
+                                List.of("mp3", "wav", "m4a")));
+        result.put(
+                "audioFormats", mimo ? List.of("wav", "mp3", "pcm") : sample ? List.of("mp3") : List.of("mp3", "wav"));
+        result.put("sampleRates", mimo || sample ? List.of() : List.of(16000, 22050, 24000, 32000, 44100));
+        return result;
+    }
+
+    private static void requireAdmin(Long id) {
+        if (id == null || id <= 0) throw new ServiceException("管理员身份无效");
+    }
+
+    private static JsonNode read(String json) {
+        try {
+            return StrUtil.isBlank(json) ? JSON.createObjectNode() : JSON.readTree(json);
+        } catch (Exception ex) {
+            throw new ServiceException("音色配置无效");
+        }
+    }
+
+    private static String hash(Object value) {
+        try {
+            return SecureUtil.sha256(JSON.writeValueAsString(value));
+        } catch (Exception ex) {
+            throw new ServiceException("音色参数无效");
+        }
+    }
+
+    private static String hashRequest(VoiceWorkbenchRequest request) {
+        ObjectNode value = JSON.valueToTree(request);
+        value.remove(List.of("quoteRef", "chargeConfirmed", "idempotencyKey"));
+        return hash(value);
+    }
+
+    private static String configurationHash(AiModelConfigVo config) {
+        return cn.tolim.righthand.application.core.model.ModelConfigurationFingerprint.of(config);
+    }
+}

@@ -1,0 +1,319 @@
+package cn.tolim.righthand.application.core.model.definition;
+
+import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiBusinessModelBinding;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelCapability;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelFuncConfig;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelProtocolBinding;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
+import cn.tolim.righthand.application.core.platform.mapper.RightHandAiBusinessModelBindingMapper;
+import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelCapabilityMapper;
+import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
+import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
+import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.exception.ServiceException;
+import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ModelBusinessBindingService {
+    private static final String PROTOCOL_BINDING = "_protocolBinding";
+
+    public static String protocolBinding(String json) {
+        var defaults = json == null || json.isBlank() ? null : JSON.parseObject(json);
+        return defaults == null ? null : defaults.getString(PROTOCOL_BINDING);
+    }
+
+    static String withProtocolBinding(String json, String code) {
+        var defaults = json == null || json.isBlank() ? new com.alibaba.fastjson2.JSONObject() : JSON.parseObject(json);
+        defaults.put(PROTOCOL_BINDING, code);
+        return defaults.toJSONString();
+    }
+
+    static String parameterDefaults(String json) {
+        if (protocolBinding(json) == null) return json;
+        var defaults = JSON.parseObject(json);
+        defaults.remove(PROTOCOL_BINDING);
+        return defaults.isEmpty() ? null : defaults.toJSONString();
+    }
+
+    private static final Set<String> INPUT_ADAPTIVE_IMAGE_FUNCTIONS = Set.of(
+            "main_character_image", "main_scene_image", "main_prop_image", "main_storyboard_image", "image_edit");
+
+    private final RightHandAiBusinessModelBindingMapper bindings;
+    private final RightHandAiModelCapabilityMapper capabilities;
+    private final cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelProtocolBindingMapper routes;
+    private final IRightHandAiModelService models;
+    private final IRightHandAiModelFuncConfigService functions;
+    private final IAiOrchestrationService orchestration;
+    private final ModelFunctionBindingReconciler reconciler;
+
+    public List<RightHandAiBusinessModelBinding> forModel(Long modelId) {
+        return bindings.selectList(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
+                .eq(RightHandAiBusinessModelBinding::getModelId, modelId)
+                .orderByAsc(RightHandAiBusinessModelBinding::getSortOrder));
+    }
+
+    void removeMigratedModelBindings(Long retiredModelId) {
+        bindings.delete(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
+                .eq(RightHandAiBusinessModelBinding::getModelId, retiredModelId));
+    }
+
+    public List<RightHandAiBusinessModelBinding> forFunction(String funcCode) {
+        return bindings.selectList(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
+                .eq(RightHandAiBusinessModelBinding::getFuncCode, funcCode)
+                .orderByAsc(RightHandAiBusinessModelBinding::getSortOrder));
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int saveFunction(RightHandAiModelFuncConfig function, boolean creating, String actor) {
+        if (!creating) {
+            var current = functions.getOne(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                    .eq(RightHandAiModelFuncConfig::getId, function.getId())
+                    .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                    .last("FOR UPDATE"));
+            if (current == null) fail("业务功能不存在");
+            if (!Objects.equals(current.getFuncCode(), function.getFuncCode())) fail("业务功能编码不可修改");
+        }
+        orchestration.prepareFunctionUpdate(function, actor);
+        reconciler.reconcile(function, actor);
+        function.setUpdateBy(actor);
+        return creating
+                ? functions.insertRightHandAiModelFuncConfig(function)
+                : functions.updateRightHandAiModelFuncConfig(function);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int deleteFunctions(Long[] ids) {
+        if (ids == null || ids.length == 0) return 0;
+        var selected = functions.list(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                .in(RightHandAiModelFuncConfig::getId, List.of(ids))
+                .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                .orderByAsc(RightHandAiModelFuncConfig::getId)
+                .last("FOR UPDATE"));
+        orchestration.validateFunctionConfigsRemovable(ids);
+        int result = functions.deleteRightHandAiModelFuncConfigByIds(ids);
+        if (result > 0 && !selected.isEmpty())
+            bindings.delete(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
+                    .in(
+                            RightHandAiBusinessModelBinding::getFuncCode,
+                            selected.stream()
+                                    .map(RightHandAiModelFuncConfig::getFuncCode)
+                                    .toList()));
+        return result;
+    }
+
+    public List<RightHandAiBusinessModelBinding> legacyBindings(RightHandAiModel model) {
+        List<RightHandAiBusinessModelBinding> result = new ArrayList<>();
+        Set<String> availableCapabilities = LegacyModelDefinitionConverter.convert(model).stream()
+                .filter(definition -> Boolean.TRUE.equals(definition.getEnabled()))
+                .map(ModelCapabilityDefinition::getCode)
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        for (RightHandAiModelFuncConfig function : functions.list(
+                Wrappers.<RightHandAiModelFuncConfig>lambdaQuery().eq(RightHandAiModelFuncConfig::getDelFlag, "0"))) {
+            if (function.getModelIds() == null
+                    || !JSON.parseArray(function.getModelIds(), Long.class).contains(model.getId())) continue;
+            String defaultCode = LegacyModelDefinitionConverter.businessCode(
+                    model, function.getFuncCode(), function.getGenerateMode());
+            if (INPUT_ADAPTIVE_IMAGE_FUNCTIONS.contains(function.getFuncCode())
+                    && availableCapabilities.contains("text_to_image")
+                    && availableCapabilities.contains("image_to_image")) {
+                String adaptiveDefault =
+                        Set.of("text_to_image", "image_to_image").contains(defaultCode)
+                                ? defaultCode
+                                : "image_edit".equals(function.getFuncCode()) ? "image_to_image" : "text_to_image";
+                result.add(legacyBinding(
+                        model.getId(),
+                        function.getFuncCode(),
+                        "text_to_image",
+                        "text_to_image".equals(adaptiveDefault)));
+                result.add(legacyBinding(
+                        model.getId(),
+                        function.getFuncCode(),
+                        "image_to_image",
+                        "image_to_image".equals(adaptiveDefault)));
+            } else {
+                result.add(legacyBinding(model.getId(), function.getFuncCode(), defaultCode, true));
+            }
+        }
+        return result;
+    }
+
+    private RightHandAiBusinessModelBinding legacyBinding(
+            Long modelId, String funcCode, String capabilityCode, boolean defaultCapability) {
+        RightHandAiBusinessModelBinding row = new RightHandAiBusinessModelBinding();
+        row.setModelId(modelId);
+        row.setFuncCode(funcCode);
+        row.setCapabilityCode(capabilityCode);
+        row.setDefaultCapability(defaultCapability);
+        return row;
+    }
+
+    public String capability(Long modelId, String funcCode, String requested) {
+        RightHandAiModelFuncConfig function = functions.getOne(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                .eq(RightHandAiModelFuncConfig::getFuncCode, funcCode)
+                .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                .eq(RightHandAiModelFuncConfig::getStatus, "0"));
+        if (function == null
+                || function.getModelIds() == null
+                || !JSON.parseArray(function.getModelIds(), Long.class).contains(modelId)) fail("模型不在业务池中");
+        List<RightHandAiBusinessModelBinding> permitted = forFunction(funcCode).stream()
+                .filter(b -> Objects.equals(b.getModelId(), modelId))
+                .toList();
+        if (permitted.isEmpty()) {
+            if (capabilities.selectCount(Wrappers.<RightHandAiModelCapability>lambdaQuery()
+                            .eq(RightHandAiModelCapability::getModelId, modelId))
+                    > 0) fail("请先为业务绑定模型能力");
+            if (requested != null && !requested.isBlank()) return requested;
+            RightHandAiModel model = models.getById(modelId);
+            if (model == null) fail("模型不存在");
+            return LegacyModelDefinitionConverter.businessCode(
+                    model, function.getFuncCode(), function.getGenerateMode());
+        }
+        if (requested != null && !requested.isBlank()) {
+            if (permitted.stream().noneMatch(b -> requested.equals(b.getCapabilityCode()))) fail("业务未绑定此能力");
+            return requireCompatibleCapability(modelId, funcCode, requested);
+        }
+        List<RightHandAiBusinessModelBinding> defaults = permitted.stream()
+                .filter(b -> Boolean.TRUE.equals(b.getDefaultCapability()))
+                .toList();
+        if (defaults.size() != 1) fail("请明确调用能力");
+        return requireCompatibleCapability(modelId, funcCode, defaults.get(0).getCapabilityCode());
+    }
+
+    private String requireCompatibleCapability(Long modelId, String funcCode, String capabilityCode) {
+        if (!"main_storyboard_video".equals(funcCode) && !"main_storyboard_video_multi_pro".equals(funcCode))
+            return capabilityCode;
+        RightHandAiModelCapability definition =
+                capabilities.selectOne(Wrappers.<RightHandAiModelCapability>lambdaQuery()
+                        .eq(RightHandAiModelCapability::getModelId, modelId)
+                        .eq(RightHandAiModelCapability::getCapabilityCode, capabilityCode));
+        if (definition != null && StoryboardVideoPoolCapabilityPolicy.rejects(funcCode, definition.getGenerateMode())) {
+            fail("多参模型池绑定了首尾帧能力，请重新绑定正确的视频能力");
+        }
+        return capabilityCode;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void replaceForModel(Long modelId, List<RightHandAiBusinessModelBinding> requested, String actor) {
+        if (requested == null) return;
+        RightHandAiModel model = models.getById(modelId);
+        List<RightHandAiBusinessModelBinding> existing = forModel(modelId);
+        if (sameBindings(existing, requested)) return;
+        Set<String> functionCodes = new LinkedHashSet<>();
+        existing.forEach(b -> functionCodes.add(b.getFuncCode()));
+        legacyBindings(model).forEach(b -> functionCodes.add(b.getFuncCode()));
+        Set<String> unique = new LinkedHashSet<>();
+        List<RightHandAiModelCapability> rows = capabilities.selectList(
+                Wrappers.<RightHandAiModelCapability>lambdaQuery().eq(RightHandAiModelCapability::getModelId, modelId));
+        Set<String> allowed = new LinkedHashSet<>();
+        for (RightHandAiModelCapability row : rows) {
+            ModelCapabilityDefinition d = JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class);
+            if (Boolean.TRUE.equals(d.getEnabled())) allowed.add(d.getCode());
+        }
+        for (RightHandAiBusinessModelBinding binding : requested) {
+            if (binding == null || binding.getFuncCode() == null || !allowed.contains(binding.getCapabilityCode()))
+                fail("业务能力绑定无效");
+            RightHandAiModelCapability chosen = rows.stream()
+                    .filter(row -> Objects.equals(row.getCapabilityCode(), binding.getCapabilityCode()))
+                    .findFirst()
+                    .orElse(null);
+            if (chosen != null
+                    && StoryboardVideoPoolCapabilityPolicy.rejects(binding.getFuncCode(), chosen.getGenerateMode())) {
+                fail("多参模型池不能绑定首尾帧能力，请使用首尾帧模型池");
+            }
+            String route = protocolBinding(binding.getDefaultsJson());
+            if (route != null
+                    && routes.selectCount(Wrappers.<RightHandAiModelProtocolBinding>lambdaQuery()
+                                    .eq(RightHandAiModelProtocolBinding::getModelId, modelId)
+                                    .eq(RightHandAiModelProtocolBinding::getCapabilityCode, binding.getCapabilityCode())
+                                    .eq(RightHandAiModelProtocolBinding::getBindingCode, route))
+                            != 1) fail("业务对应的调用协议不存在");
+            if (!unique.add(binding.getFuncCode() + "/" + binding.getCapabilityCode())) fail("业务能力绑定重复");
+            functionCodes.add(binding.getFuncCode());
+            String defaults = parameterDefaults(binding.getDefaultsJson());
+            if (defaults != null && !defaults.isBlank()) {
+                var definition = rows.stream()
+                        .filter(row -> Objects.equals(row.getCapabilityCode(), binding.getCapabilityCode()))
+                        .map(row -> JSON.parseObject(row.getDefinitionJson(), ModelCapabilityDefinition.class))
+                        .findFirst()
+                        .orElseThrow();
+                ModelParameterValidator.validateBusinessDefaults(definition, JSON.parseObject(defaults));
+            }
+        }
+        for (String code : functionCodes.stream().sorted().toList()) {
+            RightHandAiModelFuncConfig function = functions.getOne(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                    .eq(RightHandAiModelFuncConfig::getFuncCode, code)
+                    .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                    .last("FOR UPDATE"));
+            if (function == null || !Objects.equals(function.getModelType(), model.getModelType())) fail("业务模型类型不符");
+            List<Long> ids = function.getModelIds() == null
+                    ? new ArrayList<>()
+                    : new ArrayList<>(JSON.parseArray(function.getModelIds(), Long.class));
+            boolean selected = requested.stream().anyMatch(b -> code.equals(b.getFuncCode()));
+            if (selected
+                    && requested.stream()
+                                    .filter(b -> code.equals(b.getFuncCode())
+                                            && Boolean.TRUE.equals(b.getDefaultCapability()))
+                                    .count()
+                            != 1) fail("请选择业务默认能力");
+            boolean membershipChanged = selected ? !ids.contains(modelId) : ids.contains(modelId);
+            if (selected && membershipChanged) ids.add(modelId);
+            if (!selected && membershipChanged) ids.remove(modelId);
+            if ("0".equals(function.getStatus()) && ids.isEmpty()) fail("业务至少绑定一模型");
+            if (!membershipChanged) continue;
+            function.setModelIds(JSON.toJSONString(ids));
+            orchestration.prepareFunctionUpdate(function, actor);
+            function.setUpdateBy(actor);
+            function.setUpdateTime(DateUtils.getNowDate());
+            functions.updateById(function);
+        }
+        bindings.delete(Wrappers.<RightHandAiBusinessModelBinding>lambdaQuery()
+                .eq(RightHandAiBusinessModelBinding::getModelId, modelId));
+        int index = 0;
+        for (RightHandAiBusinessModelBinding binding : requested) {
+            RightHandAiBusinessModelBinding row = new RightHandAiBusinessModelBinding();
+            row.setModelId(modelId);
+            row.setFuncCode(binding.getFuncCode());
+            row.setCapabilityCode(binding.getCapabilityCode());
+            row.setDefaultCapability(binding.getDefaultCapability());
+            row.setDefaultsJson(binding.getDefaultsJson());
+            row.setSortOrder(index++);
+            row.setCreateBy(actor);
+            row.setCreateTime(DateUtils.getNowDate());
+            bindings.insert(row);
+        }
+    }
+
+    private static boolean sameBindings(
+            List<RightHandAiBusinessModelBinding> existing, List<RightHandAiBusinessModelBinding> requested) {
+        if (existing.size() != requested.size()) return false;
+        for (int index = 0; index < existing.size(); index++) {
+            RightHandAiBusinessModelBinding left = existing.get(index);
+            RightHandAiBusinessModelBinding right = requested.get(index);
+            if (right == null
+                    || !Objects.equals(left.getFuncCode(), right.getFuncCode())
+                    || !Objects.equals(left.getCapabilityCode(), right.getCapabilityCode())
+                    || !Objects.equals(left.getDefaultCapability(), right.getDefaultCapability())
+                    || !Objects.equals(left.getDefaultsJson(), right.getDefaultsJson())) return false;
+        }
+        return true;
+    }
+
+    private static void fail(String message) {
+        log.info("业务模型绑定失败: {}", message);
+        throw new ServiceException(message);
+    }
+}
