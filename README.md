@@ -192,7 +192,7 @@ image, audio, and video. Heart only relays the already-built upstream HTTP reque
 injects upstream credentials; it does not run prompt enrichment, harness, or quality gates. `HEART` mode
 applies to all model types (text, image, audio, video) with no modality allowlist.
 
-- In Heart's `memory-gateway/configs/models/registry.<vendor>.json`, configure `route_key` and
+- In Heart's `configs/models/registry.<vendor>.json`, configure `route_key` and
   `upstream.base_url` (or `upstream.base_url_env`) / `upstream.api_key_env` for the model, and set
   `MEMORY_GATEWAY_SERVICE_TOKEN`. All four modalities share the same `upstream` configuration.
 - Configure RightHand with `RIGHT_HAND_HEART_ENABLED=true`, `RIGHT_HAND_HEART_BASE_URL`,

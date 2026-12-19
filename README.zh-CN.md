@@ -173,7 +173,7 @@ RightHand 保留文本、图片、音频、视频的模型 SKU、ProviderClient 
 Heart 只按 `routeKey` 把已经构造好的上游 HTTP 请求转接至上游并注入上游凭据，不执行 Prompt 增强、
 Harness 或质量门。`HEART` 模式对所有模型类型通用（text / image / audio / video），没有按模态的白名单。
 
-- 在 Heart 的 `memory-gateway/configs/models/registry.<vendor>.json` 中为模型配置 `route_key`、
+- 在 Heart 的 `configs/models/registry.<vendor>.json` 中为模型配置 `route_key`、
   `upstream.base_url`（或 `upstream.base_url_env`）与 `upstream.api_key_env` 等；并设置
   `MEMORY_GATEWAY_SERVICE_TOKEN`。四类模态使用同一套 `upstream` 配置。
 - RightHand 设置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、
