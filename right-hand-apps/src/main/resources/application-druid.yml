@@ -1,0 +1,46 @@
+spring:
+    datasource:
+        type: com.alibaba.druid.pool.DruidDataSource
+        driverClassName: org.postgresql.Driver
+        druid:
+            master:
+                url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:right_hand}?stringtype=unspecified
+                username: ${DB_USERNAME:right_hand}
+                password: ${DB_PASSWORD}
+            slave:
+                enabled: false
+                url:
+                username:
+                password:
+            initialSize: 5
+            minIdle: 10
+            maxActive: 20
+            maxWait: 60000
+            connectTimeout: 30000
+            socketTimeout: 600000
+            timeBetweenEvictionRunsMillis: 30000
+            minEvictableIdleTimeMillis: 300000
+            maxEvictableIdleTimeMillis: 900000
+            validationQuery: SELECT 1 FROM DUAL
+            testWhileIdle: true
+            testOnBorrow: true
+            testOnReturn: false
+            keepAlive: true
+            keepAliveBetweenTimeMillis: 30000
+            webStatFilter:
+                enabled: false
+            statViewServlet:
+                enabled: false
+                allow:
+                url-pattern: /druid/*
+                login-username: ${DRUID_CONSOLE_USERNAME:}
+                login-password: ${DRUID_CONSOLE_PASSWORD:}
+            filter:
+                stat:
+                    enabled: true
+                    log-slow-sql: true
+                    slow-sql-millis: 1000
+                    merge-sql: true
+                wall:
+                    config:
+                        multi-statement-allow: true

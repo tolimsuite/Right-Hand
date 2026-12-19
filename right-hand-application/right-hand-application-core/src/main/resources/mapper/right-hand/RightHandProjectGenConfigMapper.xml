@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.tolim.righthand.application.core.platform.mapper.RightHandProjectGenConfigMapper">
+
+    <insert id="upsertByUniqueKey" useGeneratedKeys="true" keyProperty="config.id" keyColumn="id">
+        INSERT INTO right_hand_project_gen_config
+            (project_id, user_id, scene_code, agent_code, model_code,
+             resolution, aspect_ratio, del_flag, create_by, create_time,
+             update_by, update_time)
+        VALUES
+            (#{config.projectId}, #{config.userId}, #{config.sceneCode},
+             #{config.agentCode}, #{config.modelCode}, #{config.resolution},
+             #{config.aspectRatio}, #{config.delFlag}, #{config.createBy},
+             #{config.createTime}, #{config.updateBy}, #{config.updateTime})
+        ON CONFLICT (project_id, user_id, scene_code) DO UPDATE SET
+            agent_code   = EXCLUDED.agent_code,
+            model_code   = EXCLUDED.model_code,
+            resolution   = EXCLUDED.resolution,
+            aspect_ratio = EXCLUDED.aspect_ratio,
+            del_flag     = EXCLUDED.del_flag,
+            update_by    = EXCLUDED.update_by,
+            update_time  = EXCLUDED.update_time
+        RETURNING id
+    </insert>
+
+</mapper>

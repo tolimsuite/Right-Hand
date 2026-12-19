@@ -1,0 +1,198 @@
+right-hand:
+
+  heart:
+    enabled: ${RIGHT_HAND_HEART_ENABLED:false}
+    base-url: ${RIGHT_HAND_HEART_BASE_URL:http://127.0.0.1:8000}
+    service-token: ${RIGHT_HAND_HEART_SERVICE_TOKEN:}
+    tenant-id: ${RIGHT_HAND_HEART_TENANT_ID:right-hand}
+    connect-timeout-millis: ${RIGHT_HAND_HEART_CONNECT_TIMEOUT_MILLIS:3000}
+    request-timeout-millis: ${RIGHT_HAND_HEART_REQUEST_TIMEOUT_MILLIS:60000}
+
+  previz:
+    enabled: ${RIGHT_HAND_PREVIZ_ENABLED:true}
+    source-root: ${RIGHT_HAND_PREVIZ_SOURCE_ROOT:${user.dir}/.right-hand-data/previz}
+    runtime:
+      enabled: ${RIGHT_HAND_PREVIZ_RUNTIME_ENABLED:${right-hand.previz.local-worker.enabled:false}}
+  name: RightHand
+  version: 3.9.1
+  copyrightYear: 2026
+  profile: ${RIGHT_HAND_PROFILE:D:/right-hand/uploadPath}
+  addressEnabled: false
+  upgrade:
+    current-version: 3.0.4
+    manifest-public-key: 9Ez/VMofgjCU0CNmE6Jq8LKLNyfDQqbbvNTTGV5BYrk=
+  billing:
+    text:
+      rolling-enabled: ${RIGHT_HAND_BILLING_TEXT_ROLLING_ENABLED:true}
+  tokendance:
+    account:
+      portal-base-url: ${RIGHT_HAND_TOKENDANCE_PORTAL_BASE_URL:https://tokendance.space}
+      http-timeout-millis: ${RIGHT_HAND_TOKENDANCE_HTTP_TIMEOUT_MILLIS:20000}
+      balance-cache-millis: ${RIGHT_HAND_TOKENDANCE_BALANCE_CACHE_MILLIS:3000}
+  chat:
+    media:
+      compensation:
+        enabled: true
+        batch-size: 50
+        fixed-delay-ms: 10000
+        max-retry: 120
+  media-task-archive:
+    sub-path: media-task-archive/request-response
+    max-file-size-mb: 100
+  asset-cleanup:
+    enabled: true
+    retention-days: 7
+    batch-size: 200
+  extract:
+    executor:
+      core-size: 6
+      max-size: 12
+      queue-capacity: 50
+    llm-poll:
+      timeout-seconds: 600
+      interval-seconds: 3
+    llm:
+      max-tokens: 65536
+      structured-max-tokens: 8192
+      storyboard-script-min-tokens: 16384
+      storyboard-script-max-tokens: 49152
+  taskq:
+    restart-clear-leases: true
+  sso:
+    issuer-uri: ${BRAINID_OIDC_ISSUER:}
+    client-id: ${BRAINID_OIDC_CLIENT_ID:}
+    client-secret: ${BRAINID_OIDC_CLIENT_SECRET:}
+    redirect-uri: ${BRAINID_OIDC_REDIRECT_URI:}
+    success-redirect-uri: ${RIGHT_HAND_SSO_SUCCESS_REDIRECT:/}
+    scopes: ${BRAINID_OIDC_SCOPES:openid profile email}
+    state-ttl-minutes: 5
+  api-crypto:
+    path:
+      include-patterns:
+        - /api/**
+        - /auth/**
+      exclude-patterns:
+        - /auth/brainid/**
+        - /auth/crypto/public-key
+        - /auth/logout
+        - /api/callback/**
+        - /api/media/callback/**
+        - /api/user/oss/**
+        - /api/user/task/stream/**
+        - /v3/api-docs/**
+        - /swagger-ui/**
+        - /swagger-ui.html
+        - /druid/**
+        - /profile/**
+
+server:
+  port: 8080
+  shutdown: graceful
+  servlet:
+    context-path: /
+  tomcat:
+    uri-encoding: UTF-8
+    max-http-form-post-size: 50MB
+    max-swallow-size: 50MB
+    accept-count: 1000
+    threads:
+      max: 800
+      min-spare: 100
+
+logging:
+  level:
+    cn.tolim.righthand: error
+    cn.tolim.righthand.application.core.media.security.ModelConfidentialityAudit: info
+    org.springframework: warn
+
+user:
+  password:
+    maxRetryCount: 5
+    lockTime: 10
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  jackson:
+    default-property-inclusion: non_null
+  messages:
+    basename: i18n/messages
+  profiles:
+    active: druid
+  servlet:
+    multipart:
+      max-file-size: 1024MB
+      max-request-size: 1024MB
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      database: ${REDIS_DATABASE:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 10s
+      lettuce:
+        pool:
+          min-idle: 0
+          max-idle: 8
+          max-active: 8
+          max-wait: -1ms
+
+token:
+  header: Authorization
+  secret: ${TOKEN_SECRET}
+  expireTime: 999999
+
+mybatis-plus:
+  typeAliasesPackage: cn.tolim.righthand.**.domain
+  mapperLocations: classpath*:mapper/**/*Mapper.xml
+  configLocation: classpath:mybatis/mybatis-config.xml
+
+pagehelper:
+  helperDialect: postgresql
+  supportMethodsArguments: true
+  params: count=countSql
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html
+    tags-sorter: alpha
+  group-configs:
+    - group: 'default'
+      display-name: '测试模块'
+      paths-to-match: '/**'
+      packages-to-scan: cn.tolim.righthand.mgt.web.controller.tool
+
+referer:
+  enabled: false
+  allowed-domains: localhost,127.0.0.1
+
+
+
+rocketmq:
+  enabled: ${ROCKETMQ_ENABLED:false}
+  name-server: ${ROCKETMQ_NAMESERVER:127.0.0.1:9876}
+  access-key: ${ROCKETMQ_ACCESS_KEY:}
+  secret-key: ${ROCKETMQ_SECRET_KEY:}
+  producer:
+    group: right-hand-producergroup
+    access-key: ${ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${ROCKETMQ_SECRET_KEY:}
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 3
+    retry-times-when-send-async-failed: 3
+  consumer:
+    access-key: ${ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${ROCKETMQ_SECRET_KEY:}
+
+
+
+
+xss:
+  enabled: true
+  excludes: /system/notice
+  urlPatterns: /system/*,/monitor/*,/tool/*

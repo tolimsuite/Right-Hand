@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.tolim.righthand.application.core.platform.mapper.RightHandErrorLogMapper">
+
+    <insert id="upsertSample">
+        INSERT INTO right_hand_error_log
+            (task_id, provider_code, model_code, http_status, raw_message,
+             matched_rule_id, matched_error_code, occurrence_count, sample_hash,
+             first_seen, last_seen)
+        VALUES
+            (#{taskId}, #{providerCode}, #{modelCode}, #{httpStatus}, #{rawMessage},
+             #{matchedRuleId}, #{matchedErrorCode}, 1, #{sampleHash},
+             NOW(), NOW())
+        ON CONFLICT (sample_hash) DO UPDATE SET
+            occurrence_count   = occurrence_count + 1,
+            last_seen          = NOW(),
+            http_status        = EXCLUDED.http_status,
+            raw_message        = EXCLUDED.raw_message,
+            matched_rule_id    = EXCLUDED.matched_rule_id,
+            matched_error_code = EXCLUDED.matched_error_code,
+            task_id            = EXCLUDED.task_id,
+            model_code         = EXCLUDED.model_code
+    </insert>
+</mapper>

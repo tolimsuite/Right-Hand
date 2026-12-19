@@ -1,0 +1,22 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':right-hand-consumer')
+    implementation project(':right-hand-mgt')
+    implementation project(':right-hand-application:right-hand-application-all')
+    implementation project(':right-hand-application:right-hand-application-quartz')
+
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.spring.boot.starter.jdbc
+    implementation libs.springdoc.openapi.starter.webmvc.ui
+    implementation libs.rocketmq.spring.boot.starter
+    implementation libs.hutool.all
+    implementation libs.jjwt
+
+    runtimeOnly libs.postgresql
+
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+}
