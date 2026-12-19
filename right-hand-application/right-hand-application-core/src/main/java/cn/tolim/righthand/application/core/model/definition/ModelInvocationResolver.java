@@ -1,0 +1,245 @@
+package cn.tolim.righthand.application.core.model.definition;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.crypto.SecureUtil;
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.media.constants.MinimaxH3Constants;
+import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
+import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
+import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
+import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
+import com.alibaba.fastjson2.JSON;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ModelInvocationResolver {
+    public static final Set<String> PRESENTATION_FIELDS = Set.of(
+            "supportsTextInput",
+            "supportsSystemPrompt",
+            "supportsImageInput",
+            "supportsMultiImageInput",
+            "maxOutputCount",
+            "defaultOutputCount",
+            "supportsAspectRatio",
+            "supportsSizePreset",
+            "supportsDuration",
+            "supportsFirstFrame",
+            "supportsLastFrame",
+            "defaultSizeCode",
+            "defaultAspectRatio",
+            "defaultDurationSeconds",
+            "imageRefine");
+    private final ModelDefinitionService definitions;
+    private final ModelBusinessBindingService businessBindings;
+
+    public AiModelConfigVo select(AiModelConfigVo config, String capabilityCode) {
+        return select(config, capabilityCode, null);
+    }
+
+    public AiModelConfigVo select(AiModelConfigVo config, String capabilityCode, String bindingCode) {
+        if (config == null) return null;
+        List<ModelCapabilityDefinition> all = config.getResolvedCapabilities();
+        if (all == null) {
+            all = definitions.definitions(config.getId());
+            if (all.isEmpty()) {
+                RightHandAiModel legacy = new RightHandAiModel();
+                BeanUtil.copyProperties(config, legacy);
+                all = LegacyModelDefinitionConverter.convert(legacy);
+            }
+            config.setResolvedCapabilities(all);
+            Map<String, Object> baseline = new LinkedHashMap<>();
+            for (String field : PRESENTATION_FIELDS) baseline.put(field, BeanUtil.getProperty(config, field));
+            for (String field : List.of(
+                    "realModelCode",
+                    "invocationMode",
+                    "heartRouteKey",
+                    "taskQuerySuffix",
+                    "billingMode",
+                    "billingRuleJson",
+                    "costCredits",
+                    "providerScheduleStrategyJson",
+                    "supportsCallback",
+                    "authHeader",
+                    "authPrefix",
+                    "extraHeadersJson",
+                    "extraQueryJson",
+                    "extraBodyJson")) baseline.put(field, BeanUtil.getProperty(config, field));
+            config.setInvocationBaseline(baseline);
+        }
+        String requested = nonblank(capabilityCode) ? capabilityCode : config.getCapabilityCode();
+        List<ModelCapabilityDefinition> candidates = ModelCapabilitySelection.candidates(all, requested);
+        if (candidates.size() != 1) fail("模型能力不可用");
+        ModelCapabilityDefinition definition = candidates.get(0);
+        String requestedBinding = nonblank(bindingCode)
+                ? bindingCode
+                : Objects.equals(config.getCapabilityCode(), definition.getCode()) ? config.getBindingCode() : null;
+        List<ModelProtocolBinding> routes = definition.getBindings().stream()
+                .filter(r -> Boolean.TRUE.equals(r.getEnabled()))
+                .filter(r -> nonblank(requestedBinding)
+                        ? Objects.equals(r.getCode(), requestedBinding)
+                        : Boolean.TRUE.equals(r.getDefaultBinding()))
+                .toList();
+        if (routes.size() != 1) fail("模型协议不可用");
+        ModelProtocolBinding route = routes.get(0);
+        definition = ModelEffectiveParameterConstraints.resolve(definition, route);
+        String effectiveRouteCode = route.getCode();
+        route = definition.getBindings().stream()
+                .filter(item -> Objects.equals(item.getCode(), effectiveRouteCode))
+                .findFirst()
+                .orElseThrow();
+        config.setResolvedDefinition(definition);
+        if (config.getInvocationBaseline() != null)
+            config.getInvocationBaseline().forEach((field, value) -> BeanUtil.setProperty(config, field, value));
+        config.setCapabilityCode(definition.getCode());
+        config.setBindingCode(route.getCode());
+        config.setRequestMappings(route.getMappings());
+        config.setGenerateMode(definition.getGenerateMode());
+        config.setProtocol(route.getProtocol());
+        if (nonblank(route.getUpstreamModel())) config.setRealModelCode(route.getUpstreamModel());
+        config.setApiSuffix(route.getApiSuffix());
+        config.setApiVersion(route.getApiVersion());
+        if (nonblank(route.getTaskQuerySuffix())) config.setTaskQuerySuffix(route.getTaskQuerySuffix());
+        config.setCapabilityJson(JSON.toJSONString(route.getCapability() == null ? Map.of() : route.getCapability()));
+        config.setParamMappingJson(
+                JSON.toJSONString(route.getParameterMapping() == null ? Map.of() : route.getParameterMapping()));
+        config.setModelExtraBodyJson(
+                JSON.toJSONString(route.getFixedParameters() == null ? Map.of() : route.getFixedParameters()));
+        if (route.getBillingMode() != null) config.setBillingMode(route.getBillingMode());
+        if (route.getBillingRule() != null) config.setBillingRuleJson(JSON.toJSONString(route.getBillingRule()));
+        if (route.getCostCredits() != null) config.setCostCredits(route.getCostCredits());
+        applyResolvedPresentation(config, definition, route);
+        if (config.getInvocationConnection() != null)
+            config.getInvocationConnection().accept(config, route);
+        return config;
+    }
+
+    public void selectBusinessBinding(AiModelConfigVo config, String businessCode, String capability) {
+        var matched = businessBindings.forFunction(businessCode).stream()
+                .filter(row -> Objects.equals(row.getModelId(), config.getId())
+                        && Objects.equals(row.getCapabilityCode(), capability))
+                .findFirst();
+        String defaults = matched.map(
+                        cn.tolim.righthand.application.core.platform.domain.RightHandAiBusinessModelBinding
+                                ::getDefaultsJson)
+                .orElse(null);
+        config.setBindingCode(null);
+        select(config, capability, ModelBusinessBindingService.protocolBinding(defaults));
+        config.setBusinessDefaultsJson(ModelBusinessBindingService.parameterDefaults(defaults));
+    }
+
+    public void normalize(AiModelConfigVo config, Object request) {
+        normalize(config, request, false);
+    }
+
+    public void normalizePlannedPrompt(AiModelConfigVo config, Object request) {
+        normalize(config, request, true);
+    }
+
+    private void normalize(AiModelConfigVo config, Object request, boolean promptPending) {
+        if (config == null) return;
+        String businessCode = BeanUtil.getProperty(request, "businessFuncCode");
+        if (nonblank(businessCode)) {
+            config.setBusinessDefaultsJson(null);
+            String requested = BeanUtil.getProperty(request, "capabilityCode");
+            String selected = businessBindings.capability(config.getId(), businessCode, requested);
+            selectBusinessBinding(config, businessCode, selected);
+        }
+        if (config == null || !nonblank(config.getCapabilityCode())) return;
+        ModelCapabilityDefinition definition = config.getResolvedDefinition();
+        if (definition == null) fail("模型能力不可用");
+        if (request instanceof MediaVideoGenerateRequest video
+                && MinimaxH3Constants.PROTOCOL_VIDEO.equalsIgnoreCase(config.getProtocol())
+                && ModelCapabilityResolver.isVideoAspectRatioFollowInput(config)
+                && "adaptive".equals(ModelCapabilityResolver.resolveVideoProviderAspectRatio(config))) {
+            ModelCapabilityValidator.normalizeVideoAspectRatio(config, video);
+            video.setAspectRatio(Boolean.TRUE.equals(config.getSupportsAspectRatio()) ? "adaptive" : null);
+        }
+        Map<String, Object> parameters = new LinkedHashMap<>(JSON.parseObject(JSON.toJSONString(request)));
+        ModelRequestParameters.normalizeAliases(config.getModelType(), definition, parameters);
+        if (config.getBusinessDefaultsJson() != null
+                && !config.getBusinessDefaultsJson().isBlank()) {
+            applyBusinessDefaults(parameters, JSON.parseObject(config.getBusinessDefaultsJson()));
+        }
+        ModelParameterValidator.normalize(
+                promptPending ? ModelParameterValidator.withDeferredPrompt(definition) : definition, parameters, true);
+        for (var parameter :
+                definition.getParameters() == null ? List.<ModelParameter>of() : definition.getParameters()) {
+            if (parameters.containsKey(parameter.getName()))
+                writeParameter(request, parameter.getName(), parameters.get(parameter.getName()));
+        }
+        BeanUtil.setProperty(request, "capabilityCode", config.getCapabilityCode());
+        BeanUtil.setProperty(request, "modelName", config.getModelCode());
+        ModelConfiguredRequestBody.apply(config, Map.of(), request);
+        BeanUtil.setProperty(
+                request,
+                "invocationIdentity",
+                SecureUtil.sha256(config.getId() + "/" + config.getCapabilityCode() + "/" + config.getBindingCode()
+                        + "/" + config.getConfigVersion() + "/" + config.getBusinessDefaultsJson()));
+    }
+
+    public void validateVerifiedMaterials(AiModelConfigVo config, MediaVideoGenerateRequest request) {
+        if (config == null || !ModelMaterialStatistics.required(config.getResolvedDefinition())) return;
+        Map<String, Object> parameters = new LinkedHashMap<>(JSON.parseObject(JSON.toJSONString(request)));
+        parameters.put("materials", ModelMaterialStatistics.fromVerifiedVideo(request));
+        ModelParameterValidator.normalize(config.getResolvedDefinition(), parameters);
+        for (var field : config.getResolvedDefinition().getParameters() == null
+                ? List.<ModelParameter>of()
+                : config.getResolvedDefinition().getParameters()) {
+            if (parameters.containsKey(field.getName()))
+                writeParameter(request, field.getName(), parameters.get(field.getName()));
+        }
+    }
+
+    public static void applyPresentation(Object target, Map<String, Object> presentation) {
+        if (presentation == null) return;
+        for (String field : PRESENTATION_FIELDS)
+            if (presentation.containsKey(field)) BeanUtil.setProperty(target, field, presentation.get(field));
+    }
+
+    public static void applyResolvedPresentation(
+            Object target, ModelCapabilityDefinition definition, ModelProtocolBinding route) {
+        ModelSchemaPresentation.apply(target, definition);
+        applyPresentation(target, definition.getPresentation());
+        if (route != null) applyPresentation(target, route.getPresentation());
+    }
+
+    private static void writeParameter(Object request, String name, Object value) {
+        var field = cn.hutool.core.util.ReflectUtil.getField(request.getClass(), name);
+        if (field != null && (value instanceof Map<?, ?> || value instanceof List<?>)) {
+            value = JSON.parseObject(JSON.toJSONString(value), field.getGenericType());
+        }
+        BeanUtil.setProperty(request, name, value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyBusinessDefaults(Map<String, Object> parameters, Map<String, Object> defaults) {
+        defaults.forEach((key, value) -> {
+            Object current = parameters.get(key);
+            if (current == null) parameters.put(key, value);
+            else if (current instanceof Map<?, ?> currentMap && value instanceof Map<?, ?> defaultMap)
+                applyBusinessDefaults((Map<String, Object>) currentMap, (Map<String, Object>) defaultMap);
+        });
+    }
+
+    private static boolean nonblank(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static void fail(String message) {
+        log.info("模型调用解析失败: {}", message);
+        throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(message);
+    }
+}

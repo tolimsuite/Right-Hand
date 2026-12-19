@@ -1,0 +1,225 @@
+package cn.tolim.righthand.application.core.heart;
+
+import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+@Slf4j
+@Component
+public class HeartGatewayHttpClient {
+    private static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+    private final HeartGatewayProperties properties;
+    private final ObjectMapper objectMapper;
+    private final HttpClient httpClient;
+
+    public HeartGatewayHttpClient(HeartGatewayProperties properties, ObjectMapper objectMapper) {
+        this.properties = properties;
+        this.objectMapper = objectMapper;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(Math.max(100, properties.getConnectTimeoutMillis())))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
+    }
+
+    public HeartRouteCatalog fetchRouteCatalog() {
+        URI uri = endpoint("/api/v1/models/registry");
+        HttpRequest request = requestBuilder(uri).GET().build();
+        return parseRouteCatalog(send(request, "Heart 网关模型路由"));
+    }
+
+    private HeartRouteCatalog parseRouteCatalog(JsonNode root) {
+        JsonNode modelsNode = root.path("models");
+        if (!modelsNode.isArray()) {
+            throw new ServiceException("Heart 网关返回格式无效", 502);
+        }
+        HeartRouteCatalog catalog = new HeartRouteCatalog();
+        catalog.setVersion(root.path("version").asText(""));
+        catalog.setSource(root.path("source").asText(""));
+        catalog.setDegraded(root.path("degraded").asBoolean(false));
+        catalog.setDegradationReason(root.path("degradation_reason").asText(null));
+        catalog.setRoutingEnabled(root.path("routing_enabled").asBoolean(false));
+        catalog.setStrategy(root.path("strategy").asText(""));
+        List<HeartRouteView> models = new ArrayList<>();
+        for (JsonNode item : modelsNode) {
+            if (item == null || !item.isObject()) continue;
+            HeartRouteView view = new HeartRouteView();
+            view.setRouteKey(item.path("route_key").asText(null));
+            view.setProvider(item.path("provider").asText(""));
+            view.setModelName(item.path("model_name").asText(""));
+            view.setStatus(item.path("status").asText(""));
+            view.setPriority(
+                    item.has("priority") && item.get("priority").isNumber()
+                            ? item.get("priority").asInt()
+                            : null);
+            view.setRegion(item.path("region").asText(null));
+            view.setVersion(item.path("version").asText(null));
+            view.setCapabilities(item.get("capabilities"));
+            view.setPrice(item.get("price"));
+            view.setRateLimit(item.get("rate_limit"));
+            view.setModality(item.path("modality").asText(null));
+            view.setTask(item.path("task").asText(null));
+            view.setAvailability(item.path("availability").asText(null));
+            applyCapabilityLimits(view, item.get("capabilities"));
+            JsonNode upstream = item.get("upstream");
+            view.setRelayReady(item.path("relay_ready").asBoolean(false) || upstream != null && upstream.isObject());
+            models.add(view);
+        }
+        catalog.setModels(models);
+        catalog.setCount(models.size());
+        return catalog;
+    }
+
+    private static void applyCapabilityLimits(HeartRouteView view, JsonNode capabilities) {
+        if (capabilities == null || !capabilities.isObject()) return;
+        view.setMaxDurationSeconds(durationSeconds(capabilities.get("max_duration_ms")));
+        view.setMinDurationSeconds(durationSeconds(capabilities.get("min_duration_ms")));
+        view.setResolutions(textList(capabilities.get("resolutions")));
+        view.setAspectRatios(textList(capabilities.get("aspect_ratios")));
+        view.setDimensions(intList(capabilities.get("dimensions")));
+        view.setContextLength(intOrNull(capabilities.get("context_length")));
+        view.setSupportsAudio(booleanOrNull(capabilities.get("supports_audio")));
+        view.setSupportsReferenceImage(booleanOrNull(capabilities.get("supports_reference_image")));
+        view.setSupportsFirstLastFrame(booleanOrNull(capabilities.get("supports_first_last_frame")));
+    }
+
+    private static Long durationSeconds(JsonNode node) {
+        if (node == null || !node.isNumber()) return null;
+        long millis = node.asLong();
+        return millis > 0 ? (millis + 999L) / 1000L : null;
+    }
+
+    private static List<String> textList(JsonNode node) {
+        if (node == null || !node.isArray()) return List.of();
+        List<String> values = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (item.isTextual()) values.add(item.asText());
+        }
+        return List.copyOf(values);
+    }
+
+    private static List<Integer> intList(JsonNode node) {
+        if (node == null || !node.isArray()) return List.of();
+        List<Integer> values = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (item.isNumber()) values.add(item.asInt());
+        }
+        return List.copyOf(values);
+    }
+
+    private static Integer intOrNull(JsonNode node) {
+        return node != null && node.isNumber() ? node.asInt() : null;
+    }
+
+    private static Boolean booleanOrNull(JsonNode node) {
+        return node != null && node.isBoolean() ? node.asBoolean() : null;
+    }
+
+    private HttpRequest.Builder requestBuilder(URI uri) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofMillis(Math.max(100, properties.getRequestTimeoutMillis())))
+                .header("Accept", "application/json")
+                .header("X-Tenant-Id", serviceTenantId());
+        String token = properties.getServiceToken();
+        if (StrUtil.isBlank(token)) {
+            throw new ServiceException("Heart 网关服务令牌未配置", 500);
+        }
+        builder.header("Authorization", "Bearer " + token.trim());
+        return builder;
+    }
+
+    private String serviceTenantId() {
+        String tenantId = properties.getTenantId();
+        if (StrUtil.isBlank(tenantId)) throw new ServiceException("Heart 网关租户标识未配置", 500);
+        return tenantId.trim();
+    }
+
+    private URI endpoint(String path) {
+        if (!properties.isEnabled()) throw new ServiceException("Heart 网关未启用", 500);
+        String baseUrl = properties.getBaseUrl();
+        if (StrUtil.isBlank(baseUrl)) throw new ServiceException("Heart 网关地址未配置", 500);
+        try {
+            URI base = URI.create(baseUrl.trim());
+            String scheme = base.getScheme();
+            if (scheme == null
+                    || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    || base.getHost() == null
+                    || base.getRawUserInfo() != null
+                    || base.getRawQuery() != null
+                    || base.getRawFragment() != null) {
+                throw new IllegalArgumentException("invalid base url");
+            }
+            String basePath = base.getPath() == null ? "" : base.getPath();
+            if (basePath.endsWith("/")) basePath = basePath.substring(0, basePath.length() - 1);
+            StringBuilder url = new StringBuilder()
+                    .append(scheme)
+                    .append("://")
+                    .append(base.getRawAuthority())
+                    .append(basePath)
+                    .append(path);
+            return URI.create(url.toString());
+        } catch (IllegalArgumentException invalid) {
+            throw new ServiceException("Heart 网关地址无效", 500);
+        }
+    }
+
+    private JsonNode send(HttpRequest request, String operation) {
+        try {
+            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            byte[] body = response.body();
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.info(
+                        "Heart 网关请求失败, operation={}, status={}, errorCode={}",
+                        operation,
+                        response.statusCode(),
+                        errorCode(body));
+                throw new ServiceException("Heart 网关请求失败", 502);
+            }
+            if (body == null || body.length > MAX_RESPONSE_BYTES) {
+                throw new ServiceException("Heart 网关返回内容过大", 502);
+            }
+            JsonNode root = objectMapper.readTree(body);
+            if (root == null || !root.isObject()) {
+                throw new ServiceException("Heart 网关返回格式无效", 502);
+            }
+            if (root.has("error")) {
+                log.info(
+                        "Heart 网关返回业务错误, operation={}, errorCode={}",
+                        operation,
+                        root.path("error").path("code").asText(""));
+                throw new ServiceException("Heart 网关请求失败", 502);
+            }
+            return root;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException("Heart 网关请求已中断", 502);
+        } catch (IOException | IllegalArgumentException failure) {
+            log.warn(
+                    "Heart 网关请求异常, operation={}, type={}",
+                    operation,
+                    failure.getClass().getSimpleName());
+            throw new ServiceException("Heart 网关连接失败", 502);
+        }
+    }
+
+    private String errorCode(byte[] body) {
+        if (body == null || body.length == 0) return "";
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            return root == null ? "" : root.path("error").path("code").asText("");
+        } catch (IOException ignored) {
+            return "";
+        }
+    }
+}
