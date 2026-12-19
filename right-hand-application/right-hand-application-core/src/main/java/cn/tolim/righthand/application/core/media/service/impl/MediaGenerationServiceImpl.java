@@ -208,6 +208,9 @@ public class MediaGenerationServiceImpl
     private final IGenResultCallbackService genResultCallbackService;
     private final MediaConcurrencyLimiter concurrencyLimiter;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private cn.tolim.righthand.application.core.heart.HeartOrchestrationService heartOrchestrationService;
+
     @jakarta.annotation.Resource
     private MediaProviderRouteHealth providerRouteHealth;
 
@@ -5302,7 +5305,16 @@ public class MediaGenerationServiceImpl
                     task.getProtocol(),
                     task.getModelName());
             submitStartMs = System.currentTimeMillis();
-            if (Objects.equals(task.getMediaType(), MediaType.IMAGE.name())) {
+            boolean heartOrchestrated =
+                    cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                            modelConfig.getInvocationMode());
+            if (heartOrchestrated) {
+                routeAttempt = providerRouteHealth.admit(modelConfig);
+                mediaSubmissionAdmissionGate.admitBeforeProvider(task);
+                concurrencyLimiter.requireOwned(task);
+                providerCallEntered = true;
+                submitResult = heartOrchestrationService.submit(task, modelConfig);
+            } else if (Objects.equals(task.getMediaType(), MediaType.IMAGE.name())) {
                 var imagePayload = JSONUtil.parseObj(task.getRequestJson());
                 MediaImageGenerateRequest imgReq = imagePayload.toBean(MediaImageGenerateRequest.class);
                 var storedReferences = imagePayload.getJSONArray(MediaTaskPayloadSanitizer.STORED_REFERENCE_IMAGES);

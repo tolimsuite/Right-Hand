@@ -213,6 +213,25 @@ public class HeartGatewayHttpClient {
         }
     }
 
+    public JsonNode createGenerationTask(Object payload, String idempotencyKey) {
+        URI uri = endpoint("/api/v1/generation/tasks");
+        try {
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest.Builder builder = requestBuilder(uri)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json");
+            if (StrUtil.isNotBlank(idempotencyKey)) {
+                builder.header("Idempotency-Key", idempotencyKey.trim());
+            }
+            HttpRequest request = builder
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            return send(request, "Heart 完整 AI 编排");
+        } catch (IOException failure) {
+            throw new ServiceException("Heart 编排请求序列化失败", 500);
+        }
+    }
+
     private String errorCode(byte[] body) {
         if (body == null || body.length == 0) return "";
         try {
