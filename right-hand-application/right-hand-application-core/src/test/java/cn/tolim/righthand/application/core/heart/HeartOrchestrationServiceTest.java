@@ -1,0 +1,95 @@
+package cn.tolim.righthand.application.core.heart;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HeartOrchestrationServiceTest {
+    private HttpServer server;
+    private final AtomicReference<String> body = new AtomicReference<>();
+
+    @BeforeEach
+    void setUp() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v1/generation/tasks", exchange -> {
+            body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            respond(exchange, 200, """
+                    {
+                      "task_id": "heart_task_1",
+                      "status": "succeeded",
+                      "result": {"content": "Hello from Heart", "artifact_uri": "provider://doubao/heart_task_1"},
+                      "usage": {"total_tokens": 12}
+                    }
+                    """);
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void tearDown() {
+        server.stop(0);
+    }
+
+    @Test
+    void submitsRawPromptAndRouteKeyForText() throws IOException {
+        HeartOrchestrationService service = service();
+        AiModelConfigVo config = modelConfig();
+        RightHandMediaTask task = new RightHandMediaTask();
+        task.setId(42L);
+        task.setUserId(7L);
+        task.setMediaType("TEXT");
+        task.setPrompt("hello");
+        task.setRequestJson("{\"prompt\":\"hello\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}");
+
+        ProviderSubmitResult result = service.submit(task, config);
+
+        assertEquals("Hello from Heart", result.getDirectText());
+        assertEquals("heart_task_1", result.getProviderTaskId());
+        JsonNode sent = new ObjectMapper().readTree(body.get());
+        assertEquals("hello", sent.path("raw_prompt").asText());
+        assertEquals("deepseek.text", sent.path("product").asText());
+        assertEquals("right-hand.text.doubao", sent.path("route_key").asText());
+        assertEquals("doubao-seed-1-6", sent.path("model").asText());
+        assertTrue(sent.path("options").path("right_hand_task_id").isNumber());
+    }
+
+    private HeartOrchestrationService service() {
+        HeartGatewayProperties properties = new HeartGatewayProperties();
+        properties.setEnabled(true);
+        properties.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
+        properties.setServiceToken("test-token");
+        return new HeartOrchestrationService(
+                properties, new HeartGatewayHttpClient(properties, new ObjectMapper()));
+    }
+
+    private static AiModelConfigVo modelConfig() {
+        AiModelConfigVo config = new AiModelConfigVo();
+        config.setInvocationMode("HEART");
+        config.setHeartRouteKey("right-hand.text.doubao");
+        config.setRealModelCode("doubao-seed-1-6");
+        config.setModelCode("doubao-seed-1-6");
+        return config;
+    }
+
+    private static void respond(HttpExchange exchange, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
+    }
+}
