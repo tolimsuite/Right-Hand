@@ -75,6 +75,9 @@ public class HeartOrchestrationService {
         options.put("right_hand_media_type", mediaType);
         options.put("right_hand_task_id", task.getId());
         options.put("right_hand_model_code", config.getModelCode());
+        options.put("right_hand_protocol", config.getProtocol());
+        options.put("right_hand_api_suffix", config.getApiSuffix());
+        options.put("right_hand_api_version", config.getApiVersion());
         payload.put("options", options);
         return payload;
     }
