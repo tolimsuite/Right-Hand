@@ -71,6 +71,9 @@ public class HeartOrchestrationService {
                 payload.put("audio", audioOptions);
             }
         }
+        payload.put("parameters", request);
+        if (StrUtil.isNotBlank(config.getCapabilityCode())) payload.put("capability_code", config.getCapabilityCode());
+        if (StrUtil.isNotBlank(config.getBindingCode())) payload.put("binding_code", config.getBindingCode());
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("right_hand_media_type", mediaType);
         options.put("right_hand_task_id", task.getId());
@@ -106,11 +109,11 @@ public class HeartOrchestrationService {
 
     private static String productFor(String mediaType) {
         return switch (mediaType) {
-            case "TEXT" -> "deepseek.text";
-            case "IMAGE" -> "seedream.image";
-            case "VIDEO" -> "seedance.video";
-            case "AUDIO" -> "deepseek.text";
-            default -> "seedance.video";
+            case "TEXT" -> "tokenhub.text";
+            case "IMAGE" -> "tokenhub.image";
+            case "VIDEO" -> "tokenhub.video";
+            case "AUDIO" -> "tokenhub.audio";
+            default -> "tokenhub.video";
         };
     }
 

@@ -61,10 +61,17 @@ class HeartOrchestrationServiceTest {
         assertEquals("heart_task_1", result.getProviderTaskId());
         JsonNode sent = new ObjectMapper().readTree(body.get());
         assertEquals("hello", sent.path("raw_prompt").asText());
-        assertEquals("deepseek.text", sent.path("product").asText());
-        assertEquals("volcengine:doubao-seed-1-6", sent.path("route_key").asText());
-        assertEquals("doubao-seed-1-6", sent.path("model").asText());
+        assertEquals("tokenhub.text", sent.path("product").asText());
+        assertEquals("tencent:hy4-flash", sent.path("route_key").asText());
+        assertEquals("hy4-flash", sent.path("model").asText());
         assertTrue(sent.path("options").path("right_hand_task_id").isNumber());
+        assertTrue(sent.path("parameters").isObject());
+        assertEquals("hello", sent.path("parameters").path("prompt").asText());
+        assertEquals(
+                "user",
+                sent.path("parameters").path("messages").get(0).path("role").asText());
+        assertEquals("chat", sent.path("capability_code").asText());
+        assertEquals("default", sent.path("binding_code").asText());
     }
 
     private HeartOrchestrationService service() {
@@ -78,9 +85,11 @@ class HeartOrchestrationServiceTest {
     private static AiModelConfigVo modelConfig() {
         AiModelConfigVo config = new AiModelConfigVo();
         config.setInvocationMode("HEART");
-        config.setHeartRouteKey("volcengine:doubao-seed-1-6");
-        config.setRealModelCode("doubao-seed-1-6");
-        config.setModelCode("doubao-seed-1-6");
+        config.setHeartRouteKey("tencent:hy4-flash");
+        config.setRealModelCode("hy4-flash");
+        config.setModelCode("hy4-flash");
+        config.setCapabilityCode("chat");
+        config.setBindingCode("default");
         return config;
     }
 
