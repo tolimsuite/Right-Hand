@@ -48,14 +48,14 @@ class HeartGatewayHttpClientTest {
                       "strategy": "quality",
                       "models": [
                         {
-                          "route_key": "volcengine:doubao-seedance-2-5-260628",
-                          "provider": "seedance",
-                          "vendor": "volcengine",
-                          "harness_product": "seedance.video",
-                          "model_name": "doubao-seedance-2-5-260628",
+                          "route_key": "tencent:minimax-video-h3-lite",
+                          "provider": "tencent",
+                          "vendor": "minimax",
+                          "harness_product": "tokenhub.video",
+                          "model_name": "minimax-video-h3-lite",
                           "status": "active",
                           "priority": 90,
-                          "region": "cn-beijing",
+                          "region": "cn-guangzhou",
                           "version": "v1",
                           "modality": "video",
                           "task": "video_generation",
@@ -85,12 +85,10 @@ class HeartGatewayHttpClientTest {
         assertEquals("right-hand", tenant.get());
         assertTrue(catalog.isRoutingEnabled());
         assertEquals(1, catalog.getCount());
-        assertEquals(
-                "volcengine:doubao-seedance-2-5-260628",
-                catalog.getModels().get(0).getRouteKey());
-        assertEquals("doubao-seedance-2-5-260628", catalog.getModels().get(0).getModelName());
-        assertEquals("volcengine", catalog.getModels().get(0).getVendor());
-        assertEquals("seedance.video", catalog.getModels().get(0).getHarnessProduct());
+        assertEquals("tencent:minimax-video-h3-lite", catalog.getModels().get(0).getRouteKey());
+        assertEquals("minimax-video-h3-lite", catalog.getModels().get(0).getModelName());
+        assertEquals("minimax", catalog.getModels().get(0).getVendor());
+        assertEquals("tokenhub.video", catalog.getModels().get(0).getHarnessProduct());
         assertTrue(catalog.getModels().get(0).isRelayReady());
         HeartRouteView route = catalog.getModels().get(0);
         assertEquals("480p", route.getCapabilities().path("resolutions").get(0).asText());

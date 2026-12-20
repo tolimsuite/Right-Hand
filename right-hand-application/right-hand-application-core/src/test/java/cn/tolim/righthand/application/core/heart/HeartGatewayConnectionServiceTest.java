@@ -16,19 +16,19 @@ class HeartGatewayConnectionServiceTest {
         HeartGatewayConnectionService service = new HeartGatewayConnectionService(enabledProperties());
         AiModelConfigVo config = originalConfig();
 
-        service.apply(config, "volcengine:doubao-seed-1-6");
+        service.apply(config, "tencent:hy4-flash");
 
-        assertEquals("http://heart.internal:8000/api/v1/upstream/volcengine%3Adoubao-seed-1-6", config.getBaseUrl());
+        assertEquals("http://heart.internal:8000/api/v1/upstream/tencent%3Ahy4-flash", config.getBaseUrl());
         assertEquals("heart-service-token", config.getApiKey());
         assertNull(config.getApiSecret());
         assertEquals("Authorization", config.getAuthHeader());
         assertEquals("Bearer ", config.getAuthPrefix());
         assertEquals(ModelInvocationModes.HEART, config.getInvocationMode());
-        assertEquals("volcengine:doubao-seed-1-6", config.getHeartRouteKey());
+        assertEquals("tencent:hy4-flash", config.getHeartRouteKey());
         assertEquals("openai-chat", config.getProtocol());
         assertEquals("/chat/completions", config.getApiSuffix());
         assertEquals(
-                "http://heart.internal:8000/api/v1/upstream/volcengine%3Adoubao-seed-1-6/chat/completions",
+                "http://heart.internal:8000/api/v1/upstream/tencent%3Ahy4-flash/chat/completions",
                 ProviderEndpointUtils.buildSubmitUrl(config.getBaseUrl(), config.getApiSuffix()));
         assertNull(config.getDedicatedConnectionRevision());
         assertNull(config.getCredentialVersion());
@@ -45,14 +45,13 @@ class HeartGatewayConnectionServiceTest {
         disabled.setEnabled(false);
         assertThrows(
                 ServiceException.class,
-                () -> new HeartGatewayConnectionService(disabled)
-                        .apply(originalConfig(), "volcengine:doubao-seed-1-6"));
+                () -> new HeartGatewayConnectionService(disabled).apply(originalConfig(), "tencent:hy4-flash"));
 
         HeartGatewayProperties noToken = enabledProperties();
         noToken.setServiceToken("");
         assertThrows(
                 ServiceException.class,
-                () -> new HeartGatewayConnectionService(noToken).apply(originalConfig(), "volcengine:doubao-seed-1-6"));
+                () -> new HeartGatewayConnectionService(noToken).apply(originalConfig(), "tencent:hy4-flash"));
 
         assertThrows(
                 ServiceException.class,
