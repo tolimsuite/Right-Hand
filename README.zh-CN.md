@@ -172,13 +172,13 @@ JVM jar，没有配置 `bootRun` 或可执行的 Boot jar 任务。请在 IDE �
 RightHand 是业务层，负责用户、项目、任务、资产、额度、报价与计费；模型调用由 Heart 统一编排。RightHand 把原始需求、模型路由和业务上下文提交到 `POST /api/v1/generation/tasks`，由 Heart 完成 Prompt 解析与增强、记忆、Harness、路由、Provider 适配、质量门禁和响应后处理。
 
 - 每个可用模型都必须配置 `heartRouteKey`，RightHand 保存 `invocationMode=HEART`；旧的直连 Provider 路径不再作为受支持的模型配置。
-- 配置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、`RIGHT_HAND_HEART_SERVICE_TOKEN`（与 Heart 服务令牌一致），以及可选的 `RIGHT_HAND_HEART_TENANT_ID` 与超时。
+- 配置 `RIGHT_HAND_HEART_ENABLED=true`、`RIGHT_HAND_HEART_BASE_URL`、`RIGHT_HAND_HEART_SERVICE_TOKEN`（与 Heart 的 `MEMORY_GATEWAY_SERVICE_TOKEN` 相同），以及可选的 `RIGHT_HAND_HEART_TENANT_ID` 与超时。Heart 还需设置 `TENCENT_API_KEY` 用于 TokenHub 上游调用。
 - Heart 模型注册表是模型能力、参数表单与规则、协议绑定和参数映射的唯一权威。`GET /api/v1/models/registry` 通过 `capability_definitions` 返回定义（嵌套字段为 camelCase）；RightHand 将其解析为运行时 DTO，并在读取模型时从 Heart 水合能力视图。
-- RightHand 不再持久化模型能力定义：`right_hand_ai_model_capability` 与 `right_hand_ai_model_protocol_binding` 表不再读写，旧的能力/协议编辑接口已移除。模型能力与协议配置在 Heart 注册表中维护。旧的 NewAPI 模型导入以及整套 TokenDance 目录体系（控制器、目录服务、内置快照）已删除；保留的 TokenDance 代码只负责供应商账户/接入。音频模型能力模板也已迁入 Heart 的 `configs/models/registry.audio.json`，RightHand 不再内置 `official-audio-catalog.json`，运行时从 Heart 读取音频模板；RightHand 只保留供应商协议 Schema、错误映射和厂商元数据在 `resources/provider/audio`。
+- RightHand 不再持久化模型能力定义：`right_hand_ai_model_capability` 与 `right_hand_ai_model_protocol_binding` 表不再读写，旧的能力/协议编辑接口已移除。模型能力与协议配置在 Heart 注册表中维护。旧的 NewAPI 模型导入以及整套 TokenDance 目录体系（控制器、目录服务、内置快照）已删除；保留的 TokenDance 代码只负责供应商账户/接入。音频模型能力定义也位于 Heart 的 TokenHub 注册表文件中，RightHand 不再内置 `official-audio-catalog.json`，运行时从 Heart 读取音频能力定义；RightHand 只保留供应商协议 Schema、错误映射和厂商元数据在 `resources/provider/audio`。
 - `right_hand_ai_model` 上旧的 `capability_json`、`param_mapping_json`、`supports_duration`、`default_duration_seconds`、`max_output_count` 等能力字段已不再映射到数据库；它们只是从 Heart 实时填充的只读瞬态视图，保存时不会写回。
 - `GET /right-hand/right-hand-model/heart-routes` 用于查看 Heart 路由与能力摘要。保存模型时，没有 Heart 路由、Heart 未配置该路由的能力定义、或试图修改 Heart 所拥有的能力定义，都会被拒绝。
 - 计费执行仍归 RightHand：能力绑定里的价格元数据随 Heart 定义透传给 RightHand 的报价与结算，Heart 本身不执行计费。
-- 字节跳动/火山引擎模型统一使用 `vendor: "volcengine"`；`provider` 仍只是技术适配器键（`doubao`、`seedance`、`seedream`）。它们使用 `volcengine:` 前缀的路由键（例如 `volcengine:doubao-seedance-2-5-260628`）。旧的 `right-hand.text.doubao`、`right-hand.video.seedance-pro/lite` 和 `right-hand.video.mock` 路由已下线；升级前请把现有 `right_hand_ai_model.heart_route_key` 重映射到新的火山引擎路由（例如旧 seedance-pro 改为 `volcengine:doubao-seedance-2-5-260628`，旧 seedance-lite 改为 `volcengine:doubao-seedance-2-5-flash-261115`，mock 路由改为实际已配置的模型）。
+- Heart 当前模型目录只有 TokenHub：22 个 `registry.tokenhub.<vendor>.json` 文件中的 171 个公开模型，加上 `registry.tokenhub.custom-model.json` 中 4 个 Wan/HappyWan 白名单模型（全部 `provider: tencent`，160 active / 15 disabled）。路由键使用 `tencent:` 前缀（例如 `tencent:hy4-flash`）。现有 `right_hand_ai_model.heart_route_key` 必须重映射到 Heart `GET /api/v1/models/registry` 返回的路由；旧的火山引擎、Qwen 和 mock 路由已不存在。
 
 #### 迁移现有能力数据
 
