@@ -168,8 +168,12 @@ public class ModelInvocationResolver {
                 && !config.getBusinessDefaultsJson().isBlank()) {
             applyBusinessDefaults(parameters, JSON.parseObject(config.getBusinessDefaultsJson()));
         }
-        ModelParameterValidator.normalize(
-                promptPending ? ModelParameterValidator.withDeferredPrompt(definition) : definition, parameters, true);
+        if (!tokenhubProviderSchema(definition)) {
+            ModelParameterValidator.normalize(
+                    promptPending ? ModelParameterValidator.withDeferredPrompt(definition) : definition,
+                    parameters,
+                    true);
+        }
         for (var parameter :
                 definition.getParameters() == null ? List.<ModelParameter>of() : definition.getParameters()) {
             if (parameters.containsKey(parameter.getName()))
@@ -189,13 +193,24 @@ public class ModelInvocationResolver {
         if (config == null || !ModelMaterialStatistics.required(config.getResolvedDefinition())) return;
         Map<String, Object> parameters = new LinkedHashMap<>(JSON.parseObject(JSON.toJSONString(request)));
         parameters.put("materials", ModelMaterialStatistics.fromVerifiedVideo(request));
-        ModelParameterValidator.normalize(config.getResolvedDefinition(), parameters);
+        if (!tokenhubProviderSchema(config.getResolvedDefinition())) {
+            ModelParameterValidator.normalize(config.getResolvedDefinition(), parameters);
+        }
         for (var field : config.getResolvedDefinition().getParameters() == null
                 ? List.<ModelParameter>of()
                 : config.getResolvedDefinition().getParameters()) {
             if (parameters.containsKey(field.getName()))
                 writeParameter(request, field.getName(), parameters.get(field.getName()));
         }
+    }
+
+    private static boolean tokenhubProviderSchema(ModelCapabilityDefinition definition) {
+        if (definition == null || definition.getBindings() == null) return false;
+        return definition.getBindings().stream()
+                .map(ModelProtocolBinding::getProtocol)
+                .filter(Objects::nonNull)
+                .anyMatch(
+                        protocol -> protocol.toLowerCase(java.util.Locale.ROOT).startsWith("tokenhub-"));
     }
 
     public static void applyPresentation(Object target, Map<String, Object> presentation) {
