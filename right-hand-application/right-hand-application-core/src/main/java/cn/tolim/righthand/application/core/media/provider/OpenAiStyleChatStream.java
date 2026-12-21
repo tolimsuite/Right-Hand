@@ -41,6 +41,7 @@ public final class OpenAiStyleChatStream {
     }
 
     private static final HttpClient SHARED_HTTP_CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofMinutes(HTTP_STREAM_TIMEOUT_MINUTES))
             .build();
 
