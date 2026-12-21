@@ -83,7 +83,7 @@ public interface CanvasPublicationMapper {
     Map<String, Object> copyOperation(@Param("userId") Long userId, @Param("operationId") String operationId);
 
     @Select(
-            "SELECT id,project_id,owner_user_id,workspace_revision,scene_version,project_name,project_desc,video_url,cover_url,allow_copy,review_status,review_reason,source_publication_id,root_publication_id,create_time FROM right_hand_canvas_publication WHERE project_id=#{id} ORDER BY id DESC LIMIT #{offset},#{limit}")
+            "SELECT id,project_id,owner_user_id,workspace_revision,scene_version,project_name,project_desc,video_url,cover_url,allow_copy,review_status,review_reason,source_publication_id,root_publication_id,create_time FROM right_hand_canvas_publication WHERE project_id=#{id} ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}")
     List<CanvasPublication> versions(@Param("id") Long id, @Param("offset") int offset, @Param("limit") int limit);
 
     @Insert(

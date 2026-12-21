@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface DirectorSceneMapper extends BaseMapper<Scene> {
     @Select("SELECT s.id,CASE WHEN p.id IS NULL OR p.del_flag='1' THEN 1 ELSE 0 END AS deleted "
-            + "FROM right_hand_director_scene s FORCE INDEX(PRIMARY) LEFT JOIN right_hand_comic_project p ON p.id=s.project_id "
+            + "FROM right_hand_director_scene s LEFT JOIN right_hand_comic_project p ON p.id=s.project_id "
             + "WHERE s.id>#{cursor} ORDER BY s.id LIMIT 100")
     java.util.List<Scene> scanProjectLifecycle(@Param("cursor") Long cursor);
 

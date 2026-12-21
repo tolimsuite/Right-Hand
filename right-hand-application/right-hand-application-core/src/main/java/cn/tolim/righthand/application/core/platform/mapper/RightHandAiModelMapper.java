@@ -18,7 +18,7 @@ public interface RightHandAiModelMapper extends BaseMapper<RightHandAiModel> {
             SELECT m.id, m.provider_id, m.model_code
             FROM right_hand_ai_model m JOIN right_hand_ai_provider p ON p.id=m.provider_id
             WHERE p.provider_category='OFFICIAL' AND p.del_flag='0' AND m.del_flag='0'
-              AND m.real_model_code=#{code} AND (#{modelId} IS NULL OR m.id<>#{modelId})
+              AND m.real_model_code=#{code} AND (CAST(#{modelId} AS BIGINT) IS NULL OR m.id<>CAST(#{modelId} AS BIGINT))
             ORDER BY m.id LIMIT 1
             """)
     RightHandAiModel selectOfficialIdentityConflict(@Param("code") String code, @Param("modelId") Long modelId);

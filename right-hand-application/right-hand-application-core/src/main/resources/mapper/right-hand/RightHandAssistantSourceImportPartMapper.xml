@@ -42,7 +42,7 @@
 
     <select id="selectRecoverableIds" resultType="java.lang.Long">
         SELECT id
-        FROM right_hand_assistant_source_import_part FORCE INDEX (idx_assistant_source_part_recovery)
+        FROM right_hand_assistant_source_import_part
         WHERE status = 'PARSING'
           AND lease_until IS NOT NULL
           AND lease_until &lt;= #{now}

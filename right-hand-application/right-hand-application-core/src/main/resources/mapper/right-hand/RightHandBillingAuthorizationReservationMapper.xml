@@ -6,8 +6,8 @@
 
     <select id="selectRecoverableMediaTaskIds" resultType="java.lang.Long">
         SELECT r.media_task_id
-        FROM right_hand_billing_authorization_reservation r FORCE INDEX (idx_reconciliation)
-        STRAIGHT_JOIN right_hand_media_task t
+        FROM right_hand_billing_authorization_reservation r
+        JOIN right_hand_media_task t
           ON t.id = r.media_task_id
         WHERE r.del_flag = '0'
           AND r.media_task_id IS NOT NULL

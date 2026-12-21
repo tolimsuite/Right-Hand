@@ -40,10 +40,10 @@
           AND (p.user_id=#{userId} OR m.id IS NOT NULL) LIMIT 1
     </select>
     <select id="selectUserProjects" resultType="java.util.LinkedHashMap">
-        SELECT p.id AS projectId,p.project_name AS projectName,p.project_desc AS projectDesc,p.cover_url AS coverUrl,
-               p.user_id AS ownerUserId,CASE WHEN p.user_id=#{userId} THEN 'OWNER' ELSE m.role_code END AS roleCode,
-               p.status,w.id AS workspaceId,w.revision,w.event_seq AS eventSeq,w.node_count AS nodeCount,
-               w.edge_count AS edgeCount,w.group_count AS groupCount,p.update_time AS updateTime
+        SELECT p.id AS "projectId",p.project_name AS "projectName",p.project_desc AS "projectDesc",p.cover_url AS "coverUrl",
+               p.user_id AS "ownerUserId",CASE WHEN p.user_id=#{userId} THEN 'OWNER' ELSE m.role_code END AS "roleCode",
+               p.status,w.id AS "workspaceId",w.revision,w.event_seq AS "eventSeq",w.node_count AS "nodeCount",
+               w.edge_count AS "edgeCount",w.group_count AS "groupCount",p.update_time AS "updateTime"
         FROM right_hand_comic_project p
         LEFT JOIN right_hand_project_member m ON m.project_id=p.id AND m.user_id=#{userId} AND m.status='ACTIVE'
         LEFT JOIN right_hand_canvas_workspace w ON w.project_id=p.id AND w.del_flag='0'
@@ -56,7 +56,7 @@
             <otherwise>p.update_time</otherwise>
         </choose>
         <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>,p.id DESC
-        LIMIT #{offset},#{limit}
+        LIMIT #{limit} OFFSET #{offset}
     </select>
     <select id="countUserProjects" resultType="long">
         SELECT COUNT(DISTINCT p.id) FROM right_hand_comic_project p
@@ -120,16 +120,16 @@
         ORDER BY id
     </select>
     <select id="selectAssistantWorkspaceNodeSummaries" resultType="java.util.HashMap">
-        SELECT object_id AS objectId, object_version AS objectVersion,
-               LEFT((content_json::jsonb #>> '{nodeType}'), 32) AS nodeType,
+        SELECT object_id AS "objectId", object_version AS "objectVersion",
+               LEFT((content_json::jsonb #>> '{nodeType}'), 32) AS "nodeType",
                LEFT((content_json::jsonb #>> '{title}'), 100) AS title
         FROM right_hand_canvas_object
         WHERE workspace_id=#{workspaceId} AND project_id=#{projectId} AND object_type='NODE' AND deleted=0
         ORDER BY id LIMIT 11
     </select>
     <select id="selectNodePlacementBounds" resultType="java.util.HashMap">
-        SELECT object_id AS objectId, CAST((content_json::jsonb #> '{position}') AS CHAR) AS positionJson,
-               CAST((content_json::jsonb #> '{size}') AS CHAR) AS sizeJson
+        SELECT object_id AS "objectId", CAST((content_json::jsonb #> '{position}') AS "CHAR") AS "positionJson",
+               CAST((content_json::jsonb #> '{size}') AS "CHAR") AS "sizeJson"
         FROM right_hand_canvas_object
         WHERE workspace_id=#{workspaceId} AND object_type IN ('NODE','GROUP') AND deleted=0
     </select>
@@ -222,11 +222,11 @@
         SELECT * FROM right_hand_project_member WHERE project_id=#{projectId} AND user_id=#{userId} LIMIT 1
     </select>
     <select id="selectMembers" resultType="java.util.LinkedHashMap">
-        SELECT m.id,m.project_id AS projectId,m.user_id AS userId,u.user_name AS userName,u.nick_name AS nickName,
-               u.avatar AS avatarUrl,
-               m.role_code AS roleCode,m.status,m.joined_time AS joinedTime
+        SELECT m.id,m.project_id AS "projectId",m.user_id AS "userId",u.user_name AS "userName",u.nick_name AS "nickName",
+               u.avatar AS "avatarUrl",
+               m.role_code AS "roleCode",m.status,m.joined_time AS "joinedTime"
         FROM right_hand_project_member m LEFT JOIN sys_user u ON u.user_id=m.user_id
-        WHERE m.project_id=#{projectId} AND m.status='ACTIVE' ORDER BY FIELD(m.role_code,'OWNER','EDITOR','VIEWER'),m.id LIMIT 500
+        WHERE m.project_id=#{projectId} AND m.status='ACTIVE' ORDER BY CASE m.role_code WHEN 'OWNER' THEN 1 WHEN 'EDITOR' THEN 2 WHEN 'VIEWER' THEN 3 ELSE 4 END,m.id LIMIT 500
     </select>
     <select id="countActiveMembers" resultType="int">
         SELECT COUNT(*) FROM right_hand_project_member WHERE project_id=#{projectId} AND status='ACTIVE'
@@ -290,9 +290,9 @@
             review_remark=NULL,review_time=NULL,update_time=NOW() WHERE id=#{id} AND status IN ('REJECTED','CANCELLED')
     </update>
     <select id="selectApplications" resultType="java.util.LinkedHashMap">
-        SELECT a.id,a.project_id AS projectId,a.invite_id AS inviteId,a.applicant_user_id AS applicantUserId,
-               u.user_name AS userName,u.nick_name AS nickName,a.requested_role AS requestedRole,a.status,
-               a.apply_message AS applyMessage,a.review_remark AS reviewRemark,a.create_time AS createTime,a.review_time AS reviewTime
+        SELECT a.id,a.project_id AS "projectId",a.invite_id AS "inviteId",a.applicant_user_id AS "applicantUserId",
+               u.user_name AS "userName",u.nick_name AS "nickName",a.requested_role AS "requestedRole",a.status,
+               a.apply_message AS "applyMessage",a.review_remark AS "reviewRemark",a.create_time AS "createTime",a.review_time AS "reviewTime"
         FROM right_hand_project_join_application a LEFT JOIN sys_user u ON u.user_id=a.applicant_user_id
         WHERE a.project_id=#{projectId} ORDER BY a.id DESC LIMIT 200
     </select>
@@ -390,17 +390,17 @@
     <select id="selectObjectTaskBindings" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$TaskBinding">
         SELECT * FROM right_hand_canvas_task_binding
         WHERE workspace_id=#{workspaceId} AND object_id=#{objectId}
-        ORDER BY id DESC LIMIT #{offset},#{limit}
+        ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}
     </select>
     <select id="countObjectTaskBindings" resultType="long">
         SELECT COUNT(*) FROM right_hand_canvas_task_binding WHERE workspace_id=#{workspaceId} AND object_id=#{objectId}
     </select>
     <select id="selectMediaResultsByTaskIds" resultType="java.util.LinkedHashMap">
-        SELECT r.id AS resultId,r.task_id AS taskId,r.result_index AS resultIndex,r.media_type AS mediaType,
-          r.origin_url AS originUrl,r.oss_url AS ossUrl,r.mime_type AS mimeType,r.file_size AS fileSize,
-          r.duration_seconds AS durationSeconds,r.metadata_json AS metadataJson,
-          c.id AS resourceId,r.create_time AS createTime,r.update_time AS updateTime,
-          t.status AS taskStatus,t.oss_url AS taskOssUrl,t.request_json AS taskRequestJson
+        SELECT r.id AS "resultId",r.task_id AS "taskId",r.result_index AS "resultIndex",r.media_type AS "mediaType",
+          r.origin_url AS "originUrl",r.oss_url AS "ossUrl",r.mime_type AS "mimeType",r.file_size AS "fileSize",
+          r.duration_seconds AS "durationSeconds",r.metadata_json AS "metadataJson",
+          c.id AS "resourceId",r.create_time AS "createTime",r.update_time AS "updateTime",
+          t.status AS "taskStatus",t.oss_url AS "taskOssUrl",t.request_json AS "taskRequestJson"
         FROM right_hand_media_result r JOIN right_hand_media_task t ON t.id=r.task_id
         LEFT JOIN right_hand_canvas_task_binding b ON b.task_id=r.task_id
         LEFT JOIN right_hand_canvas_resource c ON c.workspace_id=b.workspace_id
@@ -410,8 +410,8 @@
         ORDER BY r.task_id,r.result_index,r.id
     </select>
     <select id="selectAssistantMediaCandidates" resultType="java.util.LinkedHashMap">
-        SELECT r.id AS resultId,r.task_id AS taskId,r.media_type AS mediaType,r.mime_type AS mimeType,
-          c.id AS resourceId,b.input_object_version AS inputObjectVersion
+        SELECT r.id AS "resultId",r.task_id AS "taskId",r.media_type AS "mediaType",r.mime_type AS "mimeType",
+          c.id AS "resourceId",b.input_object_version AS "inputObjectVersion"
         FROM (
           SELECT task_id,input_object_version FROM right_hand_canvas_task_binding
           WHERE workspace_id=#{workspaceId} AND object_id=#{objectId}
@@ -426,17 +426,17 @@
         ORDER BY r.task_id,r.result_index,r.id
     </select>
     <select id="selectMediaResultForNode" resultType="java.util.LinkedHashMap">
-        SELECT r.id AS resultId,r.task_id AS taskId,r.media_type AS mediaType,r.origin_url AS originUrl,r.oss_url AS ossUrl,
-          r.mime_type AS mimeType,r.file_size AS fileSize,r.duration_seconds AS durationSeconds,
-          r.metadata_json AS metadataJson,
-          b.input_object_version AS inputObjectVersion
+        SELECT r.id AS "resultId",r.task_id AS "taskId",r.media_type AS "mediaType",r.origin_url AS "originUrl",r.oss_url AS "ossUrl",
+          r.mime_type AS "mimeType",r.file_size AS "fileSize",r.duration_seconds AS "durationSeconds",
+          r.metadata_json AS "metadataJson",
+          b.input_object_version AS "inputObjectVersion"
         FROM right_hand_media_result r
         INNER JOIN right_hand_canvas_task_binding b ON b.task_id=r.task_id
         WHERE b.workspace_id=#{workspaceId} AND b.object_id=#{objectId} AND r.id=#{resultId}
           AND b.status='SUCCEEDED' LIMIT 1
     </select>
     <select id="selectAssistantMediaResultIdentity" resultType="java.util.LinkedHashMap">
-        SELECT r.id AS resultId,r.task_id AS taskId,b.input_object_version AS inputObjectVersion
+        SELECT r.id AS "resultId",r.task_id AS "taskId",b.input_object_version AS "inputObjectVersion"
         FROM right_hand_media_result r
         INNER JOIN right_hand_media_task t ON t.id=r.task_id AND t.status='SUCCEEDED'
         INNER JOIN right_hand_canvas_task_binding b ON b.task_id=r.task_id
@@ -463,13 +463,13 @@
         LIMIT 1
     </select>
     <select id="selectWorkspaceCurrentResults" resultType="java.util.LinkedHashMap">
-        SELECT CAST(s.object_id AS TEXT) AS objectId,
-          s.task_id AS taskId,s.result_id AS resultId,cr.id AS resourceId,
-          s.input_object_version AS inputObjectVersion,s.selection_version AS selectionVersion,
-          CAST(r.media_type AS TEXT) AS mediaType,r.origin_url AS originUrl,
-          CAST(r.oss_url AS TEXT) AS ossUrl,
-          CAST(r.mime_type AS TEXT) AS mimeType,
-          r.file_size AS fileSize,r.duration_seconds AS durationSeconds,s.update_time AS updateTime
+        SELECT CAST(s.object_id AS TEXT) AS "objectId",
+          s.task_id AS "taskId",s.result_id AS "resultId",cr.id AS "resourceId",
+          s.input_object_version AS "inputObjectVersion",s.selection_version AS "selectionVersion",
+          CAST(r.media_type AS TEXT) AS "mediaType",r.origin_url AS "originUrl",
+          CAST(r.oss_url AS TEXT) AS "ossUrl",
+          CAST(r.mime_type AS TEXT) AS "mimeType",
+          r.file_size AS "fileSize",r.duration_seconds::double precision AS "durationSeconds",s.update_time AS "updateTime"
         FROM right_hand_canvas_node_result_selection s
         INNER JOIN right_hand_media_result r ON r.id=s.result_id
         INNER JOIN right_hand_canvas_object o ON o.workspace_id=s.workspace_id AND o.object_id=s.object_id
@@ -478,20 +478,20 @@
           AND cr.source_id=s.result_id AND cr.status='ACTIVE'
         WHERE s.workspace_id=#{workspaceId}
         UNION ALL
-        SELECT CAST(i.object_id AS TEXT) AS objectId,
-          NULL AS taskId,NULL AS resultId,cr.id AS resourceId,
-          o.object_version AS inputObjectVersion,0 AS selectionVersion,
-          CAST(i.media_type AS TEXT) AS mediaType,NULL AS originUrl,
-          CAST(cr.storage_url AS TEXT) AS ossUrl,
-          CAST(cr.mime_type AS TEXT) AS mimeType,
-          cr.file_size AS fileSize,(cr.metadata_json::jsonb #> '{durationSeconds}') AS durationSeconds,cr.update_time AS updateTime
+        SELECT CAST(i.object_id AS TEXT) AS "objectId",
+          NULL AS "taskId",NULL AS "resultId",cr.id AS "resourceId",
+          o.object_version AS "inputObjectVersion",0 AS "selectionVersion",
+          CAST(i.media_type AS TEXT) AS "mediaType",NULL AS "originUrl",
+          CAST(cr.storage_url AS TEXT) AS "ossUrl",
+          CAST(cr.mime_type AS TEXT) AS "mimeType",
+          cr.file_size AS "fileSize",NULLIF(cr.metadata_json::jsonb #>> '{durationSeconds}', '')::double precision AS "durationSeconds",cr.update_time AS "updateTime"
         FROM right_hand_canvas_publication_import_result i
         INNER JOIN right_hand_canvas_object o ON o.workspace_id=i.workspace_id AND o.object_id=i.object_id AND o.deleted=0
         INNER JOIN right_hand_canvas_resource cr ON cr.workspace_id=i.workspace_id AND cr.id=i.resource_id AND cr.status='ACTIVE'
         WHERE i.workspace_id=#{workspaceId}
           AND NOT EXISTS (SELECT 1 FROM right_hand_canvas_node_result_selection s
             WHERE s.workspace_id=i.workspace_id AND s.object_id=i.object_id)
-        ORDER BY objectId
+        ORDER BY "objectId"
     </select>
     <insert id="insertNodeResultSelection" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO right_hand_canvas_node_result_selection(project_id,workspace_id,object_id,task_id,result_id,
@@ -507,15 +507,15 @@
         WHERE workspace_id=#{workspaceId} AND object_id=#{objectId}
     </update>
     <select id="selectAssistantRuntimeScope" resultMap="assistantRuntimeScope">
-        SELECT r.id AS runId,r.user_id AS userId,r.project_id AS projectId,
-          r.workspace_id AS workspaceId,r.node_object_id AS objectId,r.node_version AS objectVersion,
-          r.executor_strategy AS executorStrategy,r.status,r.next_action AS nextAction,
-          r.stop_requested AS stopRequested,r.lease_owner AS leaseOwner,r.lease_until AS leaseUntil,
-          r.fencing_token AS runtimeFencingToken,r.del_flag AS delFlag,
-          r.request_json AS requestJson,r.context_digest AS contextDigest,
-          s.user_id AS sessionUserId,s.session_type AS sessionType,s.project_id AS sessionProjectId,
-          s.workspace_id AS sessionWorkspaceId,s.active_runtime_run_id AS activeRuntimeRunId,
-          s.del_flag AS sessionDelFlag
+        SELECT r.id AS "runId",r.user_id AS "userId",r.project_id AS "projectId",
+          r.workspace_id AS "workspaceId",r.node_object_id AS "objectId",r.node_version AS "objectVersion",
+          r.executor_strategy AS "executorStrategy",r.status,r.next_action AS "nextAction",
+          r.stop_requested AS "stopRequested",r.lease_owner AS "leaseOwner",r.lease_until AS "leaseUntil",
+          r.fencing_token AS "runtimeFencingToken",r.del_flag AS "delFlag",
+          r.request_json AS "requestJson",r.context_digest AS "contextDigest",
+          s.user_id AS "sessionUserId",s.session_type AS "sessionType",s.project_id AS "sessionProjectId",
+          s.workspace_id AS "sessionWorkspaceId",s.active_runtime_run_id AS "activeRuntimeRunId",
+          s.del_flag AS "sessionDelFlag"
         FROM right_hand_runtime_run r
         INNER JOIN right_hand_chat_session s ON s.id=r.session_id
         WHERE r.id=#{runId} LIMIT 1
@@ -578,13 +578,13 @@
     </delete>
 
     <select id="selectCanvasConfig" resultType="java.util.LinkedHashMap">
-        SELECT collaboration_enabled AS collaborationEnabled,max_projects_per_owner AS maxProjectsPerOwner,
-               max_nodes_per_workspace AS maxNodesPerWorkspace,max_members_per_project AS maxMembersPerProject,
-               max_online_editors AS maxOnlineEditors,max_connections_per_user AS maxConnectionsPerUser,
-               operation_batch_max AS operationBatchMax,operation_payload_max_bytes AS operationPayloadMaxBytes,
-               lock_lease_seconds AS lockLeaseSeconds,lock_renew_seconds AS lockRenewSeconds,
-               text_merge_millis AS textMergeMillis,invite_default_days AS inviteDefaultDays,
-               invite_default_uses AS inviteDefaultUses FROM right_hand_canvas_config WHERE id=1
+        SELECT collaboration_enabled AS "collaborationEnabled",max_projects_per_owner AS "maxProjectsPerOwner",
+               max_nodes_per_workspace AS "maxNodesPerWorkspace",max_members_per_project AS "maxMembersPerProject",
+               max_online_editors AS "maxOnlineEditors",max_connections_per_user AS "maxConnectionsPerUser",
+               operation_batch_max AS "operationBatchMax",operation_payload_max_bytes AS "operationPayloadMaxBytes",
+               lock_lease_seconds AS "lockLeaseSeconds",lock_renew_seconds AS "lockRenewSeconds",
+               text_merge_millis AS "textMergeMillis",invite_default_days AS "inviteDefaultDays",
+               invite_default_uses AS "inviteDefaultUses" FROM right_hand_canvas_config WHERE id=1
     </select>
     <update id="updateCanvasConfig" parameterType="map">
         UPDATE right_hand_canvas_config SET collaboration_enabled=#{collaborationEnabled},max_projects_per_owner=#{maxProjectsPerOwner},
@@ -595,8 +595,8 @@
           invite_default_days=#{inviteDefaultDays},invite_default_uses=#{inviteDefaultUses},update_time=NOW() WHERE id=1
     </update>
     <select id="selectDefaultEntitlements" resultType="java.util.LinkedHashMap">
-        SELECT entitlement_code AS entitlementCode,entitlement_name AS name,value_type AS valueType,entitlement_value AS value,
-               enabled,description,subject_strategy AS subjectStrategy,period_type AS periodType,consumable
+        SELECT entitlement_code AS "entitlementCode",entitlement_name AS name,value_type AS "valueType",entitlement_value AS value,
+               enabled,description,subject_strategy AS "subjectStrategy",period_type AS "periodType",consumable
         FROM right_hand_entitlement_definition WHERE scope_code='canvas' ORDER BY sort_order,id
     </select>
     <insert id="upsertDefaultEntitlement">
@@ -625,10 +625,10 @@
     </update>
 
     <select id="selectAdminProjects" resultType="java.util.LinkedHashMap">
-        SELECT p.id AS projectId,p.project_name AS projectName,p.user_id AS ownerUserId,u.user_name AS ownerName,p.status,
-          w.id AS workspaceId,w.revision,w.node_count AS nodeCount,
-          (SELECT COUNT(*) FROM right_hand_project_member m WHERE m.project_id=p.id AND m.status='ACTIVE') AS memberCount,
-          p.update_time AS updateTime
+        SELECT p.id AS "projectId",p.project_name AS "projectName",p.user_id AS "ownerUserId",u.user_name AS "ownerName",p.status,
+          w.id AS "workspaceId",w.revision,w.node_count AS "nodeCount",
+          (SELECT COUNT(*) FROM right_hand_project_member m WHERE m.project_id=p.id AND m.status='ACTIVE') AS "memberCount",
+          p.update_time AS "updateTime"
         FROM right_hand_comic_project p LEFT JOIN sys_user u ON u.user_id=p.user_id
         LEFT JOIN right_hand_canvas_workspace w ON w.project_id=p.id AND w.del_flag='0'
         WHERE p.project_type='canvas' AND p.del_flag='0'
@@ -638,23 +638,23 @@
         ORDER BY p.update_time DESC,p.id DESC
     </select>
     <select id="selectAdminProjectDetail" resultType="java.util.LinkedHashMap">
-        SELECT p.id AS projectId,p.project_name AS projectName,p.project_desc AS projectDesc,p.cover_url AS coverUrl,
-          p.user_id AS ownerUserId,u.user_name AS ownerName,p.status,w.id AS workspaceId,w.workspace_type AS workspaceType,
-          w.schema_version AS schemaVersion,w.revision,w.event_seq AS eventSeq,w.node_count AS nodeCount,w.edge_count AS edgeCount,
-          w.group_count AS groupCount,w.storage_bytes AS storageBytes,p.create_time AS createTime,p.update_time AS updateTime
+        SELECT p.id AS "projectId",p.project_name AS "projectName",p.project_desc AS "projectDesc",p.cover_url AS "coverUrl",
+          p.user_id AS "ownerUserId",u.user_name AS "ownerName",p.status,w.id AS "workspaceId",w.workspace_type AS "workspaceType",
+          w.schema_version AS "schemaVersion",w.revision,w.event_seq AS "eventSeq",w.node_count AS "nodeCount",w.edge_count AS "edgeCount",
+          w.group_count AS "groupCount",w.storage_bytes AS "storageBytes",p.create_time AS "createTime",p.update_time AS "updateTime"
         FROM right_hand_comic_project p LEFT JOIN sys_user u ON u.user_id=p.user_id
         LEFT JOIN right_hand_canvas_workspace w ON w.project_id=p.id AND w.del_flag='0'
         WHERE p.id=#{projectId} AND p.project_type='canvas' AND p.del_flag='0'
     </select>
     <select id="selectAdminOverrides" resultType="java.util.LinkedHashMap">
-        SELECT o.id,o.subject_id AS userId,u.user_name AS userName,o.entitlement_code AS entitlementCode,o.mode,
-          o.entitlement_value AS value,o.start_time AS startTime,o.end_time AS endTime,
+        SELECT o.id,o.subject_id AS "userId",u.user_name AS "userName",o.entitlement_code AS "entitlementCode",o.mode,
+          o.entitlement_value AS value,o.start_time AS "startTime",o.end_time AS "endTime",
           CASE WHEN o.status&lt;&gt;'ACTIVE' THEN o.status
                WHEN o.start_time IS NOT NULL AND o.start_time&gt;NOW() THEN 'PENDING'
                WHEN o.end_time IS NOT NULL AND o.end_time&lt;=NOW() THEN 'EXPIRED'
                ELSE 'ACTIVE' END AS status,
-          o.reason,o.create_by AS createBy,
-          o.create_time AS createTime,o.revoke_by AS revokeBy,o.revoke_time AS revokeTime,o.revoke_reason AS revokeReason
+          o.reason,o.create_by AS "createBy",
+          o.create_time AS "createTime",o.revoke_by AS "revokeBy",o.revoke_time AS "revokeTime",o.revoke_reason AS "revokeReason"
         FROM right_hand_entitlement_user_override o LEFT JOIN sys_user u ON u.user_id=o.subject_id
         WHERE o.scope_code='canvas' AND o.subject_type='USER'
         <if test="userId != null">AND o.subject_id=#{userId}</if>
@@ -670,8 +670,8 @@
         VALUES(#{operator},#{operatorName},#{targetType},#{targetId},#{targetUserId},#{action},#{detailJson},NOW())
     </insert>
     <select id="selectAudits" resultType="java.util.LinkedHashMap">
-        SELECT id,operator,operator_name AS operatorName,target_type AS targetType,target_id AS targetId,
-          target_user_id AS targetUserId,action,detail_json AS detail,create_time AS createTime
+        SELECT id,operator,operator_name AS "operatorName",target_type AS "targetType",target_id AS "targetId",
+          target_user_id AS "targetUserId",action,detail_json AS detail,create_time AS "createTime"
         FROM right_hand_canvas_audit_log WHERE 1=1
         <if test="operator != null and operator != ''">AND operator=#{operator}</if>
         <if test="targetUserId != null">AND target_user_id=#{targetUserId}</if>

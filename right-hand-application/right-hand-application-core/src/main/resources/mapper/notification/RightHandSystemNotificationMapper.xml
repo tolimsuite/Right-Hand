@@ -73,7 +73,7 @@
               AND (u.user_name LIKE CONCAT('%',#{keyword},'%') OR u.nick_name LIKE CONCAT('%',#{keyword},'%'))
           </if>
         ORDER BY u.create_time DESC,u.user_id DESC
-        LIMIT #{offset},#{limit}
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <select id="countRecipientPage" resultType="long">
@@ -98,7 +98,7 @@
           </if>
         ORDER BY (publish_time IS NULL),publish_time DESC,publish_seq DESC,
                  COALESCE(scheduled_time,update_time) DESC,id DESC
-        LIMIT #{offset},#{limit}
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <select id="countAdminPage" resultType="long">
@@ -190,7 +190,7 @@
     <select id="selectUserPage" resultType="cn.tolim.righthand.application.core.notification.domain.NotificationQueryRow">
         SELECT v.id,n.title,n.summary,n.message_type,v.publish_time,v.publish_seq,
                CASE WHEN v.publish_seq&lt;=COALESCE(s.read_all_publish_seq,0) OR r.notification_id IS NOT NULL
-                    THEN TRUE ELSE FALSE END AS `read`,
+                    THEN TRUE ELSE FALSE END AS "read",
                CASE WHEN r.read_time IS NOT NULL THEN r.read_time
                     WHEN v.publish_seq&lt;=COALESCE(s.read_all_publish_seq,0) THEN s.read_all_time ELSE NULL END AS read_time
         FROM (
@@ -234,7 +234,7 @@
         LEFT JOIN right_hand_notification_user_state s ON s.user_id=#{userId}
         LEFT JOIN right_hand_notification_read r ON r.user_id=#{userId} AND r.notification_id=v.id
         ORDER BY v.publish_time DESC,v.publish_seq DESC,v.id DESC
-        LIMIT #{offset},#{limit}
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <select id="countUserVisible" resultType="long">
@@ -295,7 +295,7 @@
     <select id="selectUserDetail" resultType="cn.tolim.righthand.application.core.notification.domain.NotificationQueryRow">
         SELECT n.id,n.title,n.summary,n.content,n.content_format,n.message_type,n.publish_time,n.publish_seq,
                CASE WHEN n.publish_seq&lt;=COALESCE(s.read_all_publish_seq,0) OR r.notification_id IS NOT NULL
-                    THEN TRUE ELSE FALSE END AS `read`,
+                    THEN TRUE ELSE FALSE END AS "read",
                CASE WHEN r.read_time IS NOT NULL THEN r.read_time
                     WHEN n.publish_seq&lt;=COALESCE(s.read_all_publish_seq,0) THEN s.read_all_time ELSE NULL END AS read_time
         FROM right_hand_system_notification n
