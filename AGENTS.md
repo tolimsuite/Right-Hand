@@ -8,7 +8,7 @@ These instructions apply to the entire Right-Hand repository. A more specific AG
 
 - Project name: Right-Hand. Chinese brand name: 右手 AI.
 - Stack: Gradle 9.9.3, Java 25, Spring Boot 4.2.0, MyBatis-Plus, Druid, Redis/Redisson, Quartz, and optional RocketMQ.
-- Group: cn.tolim. Version: 0.1.0-SNAPSHOT, defined in the root build.gradle. Do not hardcode the version in individual modules.
+- Group: cn.tolim. Application version: defined once in the root `VERSIONS` file and read by the root `build.gradle`. Do not hardcode the version elsewhere.
 - This repository currently contains backend source and the API contract only. It has no frontend, deployment scripts, or online updater. Do not add those directories or modules without explicit user approval.
 - Fixed module layout: nine business leaf modules plus the api-docs documentation module. Adding, splitting, or removing business modules requires explicit user approval. If a module seems missing, report a suggestion; do not create it yourself.
 
