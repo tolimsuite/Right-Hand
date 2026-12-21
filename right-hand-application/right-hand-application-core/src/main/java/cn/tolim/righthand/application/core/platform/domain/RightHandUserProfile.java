@@ -42,8 +42,6 @@ public class RightHandUserProfile extends BaseEntity implements Serializable {
     @Excel(name = "累计消费金额")
     private BigDecimal totalConsumption;
 
-    private Integer wechatNotifyEnabled;
-
     private Integer balanceReminderAvailable;
 
     private Integer publishEnabled;

@@ -12,11 +12,11 @@ import cn.tolim.righthand.application.core.media.enums.MediaBillingStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy;
 import cn.tolim.righthand.application.core.media.service.IMediaBillingService;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -51,9 +51,6 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
 
     @Autowired
     private RedisCache redisCache;
-
-    @Autowired
-    private IWechatNotifyService wechatNotifyService;
 
     @Autowired(required = false)
     private cn.tolim.righthand.application.core.media.service.MediaTaskAnomalyRegistry anomalyRegistry;
@@ -96,8 +93,10 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
         String lockToken = UUID.randomUUID().toString();
         Boolean locked = redisCache.redisTemplate.opsForValue().setIfAbsent(lockKey, lockToken, 30, TimeUnit.SECONDS);
         if (locked == null || !locked) {
-            log.warn("计费幂等锁获取失败, taskId={}", task.getId());
-            throw new ServiceException("系统繁忙");
+            log.warn(
+                    Messages.get("log.application_core.media.service.impl.media_billing_service_impl.1", task.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
 
         try {
@@ -116,20 +115,22 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
             task.setFrozenAmount(frozenAmount);
             task.setBillingStatus(MediaBillingStatus.FROZEN.name());
 
-            log.info("预冻结成功, userId={}, traceId={}, frozenAmount={}", userId, traceId, frozenAmount);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_billing_service_impl.2",
+                    userId,
+                    traceId,
+                    frozenAmount));
         } catch (ServiceException e) {
             if (BillingBalanceErrors.isPreholdNotEnough(e)) {
                 task.setBillingStatus(MediaBillingStatus.FAILED.name());
-                Long bizId = task.getBizTaskId() != null ? task.getBizTaskId() : task.getId();
-                String bizType = task.getBizTaskType() != null ? task.getBizTaskType() : "media";
-                wechatNotifyService.notifyBalanceInsufficient(userId, bizType, bizId, frozenAmount);
             }
             throw e;
         } finally {
             try {
                 redisCache.redisTemplate.execute(UNLOCK_SCRIPT, Collections.singletonList(lockKey), lockToken);
             } catch (Exception ignore) {
-                log.warn("计费幂等锁释放异常, taskId={}, lockKey={}", task.getId(), lockKey);
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_billing_service_impl.3", task.getId(), lockKey));
             }
         }
     }
@@ -146,7 +147,8 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
             int rows = casUpdateBillingStatus(
                     task.getId(), MediaBillingStatus.FROZEN.name(), MediaBillingStatus.SETTLING.name());
             if (rows == 0) {
-                log.info("媒体结算CAS抢锁失败, taskId={}", task.getId());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_billing_service_impl.4", task.getId()));
                 return false;
             }
             task.setBillingStatus(MediaBillingStatus.SETTLING.name());
@@ -189,9 +191,14 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
         if (finalRows > 0) {
             task.setBillingStatus(MediaBillingStatus.SUCCESS.name());
             task.setActualCost(frozenAmount);
-            log.info("结算成功, userId={}, traceId={}, amount={}", userId, task.getBillingTraceId(), frozenAmount);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_billing_service_impl.5",
+                    userId,
+                    task.getBillingTraceId(),
+                    frozenAmount));
         } else {
-            log.info("结算终态CAS失败（已被其他线程推进）, taskId={}", task.getId());
+            log.info(
+                    Messages.get("log.application_core.media.service.impl.media_billing_service_impl.6", task.getId()));
         }
         return true;
     }
@@ -208,7 +215,8 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
             int rows = casUpdateBillingStatus(
                     task.getId(), MediaBillingStatus.FROZEN.name(), MediaBillingStatus.REFUNDING.name());
             if (rows == 0) {
-                log.info("媒体退回CAS抢锁失败, taskId={}", task.getId());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_billing_service_impl.7", task.getId()));
                 return false;
             }
             task.setBillingStatus(MediaBillingStatus.REFUNDING.name());
@@ -256,9 +264,14 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
         if (finalRows > 0) {
             task.setBillingStatus(MediaBillingStatus.FAILED.name());
             task.setActualCost(BigDecimal.ZERO);
-            log.info("退回成功, userId={}, traceId={}, amount={}", userId, task.getBillingTraceId(), frozenAmount);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_billing_service_impl.8",
+                    userId,
+                    task.getBillingTraceId(),
+                    frozenAmount));
         } else {
-            log.info("退回终态CAS失败（已被其他线程推进）, taskId={}", task.getId());
+            log.info(
+                    Messages.get("log.application_core.media.service.impl.media_billing_service_impl.9", task.getId()));
         }
         return true;
     }
@@ -315,7 +328,12 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
                     closeCompensatedAnomaly(task);
                 }
             } catch (Exception e) {
-                log.error("媒体补偿处理失败, billingStatus={}, taskId={}", billingStatus, task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_billing_service_impl.10",
+                                billingStatus,
+                                task.getId()),
+                        e);
             }
         }
         return processed;
@@ -369,11 +387,15 @@ public class MediaBillingServiceImpl implements IMediaBillingService {
                     closeCompensatedAnomaly(task);
                 }
             } catch (Exception e) {
-                log.error("媒体FROZEN补偿失败, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_billing_service_impl.11", task.getId()),
+                        e);
             }
         }
 
-        log.info("媒体FROZEN补偿完成: 扫描{}条, 成功{}条", staleTasks.size(), processed);
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.media_billing_service_impl.12", staleTasks.size(), processed));
         return processed;
     }
 

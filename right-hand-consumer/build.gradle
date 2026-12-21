@@ -25,7 +25,6 @@ dependencies {
     implementation libs.redisson.spring.boot.starter
     implementation libs.redisson.spring.cache
     implementation libs.swagger.annotations.jakarta
-    implementation libs.weixin.java.mp
 
     compileOnly libs.lombok
     annotationProcessor libs.lombok

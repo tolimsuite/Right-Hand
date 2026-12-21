@@ -3,9 +3,6 @@ package cn.tolim.righthand.application.core.providerbalance.service;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.billing.model.BillingSnapshot;
 import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
-import cn.tolim.righthand.application.core.notify.service.IWechatTemplateMessageSender;
-import cn.tolim.righthand.application.core.notify.vo.WechatTemplatePayload;
-import cn.tolim.righthand.application.core.notify.vo.WechatTemplateSendResult;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceConfig;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceDelivery;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceIncident;
@@ -34,9 +31,9 @@ import cn.tolim.righthand.communal.integration.mail.core.MailTemplateFactory;
 import cn.tolim.righthand.communal.integration.sms.config.SmsConfigManager;
 import cn.tolim.righthand.communal.integration.sms.core.SmsTemplateFactory;
 import cn.tolim.righthand.communal.integration.sms.entity.SmsResult;
-import cn.tolim.righthand.communal.integration.wxlogin.core.WxLoginTemplateFactory;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.PreDestroy;
@@ -130,8 +127,6 @@ public class ProviderBalanceService {
     private final MailTemplateFactory mailTemplateFactory;
     private final SmsConfigManager smsConfigManager;
     private final SmsTemplateFactory smsTemplateFactory;
-    private final WxLoginTemplateFactory wxLoginTemplateFactory;
-    private final IWechatTemplateMessageSender wechatSender;
 
     public ProviderBalanceSettings getSettings() {
         String raw = rightHandConfigService.getConfigValue(CONFIG_CATEGORY, CONFIG_KEY);
@@ -142,7 +137,7 @@ public class ProviderBalanceService {
             ProviderBalanceSettings settings = JSON.parseObject(raw, ProviderBalanceSettings.class);
             return settings == null ? new ProviderBalanceSettings() : settings;
         } catch (Exception ex) {
-            log.error("供应商余额全局配置解析失败，按关闭处理", ex);
+            log.error(Messages.get("log.application_core.providerbalance.service.provider_balance_service.1"), ex);
             return new ProviderBalanceSettings();
         }
     }
@@ -150,7 +145,8 @@ public class ProviderBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public void saveSettings(ProviderBalanceSettings settings) {
         if (settings == null) {
-            throw new ServiceException("配置不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.1"));
         }
         boolean previouslyEnabled = getSettings().isEnabled();
         validateSettings(settings);
@@ -202,12 +198,6 @@ public class ProviderBalanceService {
                         smsConfigManager::isEnabled,
                         StrUtil.isNotBlank(settings.getSmsTemplateId()),
                         "请先在系统配置中启用短信服务"));
-        result.put(
-                "WECHAT",
-                capability(
-                        wxLoginTemplateFactory::isEnabled,
-                        StrUtil.isNotBlank(settings.getWechatTemplateId()),
-                        "请先启用微信公众号扫码配置"));
         return result;
     }
 
@@ -221,7 +211,7 @@ public class ProviderBalanceService {
         try {
             enabled = check.getAsBoolean();
         } catch (RuntimeException ex) {
-            log.debug("通知通道配置不可用", ex);
+            log.debug(Messages.get("log.application_core.providerbalance.service.provider_balance_service.2"), ex);
         }
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("enabled", enabled);
@@ -310,14 +300,19 @@ public class ProviderBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public void saveProviderConfig(Long providerId, ProviderBalanceConfig input, String username) {
         RightHandAiProvider provider = providerService.selectRightHandAiProviderById(providerId);
-        if (provider == null) throw new ServiceException("供应商不存在");
-        if (input == null) throw new ServiceException("供应商监控配置不能为空");
+        if (provider == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
+        if (input == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.2"));
 
         Map<String, Object> capabilities = upstreamOperationsService.balanceCapabilities(provider);
         boolean official = supportsOfficial(capabilities);
         normalizeAndValidateProvider(input, capabilities);
         if (official && input.getManualBalanceAmount() != null) {
-            throw new ServiceException("该供应商使用官方余额接口，不能设置此刻金额");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.3"));
         }
 
         ProviderBalanceConfig existing = findConfigForUpdate(providerId);
@@ -392,7 +387,8 @@ public class ProviderBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public void setProviderNotifications(Long providerId, boolean enabled, String operator) {
         if (providerService.getById(providerId) == null) {
-            throw new ServiceException("供应商不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
         }
         configMapper.setNotificationEnabled(providerId, enabled ? 1 : 0, operator);
         if (enabled) validateRunningConfiguration();
@@ -426,11 +422,13 @@ public class ProviderBalanceService {
     @Transactional(rollbackFor = Exception.class)
     public Long saveRecipient(ProviderBalanceRecipient input, String targetValue, String username) {
         if (input == null || StrUtil.isBlank(input.getChannel()) || StrUtil.isBlank(input.getRecipientName())) {
-            throw new ServiceException("提醒人信息不完整");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.4"));
         }
         String channel = input.getChannel().trim().toUpperCase(Locale.ROOT);
         if (!Set.of("EMAIL", "SMS").contains(channel)) {
-            throw new ServiceException("微信提醒人请通过扫码添加");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.34"));
         }
         assertChannelEnabled(channel);
         ProviderBalanceRecipient existing = input.getId() == null ? null : recipientMapper.selectById(input.getId());
@@ -463,46 +461,11 @@ public class ProviderBalanceService {
                 recipientMapper.updateById(input);
             }
         } catch (DuplicateKeyException ex) {
-            throw new ServiceException("该接收地址已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.6"));
         }
         validateRunningConfiguration();
         return input.getId();
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public Long saveWechatRecipient(
-            String recipientName, String openId, String nickname, String providerIds, String username) {
-        assertChannelEnabled("WECHAT");
-        if (StrUtil.isBlank(openId)) {
-            throw new ServiceException("微信 OpenID 为空");
-        }
-        validateProviderIds(providerIds);
-        String hash = sha256("WECHAT:" + openId);
-        ProviderBalanceRecipient recipient = recipientMapper.selectOne(Wrappers.<ProviderBalanceRecipient>lambdaQuery()
-                .eq(ProviderBalanceRecipient::getTargetHash, hash)
-                .last("limit 1"));
-        Date now = new Date();
-        if (recipient == null) {
-            recipient = new ProviderBalanceRecipient();
-            recipient.setChannel("WECHAT");
-            recipient.setTargetValue(openId);
-            recipient.setTargetHash(hash);
-            recipient.setDisplayValue(maskTarget("WECHAT", openId));
-            recipient.setCreateBy(username);
-            recipient.setCreateTime(now);
-        }
-        recipient.setRecipientName(StrUtil.blankToDefault(
-                safeText(recipientName, 64), StrUtil.blankToDefault(safeText(nickname, 64), "微信提醒人")));
-        recipient.setWechatNickname(safeText(nickname, 64));
-        recipient.setProviderIds(providerIds);
-        recipient.setEnabled(1);
-        recipient.setDailyReportEnabled(0);
-        recipient.setUpdateBy(username);
-        recipient.setUpdateTime(now);
-        if (recipient.getId() == null) recipientMapper.insert(recipient);
-        else recipientMapper.updateById(recipient);
-        validateRunningConfiguration();
-        return recipient.getId();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -530,7 +493,8 @@ public class ProviderBalanceService {
     public void acknowledge(Long incidentId, String username, Integer silenceMinutes) {
         ProviderBalanceIncident incident = incidentMapper.selectById(incidentId);
         if (incident == null || "RESOLVED".equals(incident.getStatus())) {
-            throw new ServiceException("告警事件不存在或已恢复");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.8"));
         }
         incident.setStatus("ACKED");
         incident.setAcknowledgedAt(new Date());
@@ -571,13 +535,17 @@ public class ProviderBalanceService {
                     notifyDueIncident(config.getProviderId());
                 }
             } catch (Exception ex) {
-                log.error("供应商余额检查失败: providerId={}", config.getProviderId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.providerbalance.service.provider_balance_service.3",
+                                config.getProviderId()),
+                        ex);
             }
         }
         try {
             sendDailyReportIfDue(settings);
         } catch (Exception ex) {
-            log.error("供应商余额日报处理失败", ex);
+            log.error(Messages.get("log.application_core.providerbalance.service.provider_balance_service.4"), ex);
         }
         cleanupHistoryIfDue(settings);
     }
@@ -589,12 +557,15 @@ public class ProviderBalanceService {
         try {
             locked = redisCache.setCacheObjectIfAbsent(lockKey, lockToken, 120, TimeUnit.SECONDS);
             if (!locked) {
-                throw new ServiceException("该供应商正在检查，请稍后再试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.providerbalance.service.provider_balance_service.9"));
             }
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("供应商余额检查锁不可用，继续执行。providerId={}", providerId, ex);
+            log.warn(
+                    Messages.get("log.application_core.providerbalance.service.provider_balance_service.5", providerId),
+                    ex);
         }
         try {
             return doCheckProvider(providerId);
@@ -603,7 +574,11 @@ public class ProviderBalanceService {
                 try {
                     redisCache.deleteObjectIfValueEquals(lockKey, lockToken);
                 } catch (Exception ex) {
-                    log.warn("供应商余额检查锁释放失败。providerId={}", providerId, ex);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.providerbalance.service.provider_balance_service.6",
+                                    providerId),
+                            ex);
                 }
             }
         }
@@ -611,10 +586,13 @@ public class ProviderBalanceService {
 
     private Map<String, Object> doCheckProvider(Long providerId) {
         if (!getSettings().isEnabled()) {
-            throw new ServiceException("余额监控当前已关闭");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.10"));
         }
         ProviderBalanceConfig config = requireMonitoring(findConfig(providerId));
-        if (isOfficialPaused(config)) throw new ServiceException("官方余额接口异常，恢复查询后可重新检查");
+        if (isOfficialPaused(config))
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.11"));
         Map<String, Object> capabilities = upstreamOperationsService.capabilities(providerId);
         boolean officialSupported = supportsOfficial(capabilities);
         OfficialCheck official = officialSupported ? checkOfficialBalance(config, capabilities) : null;
@@ -658,7 +636,10 @@ public class ProviderBalanceService {
                     null,
                     "UNKNOWN",
                     null,
-                    StrUtil.blankToDefault(safeText(ex.getMessage(), 200), "官方余额查询失败"));
+                    StrUtil.blankToDefault(
+                            safeText(ex.getMessage(), 200),
+                            Messages.get(
+                                    "error.application_core.providerbalance.service.provider_balance_service.39")));
         }
     }
 
@@ -670,7 +651,8 @@ public class ProviderBalanceService {
                 || !Objects.equals(config.getCurrency(), checked.getCurrency())
                 || !Objects.equals(config.getManualBalanceAt(), checked.getManualBalanceAt())
                 || !Objects.equals(config.getManualBalanceAmount(), checked.getManualBalanceAmount())) {
-            throw new ServiceException("余额查询配置已更新，请重新检查");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.12"));
         }
         BigDecimal balance = official == null ? null : official.balance();
         String source = official == null ? null : official.source();
@@ -764,7 +746,11 @@ public class ProviderBalanceService {
                 return;
             }
         } catch (Exception ex) {
-            log.warn("供应商余额错误去重不可用，继续记录。providerId={}", provider.getId(), ex);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.providerbalance.service.provider_balance_service.7",
+                            provider.getId()),
+                    ex);
         }
         config = findConfigForUpdate(provider.getId());
         if (!monitoringActive(config) || isOfficialPaused(config) || !Objects.equals(config.getErrorRuleEnabled(), 1)) {
@@ -791,7 +777,8 @@ public class ProviderBalanceService {
     public void testRecipient(Long recipientId) {
         ProviderBalanceRecipient recipient = recipientMapper.selectById(recipientId);
         if (recipient == null) {
-            throw new ServiceException("提醒人不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.13"));
         }
         assertChannelEnabled(recipient.getChannel());
         var outcome = sendOne(
@@ -805,8 +792,12 @@ public class ProviderBalanceService {
                 "TEST:" + UUID.randomUUID());
         recordDelivery(null, null, recipient, "TEST", outcome);
         if (outcome.state() != State.SUCCESS) {
-            log.info("供应商余额提醒通道测试失败: recipientId={}, reason={}", recipientId, outcome.error());
-            throw new ServiceException("测试发送失败");
+            log.info(Messages.get(
+                    "log.application_core.providerbalance.service.provider_balance_service.8",
+                    recipientId,
+                    outcome.error()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.14"));
         }
     }
 
@@ -834,7 +825,11 @@ public class ProviderBalanceService {
                     }
                 });
             } catch (Exception ex) {
-                log.error("供应商成本记录失败: taskId={}", event.getTaskId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.providerbalance.service.provider_balance_service.9",
+                                event.getTaskId()),
+                        ex);
             }
         });
     }
@@ -1261,32 +1256,6 @@ public class ProviderBalanceService {
                     null,
                     result.isSuccess() ? null : result.getMessage());
         }
-        if ("WECHAT".equals(recipient.getChannel())) {
-            if (StrUtil.isBlank(settings.getWechatTemplateId())) {
-                return new ProviderBalanceDispatch.Outcome(State.FAILED, null, "微信模板 ID 未配置");
-            }
-            WechatTemplatePayload payload = new WechatTemplatePayload();
-            payload.setOpenid(recipient.getTargetValue());
-            payload.setTemplateId(settings.getWechatTemplateId());
-            payload.setUrl(settings.getWechatJumpUrl());
-            payload.setClientMsgId("pbal_" + sha256(key).substring(0, 32));
-            payload.getData()
-                    .put(settings.getWechatProviderField(), provider == null ? "余额监控测试" : provider.getProviderName());
-            payload.getData().put(settings.getWechatBalanceField(), balanceText);
-            payload.getData().put(settings.getWechatStatusField(), statusText);
-            payload.getData().put(settings.getWechatTimeField(), observedAt);
-            WechatTemplateSendResult result = wechatSender.send(payload);
-            if (result == null
-                    || result.getErrcode() == null
-                    || result.getErrcode() == -1
-                    || result.getErrcode() == -2) {
-                return new ProviderBalanceDispatch.Outcome(State.UNKNOWN, null, "未能确认微信受理结果");
-            }
-            return new ProviderBalanceDispatch.Outcome(
-                    result.success() ? State.SUCCESS : State.FAILED,
-                    result.getMsgid() == null ? null : String.valueOf(result.getMsgid()),
-                    result.success() ? null : result.getErrmsg());
-        }
         return new ProviderBalanceDispatch.Outcome(State.FAILED, null, "不支持的通知渠道");
     }
 
@@ -1441,7 +1410,7 @@ public class ProviderBalanceService {
             deleteOldDeliveries(deliveryBefore);
             lastCleanupDate = today;
         } catch (Exception ex) {
-            log.error("供应商余额监控历史清理失败", ex);
+            log.error(Messages.get("log.application_core.providerbalance.service.provider_balance_service.10"), ex);
         }
     }
 
@@ -1546,7 +1515,10 @@ public class ProviderBalanceService {
         Date now = new Date();
         incident.setStatus("RESOLVED");
         incident.setResolvedAt(now);
-        incident.setReason(safeText(StrUtil.nullToEmpty(incident.getReason()) + "；监控已关闭", 300));
+        incident.setReason(safeText(
+                StrUtil.nullToEmpty(incident.getReason())
+                        + Messages.get("error.application_core.providerbalance.service.provider_balance_service.40"),
+                300));
         incident.setUpdateBy(username);
         incident.setUpdateTime(now);
         incidentMapper.updateById(incident);
@@ -1600,9 +1572,12 @@ public class ProviderBalanceService {
 
     private ProviderBalanceConfig requireMonitoring(ProviderBalanceConfig config) {
         if (config == null || !Objects.equals(config.getEnabled(), 1)) {
-            throw new ServiceException("该供应商未选择监控");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.15"));
         }
-        if (!notificationsEnabled(config)) throw new ServiceException("该供应商监控已暂停，请开启后再检查");
+        if (!notificationsEnabled(config))
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.16"));
         return config;
     }
 
@@ -1632,7 +1607,11 @@ public class ProviderBalanceService {
         try {
             deliveryMapper.insert(delivery);
         } catch (Exception ex) {
-            log.error("供应商余额通知结果落库失败: recipientId={}", recipient.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.providerbalance.service.provider_balance_service.11",
+                            recipient.getId()),
+                    ex);
         }
     }
 
@@ -1642,7 +1621,6 @@ public class ProviderBalanceService {
         result.put("recipientName", recipient.getRecipientName());
         result.put("channel", recipient.getChannel());
         result.put("displayValue", recipient.getDisplayValue());
-        result.put("wechatNickname", recipient.getWechatNickname());
         result.put("enabled", Objects.equals(recipient.getEnabled(), 1));
         result.put("dailyReportEnabled", Objects.equals(recipient.getDailyReportEnabled(), 1));
         result.put("providerIds", parseProviderIds(recipient.getProviderIds()));
@@ -1656,7 +1634,8 @@ public class ProviderBalanceService {
         String configured = StrUtil.trimToEmpty(input.getCurrency()).toUpperCase(Locale.ROOT);
         String currency = balanceCurrency(capabilities, configured);
         if (!configured.isEmpty() && !currency.equals(configured)) {
-            throw new ServiceException("请使用 " + currency + " 设置余额阈值");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.17"));
         }
         input.setCurrency(currency);
         input.setRepeatIntervalMinutes(clamp(input.getRepeatIntervalMinutes(), 5, 10080, 360));
@@ -1664,19 +1643,22 @@ public class ProviderBalanceService {
         input.setConfirmCount(clamp(input.getConfirmCount(), 1, 10, 2));
         validateNonNegativeAmount(input.getManualBalanceAmount(), "此刻金额超出范围");
         if (input.getCriticalThreshold() == null || input.getWarningThreshold() == null) {
-            throw new ServiceException("请填写预警阈值和严重阈值");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.18"));
         }
         validateNonNegativeAmount(input.getCriticalThreshold(), "严重阈值超出范围");
         validateNonNegativeAmount(input.getWarningThreshold(), "预警阈值超出范围");
         if (input.getCriticalThreshold().compareTo(input.getWarningThreshold()) > 0) {
-            throw new ServiceException("严重阈值不能高于预警阈值");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.19"));
         }
         if (input.getRecoveryThreshold() == null) {
             input.setRecoveryThreshold(input.getWarningThreshold());
         }
         validateNonNegativeAmount(input.getRecoveryThreshold(), "恢复阈值超出范围");
         if (input.getRecoveryThreshold().compareTo(input.getWarningThreshold()) < 0) {
-            throw new ServiceException("恢复阈值不能低于预警阈值");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.20"));
         }
     }
 
@@ -1688,52 +1670,54 @@ public class ProviderBalanceService {
         settings.setSnapshotRetentionDays(clamp(settings.getSnapshotRetentionDays(), 7, 3650, 90));
         settings.setDeliveryRetentionDays(clamp(settings.getDeliveryRetentionDays(), 7, 3650, 180));
         settings.setSmsTemplateId(safeText(settings.getSmsTemplateId(), 500));
-        settings.setWechatTemplateId(safeText(settings.getWechatTemplateId(), 128));
-        settings.setWechatJumpUrl(safeText(settings.getWechatJumpUrl(), 500));
-        settings.setWechatProviderField(validWechatField(settings.getWechatProviderField(), "thing1"));
-        settings.setWechatBalanceField(validWechatField(settings.getWechatBalanceField(), "amount2"));
-        settings.setWechatStatusField(validWechatField(settings.getWechatStatusField(), "thing3"));
-        settings.setWechatTimeField(validWechatField(settings.getWechatTimeField(), "time4"));
         if (settings.isEnabled()) {
             List<ProviderBalanceConfig> providers = configMapper.selectList(
                     Wrappers.<ProviderBalanceConfig>lambdaQuery().eq(ProviderBalanceConfig::getEnabled, 1));
             List<ProviderBalanceRecipient> recipients = recipientMapper.selectList(
                     Wrappers.<ProviderBalanceRecipient>lambdaQuery().eq(ProviderBalanceRecipient::getEnabled, 1));
-            if (providers.isEmpty()) throw new ServiceException("开启模块前请至少选择一个供应商");
+            if (providers.isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.providerbalance.service.provider_balance_service.21"));
             providers = providers.stream()
                     .filter(ProviderBalanceService::notificationsEnabled)
                     .toList();
             if (providers.isEmpty()) return;
-            if (recipients.isEmpty()) throw new ServiceException("开启模块前请至少添加一个提醒人");
+            if (recipients.isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.providerbalance.service.provider_balance_service.22"));
             Set<Long> coveredProviders = new LinkedHashSet<>();
             for (ProviderBalanceRecipient recipient : recipients) {
                 assertChannelEnabled(recipient.getChannel());
                 if ("SMS".equals(recipient.getChannel()) && StrUtil.isBlank(settings.getSmsTemplateId())) {
-                    throw new ServiceException("短信提醒人已启用，请配置余额短信模板");
-                }
-                if ("WECHAT".equals(recipient.getChannel()) && StrUtil.isBlank(settings.getWechatTemplateId())) {
-                    throw new ServiceException("微信提醒人已启用，请配置微信模板 ID");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.providerbalance.service.provider_balance_service.23"));
                 }
                 coveredProviders.addAll(parseProviderIds(recipient.getProviderIds()));
             }
             if (providers.stream()
                     .map(ProviderBalanceConfig::getProviderId)
                     .anyMatch(providerId -> !coveredProviders.contains(providerId))) {
-                throw new ServiceException("每个监控供应商至少配置一个提醒人");
+                throw new ServiceException(
+                        Messages.get("error.application_core.providerbalance.service.provider_balance_service.25"));
             }
             if (settings.isDailyReportEnabled()) {
-                if (!mailEnabled()) throw new ServiceException("开启余额日报前请先启用邮箱服务");
+                if (!mailEnabled())
+                    throw new ServiceException(
+                            Messages.get("error.application_core.providerbalance.service.provider_balance_service.26"));
                 List<ProviderBalanceRecipient> reportRecipients = recipients.stream()
                         .filter(v -> "EMAIL".equals(v.getChannel()) && Objects.equals(v.getDailyReportEnabled(), 1))
                         .toList();
-                if (reportRecipients.isEmpty()) throw new ServiceException("开启余额日报前请至少设置一个日报邮箱");
+                if (reportRecipients.isEmpty())
+                    throw new ServiceException(
+                            Messages.get("error.application_core.providerbalance.service.provider_balance_service.27"));
                 Set<Long> reportCovered = reportRecipients.stream()
                         .flatMap(v -> parseProviderIds(v.getProviderIds()).stream())
                         .collect(Collectors.toSet());
                 if (providers.stream()
                         .map(ProviderBalanceConfig::getProviderId)
                         .anyMatch(providerId -> !reportCovered.contains(providerId))) {
-                    throw new ServiceException("日报邮箱需覆盖全部监控供应商");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.providerbalance.service.provider_balance_service.28"));
                 }
             }
         }
@@ -1746,19 +1730,12 @@ public class ProviderBalanceService {
         }
     }
 
-    private String validWechatField(String value, String fallback) {
-        String field = StrUtil.blankToDefault(StrUtil.trim(value), fallback);
-        if (!field.matches("[A-Za-z_][A-Za-z0-9_]{0,31}")) {
-            throw new ServiceException("微信模板字段名格式不正确");
-        }
-        return field;
-    }
-
     private LocalTime parseReportTime(String value) {
         try {
             return LocalTime.parse(StrUtil.blankToDefault(value, "09:00"), DateTimeFormatter.ofPattern("HH:mm"));
         } catch (DateTimeParseException ex) {
-            throw new ServiceException("日报时间格式应为 HH:mm");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.30"));
         }
     }
 
@@ -1766,39 +1743,45 @@ public class ProviderBalanceService {
         boolean enabled = switch (StrUtil.nullToEmpty(channel).toUpperCase(Locale.ROOT)) {
             case "EMAIL" -> mailEnabled();
             case "SMS" -> smsConfigManager.isEnabled();
-            case "WECHAT" -> wxLoginTemplateFactory.isEnabled();
             default -> false;
         };
         if (!enabled) {
-            throw new ServiceException("所选通知渠道尚未在系统配置中启用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.31"));
         }
     }
 
     private void validateTarget(String channel, String target) {
         if (StrUtil.isBlank(target)) {
-            throw new ServiceException("接收地址不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.32"));
         }
         if ("EMAIL".equals(channel) && !target.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-            throw new ServiceException("邮箱格式不正确");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.33"));
         }
         if (target.length() > 255) {
-            throw new ServiceException("接收地址过长");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.34"));
         }
         if ("SMS".equals(channel) && !target.matches("^\\+?[0-9]{6,20}$")) {
-            throw new ServiceException("手机号格式不正确");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.35"));
         }
     }
 
     public void validateProviderIds(String raw) {
         Set<Long> ids = parseProviderIds(raw);
         if (ids.isEmpty()) {
-            throw new ServiceException("至少选择一个供应商");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.36"));
         }
         long enabled = configMapper.selectCount(Wrappers.<ProviderBalanceConfig>lambdaQuery()
                 .in(ProviderBalanceConfig::getProviderId, ids)
                 .eq(ProviderBalanceConfig::getEnabled, 1));
         if (enabled != ids.size()) {
-            throw new ServiceException("提醒人只能关联已选择监控的供应商");
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.37"));
         }
     }
 

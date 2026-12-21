@@ -1,6 +1,5 @@
 package cn.tolim.righthand.consumer.rps;
 
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractRequest;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractTaskVO;
 import cn.tolim.righthand.application.core.rps.dto.ExtractCostEstimateRequest;
@@ -15,6 +14,7 @@ import cn.tolim.righthand.application.core.rps.service.IFormMultiViewImageServic
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -32,9 +32,6 @@ public class AssetExtractController extends BaseController {
     @Resource
     private IFormEditChatImageService formEditChatImageService;
 
-    @Resource
-    private IWechatNotifyService wechatNotifyService;
-
     @PostMapping("/estimate")
     public AjaxResult estimate(@Valid @RequestBody ExtractCostEstimateRequest request) {
         Long userId = SecurityUtils.getUserId();
@@ -46,11 +43,11 @@ public class AssetExtractController extends BaseController {
             extractRequest.setExtractScope(request.getExtractScope());
             return success(assetExtractService.estimateCost(extractRequest, userId));
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -59,14 +56,13 @@ public class AssetExtractController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             AssetExtractTaskVO vo = assetExtractService.extractAssets(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -76,14 +72,13 @@ public class AssetExtractController extends BaseController {
         try {
             AssetExtractTaskVO vo = assetExtractService.batchGenerateForm(
                     request.getAssetIds(), userId, request.getAgentCode(), request.getModelCode());
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -95,14 +90,13 @@ public class AssetExtractController extends BaseController {
                     request.getFormIds(), userId,
                     request.getAgentCode(), request.getModelCode(),
                     request.getResolution(), request.getAspectRatio());
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -114,14 +108,13 @@ public class AssetExtractController extends BaseController {
                     request.getImageIds(), userId,
                     request.getAgentCode(), request.getModelCode(),
                     request.getResolution(), request.getAspectRatio());
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -131,11 +124,11 @@ public class AssetExtractController extends BaseController {
         try {
             return success(formMultiViewImageService.generateMultiViewImage(request, userId));
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -145,11 +138,11 @@ public class AssetExtractController extends BaseController {
         try {
             return success(formEditChatImageService.generateEditChatImage(request, userId));
         } catch (ServiceException e) {
-            logger.error("资产提取业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("资产提取接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.asset_extract_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 }

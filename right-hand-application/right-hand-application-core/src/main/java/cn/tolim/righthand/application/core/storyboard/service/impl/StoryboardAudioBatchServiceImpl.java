@@ -14,7 +14,6 @@ import cn.tolim.righthand.application.core.compose.service.CoreComposeService;
 import cn.tolim.righthand.application.core.enums.CreationStepEnum;
 import cn.tolim.righthand.application.core.enums.GenTypeEnum;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAudioRecord;
@@ -54,6 +53,7 @@ import cn.tolim.righthand.application.core.voice.util.DialogueTextSanitizer;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -168,9 +168,6 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
     private AssetExtractSseManager sseManager;
 
     @Resource
-    private IWechatNotifyService wechatNotifyService;
-
-    @Resource
     private CoreComposeService coreComposeService;
 
     @Resource
@@ -215,15 +212,20 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 || Objects.isNull(request.getProjectId())
                 || Objects.isNull(request.getEpisodeId())
                 || Objects.isNull(userId)) {
-            log.info("批量配音入参缺失, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.1", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         Long projectId = request.getProjectId();
         Long episodeId = request.getEpisodeId();
 
         if (!ComposeConstants.isValidResolution(request.getResolution())) {
-            log.info("批量配音分辨率档非法, resolution={}", request.getResolution());
-            throw new ServiceException("分辨率无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.2",
+                    request.getResolution()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         }
         assertFallbackVoicePaired(request.getVoiceLibraryId(), request.getVoiceModelId(), request.getTimbreCode());
 
@@ -249,10 +251,12 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
 
     private AudioBatchBillingPlan prepareAudioBatchBillingPlan(StoryboardAudioBatchRequest request, Long userId) {
         if (request == null || request.getProjectId() == null || request.getEpisodeId() == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (!ComposeConstants.isValidResolution(request.getResolution())) {
-            throw new ServiceException("分辨率无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         }
         assertFallbackVoicePaired(request.getVoiceLibraryId(), request.getVoiceModelId(), request.getTimbreCode());
         Long projectId = request.getProjectId();
@@ -261,7 +265,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
 
         List<RightHandStoryboard> targets = loadDialogueStoryboards(request, userId);
         if (CollectionUtil.isEmpty(targets)) {
-            throw new ServiceException("无可配音分镜");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.1"));
         }
         if (!Boolean.TRUE.equals(request.getOverwrite())) {
             Set<Long> dubbedStoryboardIds = loadDubbedStoryboardIds(targets, userId);
@@ -269,11 +274,13 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                     .filter(s -> !dubbedStoryboardIds.contains(s.getId()))
                     .collect(Collectors.toList());
             if (CollectionUtil.isEmpty(targets)) {
-                throw new ServiceException("已全部配音");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.2"));
             }
         }
         if (targets.size() > MAX_BATCH_SIZE) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
 
         Map<Long, RightHandGenRecord> finalVideos = loadAndValidateFinalVideos(targets, userId);
@@ -284,7 +291,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 || (request.getVoiceModelId() != null && StrUtil.isNotBlank(request.getTimbreCode()));
         List<Long> unresolved = findUnresolvedStoryboards(targets, voiceBySegment);
         if (!hasFallback && CollectionUtil.isNotEmpty(unresolved)) {
-            throw new ServiceException("请先绑定音色");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.3"));
         }
         String representativeModelCode =
                 validateVoicesUsable(allVoiceBindings(voiceBySegment), request.getVoiceLibraryId());
@@ -292,7 +300,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             representativeModelCode = resolveFallbackModelCode(request.getVoiceModelId());
         }
         if (StrUtil.isBlank(representativeModelCode)) {
-            throw new ServiceException("模型异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.22"));
         }
         return new AudioBatchBillingPlan(
                 List.copyOf(targets),
@@ -325,21 +334,39 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             if (!locked) {
                 RightHandExtractTask active = findActiveTask(projectId, episodeId, userId);
                 if (Objects.nonNull(active)) {
-                    throw new ServiceException("任务执行中，请先停止");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
                 }
-                log.info("批量配音受理锁竞争失败, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId);
-                throw new ServiceException("提交中请稍候");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.3",
+                        projectId,
+                        episodeId,
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.4"));
             }
             return acceptBatchLocked(request, userId, projectId, episodeId);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            log.info("批量配音受理锁等待中断, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId);
-            throw new ServiceException("提交中请稍候");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.4",
+                    projectId,
+                    episodeId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.4"));
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("批量配音受理锁异常, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId, ex);
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.5",
+                            projectId,
+                            episodeId,
+                            userId),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         } finally {
             if (locked && lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -351,8 +378,13 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             StoryboardAudioBatchRequest request, Long userId, Long projectId, Long episodeId) {
         RightHandExtractTask active = findActiveTask(projectId, episodeId, userId);
         if (Objects.nonNull(active)) {
-            log.info("批量配音已有活跃任务: taskId={}, projectId={}, episodeId={}", active.getId(), projectId, episodeId);
-            throw new ServiceException("任务执行中，请先停止");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6",
+                    active.getId(),
+                    projectId,
+                    episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
 
         AudioBatchBillingPlan plan = prepareAudioBatchBillingPlan(request, userId);
@@ -399,17 +431,22 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                     finalVideoByStoryboardId,
                     userId));
         } catch (Exception rejectEx) {
-            log.error("批量配音派发被拒绝, taskId={}", taskId, rejectEx);
-            failTask(taskId, "提交失败，请重试");
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7",
+                            taskId),
+                    rejectEx);
+            failTask(taskId, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
 
-        log.info(
-                "批量配音受理: taskId={}, projectId={}, episodeId={}, shots={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.8",
                 taskId,
                 projectId,
                 episodeId,
-                targets.size());
+                targets.size()));
         return AssetExtractTaskVO.builder()
                 .taskId(taskId)
                 .status(TASK_STATUS_PENDING)
@@ -431,7 +468,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 .set(RightHandExtractTask::getStatus, TASK_STATUS_PROCESSING)
                 .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate()));
         if (!started) {
-            log.info("批量配音任务状态已变化，跳过执行: taskId={}", taskId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.9", taskId));
             return;
         }
         assetExtractService.markTaskProcessing(taskId);
@@ -469,11 +507,19 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                     String rawReason = e instanceof ServiceException serviceException
                             ? StrUtil.blankToDefault(serviceException.getDetailMessage(), serviceException.getMessage())
                             : e.getMessage();
-                    String reason = TaskErrorPresentation.toUserMessage(rawReason, "配音失败");
+                    String reason = TaskErrorPresentation.toUserMessage(
+                            rawReason,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
                     ctx.status = TASK_STATUS_FAILED;
                     ctx.errorMessage = reason;
                     log.error(
-                            "批量配音单条失败: taskId={}, storyboardId={}, error={}", taskId, storyboard.getId(), rawReason, e);
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.10",
+                                    taskId,
+                                    storyboard.getId(),
+                                    rawReason),
+                            e);
                 }
                 writeResultData(taskId, TASK_STATUS_PROCESSING, items, null);
                 int progress = PROGRESS_DUB_BASE + (i + 1) * PROGRESS_DUB_SPAN / total;
@@ -522,23 +568,28 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             } else {
                 sseManager.sendError(taskId, errorMessage);
             }
-            wechatNotifyService.notifyTaskTerminal(taskId);
-            log.info(
-                    "批量配音完成: taskId={}, total={}, succeeded={}, failed={}, finalStatus={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.11",
                     taskId,
                     total,
                     succeeded,
                     failed,
-                    finalStatus);
+                    finalStatus));
         } catch (Exception ex) {
-            log.error("批量配音执行异常: taskId={}", taskId, ex);
-            failTask(taskId, "配音失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.12",
+                            taskId),
+                    ex);
+            failTask(
+                    taskId,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             try {
-                sseManager.sendError(taskId, "配音失败");
-            } catch (Exception ignore) {
-            }
-            try {
-                wechatNotifyService.notifyTaskTerminal(taskId);
+                sseManager.sendError(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             } catch (Exception ignore) {
             }
         } finally {
@@ -554,13 +605,17 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             Long userId) {
         List<DialogueSegment> segments = audioReferenceResolver.parse(storyboard.getDialogueText());
         if (CollectionUtil.isEmpty(segments)) {
-            log.error("批量配音台词解析为空, storyboardId={}", storyboard.getId());
-            throw new ServiceException("台词为空");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.13",
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.5"));
         }
         List<RightHandAudioRecord> records = new ArrayList<>(segments.size());
         for (DialogueSegment segment : segments) {
             if (stopAudioBatchIfCancelled(taskId)) {
-                throw new ServiceException("用户取消");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
             Long boundVoiceLibraryId = Objects.isNull(voiceBySegment) ? null : voiceBySegment.get(segment.getIndex());
             records.add(dubSegment(taskId, request, storyboard, segment.getText(), boundVoiceLibraryId, userId));
@@ -576,7 +631,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             Long boundVoiceLibraryId,
             Long userId) {
         if (stopAudioBatchIfCancelled(taskId)) {
-            throw new ServiceException("用户取消");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
         }
         GenerateAudioRequest single = buildSegmentAudioRequest(request, storyboard, dialogueText, boundVoiceLibraryId);
         String executionTraceId = requireAudioSubmissionTrace(taskId);
@@ -585,25 +641,36 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             return storyboardWorkbenchService.generateAudioForParent(single, userId, taskId, executionTraceId);
         });
         if (Objects.isNull(vo) || Objects.isNull(vo.getId())) {
-            log.error("批量配音 TTS 无返回, storyboardId={}", storyboard.getId());
-            throw new ServiceException("配音失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.14",
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
         }
         for (int i = 0; i <= AUDIO_WAIT_MAX_TIMES; i++) {
             if (stopAudioBatchIfCancelled(taskId)) {
-                throw new ServiceException("用户取消");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
             RightHandAudioRecord record = rightHandAudioRecordService.getById(vo.getId());
             if (Objects.isNull(record)) {
-                log.error("批量配音 TTS 失败, storyboardId={}, audioRecordId={}", storyboard.getId(), vo.getId());
-                throw new ServiceException("配音失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.15",
+                        storyboard.getId(),
+                        vo.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             }
             if (MediaTaskStatus.FAILED.name().equals(record.getStatus())) {
-                log.error(
-                        "批量配音 TTS 失败, storyboardId={}, audioRecordId={}, err={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.16",
                         storyboard.getId(),
                         vo.getId(),
-                        record.getErrorMessage());
-                throw TaskErrorPresentation.toServiceException(record.getErrorMessage(), "配音失败");
+                        record.getErrorMessage()));
+                throw TaskErrorPresentation.toServiceException(
+                        record.getErrorMessage(),
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             }
             if (MediaTaskStatus.SUCCEEDED.name().equals(record.getStatus())
                     && StrUtil.isNotBlank(record.getAudioUrl())) {
@@ -613,14 +680,20 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 Thread.sleep(POLL_INTERVAL_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("配音失败");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             }
             if (stopAudioBatchIfCancelled(taskId)) {
-                throw new ServiceException("用户取消");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
         }
-        log.error("批量配音等待音频就绪超时, storyboardId={}, audioRecordId={}", storyboard.getId(), vo.getId());
-        throw new ServiceException("配音超时");
+        log.error(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.17",
+                storyboard.getId(),
+                vo.getId()));
+        throw new ServiceException(
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.8"));
     }
 
     private GenerateAudioRequest buildSegmentAudioRequest(
@@ -720,7 +793,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 Thread.sleep(POLL_INTERVAL_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                log.warn("批量配音合成等待被中断, taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.18", taskId));
                 return;
             }
             if (stopAudioBatchIfCancelled(taskId)) {
@@ -754,13 +828,15 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 if (MediaTaskStatus.FAILED.name().equals(mediaTask.getStatus())) {
                     ctx.status = TASK_STATUS_FAILED;
                     ctx.errorMessage = TaskErrorPresentation.toUserMessage(
-                            mediaTask.getModelName(), mediaTask.getErrorMessage(), "合成失败");
-                    log.error(
-                            "批量配音单条合成失败: taskId={}, storyboardId={}, mediaTaskId={}, error={}",
+                            mediaTask.getModelName(),
+                            mediaTask.getErrorMessage(),
+                            Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.19",
                             taskId,
                             ctx.storyboardId,
                             ctx.composeMediaTaskId,
-                            mediaTask.getErrorMessage());
+                            mediaTask.getErrorMessage()));
                 } else if (MediaTaskStatus.SUCCEEDED.name().equals(mediaTask.getStatus())
                         && StrUtil.isNotBlank(mediaTask.getOssUrl())) {
                     finalizeDubbedItem(taskId, ctx, mediaTask, userId);
@@ -775,11 +851,11 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             if (!ctx.finished()) {
                 ctx.status = TASK_STATUS_FAILED;
                 ctx.errorMessage = "合成超时";
-                log.error(
-                        "批量配音合成等待超时: taskId={}, storyboardId={}, mediaTaskId={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.20",
                         taskId,
                         ctx.storyboardId,
-                        ctx.composeMediaTaskId);
+                        ctx.composeMediaTaskId));
             }
         }
     }
@@ -818,11 +894,11 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
         if (Objects.isNull(dubbedRecord)) {
             ctx.status = TASK_STATUS_FAILED;
             ctx.errorMessage = "成片入库超时";
-            log.error(
-                    "批量配音成片记录未就绪: taskId={}, storyboardId={}, mediaTaskId={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.21",
                     taskId,
                     ctx.storyboardId,
-                    ctx.composeMediaTaskId);
+                    ctx.composeMediaTaskId));
             return;
         }
         ctx.dubbedVideoRecordId = dubbedRecord.getId();
@@ -842,20 +918,21 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 ctx.status = TASK_STATUS_SUCCEEDED;
                 return null;
             });
-            log.info(
-                    "批量配音单条完成: taskId={}, storyboardId={}, dubbedRecordId={}, originalRecordId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.22",
                     taskId,
                     ctx.storyboardId,
                     ctx.dubbedVideoRecordId,
-                    ctx.originalVideoRecordId);
+                    ctx.originalVideoRecordId));
         } catch (Exception e) {
             ctx.status = TASK_STATUS_FAILED;
             ctx.errorMessage = "切换主视频失败";
             log.error(
-                    "批量配音切换使用中失败: taskId={}, storyboardId={}, dubbedRecordId={}",
-                    taskId,
-                    ctx.storyboardId,
-                    ctx.dubbedVideoRecordId,
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.23",
+                            taskId,
+                            ctx.storyboardId,
+                            ctx.dubbedVideoRecordId),
                     e);
         }
     }
@@ -894,7 +971,9 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             }
             roles.addAll(seen);
         } catch (Exception ex) {
-            log.warn("发言角色解析失败(忽略), err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.24",
+                    ex.getMessage()));
         }
         return roles;
     }
@@ -906,8 +985,12 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
         boolean hasModelId = Objects.nonNull(voiceModelId);
         boolean hasTimbre = StrUtil.isNotBlank(timbreCode);
         if (hasModelId != hasTimbre) {
-            log.info("兜底音色老入参不成对, voiceModelId={}, timbreCode={}", voiceModelId, timbreCode);
-            throw new ServiceException("音色参数不全");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.25",
+                    voiceModelId,
+                    timbreCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.9"));
         }
     }
 
@@ -919,11 +1002,12 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                     .distinct()
                     .collect(Collectors.toList());
             if (CollectionUtil.isEmpty(ids)) {
-                log.info(
-                        "批量配音 storyboardIds 全为空元素, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.26",
                         request.getProjectId(),
-                        request.getEpisodeId());
-                throw new ServiceException("参数错误");
+                        request.getEpisodeId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
         }
         List<RightHandStoryboard> storyboards =
@@ -943,13 +1027,14 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                         .orderByAsc(RightHandStoryboard::getSortOrder)
                         .orderByAsc(RightHandStoryboard::getId));
         if (CollectionUtil.isNotEmpty(ids) && storyboards.size() != ids.size()) {
-            log.info(
-                    "批量配音存在无效分镜ID, projectId={}, episodeId={}, expect={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.27",
                     request.getProjectId(),
                     request.getEpisodeId(),
                     ids.size(),
-                    storyboards.size());
-            throw new ServiceException("分镜不存在");
+                    storyboards.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (CollectionUtil.isEmpty(storyboards)) {
             return new ArrayList<>();
@@ -981,8 +1066,11 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                 .map(RightHandStoryboard::getId)
                 .collect(Collectors.toList());
         if (CollectionUtil.isNotEmpty(missingVideo)) {
-            log.info("批量配音存在未出片分镜, missing={}", missingVideo);
-            throw new ServiceException("请先生成视频");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.28",
+                    missingVideo));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.10"));
         }
         Set<Long> videoRecordIds =
                 targets.stream().map(RightHandStoryboard::getFinalVideoId).collect(Collectors.toSet());
@@ -1010,23 +1098,31 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             if (Objects.nonNull(record) && ComposeConstants.GEN_TYPE_COMPOSE.equals(record.getGenType())) {
                 record = fallbackOriginals.get(storyboard.getId());
                 if (Objects.isNull(record)) {
-                    log.info("批量配音分镜无原视频可作素材, storyboardId={}", storyboard.getId());
-                    throw new ServiceException("请先生成视频");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.29",
+                            storyboard.getId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.10"));
                 }
             }
             if (Objects.isNull(record)
                     || !Objects.equals(DEL_FLAG_NORMAL, record.getDelFlag())
                     || !Objects.equals(userId, record.getUserId())
                     || StrUtil.isBlank(record.getFileUrl())) {
-                log.info(
-                        "批量配音分镜视频不可用, storyboardId={}, videoRecordId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.30",
                         storyboard.getId(),
-                        storyboard.getFinalVideoId());
-                throw new ServiceException("素材异常");
+                        storyboard.getFinalVideoId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.11"));
             }
             if (Objects.isNull(record.getVideoDuration()) || record.getVideoDuration() <= 0) {
-                log.info("批量配音分镜视频时长缺失, storyboardId={}, videoRecordId={}", storyboard.getId(), record.getId());
-                throw new ServiceException("视频时长缺失");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.31",
+                        storyboard.getId(),
+                        record.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.8"));
             }
             result.put(storyboard.getId(), record);
         }
@@ -1206,13 +1302,20 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             if (Objects.isNull(voice)
                     || !Objects.equals(DEL_FLAG_NORMAL, voice.getDelFlag())
                     || !Objects.equals(STATUS_NORMAL, voice.getStatus())) {
-                log.info("批量配音前置校验音色不可用, voiceLibraryId={}", voiceId);
-                throw new ServiceException("音色不可用");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.32",
+                        voiceId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
             }
             if (Objects.nonNull(voice.getOfflineTime())
                     && voice.getOfflineTime().getTime() <= now) {
-                log.info("批量配音前置校验音色已下架, voiceLibraryId={}, offlineTime={}", voiceId, voice.getOfflineTime());
-                throw new ServiceException("音色已下架");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.33",
+                        voiceId,
+                        voice.getOfflineTime()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.27"));
             }
             if (Objects.nonNull(voice.getModelId())) {
                 modelIds.add(voice.getModelId());
@@ -1235,12 +1338,19 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             for (Long modelId : modelIds) {
                 RightHandAiModel model = modelById.get(modelId);
                 if (Objects.isNull(model)) {
-                    log.info("批量配音前置校验模型已停用, modelId={}", modelId);
-                    throw new ServiceException("模型已停用");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.34",
+                            modelId));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.12"));
                 }
                 if (!"audio".equalsIgnoreCase(model.getModelType())) {
-                    log.info("批量配音前置校验模型类型错误, modelId={}, modelType={}", modelId, model.getModelType());
-                    throw new ServiceException("模型类型错误");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.35",
+                            modelId,
+                            model.getModelType()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.23"));
                 }
                 if (StrUtil.isBlank(representativeModelCode)) {
                     representativeModelCode = model.getModelCode();
@@ -1283,12 +1393,19 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
         if (Objects.isNull(model)
                 || !Objects.equals(STATUS_NORMAL, model.getStatus())
                 || !Objects.equals(DEL_FLAG_NORMAL, model.getDelFlag())) {
-            log.info("批量配音兜底模型不可用, voiceModelId={}", voiceModelId);
-            throw new ServiceException("模型已停用");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.36",
+                    voiceModelId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.12"));
         }
         if (!"audio".equalsIgnoreCase(model.getModelType())) {
-            log.info("批量配音兜底模型类型错误, voiceModelId={}, modelType={}", voiceModelId, model.getModelType());
-            throw new ServiceException("模型类型错误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.37",
+                    voiceModelId,
+                    model.getModelType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.23"));
         }
         return model.getModelCode();
     }
@@ -1339,13 +1456,20 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                     .in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING)
                     .set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED)
                     .set(RightHandExtractTask::getErrorMessage, "用户取消")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"))
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(
+                                    Messages.get(
+                                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")))
                     .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate()));
             RightHandExtractTask cancelledTask = extractTaskService.selectRightHandExtractTaskById(taskId);
             if (cancelledTask != null && TASK_STATUS_CANCELLED.equals(cancelledTask.getStatus())) {
                 batchTaskSlotService.releaseForTask(cancelledTask);
                 if (updated) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return true;
             }
@@ -1356,14 +1480,16 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
     private void requireAudioSubmissionActive(Long taskId) {
         RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (assetExtractService.isTaskCancelled(taskId) || !isActiveAudioParent(current)) {
-            throw new ServiceException("用户取消");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
         }
     }
 
     private String requireAudioSubmissionTrace(Long taskId) {
         RightHandExtractTask parent = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(parent) || StrUtil.isBlank(parent.getBillingTraceId())) {
-            throw new ServiceException("任务已停止");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
         }
         return parent.getBillingTraceId();
     }
@@ -1399,8 +1525,11 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
         try {
             return OBJECT_MAPPER.writeValueAsString(snapshot);
         } catch (Exception e) {
-            log.error("批量配音 inputSnapshot 序列化失败", e);
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get("log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.38"),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -1411,7 +1540,11 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             data.put("items", toItemMaps(items));
             json = OBJECT_MAPPER.writeValueAsString(data);
         } catch (Exception e) {
-            log.warn("批量配音 resultData 序列化失败, taskId={}", taskId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.39",
+                            taskId),
+                    e);
             return;
         }
         String executionTraceId = requireAudioSubmissionTrace(taskId);

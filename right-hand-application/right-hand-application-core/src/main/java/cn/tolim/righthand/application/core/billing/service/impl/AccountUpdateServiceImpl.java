@@ -5,9 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.billing.enums.BillingConstants;
 import cn.tolim.righthand.application.core.billing.error.BillingBalanceErrors;
 import cn.tolim.righthand.application.core.billing.service.IAccountUpdateService;
-import cn.tolim.righthand.application.core.notify.config.WechatNotifyConfig;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyConfigService;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandBalanceLog;
 import cn.tolim.righthand.application.core.platform.domain.RightHandUserProfile;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandUserProfileMapper;
@@ -16,6 +13,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandUserProfil
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.PreDestroy;
 import java.math.BigDecimal;
@@ -33,7 +31,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,12 +54,6 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
 
     @Autowired
     private RedisCache redisCache;
-
-    @Autowired
-    private IWechatNotifyConfigService wechatNotifyConfigService;
-
-    @Autowired
-    private IWechatNotifyService wechatNotifyService;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -112,11 +103,11 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     public void freeze(
             Long userId, BigDecimal amount, String traceId, String bizType, String bizName, String modelCode) {
         BigDecimal normalizedAmount = BillingConstants.normalizeAccountAmount(amount);
-        AtomicBoolean notifyLowBalance = new AtomicBoolean(false);
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "freeze")) {
-                    log.info("冻结已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.1", traceId));
                     return;
                 }
 
@@ -124,18 +115,25 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 BigDecimal balance = profile.getBalance() == null ? BigDecimal.ZERO : profile.getBalance();
 
                 if (balance.compareTo(normalizedAmount) < 0) {
-                    log.info("冻结余额不足, userId={}, balance={}, amount={}", userId, balance, normalizedAmount);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.2",
+                            userId,
+                            balance,
+                            normalizedAmount));
                     throw BillingBalanceErrors.preholdNotEnough();
                 }
 
                 int affected =
                         casBalanceFrozen(userId, normalizedAmount.negate(), normalizedAmount, normalizedAmount, null);
                 if (affected == 0) {
-                    log.warn("冻结条件更新未命中, userId={}, amount={}", userId, normalizedAmount);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.3",
+                            userId,
+                            normalizedAmount));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.subtract(normalizedAmount);
-                notifyLowBalance.set(isBelowBalanceReminderThreshold(afterBalance));
                 saveBalanceLog(
                         userId,
                         "freeze",
@@ -148,7 +146,6 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                         modelCode);
             });
         });
-        notifyLowBalanceIfNeeded(notifyLowBalance.get(), userId, bizType, bizName, normalizedAmount);
     }
 
     @Override
@@ -186,7 +183,9 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     public Map<String, WalletLedgerEvidence> inspectLedgerBatch(Collection<String> traceIds) {
         if (traceIds == null
                 || traceIds.size() > MAX_LEDGER_BATCH_TRACES
-                || traceIds.stream().anyMatch(StrUtil::isBlank)) throw new IllegalArgumentException("批量账本范围无效");
+                || traceIds.stream().anyMatch(StrUtil::isBlank))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.2"));
         if (traceIds.isEmpty()) return Map.of();
         LinkedHashSet<String> unique = new LinkedHashSet<>(traceIds);
         List<RightHandBalanceLog> logs = rightHandBalanceLogService.list(Wrappers.<RightHandBalanceLog>lambdaQuery()
@@ -198,11 +197,15 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                         RightHandBalanceLog::getRelatedId,
                         RightHandBalanceLog::getDelFlag)
                 .last("LIMIT " + (MAX_LEDGER_BATCH_ROWS + 1)));
-        if (logs == null || logs.size() > MAX_LEDGER_BATCH_ROWS) throw new IllegalStateException("批量账本读取不完整");
+        if (logs == null || logs.size() > MAX_LEDGER_BATCH_ROWS)
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.3"));
         Map<String, List<RightHandBalanceLog>> grouped = new LinkedHashMap<>();
         for (String traceId : unique) grouped.put(traceId, new ArrayList<>());
         for (RightHandBalanceLog row : logs) {
-            if (row == null || !unique.contains(row.getRelatedId())) throw new IllegalStateException("批量账本范围不一致");
+            if (row == null || !unique.contains(row.getRelatedId()))
+                throw new IllegalStateException(
+                        Messages.get("error.application_core.billing.service.impl.account_update_service_impl.4"));
             grouped.get(row.getRelatedId()).add(row);
         }
         Map<String, WalletLedgerEvidence> result = new LinkedHashMap<>();
@@ -326,7 +329,8 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "consume")) {
-                    log.info("结算已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.4", traceId));
                     return;
                 }
 
@@ -336,8 +340,12 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 int affected =
                         casBalanceFrozen(userId, null, normalizedAmount.negate(), normalizedAmount, normalizedAmount);
                 if (affected == 0) {
-                    log.warn("结算并发冲突或冻结不足, userId={}, amount={}", userId, normalizedAmount);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.5",
+                            userId,
+                            normalizedAmount));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 saveBalanceLog(
                         userId, "consume", normalizedAmount.negate(), balance, balance, traceId, bizType, bizName);
@@ -373,9 +381,11 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                             || !prior.valid()
                             || !java.util.Objects.equals(userId, prior.userId())
                             || prior.unfrozenAmount().compareTo(normalizedAmount) != 0) {
-                        throw new ServiceException("原退回流水金额或归属不一致");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.billing.service.impl.account_update_service_impl.5"));
                     }
-                    log.info("退回已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.6", traceId));
                     return;
                 }
 
@@ -390,7 +400,8 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                                                 .subtract(ledger.settleUnfrozenAmount())
                                                 .compareTo(normalizedAmount)
                                         < 0)) {
-                    throw new ServiceException("原冻结流水已结算或不一致，不能重复解冻");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.6"));
                 }
 
                 RightHandUserProfile profile = getProfileInternal(userId);
@@ -399,8 +410,12 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 int affected =
                         casBalanceFrozen(userId, normalizedAmount, normalizedAmount.negate(), normalizedAmount, null);
                 if (affected == 0) {
-                    log.warn("退回并发冲突或冻结不足, userId={}, amount={}", userId, normalizedAmount);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.7",
+                            userId,
+                            normalizedAmount));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.add(normalizedAmount);
                 saveBalanceLog(userId, "unfreeze", normalizedAmount, balance, afterBalance, traceId, bizType, bizName);
@@ -414,7 +429,8 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "settle_unfreeze")) {
-                    log.info("结算差额退回（冻结）已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.8", traceId));
                     return;
                 }
 
@@ -424,9 +440,13 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 int affected =
                         casBalanceFrozen(userId, normalizedAmount, normalizedAmount.negate(), normalizedAmount, null);
                 if (affected == 0) {
-                    log.warn(
-                            "结算差额退回（冻结）并发冲突或冻结不足, userId={}, amount={}, traceId={}", userId, normalizedAmount, traceId);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.9",
+                            userId,
+                            normalizedAmount,
+                            traceId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.add(normalizedAmount);
                 saveBalanceLog(
@@ -441,7 +461,8 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "settle_refund")) {
-                    log.info("结算差额退回已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.10", traceId));
                     return;
                 }
 
@@ -450,8 +471,12 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
 
                 int affected = casBalanceFrozen(userId, normalizedAmount, null, null, normalizedAmount.negate());
                 if (affected == 0) {
-                    log.warn("settleRefund 并发冲突或消费累计不足, userId={}, amount={}", userId, normalizedAmount);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.11",
+                            userId,
+                            normalizedAmount));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.add(normalizedAmount);
                 saveBalanceLog(
@@ -463,11 +488,11 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     @Override
     public void directConsume(Long userId, BigDecimal amount, String traceId, String bizType, String bizName) {
         BigDecimal normalizedAmount = BillingConstants.normalizeAccountAmount(amount);
-        AtomicBoolean notifyLowBalance = new AtomicBoolean(false);
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "consume")) {
-                    log.info("直接消费已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.12", traceId));
                     return;
                 }
 
@@ -475,23 +500,29 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 BigDecimal balance = profile.getBalance() == null ? BigDecimal.ZERO : profile.getBalance();
 
                 if (balance.compareTo(normalizedAmount) < 0) {
-                    log.info("直接消费余额不足, userId={}, balance={}, amount={}", userId, balance, normalizedAmount);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.13",
+                            userId,
+                            balance,
+                            normalizedAmount));
                     throw BillingBalanceErrors.balanceNotEnough();
                 }
 
                 int affected =
                         casBalanceFrozen(userId, normalizedAmount.negate(), null, normalizedAmount, normalizedAmount);
                 if (affected == 0) {
-                    log.warn("直接消费并发冲突, userId={}, amount={}", userId, normalizedAmount);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.14",
+                            userId,
+                            normalizedAmount));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.subtract(normalizedAmount);
-                notifyLowBalance.set(isBelowBalanceReminderThreshold(afterBalance));
                 saveBalanceLog(
                         userId, "consume", normalizedAmount.negate(), balance, afterBalance, traceId, bizType, bizName);
             });
         });
-        notifyLowBalanceIfNeeded(notifyLowBalance.get(), userId, bizType, bizName, normalizedAmount);
     }
 
     @Override
@@ -499,17 +530,16 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
         BigDecimal normalizedExtra = BillingConstants.normalizeAccountAmount(extra);
         java.util.concurrent.atomic.AtomicReference<BigDecimal> totalCharged =
                 new java.util.concurrent.atomic.AtomicReference<>(BigDecimal.ZERO);
-        AtomicBoolean notifyLowBalance = new AtomicBoolean(false);
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 BigDecimal alreadyCharged = sumExtraCharged(traceId);
                 BigDecimal remaining = normalizedExtra.subtract(alreadyCharged);
                 if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
-                    log.info(
-                            "补扣已全额完成，跳过, traceId={}, extra={}, alreadyCharged={}",
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.15",
                             traceId,
                             normalizedExtra,
-                            alreadyCharged);
+                            alreadyCharged));
                     totalCharged.set(alreadyCharged);
                     return;
                 }
@@ -519,36 +549,37 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
 
                 BigDecimal actualExtra = remaining.min(balance.max(BigDecimal.ZERO));
                 if (actualExtra.compareTo(BigDecimal.ZERO) <= 0) {
-                    log.info(
-                            "补扣跳过(余额为0), userId={}, remaining={}, balance={}, alreadyCharged={}",
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.16",
                             userId,
                             remaining,
                             balance,
-                            alreadyCharged);
+                            alreadyCharged));
                     totalCharged.set(alreadyCharged);
                     return;
                 }
 
                 int affected = casBalanceFrozen(userId, actualExtra.negate(), null, actualExtra, actualExtra);
                 if (affected == 0) {
-                    log.warn("补扣并发冲突, userId={}, actualExtra={}", userId, actualExtra);
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.17",
+                            userId,
+                            actualExtra));
                     totalCharged.set(alreadyCharged);
                     return;
                 }
                 BigDecimal afterBalance = balance.subtract(actualExtra);
-                notifyLowBalance.set(isBelowBalanceReminderThreshold(afterBalance));
                 saveBalanceLog(
                         userId, "settle_extra", actualExtra.negate(), balance, afterBalance, traceId, bizType, bizName);
                 totalCharged.set(alreadyCharged.add(actualExtra));
-                log.info(
-                        "补扣成功, traceId={}, 本次补扣={}, 累计补扣={}, 总需补扣={}",
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.account_update_service_impl.18",
                         traceId,
                         actualExtra,
                         totalCharged.get(),
-                        normalizedExtra);
+                        normalizedExtra));
             });
         });
-        notifyLowBalanceIfNeeded(notifyLowBalance.get(), userId, bizType, bizName, normalizedExtra);
         return BillingConstants.normalizeAccountAmount(totalCharged.get());
     }
 
@@ -570,13 +601,15 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     public void adminAdjust(Long userId, BigDecimal delta, String traceId, String bizName) {
         BigDecimal normalizedDelta = BillingConstants.normalizeAccountAmount(delta);
         if (normalizedDelta == null || normalizedDelta.signum() == 0) {
-            log.info("管理员调整金额为空或为零, userId={}", userId);
-            throw new ServiceException("金额有误");
+            log.info(Messages.get("log.application_core.billing.service.impl.account_update_service_impl.19", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.7"));
         }
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "admin_adjust")) {
-                    log.info("管理员调整已执行，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.20", traceId));
                     return;
                 }
 
@@ -584,14 +617,22 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 BigDecimal balance = profile.getBalance() == null ? BigDecimal.ZERO : profile.getBalance();
 
                 if (normalizedDelta.signum() < 0 && balance.compareTo(normalizedDelta.abs()) < 0) {
-                    log.info("管理员扣减余额不足, userId={}, balance={}, delta={}", userId, balance, normalizedDelta);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.21",
+                            userId,
+                            balance,
+                            normalizedDelta));
                     throw BillingBalanceErrors.balanceNotEnough();
                 }
 
                 int affected = casBalanceFrozen(userId, normalizedDelta, null, null, null);
                 if (affected == 0) {
-                    log.warn("管理员调整并发冲突或余额不足, userId={}, delta={}", userId, normalizedDelta);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.22",
+                            userId,
+                            normalizedDelta));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.add(normalizedDelta);
                 saveBalanceLog(
@@ -611,13 +652,19 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     public void reward(Long userId, BigDecimal amount, String traceId, String bizType, String bizName) {
         BigDecimal normalizedAmount = BillingConstants.normalizeAccountAmount(amount);
         if (normalizedAmount == null || normalizedAmount.signum() <= 0) {
-            log.info("奖励金额为空或非正数, userId={}, amount={}, traceId={}", userId, normalizedAmount, traceId);
-            throw new ServiceException("金额有误");
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.account_update_service_impl.23",
+                    userId,
+                    normalizedAmount,
+                    traceId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.7"));
         }
         executeWithUserLock(userId, () -> {
             newTx().executeWithoutResult(s -> {
                 if (balanceLogExists(traceId, "reward")) {
-                    log.info("奖励已发放，跳过, traceId={}", traceId);
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.24", traceId));
                     return;
                 }
 
@@ -626,8 +673,13 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
 
                 int affected = casBalanceFrozen(userId, normalizedAmount, null, null, null);
                 if (affected == 0) {
-                    log.warn("奖励入账并发冲突, userId={}, amount={}, traceId={}", userId, normalizedAmount, traceId);
-                    throw new ServiceException("系统繁忙");
+                    log.warn(Messages.get(
+                            "log.application_core.billing.service.impl.account_update_service_impl.25",
+                            userId,
+                            normalizedAmount,
+                            traceId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 BigDecimal afterBalance = balance.add(normalizedAmount);
                 saveBalanceLog(userId, "reward", normalizedAmount, balance, afterBalance, traceId, bizType, bizName);
@@ -651,7 +703,11 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
         RightHandUserProfile profile = getProfileInternal(userId);
         BigDecimal balance = profile.getBalance() == null ? BigDecimal.ZERO : profile.getBalance();
         if (balance.compareTo(normalizedAmount) < 0) {
-            log.info("余额前置预检不足, userId={}, balance={}, required={}", userId, balance, normalizedAmount);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.account_update_service_impl.26",
+                    userId,
+                    balance,
+                    normalizedAmount));
             throw BillingBalanceErrors.preholdNotEnough();
         }
     }
@@ -686,7 +742,10 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                             try {
                                 long heldSeconds = (System.currentTimeMillis() - startMs) / 1000L;
                                 if (heldSeconds >= LOCK_MAX_HOLD_SECONDS) {
-                                    log.error("账户锁持有超过最大时长，停止续约, userId={}, heldSeconds={}", userId, heldSeconds);
+                                    log.error(Messages.get(
+                                            "log.application_core.billing.service.impl.account_update_service_impl.27",
+                                            userId,
+                                            heldSeconds));
                                     throw new RuntimeException("lock-hold-exceeded");
                                 }
                                 Long renewed = (Long) redisCache.redisTemplate.execute(
@@ -695,13 +754,20 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                                         token,
                                         String.valueOf(LOCK_TTL_SECONDS * 1000L));
                                 if (renewed == null || renewed == 0L) {
-                                    log.warn("账户锁续约失败（锁可能已被其他持有者抢占或过期）, userId={}, token={}", userId, token);
+                                    log.warn(Messages.get(
+                                            "log.application_core.billing.service.impl.account_update_service_impl.28",
+                                            userId,
+                                            token));
                                     throw new RuntimeException("lock-renew-failed");
                                 }
                             } catch (RuntimeException re) {
                                 throw re;
                             } catch (Exception ex) {
-                                log.error("账户锁续约异常, userId={}", userId, ex);
+                                log.error(
+                                        Messages.get(
+                                                "log.application_core.billing.service.impl.account_update_service_impl.29",
+                                                userId),
+                                        ex);
                             }
                         },
                         LOCK_RENEW_INTERVAL_MS,
@@ -717,10 +783,17 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                         Long released = (Long) redisCache.redisTemplate.execute(
                                 UNLOCK_SCRIPT, Collections.singletonList(lockKey), token);
                         if (released == null || released == 0L) {
-                            log.warn("账户锁释放时已非当前持有者（可能已超时被抢占）, userId={}, token={}", userId, token);
+                            log.warn(Messages.get(
+                                    "log.application_core.billing.service.impl.account_update_service_impl.30",
+                                    userId,
+                                    token));
                         }
                     } catch (Exception ex) {
-                        log.error("账户锁释放异常, userId={}", userId, ex);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.billing.service.impl.account_update_service_impl.31",
+                                        userId),
+                                ex);
                     }
                 }
             }
@@ -728,11 +801,13 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 TimeUnit.SECONDS.sleep(1);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("系统繁忙");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
             }
         }
-        log.warn("账户锁获取超时, userId={}", userId);
-        throw new ServiceException("系统繁忙");
+        log.warn(Messages.get("log.application_core.billing.service.impl.account_update_service_impl.32", userId));
+        throw new ServiceException(
+                Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
     }
 
     private int casBalanceFrozen(
@@ -757,29 +832,15 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
                 userId, balanceDelta, frozenDelta, consumptionDelta, balanceMin, frozenMin, consumptionMin);
     }
 
-    private boolean isBelowBalanceReminderThreshold(BigDecimal afterBalance) {
-        WechatNotifyConfig config = wechatNotifyConfigService.getConfig();
-        BigDecimal threshold =
-                config.getBalanceReminderThreshold() == null ? BigDecimal.ZERO : config.getBalanceReminderThreshold();
-        return afterBalance != null && afterBalance.compareTo(threshold) < 0;
-    }
-
-    private void notifyLowBalanceIfNeeded(
-            boolean shouldNotify, Long userId, String bizType, String bizName, BigDecimal requiredAmount) {
-        if (!shouldNotify) {
-            return;
-        }
-        wechatNotifyService.notifyBalanceInsufficient(userId, bizType, null, requiredAmount);
-    }
-
     private RightHandUserProfile getProfileInternal(Long userId) {
         RightHandUserProfile profile = rightHandUserProfileService.getOne(Wrappers.<RightHandUserProfile>lambdaQuery()
                 .eq(RightHandUserProfile::getUserId, userId)
                 .eq(RightHandUserProfile::getDelFlag, "0")
                 .last("limit 1"));
         if (profile == null) {
-            log.error("账户档案缺失或已删除, userId={}", userId);
-            throw new ServiceException("账户不存在");
+            log.error(Messages.get("log.application_core.billing.service.impl.account_update_service_impl.33", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.8"));
         }
         return profile;
     }

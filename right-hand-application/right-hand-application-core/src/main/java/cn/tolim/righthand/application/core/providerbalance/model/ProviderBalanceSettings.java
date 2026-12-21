@@ -12,10 +12,4 @@ public class ProviderBalanceSettings {
     private int snapshotRetentionDays = 90;
     private int deliveryRetentionDays = 180;
     private String smsTemplateId;
-    private String wechatTemplateId;
-    private String wechatJumpUrl;
-    private String wechatProviderField = "thing1";
-    private String wechatBalanceField = "amount2";
-    private String wechatStatusField = "thing3";
-    private String wechatTimeField = "time4";
 }

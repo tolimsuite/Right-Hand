@@ -34,7 +34,6 @@ dependencies {
     implementation libs.tencent.sms
     implementation libs.qiniu.java.sdk
     implementation libs.sensitive.word
-    implementation libs.weixin.java.mp
     implementation libs.rocketmq.spring.boot.starter
     implementation libs.redisson.spring.boot.starter
     implementation libs.redisson.spring.cache

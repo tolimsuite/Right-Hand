@@ -8,12 +8,12 @@ import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceIncide
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceRecipient;
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
 import cn.tolim.righthand.application.core.providerbalance.model.ProviderBalanceSettings;
-import cn.tolim.righthand.application.core.providerbalance.service.ProviderBalanceQrService;
 import cn.tolim.righthand.application.core.providerbalance.service.ProviderBalanceService;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,12 +38,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/right-hand/provider-balance")
 @RequiredArgsConstructor
-@Tag(name = "供应商余额监控", description = "供应商余额检测、模拟余额、提醒人和告警事件管理")
+@Tag(
+        name = "Provider balance monitoring",
+        description = "Provider balance checks, simulated balances, reminder recipients, and alert event management")
 public class ProviderBalanceController extends BaseController {
     private static final String BALANCE_ERROR_CODE = TaskErrorCode.PROVIDER_BALANCE_INSUFFICIENT.name();
 
     private final ProviderBalanceService balanceService;
-    private final ProviderBalanceQrService qrService;
     private final ErrorRuleService errorRuleService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:providerbalance:list')")
@@ -85,7 +86,8 @@ public class ProviderBalanceController extends BaseController {
     @PutMapping("/providers/{providerId}/notifications")
     public AjaxResult setProviderNotifications(
             @PathVariable Long providerId, @RequestBody NotificationsRequest request) {
-        if (request == null || request.enabled() == null) throw new ServiceException("请指定通知开关状态");
+        if (request == null || request.enabled() == null)
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.provider_balance_controller.1"));
         balanceService.setProviderNotifications(providerId, request.enabled(), getUsername());
         return success();
     }
@@ -102,7 +104,7 @@ public class ProviderBalanceController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:providerbalance:query')")
     @PostMapping("/providers/{providerId}/check")
-    @Operation(summary = "立即检查一个已选择供应商")
+    @Operation(summary = "Immediately checks the selected provider")
     public AjaxResult checkProvider(@PathVariable Long providerId) {
         return success(balanceService.checkProvider(providerId));
     }
@@ -144,18 +146,6 @@ public class ProviderBalanceController extends BaseController {
         return success();
     }
 
-    @PreAuthorize("@ss.hasPermi('right-hand:providerbalance:edit')")
-    @PostMapping("/recipients/wechat/qrcode")
-    public AjaxResult createWechatQr(@RequestBody WechatQrRequest request) {
-        return success(qrService.create(getUserId(), request.getRecipientName(), request.getProviderIds()));
-    }
-
-    @PreAuthorize("@ss.hasPermi('right-hand:providerbalance:edit')")
-    @GetMapping("/recipients/wechat/qrcode/status")
-    public AjaxResult wechatQrStatus(@RequestParam String sceneStr) {
-        return success(qrService.status(getUserId(), sceneStr));
-    }
-
     @PreAuthorize("@ss.hasPermi('right-hand:providerbalance:list')")
     @GetMapping("/incidents")
     public AjaxResult incidents(
@@ -187,7 +177,7 @@ public class ProviderBalanceController extends BaseController {
     @PostMapping("/balance-rules")
     public AjaxResult addBalanceRule(@RequestBody RightHandProviderErrorRule rule) {
         if (rule == null) {
-            throw new ServiceException("余额不足规则不能为空");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.provider_balance_controller.2"));
         }
         rule.setErrorCode(BALANCE_ERROR_CODE);
         return success(errorRuleService.add(rule, getUsername()));
@@ -211,7 +201,7 @@ public class ProviderBalanceController extends BaseController {
         if (request == null
                 || request.getEnabled() == null
                 || (request.getEnabled() != 0 && request.getEnabled() != 1)) {
-            throw new ServiceException("启停状态不正确");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.provider_balance_controller.3"));
         }
         errorRuleService.toggle(id, request.getEnabled(), getUsername());
         return success();
@@ -246,7 +236,7 @@ public class ProviderBalanceController extends BaseController {
 
     private void assertBalanceRule(Long id) {
         if (id == null || !BALANCE_ERROR_CODE.equals(errorRuleService.get(id).getErrorCode())) {
-            throw new ServiceException("余额不足规则不存在");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.provider_balance_controller.4"));
         }
     }
 
@@ -270,12 +260,6 @@ public class ProviderBalanceController extends BaseController {
             entity.setProviderIds(service.normalizeProviderIds(providerIds));
             return entity;
         }
-    }
-
-    @Data
-    public static class WechatQrRequest {
-        private String recipientName;
-        private List<Long> providerIds;
     }
 
     @Data

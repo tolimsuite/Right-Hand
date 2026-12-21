@@ -41,6 +41,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -119,9 +120,6 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
 
     @Autowired
     private cn.tolim.righthand.application.core.project.service.IProjectContentGuardService projectContentGuardService;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.notify.service.IWechatNotifyService wechatNotifyService;
 
     @Autowired
     private cn.tolim.righthand.application.core.publish.service.IPublishPermissionService publishPermissionService;
@@ -235,19 +233,24 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             String defaultGenMode,
             String defaultCreationMode) {
         if (StringUtils.isNotEmpty(projectType) && ProjectTypeEnum.getByValue(projectType) == null) {
-            throw new RuntimeException("项目类型参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.1"));
         }
         if (StringUtils.isNotEmpty(aspectRatio) && AspectRatioEnum.getByValue(aspectRatio) == null) {
-            throw new RuntimeException("画面比例参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.2"));
         }
         if (StringUtils.isNotEmpty(scriptType) && ScriptTypeEnum.getByValue(scriptType) == null) {
-            throw new RuntimeException("剧本类型参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.3"));
         }
         if (StringUtils.isNotEmpty(defaultGenMode) && GenModeEnum.getByValue(defaultGenMode) == null) {
-            throw new RuntimeException("生成模式参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.1"));
         }
         if (StringUtils.isNotEmpty(defaultCreationMode) && CreationModeEnum.getByValue(defaultCreationMode) == null) {
-            throw new RuntimeException("创作模式参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.2"));
         }
     }
 
@@ -259,8 +262,12 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         if (Objects.nonNull(mode)
                 && CREATION_MODE_GROUP_ADVANCED.equals(mode.getGroup())
                 && ScriptTypeEnum.MONOLOGUE.getValue().equals(scriptType)) {
-            log.info("项目配置拒绝：进阶组创作模式不支持解说, scriptType={}, creationMode={}", scriptType, creationMode);
-            throw new ServiceException("该模式不支持解说");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.1",
+                    scriptType,
+                    creationMode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.4"));
         }
     }
 
@@ -284,8 +291,12 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         wrapper.eq(RightHandUserComicAsset::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.in(RightHandUserComicAsset::getImageUrl, candidates);
         if (rightHandUserComicAssetService.count(wrapper) > 0) {
-            log.info("项目封面拒绝：不允许使用风格图作为封面, userId={}, coverUrl={}", userId, coverUrl);
-            throw new ServiceException("封面不能用风格图");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.2",
+                    userId,
+                    coverUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.5"));
         }
     }
 
@@ -305,10 +316,12 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         boolean isMovie = ProjectTypeEnum.MOVIE.getValue().equals(request.getProjectType());
         if (isMovie) {
             if (StringUtils.isEmpty(request.getAspectRatio())) {
-                throw new ServiceException("请先设置画面比例");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.service.impl.user_project_business_service_impl.6"));
             }
             if (StringUtils.isEmpty(request.getScriptType())) {
-                throw new ServiceException("请先设置剧本类型");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.service.impl.user_project_business_service_impl.7"));
             }
         }
 
@@ -324,8 +337,13 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                 Objects.nonNull(resolvedStyle) ? resolvedStyle.publicPrompt() : request.getVideoStyleValue();
 
         if (StrUtil.isBlank(styleName) || StrUtil.isBlank(stylePrompt)) {
-            log.info("创建项目失败，未设置视频风格: userId={}, styleType={}, styleValue={}", userId, styleName, stylePrompt);
-            throw new ServiceException("请选择风格");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.3",
+                    userId,
+                    styleName,
+                    stylePrompt));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.1"));
         }
 
         RightHandComicProject project = new RightHandComicProject();
@@ -362,11 +380,14 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     public RightHandComicProject updateUserProject(UserProjectUpdateRequest request, Long userId) {
         RightHandComicProject project = this.selectUserProjectByIdForUpdate(request.getId(), userId);
         if (project == null) {
-            throw new RuntimeException("项目不存在或无权限操作");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.8"));
         }
         if (Objects.equals(project.getStatus(), ProjectStatusEnum.AUDITING.getValue())) {
-            log.info("修改项目失败，内容审核中: projectId={}", project.getId());
-            throw new ServiceException("内容审核中");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.4", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
         boolean styleSelectorTouched = request.getStyleSource() != null || request.getStyleAssetId() != null;
         boolean legacyStyleTouched = request.getVideoStyleType() != null || request.getVideoStyleValue() != null;
@@ -377,12 +398,13 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         Long candidateStyleAssetId = null;
         if (styleSelectorTouched) {
             if (StrUtil.isBlank(request.getStyleSource()) || Objects.isNull(request.getStyleAssetId())) {
-                log.info(
-                        "修改项目拒绝：风格来源与ID必须同时传: projectId={}, source={}, assetId={}",
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.5",
                         project.getId(),
                         request.getStyleSource(),
-                        request.getStyleAssetId());
-                throw new ServiceException("请选择风格");
+                        request.getStyleAssetId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.project.service.project_style_snapshot_service.1"));
             }
             resolvedStyle =
                     projectStyleSnapshotService.resolve(request.getStyleSource(), request.getStyleAssetId(), userId);
@@ -394,8 +416,11 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             candidateStyleName = request.getVideoStyleType();
             candidateStylePrompt = request.getVideoStyleValue();
             if (StrUtil.isBlank(candidateStyleName) || StrUtil.isBlank(candidateStylePrompt)) {
-                log.info("修改项目拒绝：风格名称与描述必须同时传: projectId={}", project.getId());
-                throw new ServiceException("请选择风格");
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.6",
+                        project.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.project.service.project_style_snapshot_service.1"));
             }
         }
         boolean changingStyle = (styleSelectorTouched || legacyStyleTouched)
@@ -427,12 +452,13 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         boolean changingScriptType =
                 request.getScriptType() != null && !Objects.equals(request.getScriptType(), project.getScriptType());
         if ((changingGenMode || changingScriptType) && hasAnyStoryboardInProject(project.getId())) {
-            log.info(
-                    "项目已生成分镜，拒绝修改生成模式/剧本类型: projectId={}, changingGenMode={}, changingScriptType={}",
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.7",
                     project.getId(),
                     changingGenMode,
-                    changingScriptType);
-            throw new ServiceException("分镜已生成，无法修改");
+                    changingScriptType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.9"));
         }
         Integer beforeStatus = project.getStatus();
         String candidateProjectName = effectiveProjectName(project);
@@ -503,15 +529,22 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             String oldMode = project.getDefaultCreationMode();
             boolean changingCreationMode = !java.util.Objects.equals(newMode, oldMode);
             if (changingCreationMode && hasAnyStoryboardInProject(project.getId())) {
-                log.info("修改项目拒绝：分镜已生成，创作模式锁定: projectId={}, old={}, new={}", project.getId(), oldMode, newMode);
-                throw new ServiceException("分镜已生成，不可改创作模式");
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.8",
+                        project.getId(),
+                        oldMode,
+                        newMode));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.episode.service.impl.user_episode_business_service_impl.5"));
             }
             needClearGenConfig = changingCreationMode && CreationModeEnum.isCrossGroupSwitch(oldMode, newMode);
             project.setDefaultCreationMode(newMode);
         }
         if (Boolean.FALSE.equals(request.getAllowPreview()) && Boolean.TRUE.equals(request.getAllowCopy())) {
-            log.info("修改项目复制权限拒绝，请求开关矛盾: projectId={}", project.getId());
-            throw new ServiceException("请先允许预览");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.9", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.10"));
         }
         if (Boolean.FALSE.equals(request.getAllowPreview())) {
             project.setAllowPreview(IS_PUBLIC_NO);
@@ -523,13 +556,20 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             if (request.getAllowCopy() != null) {
                 if (Boolean.TRUE.equals(request.getAllowCopy())
                         && !Objects.equals(ProjectTypeEnum.MOVIE.getValue(), project.getProjectType())) {
-                    log.info("修改项目复制权限拒绝，类型不支持: projectId={}, type={}", project.getId(), project.getProjectType());
-                    throw new ServiceException("仅支持电影复制");
+                    log.info(Messages.get(
+                            "log.application_core.project.service.impl.user_project_business_service_impl.10",
+                            project.getId(),
+                            project.getProjectType()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.project.service.impl.user_project_business_service_impl.11"));
                 }
                 boolean previewEnabled = Objects.equals(IS_PUBLIC_YES, project.getAllowPreview());
                 if (Boolean.TRUE.equals(request.getAllowCopy()) && !previewEnabled) {
-                    log.info("修改项目复制权限拒绝，预览未开启: projectId={}", project.getId());
-                    throw new ServiceException("请先允许预览");
+                    log.info(Messages.get(
+                            "log.application_core.project.service.impl.user_project_business_service_impl.11",
+                            project.getId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.project.service.impl.user_project_business_service_impl.10"));
                 }
                 project.setAllowCopy(Boolean.TRUE.equals(request.getAllowCopy()) ? IS_PUBLIC_YES : IS_PUBLIC_NO);
             }
@@ -556,8 +596,12 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         }
         boolean updated = rightHandComicProjectService.update(project, updateWrapper);
         if (!updated) {
-            log.info("修改项目失败，状态已变化: projectId={}, beforeStatus={}", project.getId(), beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.12",
+                    project.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         if (submittedForReview) {
             rightHandComicAuditRecordService.saveAuditRecord(
@@ -569,11 +613,6 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                     ProjectStatusEnum.AUDITING.getValue(),
                     null,
                     String.valueOf(userId));
-            wechatNotifyService.notifyContentAudit(
-                    AuditTargetTypeEnum.PROJECT.getValue(),
-                    project.getId(),
-                    cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_SUBMITTED,
-                    null);
         }
         if (needClearGenConfig) {
             projectGenConfigService.clearProjectConfig(project.getId(), userId);
@@ -608,8 +647,10 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                         false)
                 != null;
         if (hasAsset) {
-            log.info("修改项目拒绝：已有资产，风格锁定: projectId={}", projectId);
-            throw new ServiceException("已有资产不可改");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.13", projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.12"));
         }
         boolean hasActiveTask = extractTaskService.getOne(
                         Wrappers.<RightHandExtractTask>lambdaQuery()
@@ -622,8 +663,10 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                         false)
                 != null;
         if (hasActiveTask) {
-            log.info("修改项目拒绝：资产提取中，风格锁定: projectId={}", projectId);
-            throw new ServiceException("资产提取中");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.14", projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.13"));
         }
     }
 
@@ -657,16 +700,24 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
 
     private void assertRequiredProjectMetadata(String projectDesc, String coverUrl, Long projectId) {
         if (StrUtil.isBlank(projectDesc)) {
-            log.info("提交项目审核失败，项目描述缺失: projectId={}", projectId);
-            throw new ServiceException("请填写项目描述");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.15", projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.4"));
         }
         if (StrUtil.isBlank(coverUrl)) {
-            log.info("提交项目审核失败，项目封面缺失: projectId={}", projectId);
-            throw new ServiceException("请上传封面图");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.16", projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.5"));
         }
         if (!mediaUrlResolver.isSiteImageUrl(coverUrl)) {
-            log.info("提交项目审核失败，项目封面地址无效: projectId={}, coverUrl={}", projectId, coverUrl);
-            throw new ServiceException("封面图地址无效");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.17",
+                    projectId,
+                    coverUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.6"));
         }
     }
 
@@ -675,7 +726,8 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     public int softDeleteUserProjectById(Long id, Long userId) {
         RightHandComicProject project = this.selectUserProjectByIdForUpdate(id, userId);
         if (project == null) {
-            throw new RuntimeException("项目不存在或无权限操作");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.8"));
         }
         projectCascadeDeleteService.deleteProjectCascade(id, userId);
         return 1;
@@ -686,18 +738,21 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     public RightHandComicProject submitAudit(Long id, Long userId) {
         RightHandComicProject project = this.selectUserProjectById(id, userId);
         if (project == null) {
-            log.info("提交项目审核失败，项目不存在或无权限: projectId={}, userId={}", id, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.18", id, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         Integer beforeStatus = project.getStatus();
         if (Objects.equals(beforeStatus, ProjectStatusEnum.AUDITING.getValue())) {
-            throw new ServiceException("内容审核中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
         if (Objects.equals(beforeStatus, ProjectStatusEnum.AUDIT_PASSED.getValue())
                 && !hasPendingExportVideo(project)
                 && !hasPendingProjectMetadata(project)
                 && Objects.nonNull(project.getPublishedSnapshotId())) {
-            throw new ServiceException("已通过审核");
+            throw new ServiceException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.6"));
         }
         checkProjectSubmitContent(project);
         assertRequiredProjectMetadata(effectiveProjectDesc(project), effectiveProjectCoverUrl(project), id);
@@ -714,8 +769,12 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         updateWrapper.set(RightHandComicProject::getUpdateTime, DateUtils.getNowDate());
         boolean updated = rightHandComicProjectService.update(updateWrapper);
         if (!updated) {
-            log.info("提交项目审核状态已变化: projectId={}, beforeStatus={}", id, beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.19",
+                    id,
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         rightHandComicAuditRecordService.saveAuditRecord(
                 AuditTargetTypeEnum.PROJECT.getValue(),
@@ -726,11 +785,6 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                 afterStatus,
                 null,
                 String.valueOf(userId));
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.PROJECT.getValue(),
-                id,
-                cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_SUBMITTED,
-                null);
         project.setStatus(afterStatus);
         project.setStatusReason(null);
         return project;
@@ -742,24 +796,37 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         Long id = request.getId();
         RightHandComicProject project = this.selectUserProjectById(id, userId);
         if (project == null) {
-            log.info("公开项目失败，项目不存在或无权限: projectId={}, userId={}", id, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.20", id, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(project.getStatus(), ProjectStatusEnum.AUDIT_PASSED.getValue())) {
-            log.info("公开项目失败，项目未审核通过: projectId={}, status={}", id, project.getStatus());
-            throw new ServiceException("请先通过审核");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.21",
+                    id,
+                    project.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.14"));
         }
         if (StrUtil.isBlank(request.getProjectDesc())) {
-            log.info("公开项目失败，项目描述缺失: projectId={}", id);
-            throw new ServiceException("请填写项目描述");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.22", id));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.4"));
         }
         if (StrUtil.isBlank(request.getCoverUrl())) {
-            log.info("公开项目失败，项目封面图缺失: projectId={}", id);
-            throw new ServiceException("请上传封面图");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.23", id));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.5"));
         }
         if (!mediaUrlResolver.isSiteImageUrl(request.getCoverUrl())) {
-            log.info("公开项目失败，项目封面图地址无效: projectId={}, coverUrl={}", id, request.getCoverUrl());
-            throw new ServiceException("封面图地址无效");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.24",
+                    id,
+                    request.getCoverUrl()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.6"));
         }
         assertCoverNotStyleAsset(request.getCoverUrl(), userId);
         String projectDesc = request.getProjectDesc().trim();
@@ -785,8 +852,10 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             reviewUpdate.set(RightHandComicProject::getUpdateBy, String.valueOf(userId));
             boolean updated = rightHandComicProjectService.update(reviewUpdate);
             if (!updated) {
-                log.info("公开信息重审失败，状态已变化: projectId={}", id);
-                throw new ServiceException("状态已变化");
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.25", id));
+                throw new ServiceException(
+                        Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
             }
             rightHandComicAuditRecordService.saveAuditRecord(
                     AuditTargetTypeEnum.PROJECT.getValue(),
@@ -797,11 +866,6 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                     ProjectStatusEnum.AUDITING.getValue(),
                     null,
                     String.valueOf(userId));
-            wechatNotifyService.notifyContentAudit(
-                    AuditTargetTypeEnum.PROJECT.getValue(),
-                    id,
-                    cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_SUBMITTED,
-                    null);
             project.setPendingProjectName(effectiveProjectName(project));
             project.setPendingProjectDesc(projectDesc);
             project.setPendingCoverUrl(coverUrl);
@@ -824,13 +888,6 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         updateWrapper.set(RightHandComicProject::getUpdateTime, now);
         updateWrapper.set(RightHandComicProject::getUpdateBy, String.valueOf(userId));
         rightHandComicProjectService.update(updateWrapper);
-        if (!alreadyPublished) {
-            wechatNotifyService.notifyContentAudit(
-                    AuditTargetTypeEnum.PROJECT.getValue(),
-                    id,
-                    cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_PUBLISHED,
-                    null);
-        }
         project.setIsPublic(IS_PUBLIC_YES);
         project.setProjectDesc(projectDesc);
         project.setCoverUrl(coverUrl);
@@ -846,8 +903,9 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     public RightHandComicProject unpublishProject(Long id, Long userId) {
         RightHandComicProject project = this.selectUserProjectById(id, userId);
         if (project == null) {
-            log.info("关闭项目公开失败，项目不存在或无权限: projectId={}, userId={}", id, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.26", id, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(IS_PUBLIC_YES, project.getIsPublic())) {
             return project;
@@ -896,18 +954,27 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                             .last("LIMIT 1"));
             if (Objects.nonNull(editor)
                     && Objects.equals(editor.getExportStatus(), ComposeConstants.EXPORT_STATUS_COMPOSING)) {
-                log.info("提交项目审核失败，电影正在合成: projectId={}", project.getId());
-                throw new ServiceException("视频合成中");
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.27",
+                        project.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.episode.service.impl.user_episode_business_service_impl.8"));
             }
             if (Objects.isNull(editor) || StringUtils.isEmpty(editor.getFinalVideoUrl())) {
-                log.info("提交项目审核失败，电影缺成品视频: projectId={}", project.getId());
-                throw new ServiceException("请先合成视频");
+                log.info(Messages.get(
+                        "log.application_core.project.service.impl.user_project_business_service_impl.28",
+                        project.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.episode.service.impl.user_episode_business_service_impl.7"));
             }
             return;
         }
         if (!hasApprovedEpisodeForProject(project.getId())) {
-            log.info("提交项目审核失败，无审核通过的分集: projectId={}", project.getId());
-            throw new ServiceException("暂无过审剧集");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.user_project_business_service_impl.29",
+                    project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.8"));
         }
     }
 

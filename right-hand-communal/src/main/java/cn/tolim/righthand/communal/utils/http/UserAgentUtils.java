@@ -18,7 +18,6 @@ public class UserAgentUtils {
     private static final Pattern SAMSUNG_PATTERN = Pattern.compile("SamsungBrowser/(\\d+)(?:\\.\\d+)*");
     private static final Pattern UC_PATTERN = Pattern.compile("UCBrowser/(\\d+)(?:\\.\\d+)*");
     private static final Pattern QQ_PATTERN = Pattern.compile("QQBrowser/(\\d+)(?:\\.\\d+)*");
-    private static final Pattern WECHAT_PATTERN = Pattern.compile("MicroMessenger/(\\d+)(?:\\.\\d+)*");
     private static final Pattern BAIDU_PATTERN = Pattern.compile("baidubrowser/(\\d+)(?:\\.\\d+)*");
 
     private static final Pattern WINDOWS_PATTERN = Pattern.compile("Windows NT (\\d+\\.\\d+)");
@@ -71,10 +70,6 @@ public class UserAgentUtils {
         Matcher safariMatcher = SAFARI_PATTERN.matcher(browser);
         if (safariMatcher.find() && !browser.contains("Chrome")) {
             return "Safari" + safariMatcher.group(1);
-        }
-        Matcher wechatMatcher = WECHAT_PATTERN.matcher(browser);
-        if (wechatMatcher.find()) {
-            return "WeChat" + wechatMatcher.group(1);
         }
         Matcher ucMatcher = UC_PATTERN.matcher(browser);
         if (ucMatcher.find()) {

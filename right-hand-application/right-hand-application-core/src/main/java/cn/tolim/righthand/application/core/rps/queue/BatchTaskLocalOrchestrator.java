@@ -6,12 +6,12 @@ import cn.tolim.righthand.application.core.common.error.ErrorNormalizer;
 import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.application.core.rps.service.IExtractBillingService;
 import cn.tolim.righthand.application.core.rps.sse.AssetExtractSseManager;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,9 +66,6 @@ public class BatchTaskLocalOrchestrator {
     private AssetExtractSseManager sseManager;
 
     @Resource
-    private IWechatNotifyService wechatNotifyService;
-
-    @Resource
     private ApplicationEventPublisher eventPublisher;
 
     public static final class Spec {
@@ -120,7 +117,8 @@ public class BatchTaskLocalOrchestrator {
     public void run(Long taskId, Long userId, Spec spec, Supplier<String> body, Runnable onFailureReleaseLocks) {
         String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
         if (StrUtil.isBlank(dispatchToken) || !claimExecution(taskId, dispatchToken)) {
-            log.info("本地批量任务周期已变化，跳过执行: taskId={}, type={}", taskId, spec.taskType);
+            log.info(Messages.get(
+                    "log.application_core.rps.queue.batch_task_local_orchestrator.1", taskId, spec.taskType));
             releaseLogicalSlotIfTerminal(taskId);
             return;
         }
@@ -129,7 +127,8 @@ public class BatchTaskLocalOrchestrator {
         try {
             String resultJson = body.get();
             if (!claimFinalization(taskId, dispatchToken)) {
-                log.info("本地批量任务终结权已失效: taskId={}, type={}", taskId, spec.taskType);
+                log.info(Messages.get(
+                        "log.application_core.rps.queue.batch_task_local_orchestrator.2", taskId, spec.taskType));
                 return;
             }
 
@@ -137,14 +136,17 @@ public class BatchTaskLocalOrchestrator {
                 taskCancelFlagManager.clearCancelled(taskId, dispatchToken);
                 if (hasBatchSkippedItems(resultJson)) {
                     if (!updateResult(taskId, dispatchToken, TASK_STATUS_CANCELLED, resultJson, "用户取消")) {
-                        log.info("本地批量任务取消收口跳过，周期已变化: taskId={}", taskId);
+                        log.info(
+                                Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.3", taskId));
                         return;
                     }
                     sseManager.sendCancelled(taskId, spec.cancelSkippedMessage);
-                    log.info("本地批量任务被取消: taskId={}, type={}", taskId, spec.taskType);
+                    log.info(Messages.get(
+                            "log.application_core.rps.queue.batch_task_local_orchestrator.4", taskId, spec.taskType));
                     return;
                 }
-                log.info("本地批量任务: 取消标记已清除，全部项已处理完毕: taskId={}, type={}", taskId, spec.taskType);
+                log.info(Messages.get(
+                        "log.application_core.rps.queue.batch_task_local_orchestrator.5", taskId, spec.taskType));
             }
 
             BatchResultState resultState = resolveResultState(resultJson);
@@ -158,12 +160,12 @@ public class BatchTaskLocalOrchestrator {
                         resultJson,
                         rawMessage,
                         TaskErrorSnapshot.write(error))) {
-                    log.info("本地批量任务全部失败收口跳过，周期已变化: taskId={}", taskId);
+                    log.info(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.6", taskId));
                     return;
                 }
-                wechatNotifyService.notifyTaskTerminal(taskId);
                 sseManager.sendError(taskId, error);
-                log.error("本地批量任务全部失败: taskId={}, type={}", taskId, spec.taskType);
+                log.error(Messages.get(
+                        "log.application_core.rps.queue.batch_task_local_orchestrator.7", taskId, spec.taskType));
                 return;
             }
 
@@ -172,17 +174,17 @@ public class BatchTaskLocalOrchestrator {
                 resultJson = appendChainSuccess(resultJson, event);
                 resultJson = appendChainFailure(resultJson, event);
                 if (!updateResult(taskId, dispatchToken, TASK_STATUS_PARTIAL_FAILED, resultJson, null)) {
-                    log.info("本地批量任务部分失败收口跳过，周期已变化: taskId={}", taskId);
+                    log.info(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.8", taskId));
                     return;
                 }
-                wechatNotifyService.notifyTaskTerminal(taskId);
                 sendPartialFailedSafely(
                         taskId,
                         resultJson,
                         chainTerminalMessage(event, spec.partialMessage),
                         event.getChainChildTaskIds(),
                         event.getChainChildTaskType());
-                log.info("本地批量任务部分失败: taskId={}, type={}", taskId, spec.taskType);
+                log.info(Messages.get(
+                        "log.application_core.rps.queue.batch_task_local_orchestrator.9", taskId, spec.taskType));
                 return;
             }
 
@@ -190,41 +192,51 @@ public class BatchTaskLocalOrchestrator {
             if (event.isChainFailed()) {
                 resultJson = appendChainFailure(resultJson, event);
                 if (!updateResult(taskId, dispatchToken, TASK_STATUS_PARTIAL_FAILED, resultJson, null)) {
-                    log.info("本地批量任务链式失败收口跳过，周期已变化: taskId={}", taskId);
+                    log.info(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.10", taskId));
                     return;
                 }
-                wechatNotifyService.notifyTaskTerminal(taskId);
                 sendPartialFailedSafely(
                         taskId,
                         resultJson,
-                        chainTerminalMessage(event, "提交失败"),
+                        chainTerminalMessage(
+                                event,
+                                Messages.get(
+                                        "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")),
                         event.getChainChildTaskIds(),
                         event.getChainChildTaskType());
-                log.warn(
-                        "本地批量任务完成但链式子任务提交失败: taskId={}, type={}, message={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.queue.batch_task_local_orchestrator.11",
                         taskId,
                         spec.taskType,
-                        event.getChainMessage());
+                        event.getChainMessage()));
                 return;
             }
             resultJson = appendChainSuccess(resultJson, event);
             if (!updateResult(taskId, dispatchToken, TASK_STATUS_SUCCEEDED, resultJson, null)) {
-                log.info("本地批量任务成功收口跳过，周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.12", taskId));
                 return;
             }
-            wechatNotifyService.notifyTaskTerminal(taskId);
             sendCompleteSafely(taskId, resultJson, event.getChainChildTaskIds(), event.getChainChildTaskType());
-            log.info("本地批量任务完成: taskId={}, type={}", taskId, spec.taskType);
+            log.info(Messages.get(
+                    "log.application_core.rps.queue.batch_task_local_orchestrator.13", taskId, spec.taskType));
         } catch (BatchTaskExecutionRejectedException rejected) {
             if (updateResult(taskId, dispatchToken, TASK_STATUS_CANCELLED, null, "用户取消")) {
                 try {
                     boolean billingClosed =
                             extractBillingService.settleOrRefundAfterExecutionFailure(taskId, userId, dispatchToken);
                     if (!billingClosed) {
-                        log.warn("本地停止任务计费尚未收敛，保留补偿: taskId={}, type={}", taskId, spec.taskType);
+                        log.warn(Messages.get(
+                                "log.application_core.rps.queue.batch_task_local_orchestrator.14",
+                                taskId,
+                                spec.taskType));
                     }
                 } catch (Exception billingEx) {
-                    log.error("本地停止任务计费收口异常: taskId={}, type={}", taskId, spec.taskType, billingEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.queue.batch_task_local_orchestrator.15",
+                                    taskId,
+                                    spec.taskType),
+                            billingEx);
                 }
                 RightHandExtractTask cancelled = extractTaskService.selectRightHandExtractTaskById(taskId);
                 batchTaskSlotService.releaseForTask(cancelled);
@@ -234,18 +246,27 @@ public class BatchTaskLocalOrchestrator {
                     } catch (Exception ignore) {
                     }
                 }
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
-            log.info("本地批量任务在提交周期内取消: taskId={}, type={}", taskId, spec.taskType);
+            log.info(Messages.get(
+                    "log.application_core.rps.queue.batch_task_local_orchestrator.16", taskId, spec.taskType));
         } catch (Exception e) {
-            log.error("本地批量任务失败: taskId={}, type={}, userId={}", taskId, spec.taskType, userId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.queue.batch_task_local_orchestrator.17",
+                            taskId,
+                            spec.taskType,
+                            userId),
+                    e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult error =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
             if (!updateFailed(taskId, dispatchToken, error)) {
-                log.info("本地批量任务失败收口跳过，周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.18", taskId));
                 return;
             }
-            wechatNotifyService.notifyTaskTerminal(taskId);
             if (onFailureReleaseLocks != null) {
                 try {
                     onFailureReleaseLocks.run();
@@ -257,7 +278,7 @@ public class BatchTaskLocalOrchestrator {
             try {
                 taskQueueService.releaseSlots(taskId, dispatchToken);
             } catch (Exception ex) {
-                log.warn("本地批量任务释放名额异常(不影响业务): taskId={}", taskId, ex);
+                log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.19", taskId), ex);
             }
             releaseLogicalSlotIfTerminal(taskId);
         }
@@ -268,7 +289,8 @@ public class BatchTaskLocalOrchestrator {
             RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
             batchTaskSlotService.releaseForTask(current);
         } catch (Exception ex) {
-            log.warn("本地批量任务释放逻辑槽异常: taskId={}, err={}", taskId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.batch_task_local_orchestrator.20", taskId, ex.getMessage()));
         }
     }
 
@@ -279,12 +301,15 @@ public class BatchTaskLocalOrchestrator {
             eventPublisher.publishEvent(event);
         } catch (Exception e) {
             publishFailed = true;
-            log.warn("发布批量终态事件异常(不阻断): taskId={}, type={}", taskId, taskType, e);
+            log.warn(
+                    Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.21", taskId, taskType),
+                    e);
         }
         if (publishFailed && !event.isChainRequested() && hasChainNext(taskId)) {
             event.setChainRequested(true);
             event.setChainFailed(true);
-            event.setChainMessage("提交失败");
+            event.setChainMessage(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             event.setChainChildTaskType(chainChildType(taskType));
         }
         return event;
@@ -302,7 +327,8 @@ public class BatchTaskLocalOrchestrator {
             JsonNode chainNode = OBJECT_MAPPER.readTree(task.getInputSnapshot()).path("chainNext");
             return !chainNode.isMissingNode() && !chainNode.isNull() && !chainNode.isEmpty();
         } catch (Exception ex) {
-            log.warn("本地批量终态事件异常后解析chainNext失败: taskId={}, err={}", taskId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.batch_task_local_orchestrator.22", taskId, ex.getMessage()));
             return false;
         }
     }
@@ -386,7 +412,11 @@ public class BatchTaskLocalOrchestrator {
 
     private boolean updateFailed(
             Long taskId, String dispatchToken, cn.tolim.righthand.application.core.common.error.TaskErrorResult error) {
-        String msg = Objects.isNull(error) ? "生成失败" : StrUtil.blankToDefault(error.getUserMessage(), "生成失败");
+        String msg = Objects.isNull(error)
+                ? "生成失败"
+                : StrUtil.blankToDefault(
+                        error.getUserMessage(),
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         return updateResult(
                 taskId,
                 dispatchToken,
@@ -436,7 +466,7 @@ public class BatchTaskLocalOrchestrator {
             result.put("chainChildTaskType", event.getChainChildTaskType());
             return OBJECT_MAPPER.writeValueAsString(result);
         } catch (Exception e) {
-            log.warn("追加链式子任务信息异常: err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.23", e.getMessage()));
             return resultJson;
         }
     }
@@ -451,7 +481,12 @@ public class BatchTaskLocalOrchestrator {
                     ? new java.util.LinkedHashMap<>()
                     : OBJECT_MAPPER.readValue(resultJson, Map.class);
             result.put("chainFailed", true);
-            result.put("chainMessage", chainTerminalMessage(event, "提交失败"));
+            result.put(
+                    "chainMessage",
+                    chainTerminalMessage(
+                            event,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
             if (StrUtil.isNotBlank(event.getChainChildTaskType())) {
                 result.put("chainChildTaskType", event.getChainChildTaskType());
             }
@@ -461,7 +496,7 @@ public class BatchTaskLocalOrchestrator {
             }
             return OBJECT_MAPPER.writeValueAsString(result);
         } catch (Exception e) {
-            log.warn("追加链式任务失败原因异常: err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.24", e.getMessage()));
             return resultJson;
         }
     }
@@ -487,7 +522,7 @@ public class BatchTaskLocalOrchestrator {
             }
             return (s + k) > 0 ? BatchResultState.PARTIAL_FAILED : BatchResultState.FAILED;
         } catch (Exception e) {
-            log.warn("本地批量任务结果解析失败（按无失败项处理）: err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.25", e.getMessage()));
             return BatchResultState.SUCCEEDED;
         }
     }
@@ -505,7 +540,7 @@ public class BatchTaskLocalOrchestrator {
             }
             return StrUtil.blankToDefault(message, fallback);
         } catch (Exception e) {
-            log.warn("本地批量任务失败原因解析失败: err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.26", e.getMessage()));
             return fallback;
         }
     }
@@ -543,7 +578,7 @@ public class BatchTaskLocalOrchestrator {
             int f = intVal(result.get("failCount"));
             return t > 0 && (s + f) < t;
         } catch (Exception e) {
-            log.warn("本地批量任务跳过项解析失败（按无跳过处理）: err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_local_orchestrator.27", e.getMessage()));
             return false;
         }
     }

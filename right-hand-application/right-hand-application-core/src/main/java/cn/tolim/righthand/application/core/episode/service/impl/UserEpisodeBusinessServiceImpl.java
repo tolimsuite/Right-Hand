@@ -34,6 +34,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -93,9 +94,6 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
     @Autowired
     private cn.tolim.righthand.application.core.project.service.IProjectContentGuardService projectContentGuardService;
 
-    @Autowired
-    private cn.tolim.righthand.application.core.notify.service.IWechatNotifyService wechatNotifyService;
-
     private RightHandComicProject getAndCheckProject(Long projectId, Long userId) {
         return getAndCheckProject(projectId, userId, false);
     }
@@ -108,18 +106,23 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         wrapper.last(forUpdate, "FOR UPDATE");
         RightHandComicProject project = rightHandComicProjectService.getOne(wrapper);
         if (project == null) {
-            log.info("剧集操作项目缺失或越权, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.1",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         return project;
     }
 
     private void validateEnumFields(String genMode, String creationMode) {
         if (StringUtils.isNotEmpty(genMode) && GenModeEnum.getByValue(genMode) == null) {
-            throw new RuntimeException("生成模式参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.1"));
         }
         if (StringUtils.isNotEmpty(creationMode) && CreationModeEnum.getByValue(creationMode) == null) {
-            throw new RuntimeException("创作模式参数错误");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.2"));
         }
     }
 
@@ -164,7 +167,8 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         projectContentGuardService.assertProjectEditable(project);
 
         if (ProjectTypeEnum.MOVIE.getValue().equals(project.getProjectType())) {
-            throw new RuntimeException("电影类型项目无法添加剧集");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.3"));
         }
 
         validateEnumFields(request.getGenMode(), request.getCreationMode());
@@ -207,11 +211,14 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
     public RightHandComicEpisode updateUserEpisode(UserEpisodeUpdateRequest request, Long userId) {
         RightHandComicEpisode episode = selectUserEpisodeById(request.getId(), userId);
         if (episode == null) {
-            throw new RuntimeException("剧集不存在或无权限操作");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.4"));
         }
         if (Objects.equals(episode.getStatus(), EpisodeStatusEnum.AUDITING.getValue())) {
-            log.info("修改剧集失败，内容审核中: episodeId={}", episode.getId());
-            throw new ServiceException("内容审核中");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.2", episode.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
 
         RightHandComicProject project = getAndCheckProject(episode.getProjectId(), userId);
@@ -276,13 +283,14 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
             String oldMode = episode.getCreationMode();
             boolean changingCreationMode = !java.util.Objects.equals(newMode, oldMode);
             if (changingCreationMode && hasStoryboard(episode.getProjectId(), episode.getId())) {
-                log.info(
-                        "修改剧集拒绝：剧集分镜已生成，创作模式锁定: projectId={}, episodeId={}, old={}, new={}",
+                log.info(Messages.get(
+                        "log.application_core.episode.service.impl.user_episode_business_service_impl.3",
                         episode.getProjectId(),
                         episode.getId(),
                         oldMode,
-                        newMode);
-                throw new ServiceException("分镜已生成，不可改创作模式");
+                        newMode));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.episode.service.impl.user_episode_business_service_impl.5"));
             }
             needClearGenConfig = changingCreationMode && CreationModeEnum.isCrossGroupSwitch(oldMode, newMode);
             episode.setCreationMode(newMode);
@@ -298,8 +306,12 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         }
         boolean updated = rightHandComicEpisodeService.update(episode, updateWrapper);
         if (!updated) {
-            log.info("修改剧集失败，状态已变化: episodeId={}, beforeStatus={}", episode.getId(), beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.4",
+                    episode.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         if (submittedForReview) {
             rightHandComicAuditRecordService.saveAuditRecord(
@@ -311,11 +323,6 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
                     EpisodeStatusEnum.AUDITING.getValue(),
                     null,
                     String.valueOf(userId));
-            wechatNotifyService.notifyContentAudit(
-                    AuditTargetTypeEnum.EPISODE.getValue(),
-                    episode.getId(),
-                    cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_SUBMITTED,
-                    null);
         }
         if (needClearGenConfig) {
             projectGenConfigService.clearProjectConfig(episode.getProjectId(), userId);
@@ -356,12 +363,18 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
 
     private void assertEpisodeReviewMetadata(String comicDesc, String coverUrl, Long episodeId) {
         if (StrUtil.isBlank(comicDesc)) {
-            log.info("提交剧集审核失败，单集描述缺失: episodeId={}", episodeId);
-            throw new ServiceException("请填写剧集描述");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.5", episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.10"));
         }
         if (StrUtil.isNotBlank(coverUrl) && !mediaUrlResolver.isSiteImageUrl(coverUrl)) {
-            log.info("提交剧集审核失败，单集封面地址无效: episodeId={}, coverUrl={}", episodeId, coverUrl);
-            throw new ServiceException("封面图地址无效");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.6",
+                    episodeId,
+                    coverUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.6"));
         }
     }
 
@@ -391,7 +404,8 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
     public int softDeleteUserEpisodeById(Long id, Long userId) {
         RightHandComicEpisode episode = selectUserEpisodeById(id, userId);
         if (episode == null) {
-            throw new RuntimeException("剧集不存在或无权限操作");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.4"));
         }
         projectContentGuardService.assertProjectEditable(episode.getProjectId());
         Long projectId = episode.getProjectId();
@@ -444,12 +458,15 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
     public RightHandComicEpisode submitAudit(Long id, Long userId) {
         RightHandComicEpisode episode = selectUserEpisodeById(id, userId);
         if (episode == null) {
-            log.info("提交剧集审核失败，剧集不存在或无权限: episodeId={}, userId={}", id, userId);
-            throw new ServiceException("剧集不存在");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.7", id, userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
         }
         Integer beforeStatus = episode.getStatus();
         if (Objects.equals(beforeStatus, EpisodeStatusEnum.AUDITING.getValue())) {
-            throw new ServiceException("内容审核中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
         RightHandEpisodeEditor editor =
                 rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
@@ -461,15 +478,20 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         if (Objects.equals(beforeStatus, EpisodeStatusEnum.AUDIT_PASSED.getValue())
                 && !hasPendingExportVideo(editor)
                 && !hasPendingEpisodeMetadata(episode)) {
-            throw new ServiceException("已通过审核");
+            throw new ServiceException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.6"));
         }
         if (Objects.isNull(editor) || StringUtils.isEmpty(editor.getFinalVideoUrl())) {
-            log.info("提交剧集审核失败，剧集缺成品视频: episodeId={}", id);
-            throw new ServiceException("请先合成视频");
+            log.info(
+                    Messages.get("log.application_core.episode.service.impl.user_episode_business_service_impl.8", id));
+            throw new ServiceException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.7"));
         }
         if (Objects.equals(editor.getExportStatus(), ComposeConstants.EXPORT_STATUS_COMPOSING)) {
-            log.info("提交剧集审核失败，视频正在合成: episodeId={}", id);
-            throw new ServiceException("视频合成中");
+            log.info(
+                    Messages.get("log.application_core.episode.service.impl.user_episode_business_service_impl.9", id));
+            throw new ServiceException(
+                    Messages.get("error.application_core.episode.service.impl.user_episode_business_service_impl.8"));
         }
         assertEpisodeReviewMetadata(effectiveEpisodeDesc(episode), effectiveEpisodeCoverUrl(episode), id);
         Integer afterStatus = EpisodeStatusEnum.AUDITING.getValue();
@@ -482,8 +504,12 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         updateWrapper.set(RightHandComicEpisode::getUpdateTime, DateUtils.getNowDate());
         boolean updated = rightHandComicEpisodeService.update(updateWrapper);
         if (!updated) {
-            log.info("提交剧集审核状态已变化: episodeId={}, beforeStatus={}", id, beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.episode.service.impl.user_episode_business_service_impl.10",
+                    id,
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         rightHandComicAuditRecordService.saveAuditRecord(
                 AuditTargetTypeEnum.EPISODE.getValue(),
@@ -494,11 +520,6 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
                 afterStatus,
                 null,
                 String.valueOf(userId));
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.EPISODE.getValue(),
-                id,
-                cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_SUBMITTED,
-                null);
         episode.setStatus(afterStatus);
         episode.setStatusReason(null);
         return episode;

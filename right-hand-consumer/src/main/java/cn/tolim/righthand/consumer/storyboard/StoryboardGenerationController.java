@@ -1,7 +1,6 @@
 package cn.tolim.righthand.consumer.storyboard;
 
 import cn.tolim.righthand.application.core.common.vo.BatchOperationResultVO;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractTaskVO;
 import cn.tolim.righthand.application.core.rps.dto.StoryboardImagePromptBatchRequest;
 import cn.tolim.righthand.application.core.rps.dto.StoryboardImageReferenceResolveRequest;
@@ -38,6 +37,7 @@ import cn.tolim.righthand.application.core.storyboard.vo.AudioTaskVO;
 import cn.tolim.righthand.application.core.storyboard.vo.GenRecordVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -94,9 +94,6 @@ public class StoryboardGenerationController extends BaseController {
     @Resource
     private StoryboardImageReferenceResolver storyboardImageReferenceResolver;
 
-    @Resource
-    private IWechatNotifyService wechatNotifyService;
-
     @PostMapping("/generate/media")
     public AjaxResult generateMedia(@Valid @RequestBody GenerateMediaRequest request) {
         Long userId = SecurityUtils.getUserId();
@@ -129,7 +126,6 @@ public class StoryboardGenerationController extends BaseController {
     public AjaxResult batchGenerateAudio(@Valid @RequestBody StoryboardAudioBatchRequest request) {
         Long userId = SecurityUtils.getUserId();
         AssetExtractTaskVO vo = storyboardAudioBatchService.batchGenerateAudio(request, userId);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -137,7 +133,7 @@ public class StoryboardGenerationController extends BaseController {
     public AjaxResult setFinalSelection(@Valid @RequestBody SetFinalSelectionRequest request) {
         Long userId = SecurityUtils.getUserId();
         storyboardWorkbenchService.setFinalSelection(request, userId);
-        return success("确认成功");
+        return success(Messages.get("message.consumer.storyboard.storyboard_generation_controller.1"));
     }
 
     @PostMapping("/setFinalImage")
@@ -202,19 +198,19 @@ public class StoryboardGenerationController extends BaseController {
 
     private AjaxResult preCheckBatch(SetFinalImageRequest request, boolean checkDuplicate) {
         if (Objects.isNull(request) || request.effectiveItems().isEmpty()) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         if (Objects.isNull(request.getProjectId()) || Objects.isNull(request.getEpisodeId())) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         if (request.rawItemCount() > MAX_FINAL_BATCH) {
-            return error("批量过多");
+            return error(Messages.get("message.consumer.rps.rps_controller.3"));
         }
         if (checkDuplicate) {
             Set<Long> seen = new HashSet<>();
             for (SetFinalImageRequest.Item it : request.effectiveItems()) {
                 if (!seen.add(it.getStoryboardId())) {
-                    return error("重复条目");
+                    return error(Messages.get("message.consumer.storyboard.storyboard_generation_controller.2"));
                 }
             }
         }
@@ -223,7 +219,7 @@ public class StoryboardGenerationController extends BaseController {
 
     private void appendDroppedFailures(BatchOperationResultVO result, int dropped) {
         for (int i = 0; i < dropped; i++) {
-            result.addFailure(null, "参数缺失");
+            result.addFailure(null, Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         result.summarize();
     }
@@ -232,7 +228,6 @@ public class StoryboardGenerationController extends BaseController {
     public AjaxResult lipSync(@Valid @RequestBody LipSyncRequest request) {
         Long userId = SecurityUtils.getUserId();
         AssetExtractTaskVO vo = storyboardLipSyncService.lipSync(request, userId);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -240,7 +235,6 @@ public class StoryboardGenerationController extends BaseController {
     public AjaxResult batchLipSync(@Valid @RequestBody StoryboardLipSyncBatchRequest request) {
         Long userId = SecurityUtils.getUserId();
         AssetExtractTaskVO vo = storyboardLipSyncService.batchLipSync(request, userId);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -256,7 +250,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getModelCode(),
                 request.getMode(),
                 request.getOverwrite());
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -272,7 +265,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getModelCode(),
                 request.getOverwrite(),
                 null);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -295,7 +287,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getModelCode(),
                 request.getOverwrite(),
                 chainNext);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -317,7 +308,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getContinuityMode(),
                 request.getPreviousStoryboardId(),
                 null);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -325,7 +315,6 @@ public class StoryboardGenerationController extends BaseController {
     public AjaxResult batchGenerateVideoWithPrompt(@Valid @RequestBody StoryboardVideoWithPromptRequest request) {
         Long userId = SecurityUtils.getUserId();
         AssetExtractTaskVO vo = storyboardVideoPromptService.batchGenerateVideoWithPromptAuto(request, userId);
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -344,7 +333,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getOverwrite(),
                 request.getContinuityMode(),
                 request.getPreviousStoryboardId());
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -363,7 +351,6 @@ public class StoryboardGenerationController extends BaseController {
                 request.getOverwrite(),
                 request.getContinuityMode(),
                 request.getPreviousStoryboardId());
-        wechatNotifyService.notifyTaskStarted(vo.getTaskId());
         return success(vo);
     }
 
@@ -373,7 +360,7 @@ public class StoryboardGenerationController extends BaseController {
                     cn.tolim.righthand.application.core.rps.dto.StoryboardVideoPromptManualRequest request) {
         Long userId = SecurityUtils.getUserId();
         storyboardVideoPromptService.saveManualVideoPrompt(request.getStoryboardId(), request.getVideoPrompt(), userId);
-        return success("保存成功");
+        return success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @PostMapping("/image-prompt/resolve")
@@ -394,8 +381,7 @@ public class StoryboardGenerationController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             StoryboardImageGenerateVO vo = storyboardImageGenerationService.generateImage(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
-            return AjaxResult.success("提交成功", vo);
+            return AjaxResult.success(Messages.get("message.consumer.rps.user_task_controller.1"), vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());
             return error(e.getMessage());
@@ -434,7 +420,6 @@ public class StoryboardGenerationController extends BaseController {
         try {
             StoryboardMultiViewGridImageGenerateVO vo =
                     storyboardMultiViewGridImageService.generateMultiViewGridImage(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());
@@ -457,7 +442,6 @@ public class StoryboardGenerationController extends BaseController {
         try {
             cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateVO vo =
                     storyboardVideoGenerationService.generateVideo(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());
@@ -474,7 +458,6 @@ public class StoryboardGenerationController extends BaseController {
         try {
             cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateVO vo =
                     storyboardVideoGenerationService.generateVideoFromImage(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());
@@ -490,7 +473,6 @@ public class StoryboardGenerationController extends BaseController {
         try {
             cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateVO vo =
                     storyboardVideoGenerationService.generateVideoFromGrid(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());
@@ -506,7 +488,6 @@ public class StoryboardGenerationController extends BaseController {
         try {
             cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateVO vo =
                     storyboardVideoGenerationService.generateVideoFromEdge(request, userId);
-            wechatNotifyService.notifyTaskStarted(vo.getTaskId());
             return success(vo);
         } catch (RuntimeException e) {
             logger.error(e.getMessage());

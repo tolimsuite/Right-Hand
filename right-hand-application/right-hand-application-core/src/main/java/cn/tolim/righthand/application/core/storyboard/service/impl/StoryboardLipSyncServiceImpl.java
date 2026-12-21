@@ -23,7 +23,6 @@ import cn.tolim.righthand.application.core.media.service.AudioSilencePaddingServ
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
 import cn.tolim.righthand.application.core.media.util.WavAudioSupport;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibrary;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAudioRecord;
@@ -67,6 +66,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -239,9 +239,6 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
     private AssetExtractSseManager sseManager;
 
     @Resource
-    private IWechatNotifyService wechatNotifyService;
-
-    @Resource
     private IMediaGenerationService mediaGenerationService;
 
     @Resource
@@ -396,7 +393,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         BillingCalcResult result =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (result == null || !result.isMatched()) {
-            throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+            throw new ServiceException(
+                    result == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : result.getErrorMessage());
         }
         BillingQuoteVO quote =
                 billingQuoteAssembler.single("STORYBOARD_LIP_SYNC_VIDEO", prepared.modelConfig(), result, 1);
@@ -411,7 +411,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
 
     private LipSyncBillingPlan prepareSingleLipSyncBillingPlan(LipSyncRequest request, Long userId) {
         if (request == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandStoryboard storyboard = getStoryboardWithOwnerCheck(request.getStoryboardId(), userId);
         creationStepService.checkStepUnlocked(
@@ -428,7 +429,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     .getAudioReferences()
                     .stream()
                     .findFirst()
-                    .orElseThrow(() -> new ServiceException("录音不可用，请重新上传"));
+                    .orElseThrow(() -> new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.1")));
             validateSingleSpeaker(storyboard);
             return new LipSyncBillingPlan(
                     List.of(storyboard),
@@ -441,7 +443,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
 
         assertFallbackVoicePaired(request.getVoiceLibraryId(), request.getVoiceModelId(), request.getTimbreCode());
         if (StrUtil.isBlank(DialogueTextSanitizer.sanitize(storyboard.getDialogueText()))) {
-            throw new ServiceException("暂无台词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.2"));
         }
         RightHandGenRecord videoRecord = loadStoryboardVideo(storyboard, userId);
         List<RightHandStoryboard> targets = List.of(storyboard);
@@ -449,7 +452,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         Map<Long, Long> voices =
                 resolveVoiceBindings(targets, storyboard.getProjectId(), storyboard.getEpisodeId(), userId);
         if (!voices.containsKey(storyboard.getId()) && !tts.hasFallbackVoice()) {
-            throw new ServiceException("请先绑定音色");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.3"));
         }
         validateVoicesUsable(voices, tts.voiceLibraryId(), tts.voiceModelId());
         validateSingleSpeaker(storyboard);
@@ -459,7 +463,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
 
     private LipSyncBillingPlan prepareBatchLipSyncBillingPlan(StoryboardLipSyncBatchRequest request, Long userId) {
         if (request == null || request.getProjectId() == null || request.getEpisodeId() == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         Long projectId = request.getProjectId();
         Long episodeId = request.getEpisodeId();
@@ -468,7 +473,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         List<RightHandStoryboard> targets =
                 loadDialogueStoryboards(projectId, episodeId, request.getStoryboardIds(), userId);
         if (CollectionUtil.isEmpty(targets)) {
-            throw new ServiceException("无可对口型分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.3"));
         }
         if (!Boolean.TRUE.equals(request.getOverwrite())) {
             Set<Long> completed = loadLipSyncedStoryboardIds(targets, userId);
@@ -476,11 +482,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     .filter(item -> !completed.contains(item.getId()))
                     .toList();
             if (targets.isEmpty()) {
-                throw new ServiceException("已全部对口型");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.4"));
             }
         }
         if (targets.size() > MAX_BATCH_SIZE) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         Map<Long, RightHandGenRecord> videos = loadAndValidateFinalVideos(targets, userId);
         Map<Long, Long> voices = resolveVoiceBindings(targets, projectId, episodeId, userId);
@@ -488,7 +496,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         boolean hasFallback = tts.hasFallbackVoice();
         boolean missingVoice = targets.stream().map(RightHandStoryboard::getId).anyMatch(id -> !voices.containsKey(id));
         if (!hasFallback && missingVoice) {
-            throw new ServiceException("请先绑定音色");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.3"));
         }
         validateVoicesUsable(voices, tts.voiceLibraryId(), tts.voiceModelId());
         targets.forEach(this::validateSingleSpeaker);
@@ -518,12 +527,18 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         if (!tryMarkStoryboardRunning(storyboard.getId(), pendingHolder)) {
             AssetExtractTaskVO reconnect = resolveRunningTaskForReconnect(storyboard.getId(), userId);
             if (Objects.nonNull(reconnect)) {
-                log.info("单个对口型重连活跃任务: taskId={}, storyboardId={}", reconnect.getTaskId(), storyboard.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.1",
+                        reconnect.getTaskId(),
+                        storyboard.getId()));
                 return reconnect;
             }
             if (!tryMarkStoryboardRunning(storyboard.getId(), pendingHolder)) {
-                log.info("对口型进行中标记占位失败, storyboardId={}", storyboard.getId());
-                throw new ServiceException("对口型进行中");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.2",
+                        storyboard.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.5"));
             }
         }
 
@@ -564,19 +579,30 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 failTask(
                         taskId,
                         TaskErrorPresentation.toUserMessage(
-                                StrUtil.blankToDefault(se.getDetailMessage(), se.getMessage()), "对口型失败"));
+                                StrUtil.blankToDefault(se.getDetailMessage(), se.getMessage()),
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.13")));
             }
             throw se;
         } catch (Exception ex) {
-            log.error("单个对口型派发失败, storyboardId={}, taskId={}", storyboard.getId(), taskId, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.3",
+                            storyboard.getId(),
+                            taskId),
+                    ex);
             releaseStoryboardRunning(storyboard.getId(), taskId, pendingHolder);
             if (Objects.nonNull(taskId)) {
-                failTask(taskId, "提交失败，请重试");
+                failTask(taskId, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
 
-        log.info("单个对口型受理: taskId={}, storyboardId={}", taskId, storyboard.getId());
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.4",
+                taskId,
+                storyboard.getId()));
         return AssetExtractTaskVO.builder()
                 .taskId(taskId)
                 .status(TASK_STATUS_PENDING)
@@ -620,8 +646,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                             TimeUnit.SECONDS);
             return Boolean.TRUE.equals(ok);
         } catch (Exception e) {
-            log.error("对口型进行中标记占位失败, storyboardId={}", storyboardId, e);
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.2",
+                            storyboardId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -664,7 +695,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             Object holder = redisCache.redisTemplate.opsForValue().get(LIP_SYNC_RUNNING_PREFIX + storyboardId);
             return Objects.isNull(holder) ? null : String.valueOf(holder);
         } catch (Exception e) {
-            log.warn("对口型进行中标记读取失败, storyboardId={}, msg={}", storyboardId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.5",
+                    storyboardId,
+                    e.getMessage()));
             return null;
         }
     }
@@ -680,8 +714,14 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                             LIP_SYNC_RUNNING_TTL_SECONDS,
                             TimeUnit.SECONDS);
         } catch (Exception e) {
-            log.error("对口型进行中标记移交失败, storyboardId={}, taskId={}", storyboardId, taskId, e);
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.6",
+                            storyboardId,
+                            taskId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -703,7 +743,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     Collections.singletonList(LIP_SYNC_RUNNING_PREFIX + storyboardId),
                     holder);
         } catch (Exception e) {
-            log.warn("对口型进行中标记释放失败, storyboardId={}, msg={}", storyboardId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.7",
+                    storyboardId,
+                    e.getMessage()));
         }
     }
 
@@ -716,7 +759,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         try {
             runningTaskId = Long.valueOf(holder.substring(RUNNING_HOLDER_TASK_PREFIX.length()));
         } catch (NumberFormatException e) {
-            log.warn("对口型进行中标记持有者异常, storyboardId={}, holder={}", storyboardId, holder);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.8",
+                    storyboardId,
+                    holder));
             return null;
         }
         RightHandExtractTask task = extractTaskService.getOne(
@@ -734,11 +780,11 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         boolean running =
                 TASK_STATUS_PENDING.equals(task.getStatus()) || TASK_STATUS_PROCESSING.equals(task.getStatus());
         if (!running) {
-            log.warn(
-                    "对口型进行中标记残留已清理, storyboardId={}, taskId={}, status={}",
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.9",
                     storyboardId,
                     runningTaskId,
-                    task.getStatus());
+                    task.getStatus()));
             releaseStoryboardRunningByHolder(storyboardId, holder);
             return null;
         }
@@ -755,8 +801,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 || Objects.isNull(request.getProjectId())
                 || Objects.isNull(request.getEpisodeId())
                 || Objects.isNull(userId)) {
-            log.info("批量对口型入参缺失, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.10", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         Long projectId = request.getProjectId();
         Long episodeId = request.getEpisodeId();
@@ -767,8 +815,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
 
         RightHandExtractTask active = findActiveTask(projectId, episodeId, userId);
         if (Objects.nonNull(active)) {
-            log.info("批量对口型重连活跃任务: taskId={}, projectId={}, episodeId={}", active.getId(), projectId, episodeId);
-            throw new ServiceException("任务执行中，请先停止");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.11",
+                    active.getId(),
+                    projectId,
+                    episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
 
         LipSyncBillingPlan plan = prepareBatchLipSyncBillingPlan(request, userId);
@@ -805,17 +858,21 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     null,
                     userId));
         } catch (Exception rejectEx) {
-            log.error("批量对口型派发被拒绝, taskId={}", taskId, rejectEx);
-            failTask(taskId, "提交失败，请重试");
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.12", taskId),
+                    rejectEx);
+            failTask(taskId, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
 
-        log.info(
-                "批量对口型受理: taskId={}, projectId={}, episodeId={}, shots={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.13",
                 taskId,
                 projectId,
                 episodeId,
-                targets.size());
+                targets.size()));
         return AssetExtractTaskVO.builder()
                 .taskId(taskId)
                 .status(TASK_STATUS_PENDING)
@@ -908,7 +965,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate())
                 .set(RightHandExtractTask::getUpdateBy, "system"));
         if (!started) {
-            log.info("对口型任务状态已变化，跳过执行: taskId={}", taskId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.14", taskId));
             releaseTargetRunningMarks(targets, taskId);
             return;
         }
@@ -931,8 +989,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 items.add(ctx);
                 try {
                     if (!acquireStoryboardRunning(storyboard.getId(), taskId)) {
-                        log.info("对口型分镜标记被占用: taskId={}, storyboardId={}", taskId, storyboard.getId());
-                        throw new ServiceException("对口型进行中");
+                        log.info(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.15",
+                                taskId,
+                                storyboard.getId()));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.5"));
                     }
                     assertNoRunningLipSync(storyboard.getId(), userId);
                     ctx.workflowStage = WORKFLOW_DUB_SUBMITTING;
@@ -943,13 +1005,21 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     String rawReason = e instanceof ServiceException serviceException
                             ? StrUtil.blankToDefault(serviceException.getDetailMessage(), serviceException.getMessage())
                             : e.getMessage();
-                    String reason = TaskErrorPresentation.toUserMessage(rawReason, "对口型失败");
+                    String reason = TaskErrorPresentation.toUserMessage(
+                            rawReason,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.13"));
                     ctx.status = TASK_STATUS_FAILED;
                     TaskErrorResult error = ErrorNormalizer.normalize(e);
                     ctx.errorMessage = error.getUserMessage();
                     ctx.errorDetailJson = TaskErrorSnapshot.write(error);
                     log.error(
-                            "对口型单条失败: taskId={}, storyboardId={}, error={}", taskId, storyboard.getId(), rawReason, e);
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.16",
+                                    taskId,
+                                    storyboard.getId(),
+                                    rawReason),
+                            e);
                 }
             }
             writeResultData(taskId, TASK_STATUS_PROCESSING, items, null);
@@ -985,13 +1055,23 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                             ? StrUtil.blankToDefault(serviceException.getDetailMessage(), serviceException.getMessage())
                             : e.getMessage();
                     markItemFailed(taskId, storyboard.getId(), ErrorNormalizer.normalize(e));
-                    log.error("对口型配音子任务提交失败: taskId={}, storyboardId={}", taskId, storyboard.getId(), e);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.17",
+                                    taskId,
+                                    storyboard.getId()),
+                            e);
                 }
             }
             finalizeParentIfComplete(taskId);
         } catch (Exception ex) {
-            log.error("对口型执行异常: taskId={}", taskId, ex);
-            failUnsubmittedItems(taskId, "提交中断");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.18", taskId),
+                    ex);
+            failUnsubmittedItems(
+                    taskId,
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.14"));
             finalizeParentIfComplete(taskId);
         } finally {
             assetExtractService.deactivateTaskProcessingHeartbeat(taskId);
@@ -1049,7 +1129,11 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING)
                         .set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED)
                         .set(RightHandExtractTask::getErrorMessage, "用户取消")
-                        .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"))
+                        .set(
+                                RightHandExtractTask::getErrorDetailJson,
+                                TaskErrorSnapshot.fromMessage(
+                                        Messages.get(
+                                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")))
                         .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate())
                         .set(RightHandExtractTask::getUpdateBy, "system"));
                 lockedTask = loadWorkflowParent(taskId);
@@ -1063,9 +1147,15 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             batchTaskSlotService.releaseForTask(extractTaskService.selectRightHandExtractTaskById(taskId));
             if (updated) {
                 try {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 } catch (Exception ex) {
-                    log.warn("对口型取消 SSE 发送异常, taskId={}, msg={}", taskId, ex.getMessage());
+                    log.warn(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.19",
+                            taskId,
+                            ex.getMessage()));
                 }
             }
             return true;
@@ -1112,13 +1202,20 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             return storyboardWorkbenchService.generateAudioForParent(single, userId, parentTaskId, executionTraceId);
         });
         if (Objects.isNull(vo) || Objects.isNull(vo.getId())) {
-            log.error("对口型 TTS 无返回, storyboardId={}", storyboard.getId());
-            throw new ServiceException("配音失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.20",
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
         }
         RightHandAudioRecord record = rightHandAudioRecordService.getById(vo.getId());
         if (Objects.isNull(record)) {
-            log.error("对口型 TTS 业务记录缺失, storyboardId={}, audioRecordId={}", storyboard.getId(), vo.getId());
-            throw new ServiceException("配音失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.21",
+                    storyboard.getId(),
+                    vo.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
         }
         return record;
     }
@@ -1188,8 +1285,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         } catch (ServiceException se) {
             throw se;
         } catch (Exception ex) {
-            log.error("对口型任务提交失败, audioRecordId={}", audioRecord.getId(), ex);
-            throw new ServiceException("对口型失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.22",
+                            audioRecord.getId()),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.6"));
         }
 
         batchParentSubmissionGuard.executeManagedBusinessCommit(parentTaskId, executionTraceId, () -> {
@@ -1240,8 +1342,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         return null;
                     });
         } catch (BatchTaskExecutionRejectedException rejected) {
-            log.info(
-                    "对口型媒体事件执行周期已变化，跳过业务回写: mediaTaskId={}, parentTaskId={}", mediaTaskId, mediaTask.getParentTaskId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.23",
+                    mediaTaskId,
+                    mediaTask.getParentTaskId()));
         }
     }
 
@@ -1275,7 +1379,9 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             JSONObject options = request.getJSONObject("options");
             return Objects.isNull(options) ? null : options.getString("parentExecutionTraceId");
         } catch (Exception ex) {
-            log.warn("对口型媒体事件解析父执行周期失败: mediaTaskId={}", mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.24",
+                    mediaTask.getId()));
             return null;
         }
     }
@@ -1299,7 +1405,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
-            log.error("对口型配音业务记录缺失, parentTaskId={}, mediaTaskId={}", parent.getId(), mediaTask.getId());
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.25",
+                    parent.getId(),
+                    mediaTask.getId()));
             return;
         }
 
@@ -1397,8 +1506,15 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     ? null
                     : rightHandGenRecordService.getById(item.sourceVideoRecordId);
             if (Objects.isNull(storyboard) || Objects.isNull(sourceVideo)) {
-                log.error("对口型源视频上下文缺失, taskId={}, storyboardId={}", parent.getId(), audioRecord.getStoryboardId());
-                markItemFailed(parent.getId(), audioRecord.getStoryboardId(), "源视频缺失");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.26",
+                        parent.getId(),
+                        audioRecord.getStoryboardId()));
+                markItemFailed(
+                        parent.getId(),
+                        audioRecord.getStoryboardId(),
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.15"));
                 return;
             }
             if (StrUtil.isBlank(audioRecord.getAudioUrl())) {
@@ -1425,7 +1541,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             String rawReason = ex instanceof ServiceException serviceException
                     ? StrUtil.blankToDefault(serviceException.getDetailMessage(), serviceException.getMessage())
                     : ex.getMessage();
-            log.error("对口型视频子任务提交失败, taskId={}, audioRecordId={}", parent.getId(), audioRecord.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.27",
+                            parent.getId(),
+                            audioRecord.getId()),
+                    ex);
             markItemFailed(parent.getId(), audioRecord.getStoryboardId(), ErrorNormalizer.normalize(ex));
         }
     }
@@ -1438,7 +1559,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
-            log.error("对口型视频关联配音记录缺失, taskId={}, mediaTaskId={}", parent.getId(), mediaTask.getId());
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.28",
+                    parent.getId(),
+                    mediaTask.getId()));
             return;
         }
 
@@ -1494,7 +1618,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(lipSyncRecord)) {
-            log.warn("对口型成片记录暂未就绪, taskId={}, mediaTaskId={}", parent.getId(), mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.29",
+                    parent.getId(),
+                    mediaTask.getId()));
             return;
         }
 
@@ -1508,8 +1635,16 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             }
             markItemSucceeded(parent.getId(), audioRecord.getStoryboardId(), mediaTask.getId(), lipSyncRecord);
         } catch (Exception ex) {
-            log.error("对口型业务产物收尾失败, taskId={}, storyboardId={}", parent.getId(), audioRecord.getStoryboardId(), ex);
-            markItemFailed(parent.getId(), audioRecord.getStoryboardId(), "切换主视频失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.30",
+                            parent.getId(),
+                            audioRecord.getStoryboardId()),
+                    ex);
+            markItemFailed(
+                    parent.getId(),
+                    audioRecord.getStoryboardId(),
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.16"));
         }
     }
 
@@ -1567,7 +1702,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     continue;
                 }
             }
-            markItemFailed(parentTaskId, item.storyboardId, "提交中断");
+            markItemFailed(
+                    parentTaskId,
+                    item.storyboardId,
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.14"));
         }
         finalizeParentIfComplete(parentTaskId);
     }
@@ -1725,7 +1863,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
 
     private void failUnsubmittedItems(Long taskId, String errorMessage) {
         reconcileParentTask(taskId);
-        log.warn("对口型初始提交中断，已转持久化对账: taskId={}, reason={}", taskId, errorMessage);
+        log.warn(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.31",
+                taskId,
+                errorMessage));
     }
 
     private void finalizeParentIfComplete(Long taskId) {
@@ -1810,14 +1951,17 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 sseManager.sendError(taskId, errorMessage);
             }
         } catch (Exception ex) {
-            log.warn("对口型终态 SSE 发送异常, taskId={}, msg={}", taskId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.32",
+                    taskId,
+                    ex.getMessage()));
         }
-        try {
-            wechatNotifyService.notifyTaskTerminal(taskId);
-        } catch (Exception ex) {
-            log.warn("对口型终态微信通知异常, taskId={}, msg={}", taskId, ex.getMessage());
-        }
-        log.info("对口型父任务完成: taskId={}, status={}, success={}, fail={}", taskId, finalStatus, succeeded, failed);
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.34",
+                taskId,
+                finalStatus,
+                succeeded,
+                failed));
     }
 
     private void sendLipSyncProgress(Long taskId) {
@@ -1924,10 +2068,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         if (Objects.nonNull(parent)
                 && Objects.equals(TASK_TYPE_LIP_SYNC_BATCH, parent.getTaskType())
                 && cancelBatchParentIfRequested(parentTaskId)) {
-            throw new ServiceException("用户取消");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
         }
         if (!isActiveLipSyncParent(loadWorkflowParent(parentTaskId))) {
-            throw new ServiceException("用户取消");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
         }
     }
 
@@ -1937,8 +2083,9 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             throw new BatchTaskExecutionRejectedException();
         }
         if (StrUtil.isBlank(parent.getBillingTraceId())) {
-            log.error("对口型活动任务缺少执行周期, taskId={}", parentTaskId);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.35", parentTaskId));
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         return parent.getBillingTraceId();
     }
@@ -1991,7 +2138,9 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 items.add(item);
             }
         } catch (Exception ex) {
-            log.error("对口型 resultData 解析失败", ex);
+            log.error(
+                    Messages.get("log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.36"),
+                    ex);
         }
         return items;
     }
@@ -2002,8 +2151,11 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             data.put("items", toItemMaps(items));
             return OBJECT_MAPPER.writeValueAsString(data);
         } catch (Exception ex) {
-            log.error("对口型 resultData 序列化失败", ex);
-            throw new ServiceException("任务保存失败");
+            log.error(
+                    Messages.get("log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.37"),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.7"));
         }
     }
 
@@ -2020,13 +2172,16 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         RLock lock = redissonClient.getLock(WORKFLOW_LOCK_PREFIX + taskId);
         try {
             if (!lock.tryLock(WORKFLOW_LOCK_WAIT_SECONDS, WORKFLOW_LOCK_LEASE_SECONDS, TimeUnit.SECONDS)) {
-                log.info("对口型工作流锁繁忙, taskId={}", taskId);
-                throw new ServiceException("任务处理中");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.38", taskId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
             }
             return lock;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("任务处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
     }
 
@@ -2039,20 +2194,29 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
     private RightHandStoryboard getStoryboardWithOwnerCheck(Long storyboardId, Long userId) {
         RightHandStoryboard storyboard = rightHandStoryboardService.getById(storyboardId);
         if (Objects.isNull(storyboard) || !Objects.equals(DEL_FLAG_NORMAL, storyboard.getDelFlag())) {
-            log.error("对口型分镜不存在, storyboardId={}", storyboardId);
-            throw new ServiceException("分镜不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.39", storyboardId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(storyboard.getUserId(), userId)) {
-            log.error("对口型分镜越权, storyboardId={}, userId={}", storyboardId, userId);
-            throw new ServiceException("无权操作");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.40",
+                    storyboardId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         return storyboard;
     }
 
     private RightHandGenRecord loadStoryboardVideo(RightHandStoryboard storyboard, Long userId) {
         if (Objects.isNull(storyboard.getFinalVideoId())) {
-            log.info("对口型分镜未选定视频, storyboardId={}", storyboard.getId());
-            throw new ServiceException("请先选定视频");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.41",
+                    storyboard.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.8"));
         }
         RightHandGenRecord record = rightHandGenRecordService.getOne(
                 Wrappers.<RightHandGenRecord>lambdaQuery()
@@ -2071,8 +2235,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 || !Objects.equals(record.getUserId(), userId)
                 || !GenTypeEnum.originalVideoValues().contains(record.getGenType())
                 || StrUtil.isBlank(record.getFileUrl())) {
-            log.error("对口型分镜视频不可用, storyboardId={}, finalVideoId={}", storyboard.getId(), storyboard.getFinalVideoId());
-            throw new ServiceException("请先选定视频");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.42",
+                    storyboard.getId(),
+                    storyboard.getFinalVideoId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.8"));
         }
         return record;
     }
@@ -2095,12 +2263,13 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         if (Objects.nonNull(prevTask)
                 && !MediaTaskStatus.SUCCEEDED.name().equals(prevTask.getStatus())
                 && !MediaTaskStatus.FAILED.name().equals(prevTask.getStatus())) {
-            log.info(
-                    "对口型任务进行中拒绝重复提交, storyboardId={}, syncMediaTaskId={}, status={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.43",
                     storyboardId,
                     latest.getSyncMediaTaskId(),
-                    prevTask.getStatus());
-            throw new ServiceException("对口型进行中");
+                    prevTask.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.5"));
         }
     }
 
@@ -2122,7 +2291,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         if (pool != null) {
             List<Long> ids = JSON.parseArray(pool.getModelIds(), Long.class);
             if (!STATUS_NORMAL.equals(pool.getStatus()) || ids == null || ids.isEmpty()) {
-                throw new ServiceException("对口型业务未启用或没有绑定模型");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.9"));
             }
             var permitted = modelBusinessBindings.forFunction(FUNC_LIP_SYNC).stream()
                     .filter(binding -> LIP_SYNC_CAPABILITY_CODE.equals(binding.getCapabilityCode()))
@@ -2150,7 +2320,8 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             return candidates.stream()
                     .filter(model -> permitted.contains(model.getId()) && enabledOwners.contains(model.getProviderId()))
                     .findFirst()
-                    .orElseThrow(() -> new ServiceException("对口型业务没有可用模型"));
+                    .orElseThrow(() -> new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.10")));
         }
         LambdaQueryWrapper<RightHandAiModel> wrapper = Wrappers.lambdaQuery();
         wrapper.select(
@@ -2172,11 +2343,15 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     return model;
                 }
             } catch (Exception ex) {
-                log.warn("对口型模型 capability_json 解析失败, modelId={}, err={}", model.getId(), ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.44",
+                        model.getId(),
+                        ex.getMessage()));
             }
         }
-        log.error("对口型模型未配置：无 capability_json.lipSync=true 的启用视频模型");
-        throw new ServiceException("对口型未配置");
+        log.error(Messages.get("log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.45"));
+        throw new ServiceException(
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.11"));
     }
 
     private LipSyncDrivingAudio resolveDrivingAudio(RightHandGenRecord videoRecord, RightHandAudioRecord audioRecord) {
@@ -2188,18 +2363,18 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         }
         String paddedUrl = audioSilencePaddingService.padWithSilence(originUrl, targetMs);
         if (StrUtil.isBlank(paddedUrl)) {
-            log.warn(
-                    "对口型驱动音频补静音失败, 按原音频提交, audioRecordId={}, audioMs={}, targetMs={}",
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.46",
                     audioRecord.getId(),
                     audioDurationMs,
-                    targetMs);
+                    targetMs));
             return new LipSyncDrivingAudio(originUrl, audioDurationMs);
         }
-        log.info(
-                "对口型驱动音频已补静音, audioRecordId={}, audioMs={}, targetMs={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.47",
                 audioRecord.getId(),
                 audioDurationMs,
-                targetMs);
+                targetMs));
         return new LipSyncDrivingAudio(paddedUrl, targetMs);
     }
 
@@ -2237,8 +2412,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         boolean hasModelId = Objects.nonNull(voiceModelId);
         boolean hasTimbre = StrUtil.isNotBlank(timbreCode);
         if (hasModelId != hasTimbre) {
-            log.info("对口型兜底音色老入参不成对, voiceModelId={}, timbreCode={}", voiceModelId, timbreCode);
-            throw new ServiceException("音色参数不全");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.48",
+                    voiceModelId,
+                    timbreCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.9"));
         }
     }
 
@@ -2248,8 +2427,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         if (CollectionUtil.isNotEmpty(storyboardIds)) {
             ids = storyboardIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
             if (CollectionUtil.isEmpty(ids)) {
-                log.info("批量对口型 storyboardIds 全为空元素, projectId={}, episodeId={}", projectId, episodeId);
-                throw new ServiceException("参数错误");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.49",
+                        projectId,
+                        episodeId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
         }
         List<RightHandStoryboard> storyboards =
@@ -2269,13 +2452,14 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .orderByAsc(RightHandStoryboard::getSortOrder)
                         .orderByAsc(RightHandStoryboard::getId));
         if (CollectionUtil.isNotEmpty(ids) && storyboards.size() != ids.size()) {
-            log.info(
-                    "批量对口型存在无效分镜ID, projectId={}, episodeId={}, expect={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.50",
                     projectId,
                     episodeId,
                     ids.size(),
-                    storyboards.size());
-            throw new ServiceException("分镜不存在");
+                    storyboards.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (CollectionUtil.isEmpty(storyboards)) {
             return new ArrayList<>();
@@ -2308,8 +2492,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 .map(RightHandStoryboard::getId)
                 .collect(Collectors.toList());
         if (CollectionUtil.isNotEmpty(missingVideo)) {
-            log.info("批量对口型存在未出片分镜, missing={}", missingVideo);
-            throw new ServiceException("请先生成视频");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.51", missingVideo));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.10"));
         }
         Set<Long> videoRecordIds =
                 targets.stream().map(RightHandStoryboard::getFinalVideoId).collect(Collectors.toSet());
@@ -2337,23 +2523,31 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             if (Objects.nonNull(record) && GenTypeEnum.COMPOSE.getValue().equals(record.getGenType())) {
                 record = fallbackOriginals.get(storyboard.getId());
                 if (Objects.isNull(record)) {
-                    log.info("批量对口型分镜无原视频可作源视频, storyboardId={}", storyboard.getId());
-                    throw new ServiceException("请先生成视频");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.52",
+                            storyboard.getId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.10"));
                 }
             }
             if (Objects.isNull(record)
                     || !Objects.equals(DEL_FLAG_NORMAL, record.getDelFlag())
                     || !Objects.equals(userId, record.getUserId())
                     || StrUtil.isBlank(record.getFileUrl())) {
-                log.info(
-                        "批量对口型分镜视频不可用, storyboardId={}, videoRecordId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.53",
                         storyboard.getId(),
-                        storyboard.getFinalVideoId());
-                throw new ServiceException("素材异常");
+                        storyboard.getFinalVideoId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.11"));
             }
             if (Objects.isNull(record.getVideoDuration()) || record.getVideoDuration() <= 0) {
-                log.info("批量对口型分镜视频时长缺失, storyboardId={}, videoRecordId={}", storyboard.getId(), record.getId());
-                throw new ServiceException("视频时长缺失");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.54",
+                        storyboard.getId(),
+                        record.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.8"));
             }
             result.put(storyboard.getId(), record);
         }
@@ -2489,13 +2683,20 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 if (Objects.isNull(voice)
                         || !Objects.equals(DEL_FLAG_NORMAL, voice.getDelFlag())
                         || !Objects.equals(STATUS_NORMAL, voice.getStatus())) {
-                    log.info("批量对口型前置校验音色不可用, voiceLibraryId={}", voiceId);
-                    throw new ServiceException("音色不可用");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.55",
+                            voiceId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
                 }
                 if (Objects.nonNull(voice.getOfflineTime())
                         && voice.getOfflineTime().getTime() <= now) {
-                    log.info("批量对口型前置校验音色已下架, voiceLibraryId={}, offlineTime={}", voiceId, voice.getOfflineTime());
-                    throw new ServiceException("音色已下架");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.56",
+                            voiceId,
+                            voice.getOfflineTime()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.27"));
                 }
                 if (Objects.nonNull(voice.getModelId())) {
                     modelIds.add(voice.getModelId());
@@ -2516,8 +2717,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 .collect(Collectors.toMap(RightHandAiModel::getId, m -> m, (a, b) -> a));
         for (Long modelId : modelIds) {
             if (Objects.isNull(modelById.get(modelId))) {
-                log.info("批量对口型前置校验模型已停用, modelId={}", modelId);
-                throw new ServiceException("模型已停用");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.57", modelId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.12"));
             }
         }
     }
@@ -2538,7 +2741,9 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             }
             roles.addAll(seen);
         } catch (Exception ex) {
-            log.warn("发言角色解析失败(忽略), err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.24",
+                    ex.getMessage()));
         }
         return roles;
     }
@@ -2554,8 +2759,12 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             speakers.add(speaker);
         }
         if (speakers.size() > 1) {
-            log.info("对口型包含多个发言角色, storyboardId={}, speakers={}", storyboard.getId(), speakers);
-            throw new ServiceException("当前对口型仅支持单个发言角色，请选用单人台词分镜");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.58",
+                    storyboard.getId(),
+                    speakers));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.12"));
         }
     }
 
@@ -2619,8 +2828,11 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         try {
             return OBJECT_MAPPER.writeValueAsString(snapshot);
         } catch (Exception e) {
-            log.error("对口型 inputSnapshot 序列化失败", e);
-            throw new ServiceException("提交失败，请重试");
+            log.error(
+                    Messages.get("log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.59"),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -2662,7 +2874,10 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
             data.put("items", toItemMaps(items));
             json = OBJECT_MAPPER.writeValueAsString(data);
         } catch (Exception e) {
-            log.warn("批量对口型 resultData 序列化失败, taskId={}", taskId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_lip_sync_service_impl.60", taskId),
+                    e);
             return;
         }
         String executionTraceId = requireLipSubmissionTrace(taskId);

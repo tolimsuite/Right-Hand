@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.media.eta.MediaEtaService;
 import cn.tolim.righthand.application.core.media.service.TaskCompletionService;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.application.core.rps.assembler.TaskDetailAssembler;
@@ -23,6 +22,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.oss.util.MediaPayloadUrlNormalizer;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -77,9 +77,6 @@ public class UserTaskController extends BaseController {
     private ITaskResumeService taskResumeService;
 
     @Resource
-    private IWechatNotifyService wechatNotifyService;
-
-    @Resource
     private MediaEtaService mediaEtaService;
 
     @Resource
@@ -90,14 +87,13 @@ public class UserTaskController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             Object data = taskResumeService.resume(request.getTaskId(), userId);
-            wechatNotifyService.notifyTaskStarted(request.getTaskId());
-            return AjaxResult.success("提交成功", data);
+            return AjaxResult.success(Messages.get("message.consumer.rps.user_task_controller.1"), data);
         } catch (ServiceException e) {
-            logger.error("统一续生业务异常: " + e.getMessage(), e);
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.1", e.getMessage()), e);
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("统一续生失败", e);
-            return error("续生失败");
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.user_task_controller.4"));
         }
     }
 
@@ -107,23 +103,26 @@ public class UserTaskController extends BaseController {
         try {
             if ("MEDIA".equals(request.getTaskSource())) {
                 String state = taskCompletionService.cancelQueuedUserTask(request.getTaskId(), userId);
-                if ("IN_PROGRESS".equals(state)) return error("任务正在执行，暂无法取消");
-                if ("FINISHED".equals(state)) return error("任务已结束，无需取消");
+                if ("IN_PROGRESS".equals(state))
+                    return error(Messages.get("message.consumer.rps.user_task_controller.5"));
+                if ("FINISHED".equals(state)) return error(Messages.get("message.consumer.rps.user_task_controller.6"));
                 return AjaxResult.success(
-                        "ALREADY_CANCELLED".equals(state) ? "任务已取消" : "取消成功",
+                        "ALREADY_CANCELLED".equals(state)
+                                ? Messages.get("message.consumer.rps.user_task_controller.11")
+                                : Messages.get("message.consumer.rps.user_task_controller.12"),
                         Map.of("taskId", String.valueOf(request.getTaskId()), "status", "CANCELLED"));
             }
             if (request.getTaskSource() != null && !"EXTRACT".equals(request.getTaskSource())) {
-                return error("任务来源无效");
+                return error(Messages.get("message.consumer.rps.user_task_controller.7"));
             }
             assetExtractService.cancelTask(request.getTaskId(), userId);
-            return success("操作成功");
+            return success(Messages.get("message.consumer.rps.user_task_controller.2"));
         } catch (ServiceException e) {
-            logger.error("统一取消业务异常: " + e.getMessage(), e);
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.3", e.getMessage()), e);
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("统一取消失败", e);
-            return error("取消失败");
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.4"), e);
+            return error(Messages.get("message.consumer.rps.user_task_controller.8"));
         }
     }
 
@@ -132,7 +131,8 @@ public class UserTaskController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             if ("MEDIA".equals(request.getTaskSource())) {
-                if (request.getTaskIds().size() > 100) return error("单次最多停止100个任务");
+                if (request.getTaskIds().size() > 100)
+                    return error(Messages.get("message.consumer.rps.user_task_controller.9"));
                 List<Map<String, String>> items = new ArrayList<>();
                 int cancelled = 0, alreadyCancelled = 0, running = 0, finished = 0, rejected = 0;
                 for (Long taskId : new LinkedHashSet<>(request.getTaskIds())) {
@@ -158,19 +158,19 @@ public class UserTaskController extends BaseController {
                 result.put("finishedCount", finished);
                 result.put("rejectedCount", rejected);
                 result.put("items", items);
-                return AjaxResult.success("已停止可取消的后续任务；已执行任务继续完成", result);
+                return AjaxResult.success(Messages.get("message.consumer.rps.user_task_controller.3"), result);
             }
             if (request.getTaskSource() != null && !"EXTRACT".equals(request.getTaskSource())) {
-                return error("任务来源无效");
+                return error(Messages.get("message.consumer.rps.user_task_controller.7"));
             }
             CancelBatchResult result = assetExtractService.cancelBatchTasks(request.getTaskIds(), userId);
             return success(result);
         } catch (ServiceException e) {
-            logger.error("批量取消业务异常: " + e.getMessage(), e);
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.5", e.getMessage()), e);
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("批量取消失败", e);
-            return error("取消失败");
+            logger.error(Messages.get("log.consumer.rps.user_task_controller.6"), e);
+            return error(Messages.get("message.consumer.rps.user_task_controller.8"));
         }
     }
 
@@ -255,7 +255,7 @@ public class UserTaskController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         RightHandExtractTask task = findOwnTaskForDetail(request.getTaskId(), userId);
         if (Objects.isNull(task)) {
-            return error("任务不存在");
+            return error(Messages.get("message.consumer.rps.user_task_controller.10"));
         }
         TaskDetailVO vo = TaskDetailAssembler.toDetailVO(task);
         vo.setResultData(normalizeResultDataJson(vo.getResultData()));
@@ -279,7 +279,10 @@ public class UserTaskController extends BaseController {
         RightHandExtractTask task = findOwnTaskForStream(taskId, userId);
         if (Objects.isNull(task)) {
             SseEmitter emitter = new SseEmitter(0L);
-            trySendError(emitter, taskId, "任务不存在");
+            trySendError(
+                    emitter,
+                    taskId,
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
             return ResponseEntity.ok().headers(headers).body(emitter);
         }
 
@@ -325,9 +328,9 @@ public class UserTaskController extends BaseController {
             return ResponseEntity.ok().headers(headers).body(emitter);
         }
 
-        logger.warn("任务状态异常, taskId={}, status={}", taskId, status);
+        logger.warn(Messages.get("log.consumer.rps.user_task_controller.7", taskId, status));
         SseEmitter fallback = new SseEmitter(0L);
-        trySendError(fallback, taskId, "任务状态异常");
+        trySendError(fallback, taskId, Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         return ResponseEntity.ok().headers(headers).body(fallback);
     }
 
@@ -335,7 +338,7 @@ public class UserTaskController extends BaseController {
         try {
             emitter.send(SseEmitter.event().comment("opening"));
         } catch (Exception e) {
-            logger.warn("SSE首帧 opening 注释推送失败", e);
+            logger.warn(Messages.get("log.consumer.rps.user_task_controller.8"), e);
         }
     }
 
@@ -420,17 +423,17 @@ public class UserTaskController extends BaseController {
             emitter.complete();
         } catch (Exception e) {
             if (isClientAbort(e)) {
-                logger.info("SSE补发complete时客户端已断开，静默收尾");
+                logger.info(Messages.get("log.consumer.rps.user_task_controller.9"));
                 quietlyComplete(emitter, e);
                 return;
             }
             if (isAlreadyCompleted(e)) {
-                logger.info("SSE补发complete时连接已由其他通道关闭，静默收尾");
+                logger.info(Messages.get("log.consumer.rps.user_task_controller.10"));
                 quietlyComplete(emitter, e);
                 return;
             }
-            logger.warn("SSE补发complete失败, 降级为error事件", e);
-            trySendError(emitter, taskId, "结果异常");
+            logger.warn(Messages.get("log.consumer.rps.user_task_controller.11"), e);
+            trySendError(emitter, taskId, Messages.get("error.consumer.rps.user_task_controller.1"));
         }
     }
 
@@ -474,16 +477,16 @@ public class UserTaskController extends BaseController {
             emitter.complete();
         } catch (Exception e) {
             if (isClientAbort(e)) {
-                logger.info("SSE补发partial_failed时客户端已断开，静默收尾");
+                logger.info(Messages.get("log.consumer.rps.user_task_controller.12"));
                 quietlyComplete(emitter, e);
                 return;
             }
             if (isAlreadyCompleted(e)) {
-                logger.info("SSE补发partial_failed时连接已由其他通道关闭，静默收尾");
+                logger.info(Messages.get("log.consumer.rps.user_task_controller.13"));
                 quietlyComplete(emitter, e);
                 return;
             }
-            logger.warn("SSE补发partial_failed失败", e);
+            logger.warn(Messages.get("log.consumer.rps.user_task_controller.14"), e);
             quietlyComplete(emitter, e);
         }
     }
@@ -557,7 +560,7 @@ public class UserTaskController extends BaseController {
             Object data = objectMapper.readValue(resultData, Object.class);
             return objectMapper.writeValueAsString(normalizePayload(data));
         } catch (Exception e) {
-            logger.warn("任务结果媒体地址补全失败，返回原始resultData", e);
+            logger.warn(Messages.get("log.consumer.rps.user_task_controller.15"), e);
             return resultData;
         }
     }
@@ -586,11 +589,8 @@ public class UserTaskController extends BaseController {
                     boolean dbActive =
                             "PENDING".equals(dbStatus) || "QUEUED".equals(dbStatus) || "PROCESSING".equals(dbStatus);
                     if (dbActive) {
-                        logger.info(
-                                "SSE首包忽略续生前残留终态快照: taskId={}, snapshotStatus={}, dbStatus={}",
-                                taskId,
-                                snapshotStatus,
-                                dbStatus);
+                        logger.info(Messages.get(
+                                "log.consumer.rps.user_task_controller.16", taskId, snapshotStatus, dbStatus));
                         emitter.send(SseEmitter.event()
                                 .name("progress")
                                 .data(
@@ -664,7 +664,7 @@ public class UserTaskController extends BaseController {
                                 MediaType.APPLICATION_JSON));
             }
         } catch (Exception e) {
-            logger.warn("SSE首包推送失败: taskId={}", taskId, e);
+            logger.warn(Messages.get("log.consumer.rps.user_task_controller.17", taskId), e);
         }
         return new FirstPacketResult(false, seedUpdateMillis);
     }
@@ -766,11 +766,11 @@ public class UserTaskController extends BaseController {
                                 .data(normalizePayload(snapshot), MediaType.APPLICATION_JSON));
                         lastWriteMillis[0] = System.currentTimeMillis();
                     } catch (SseHeartbeatClosedException hbe) {
-                        logger.info("SSE心跳发送失败，连接已关闭: taskId={}", taskId);
+                        logger.info(Messages.get("log.consumer.rps.user_task_controller.18", taskId));
                         cancelPolling(futureHolder[0]);
                         sseManager.unregister(taskId, emitter);
                     } catch (Exception e) {
-                        logger.warn("SSE Redis轮询推送异常, 停止轮询: taskId={}", taskId, e);
+                        logger.warn(Messages.get("log.consumer.rps.user_task_controller.19", taskId), e);
                         cancelPolling(futureHolder[0]);
                         sseManager.unregister(taskId, emitter);
                     }

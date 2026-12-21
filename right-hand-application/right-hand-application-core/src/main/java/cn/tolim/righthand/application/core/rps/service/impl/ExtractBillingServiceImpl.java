@@ -9,7 +9,6 @@ import cn.tolim.righthand.application.core.billing.dto.BillingCalcResult;
 import cn.tolim.righthand.application.core.billing.enums.BillingConstants;
 import cn.tolim.righthand.application.core.billing.enums.BillingMode;
 import cn.tolim.righthand.application.core.billing.enums.MeterType;
-import cn.tolim.righthand.application.core.billing.error.BillingBalanceErrors;
 import cn.tolim.righthand.application.core.billing.model.BillingSnapshot;
 import cn.tolim.righthand.application.core.billing.service.BillingAmountCalculator;
 import cn.tolim.righthand.application.core.billing.service.BillingRecordMetadataService;
@@ -18,7 +17,6 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.media.enums.MediaBillingStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTaskBillingSnapshot;
@@ -36,6 +34,7 @@ import cn.tolim.righthand.application.core.rps.service.IExtractBillingService.Re
 import cn.tolim.righthand.application.core.rps.service.IExtractBillingService.TextCallBillingContext;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -181,9 +180,6 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     private BillingRecordMetadataService billingRecordMetadataService;
 
     @Autowired
-    private IWechatNotifyService wechatNotifyService;
-
-    @Autowired
     private TransactionTemplate transactionTemplate;
 
     @Value("${right-hand.billing.text.rolling-enabled:true}")
@@ -194,7 +190,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         frozenAmount = Objects.isNull(frozenAmount) ? null : BillingConstants.normalizeAccountAmount(frozenAmount);
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (task.getBillingTraceId() != null) {
             return;
@@ -218,11 +215,15 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             if (!reserved) {
                 RightHandExtractTask reloaded = extractTaskService.selectRightHandExtractTaskById(taskId);
                 if (reloaded != null && reloaded.getBillingTraceId() != null) {
-                    log.info("提取任务已由其他请求预冻结, taskId={}, existingTraceId={}", taskId, reloaded.getBillingTraceId());
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.1",
+                            taskId,
+                            reloaded.getBillingTraceId()));
                     return;
                 }
-                log.warn("提取任务零金额预冻结 CAS 失败且未发现现有 traceId, taskId={}", taskId);
-                throw new ServiceException("系统繁忙");
+                log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.2", taskId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
             }
             return;
         }
@@ -231,11 +232,15 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         if (!reserved) {
             RightHandExtractTask reloaded = extractTaskService.selectRightHandExtractTaskById(taskId);
             if (reloaded != null && reloaded.getBillingTraceId() != null) {
-                log.info("提取任务已由其他请求预冻结, taskId={}, existingTraceId={}", taskId, reloaded.getBillingTraceId());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.1",
+                        taskId,
+                        reloaded.getBillingTraceId()));
                 return;
             }
-            log.warn("提取任务预冻结 CAS 失败且未发现现有 traceId, taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.3", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
 
         try {
@@ -243,24 +248,27 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             String modelCodes = billingRecordMetadataService.resolveExtractModelCodes(task);
             accountUpdateService.freeze(userId, frozenAmount, traceId, "extract", bizName, modelCodes);
 
-            log.info(
-                    "提取任务预冻结成功, taskId={}, userId={}, traceId={}, frozenAmount={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.4",
                     taskId,
                     userId,
                     traceId,
-                    frozenAmount);
+                    frozenAmount));
         } catch (RuntimeException freezeEx) {
-            if (BillingBalanceErrors.isPreholdNotEnough(freezeEx)) {
-                wechatNotifyService.notifyBalanceInsufficient(userId, task.getTaskType(), taskId, frozenAmount);
-            }
             if (!hasFreezeRecordFailClosed(traceId)) {
                 try {
                     rollbackBillingTraceOnFreezeFail(taskId, traceId, priorSnapshotJson, priorSnapshotRef);
                 } catch (Exception rollbackEx) {
-                    log.error("冻结失败后回滚计费意图异常, taskId={}, traceId={}", taskId, traceId, rollbackEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.extract_billing_service_impl.5",
+                                    taskId,
+                                    traceId),
+                            rollbackEx);
                 }
             } else {
-                log.error("冻结调用异常但流水已存在，保留计费意图等待补偿: taskId={}, traceId={}", taskId, traceId);
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.6", taskId, traceId));
             }
             throw freezeEx;
         }
@@ -326,12 +334,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             ResumeTaskMutation taskMutation,
             String dispatchMode) {
         if (StrUtil.isBlank(expectedTerminalStatus) || !("MQ".equals(dispatchMode) || "LOCAL".equals(dispatchMode))) {
-            log.error(
-                    "续生参数异常: taskId={}, expectedStatus={}, dispatchMode={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.7",
                     taskId,
                     expectedTerminalStatus,
-                    dispatchMode);
-            throw new ServiceException("状态不支持");
+                    dispatchMode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         BigDecimal requestedFrozen = frozenAmount == null
                 ? BillingConstants.normalizeAccountAmount(BigDecimal.ZERO)
@@ -356,22 +365,24 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                                     .eq(RightHandComicProject::getDelFlag, "0")
                                     .last("FOR UPDATE"));
                     if (Objects.isNull(lockedProject)) {
-                        throw new ServiceException("项目不存在");
+                        throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
                     }
                 }
                 RightHandExtractTask lockedTask = selectTaskForUpdate(taskId);
                 if (lockedTask == null
                         || !Objects.equals(userId, lockedTask.getUserId())
                         || !"0".equals(lockedTask.getDelFlag())) {
-                    throw new ServiceException("任务不存在");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
                 }
                 if (!Objects.equals(expectedTerminalStatus, lockedTask.getStatus())) {
-                    log.info(
-                            "续生重置计费被拒绝（任务状态已变化）, taskId={}, expected={}, actual={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.8",
                             taskId,
                             expectedTerminalStatus,
-                            lockedTask.getStatus());
-                    throw new ServiceException("状态不支持");
+                            lockedTask.getStatus()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
                 }
                 assertResumeContextReadyForNewCycle(lockedTask);
 
@@ -400,8 +411,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         && (oldFrozen == null || oldFrozen.compareTo(BigDecimal.ZERO) <= 0)
                         && (StrUtil.isBlank(oldTraceId) || dispatchOnlyTask);
                 if (!settledCycle && !dispatchOnlyCycle) {
-                    log.info("续生重置计费被拒绝（旧周期尚未收敛）, taskId={}, billingStatus={}", taskId, oldBillingStatus);
-                    throw new ServiceException("结算未完成");
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.9",
+                            taskId,
+                            oldBillingStatus));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.1"));
                 }
 
                 ResumeTaskState actualTaskState = new ResumeTaskState(
@@ -453,7 +468,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 reset.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                 reset.set(RightHandExtractTask::getUpdateBy, String.valueOf(userId));
                 if (extractTaskService.getBaseMapper().update(null, reset) == 0) {
-                    throw new ServiceException("结算未完成");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.1"));
                 }
                 saveBillingSnapshot(taskId, SNAPSHOT_STAGE_FROZEN, cycleSnapshotJson);
                 metadataTask[0] = lockedTask;
@@ -461,18 +477,20 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 return context;
             });
         } catch (RuntimeException reserveEx) {
-            log.info("续生重置计费事务失败（可能被并发推进）, taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.10", taskId));
             throw reserveEx;
         }
 
         if (preparedContext == null || metadataTask[0] == null) {
-            log.error("续生重置计费未生成上下文: taskId={}", taskId);
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.11", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         BigDecimal frozen = cycleFrozenAmount[0];
         if (frozen == null) {
-            log.error("续生重置计费缺少周期冻结金额: taskId={}", taskId);
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.12", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
 
         try {
@@ -483,13 +501,21 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             }
             ResumeBillingContext frozenContext = transitionResumeRollbackState(
                     taskId, preparedContext, RESUME_ROLLBACK_STATE_PREPARED, RESUME_ROLLBACK_STATE_FUNDS_FROZEN);
-            log.info("续生重置计费并冻结成功, taskId={}, userId={}, traceId={}, frozen={}", taskId, userId, traceId, frozen);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.13",
+                    taskId,
+                    userId,
+                    traceId,
+                    frozen));
             return frozenContext;
         } catch (RuntimeException rearmEx) {
             if (requestResumeBillingRollback(taskId, userId, preparedContext)) {
                 rollbackResumeBilling(taskId, userId, preparedContext);
             }
-            log.error("续生冻结未完成，已进入安全回滚: taskId={}, traceId={}", taskId, traceId, rearmEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.14", taskId, traceId),
+                    rearmEx);
             throw rearmEx;
         }
     }
@@ -498,11 +524,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     public TextCallBillingContext resolveTextCallBillingContext(Long taskId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         boolean mediaTaskBilling = isMediaTaskBillingOwner(task);
         if (StrUtil.isBlank(task.getBillingTraceId())) {
-            throw new ServiceException("计费状态异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         ResumeBillingContext resumeContext = loadResumeRollbackContext(taskId);
         String priorTraceId =
@@ -528,7 +556,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             mediaOwner = Objects.nonNull(lockedTask) && isMediaTaskBillingOwner(lockedTask);
         } catch (RuntimeException e) {
-            log.info("逐调用文本创建门禁拒绝无效计费快照: taskId={}, traceId={}", taskId, expectedTraceId, e);
+            log.info(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.15",
+                            taskId,
+                            expectedTraceId),
+                    e);
             throw new TextTaskExecutionRejectedException();
         }
         if (Objects.isNull(lockedTask)
@@ -538,12 +571,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 || !mediaOwner
                 || !ExtractBillingStatus.FROZEN.name().equals(lockedTask.getBillingStatus())
                 || !isWorkerSettlementStatus(lockedTask.getStatus())) {
-            log.info(
-                    "逐调用文本创建门禁拒绝过期执行周期: taskId={}, traceId={}, status={}, billingStatus={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.16",
                     taskId,
                     expectedTraceId,
                     lockedTask == null ? null : lockedTask.getStatus(),
-                    lockedTask == null ? null : lockedTask.getBillingStatus());
+                    lockedTask == null ? null : lockedTask.getBillingStatus()));
             throw new TextTaskExecutionRejectedException();
         }
     }
@@ -562,7 +595,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             mediaOwner = validIdentity && isMediaTaskBillingOwner(lockedTask);
         } catch (RuntimeException e) {
-            log.info("文本业务提交门禁拒绝无效计费快照: taskId={}, traceId={}", taskId, expectedTraceId, e);
+            log.info(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.17",
+                            taskId,
+                            expectedTraceId),
+                    e);
             throw new TextTaskExecutionRejectedException();
         }
         boolean frozenCycle =
@@ -576,12 +614,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         boolean validOwner = (frozenCycle || legacyStoryboardResume)
                 && (!mediaOwner || ROLLING_TEXT_TASK_TYPES.contains(lockedTask.getTaskType()));
         if (!validOwner) {
-            log.info(
-                    "文本业务提交门禁拒绝过期执行: taskId={}, traceId={}, status={}, billingStatus={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.18",
                     taskId,
                     expectedTraceId,
                     lockedTask == null ? null : lockedTask.getStatus(),
-                    lockedTask == null ? null : lockedTask.getBillingStatus());
+                    lockedTask == null ? null : lockedTask.getBillingStatus()));
             throw new TextTaskExecutionRejectedException();
         }
     }
@@ -610,8 +648,9 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             return JSONUtil.parseObj(snapshotJson).getStr(SNAPSHOT_KEY_BILLING_OWNER);
         } catch (Exception e) {
-            log.error("读取计费归属失败", e);
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.19"), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
     }
 
@@ -626,28 +665,35 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         if (ROLLING_TEXT_TASK_TYPES.contains(task.getTaskType())
                 && snapshotReference
                 && (StrUtil.isBlank(snapshotStage) || StrUtil.isBlank(snapshotJson))) {
-            log.error(
-                    "滚动文本计费周期快照引用无效或内容缺失，拒绝推断计费归属: taskId={}, traceId={}, snapshotStage={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.20",
                     task.getId(),
                     task.getBillingTraceId(),
-                    snapshotStage);
-            throw new ServiceException("计费状态异常");
+                    snapshotStage));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         String owner = resolveBillingOwner(snapshotJson);
         if (ROLLING_TEXT_TASK_TYPES.contains(task.getTaskType()) && snapshotReference && StrUtil.isBlank(owner)) {
-            log.error(
-                    "滚动文本计费周期快照缺少计费归属，拒绝推断: taskId={}, traceId={}, snapshotStage={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.21",
                     task.getId(),
                     task.getBillingTraceId(),
-                    snapshotStage);
-            throw new ServiceException("计费状态异常");
+                    snapshotStage));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         if (ROLLING_TEXT_TASK_TYPES.contains(task.getTaskType())
                 && StrUtil.isNotBlank(owner)
                 && !BILLING_OWNER_MEDIA_TASK.equals(owner)
                 && !BILLING_OWNER_PARENT_TASK.equals(owner)) {
-            log.error("滚动文本计费周期归属非法: taskId={}, traceId={}, owner={}", task.getId(), task.getBillingTraceId(), owner);
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.22",
+                    task.getId(),
+                    task.getBillingTraceId(),
+                    owner));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         return BILLING_OWNER_MEDIA_TASK.equals(owner);
     }
@@ -658,7 +704,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         }
         MediaOwnedBillingAggregate aggregate = aggregateMediaOwnedBilling(task);
         if (!aggregate.ready()) {
-            log.info("滚动文本计费父任务等待本周期child收敛: taskId={}, traceId={}", task.getId(), task.getBillingTraceId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.23",
+                    task.getId(),
+                    task.getBillingTraceId()));
             return false;
         }
         LambdaUpdateWrapper<RightHandExtractTask> update = Wrappers.lambdaUpdate();
@@ -676,7 +725,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows > 0) {
             clearResumeContextAfterTerminal(task.getId(), task.getBillingTraceId());
-            log.info("滚动文本计费父任务已收口（无账户动作）, taskId={}, traceId={}", task.getId(), task.getBillingTraceId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.24",
+                    task.getId(),
+                    task.getBillingTraceId()));
             return true;
         }
         RightHandExtractTask reloaded = extractTaskService.selectRightHandExtractTaskById(task.getId());
@@ -705,11 +757,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         BigDecimal total = BigDecimal.ZERO;
         for (RightHandMediaTask child : children) {
             if (StrUtil.isBlank(child.getRequestJson())) {
-                log.error(
-                        "滚动文本child缺少请求快照，父周期禁止收口: " + "parentTaskId={}, mediaTaskId={}, traceId={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.25",
                         parent.getId(),
                         child.getId(),
-                        parent.getBillingTraceId());
+                        parent.getBillingTraceId()));
                 return new MediaOwnedBillingAggregate(false, BigDecimal.ZERO);
             }
             try {
@@ -733,10 +785,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 }
             } catch (Exception parseEx) {
                 log.error(
-                        "滚动文本child请求快照无法解析，父周期禁止收口: " + "parentTaskId={}, mediaTaskId={}, traceId={}",
-                        parent.getId(),
-                        child.getId(),
-                        parent.getBillingTraceId(),
+                        Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.26",
+                                parent.getId(),
+                                child.getId(),
+                                parent.getBillingTraceId()),
                         parseEx);
                 return new MediaOwnedBillingAggregate(false, BigDecimal.ZERO);
             }
@@ -782,7 +835,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         || frozen.compareTo(BigDecimal.ZERO) != 0
                         || !ExtractBillingStatus.FROZEN.name().equals(lockedTask.getBillingStatus())
                         || hasMediaChildForBillingAttempt(lockedTask, context.resumeTraceId())) {
-                    log.warn("滚动文本续生周期不满足无账务动作回滚条件: taskId={}, traceId={}", taskId, context.resumeTraceId());
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.27",
+                            taskId,
+                            context.resumeTraceId()));
                     return false;
                 }
             }
@@ -861,7 +917,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     @Override
     public void confirmResumeBillingSubmission(Long taskId, ResumeBillingContext context) {
         if (!isValidResumeContext(context)) {
-            throw new ServiceException("计费状态异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         ResumeBillingContext persisted = loadResumeRollbackContext(taskId);
@@ -871,15 +928,20 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         if (task == null
                 || !Objects.equals(context.resumeTraceId(), task.getBillingTraceId())
                 || !isSameResumeCycle(persisted, context)) {
-            log.error("续生入队确认失败: taskId={}", taskId);
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.28", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         if (RESUME_ROLLBACK_STATE_DISPATCH_CONFIRMED.equals(persisted.rollbackState())) {
             return;
         }
         if (!RESUME_ROLLBACK_STATE_DISPATCH_INTENT.equals(persisted.rollbackState())) {
-            log.error("续生入队确认状态异常: taskId={}, state={}", taskId, persisted.rollbackState());
-            throw new ServiceException("计费状态异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.29",
+                    taskId,
+                    persisted.rollbackState()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         transitionResumeRollbackState(
                 taskId, persisted, RESUME_ROLLBACK_STATE_DISPATCH_INTENT, RESUME_ROLLBACK_STATE_DISPATCH_CONFIRMED);
@@ -895,7 +957,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return;
         }
         if (!Objects.equals(dispatchToken, context.resumeTraceId())) {
-            log.info("忽略过期派发确认: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.30", taskId));
             return;
         }
         confirmResumeBillingSubmission(taskId, context);
@@ -929,7 +991,9 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     return false;
                 }
             } catch (RuntimeException refundEx) {
-                log.error("续生回滚退款失败: taskId={}", taskId, refundEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.31", taskId),
+                        refundEx);
                 return false;
             }
         }
@@ -985,10 +1049,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return true;
         });
         if (Boolean.TRUE.equals(restored)) {
-            log.info("续生入队失败已回滚本轮冻结并恢复上一轮计费周期, taskId={}, priorStatus={}", taskId, context.priorBillingStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.32",
+                    taskId,
+                    context.priorBillingStatus()));
             return true;
         }
-        log.warn("续生回滚尚未完成，保留持久化上下文等待补偿: taskId={}", taskId);
+        log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.33", taskId));
         return false;
     }
 
@@ -1007,7 +1074,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 return false;
             }
             if (hasMediaChildForBillingAttempt(lockedTask, context.resumeTraceId())) {
-                log.warn("滚动文本续生周期已存在child，禁止恢复旧周期: taskId={}, traceId={}", taskId, context.resumeTraceId());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.34",
+                        taskId,
+                        context.resumeTraceId()));
                 return false;
             }
 
@@ -1035,10 +1105,16 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return true;
         });
         if (Boolean.TRUE.equals(restored)) {
-            log.info("滚动文本续生未派发周期已恢复上一周期（父无账户动作）: taskId={}, traceId={}", taskId, context.resumeTraceId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.35",
+                    taskId,
+                    context.resumeTraceId()));
             return true;
         }
-        log.warn("滚动文本续生周期禁止回滚，保留当前trace等待重投/补偿: taskId={}, traceId={}", taskId, context.resumeTraceId());
+        log.warn(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.36",
+                taskId,
+                context.resumeTraceId()));
         return false;
     }
 
@@ -1054,10 +1130,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         .eq(RightHandMediaTask::getMediaType, "TEXT"));
         for (RightHandMediaTask child : children) {
             if (StrUtil.isBlank(child.getRequestJson())) {
-                log.warn(
-                        "续生回滚检查发现缺失请求快照的文本child，禁止恢复旧周期: " + "parentTaskId={}, mediaTaskId={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.37",
                         parent.getId(),
-                        child.getId());
+                        child.getId()));
                 return true;
             }
             try {
@@ -1066,7 +1142,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     return true;
                 }
             } catch (Exception parseEx) {
-                log.warn("续生回滚检查无法解析文本child，禁止恢复旧周期: parentTaskId={}, mediaTaskId={}", parent.getId(), child.getId());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.38",
+                        parent.getId(),
+                        child.getId()));
                 return true;
             }
         }
@@ -1360,7 +1439,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                                 && snapshot.getActualReasoningTokens() != null
                                 && saturatedSum(visibleOutputTokens, reasoningTokens) == outputTokens;
                     } catch (Exception e) {
-                        log.warn("解析提取媒体任务计费快照失败: taskId={}, mediaTaskId={}", taskId, mediaTask.getId(), e);
+                        log.warn(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.extract_billing_service_impl.39",
+                                        taskId,
+                                        mediaTask.getId()),
+                                e);
                     }
                 }
 
@@ -1438,7 +1522,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
 
                 if (StrUtil.isBlank(modelCode)) {
                     aggregationComplete = false;
-                    log.warn("提取媒体任务模型为空: taskId={}, mediaTaskId={}", taskId, mediaTask.getId());
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.40",
+                            taskId,
+                            mediaTask.getId()));
                     continue;
                 }
                 int[] modelUsage = usageByModel.computeIfAbsent(modelCode, key -> new int[17]);
@@ -1552,13 +1639,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         && saturatedSum(totalVisibleOutputTokens, totalReasoningTokens) == totalOutputTokens);
         usageData.put(USAGE_KEY_MODEL_USAGES, modelUsages);
         usageData.put(USAGE_KEY_CALL_USAGES, callUsages);
-        log.info(
-                "提取用量聚合完成: taskId={}, watermark={}, mediaTaskCount={}, complete={}, modelUsages={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.41",
                 taskId,
                 usageStartMediaTaskId,
                 Objects.isNull(mediaTasks) ? 0 : mediaTasks.size(),
                 aggregationComplete,
-                modelUsages);
+                modelUsages));
         return usageData;
     }
 
@@ -1586,7 +1673,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         0L, resolveLong(snapshot.getRequestParams().get(SNAPSHOT_KEY_USAGE_START_MEDIA_TASK_ID), 0L));
             }
         } catch (Exception e) {
-            log.warn("解析提取用量水位线失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.42", taskId), e);
         }
         return 0L;
     }
@@ -1605,7 +1692,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 return null;
             }
             if (!isExpectedSettlementStatus(lockedTask.getStatus())) {
-                log.info("结算跳过，任务执行权已回收: taskId={}, status={}", taskId, lockedTask.getStatus());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.43",
+                        taskId,
+                        lockedTask.getStatus()));
                 return null;
             }
             String billingStatus = lockedTask.getBillingStatus();
@@ -1624,16 +1714,21 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     if (Objects.equals(lockedTask.getBillingTraceId(), existing.getStr(SETTLE_PLAN_KEY_TRACE_ID))) {
                         JSONObject storedUsage = existing.getJSONObject(SETTLE_PLAN_KEY_USAGE_DATA);
                         if (storedUsage == null) {
-                            log.error("结算计划缺少用量: taskId={}", taskId);
+                            log.error(Messages.get(
+                                    "log.application_core.rps.service.impl.extract_billing_service_impl.44", taskId));
                             return null;
                         }
                         effectiveUsage = new LinkedHashMap<>(storedUsage);
                     } else if (ExtractBillingStatus.SETTLING.name().equals(billingStatus)) {
-                        log.error("结算计划与当前流水不一致: taskId={}", taskId);
+                        log.error(Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.45", taskId));
                         return null;
                     }
                 } catch (Exception planEx) {
-                    log.error("结算计划解析失败: taskId={}", taskId, planEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.extract_billing_service_impl.46", taskId),
+                            planEx);
                     return null;
                 }
             }
@@ -1683,7 +1778,9 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             JSONObject usage = plan.getJSONObject(SETTLE_PLAN_KEY_USAGE_DATA);
             return usage == null ? null : new LinkedHashMap<>(usage);
         } catch (Exception e) {
-            log.error("读取结算计划失败: taskId={}", task.getId(), e);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.47", task.getId()),
+                    e);
             return null;
         }
     }
@@ -1691,7 +1788,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     @Override
     public boolean settleBilling(Long taskId, Long userId, Map<String, Object> usageData, String expectedTraceId) {
         if (StrUtil.isBlank(expectedTraceId)) {
-            log.error("拒绝缺少 expectedTraceId 的父任务结算: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.48", taskId));
             return false;
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
@@ -1699,11 +1796,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return true;
         }
         if (!Objects.equals(expectedTraceId, task.getBillingTraceId())) {
-            log.info("忽略过期周期结算: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.49", taskId));
             return false;
         }
         if (!isExpectedSettlementStatus(task.getStatus())) {
-            log.info("结算跳过，任务执行权已回收: taskId={}, status={}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.43", taskId, task.getStatus()));
             return false;
         }
         if (isMediaTaskBillingOwner(task)) {
@@ -1727,18 +1825,19 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 && usageData != null
                 && usageData.containsKey(USAGE_KEY_AGGREGATION_COMPLETE)
                 && !isCompleteMultiModelUsage(usageData)) {
-            log.warn("多模型提取用量尚未聚合完成，暂缓结算: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.50", taskId));
             return false;
         }
 
         Map<String, Object> effectiveUsageData = reserveOrLoadSettlePlan(taskId, userId, usageData, expectedTraceId);
         if (effectiveUsageData == null) {
-            log.warn("提取任务缺少可重放结算计划，暂缓结算: taskId={}, billingStatus={}", taskId, billingStatus);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.51", taskId, billingStatus));
             return false;
         }
         usageData = effectiveUsageData;
         if (isMultiModelExtractSnapshot(frozenSnapshotJson) && !isCompleteMultiModelUsage(usageData)) {
-            log.warn("多模型提取结算计划不完整，暂缓结算: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.52", taskId));
             return false;
         }
         task = extractTaskService.selectRightHandExtractTaskById(taskId);
@@ -1772,12 +1871,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             meterType = multiModelResult.tokenOverageAllowed() ? MeterType.TOKEN : null;
             allowTokenExtraCharge = multiModelResult.tokenOverageAllowed();
             settledSnapshotJson = multiModelResult.settledSnapshotJson();
-            log.info(
-                    "多模型提取差额结算完成计算: taskId={}, frozen={}, actual={}, modelUsages={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.53",
                     taskId,
                     frozenAmount,
                     actualAmount,
-                    usageData == null ? null : usageData.get(USAGE_KEY_MODEL_USAGES));
+                    usageData == null ? null : usageData.get(USAGE_KEY_MODEL_USAGES)));
         } else {
             settleSnapshotJson = buildAggregateBatchSnapshotJson(snapshotJson, frozenAmount);
             if (settleSnapshotJson != null) {
@@ -1786,11 +1885,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         && usageData.containsKey(USAGE_KEY_PROVIDER_CAPTURED)
                         && !resolveBoolean(usageData.get(USAGE_KEY_PROVIDER_CAPTURED));
                 if (incompleteAggregatedProviderUsage) {
-                    log.warn(
-                            "非多模型文本聚合存在父级不完整 usage，按预冻结额结算: taskId={}, " + "billableCalls={}, completeUsageCalls={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.54",
                             taskId,
                             usageData.get(USAGE_KEY_BILLABLE_CALL_COUNT),
-                            usageData.get(USAGE_KEY_COMPLETE_USAGE_CALL_COUNT));
+                            usageData.get(USAGE_KEY_COMPLETE_USAGE_CALL_COUNT)));
                 } else
                     try {
                         BillingCalcResult settleResult = billingAmountCalculator.calculateSettleAmount(
@@ -1813,7 +1912,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         logTextExtractSettleSummary(
                                 taskId, userId, frozenAmount, actualAmount, usageData, settleResult.getSnapshot());
                     } catch (Exception e) {
-                        log.error("SKU差额结算失败，降级按预扣金额结算, taskId={}", taskId, e);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.extract_billing_service_impl.55",
+                                        taskId),
+                                e);
                     }
             }
         }
@@ -1828,7 +1931,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             BigDecimal consumedAmount =
                     accountUpdateService.resolveConsumedAmount(task.getBillingTraceId(), actualAmount);
             if (consumedAmount.compareTo(actualAmount) != 0) {
-                log.info("提取结算采用历史已落账消费额, taskId={}, calculated={}, consumed={}", taskId, actualAmount, consumedAmount);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.56",
+                        taskId,
+                        actualAmount,
+                        consumedAmount));
             }
             actualAmount = consumedAmount.min(frozenAmount);
             settleAmount = actualAmount;
@@ -1839,13 +1946,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         boolean partialExtra = false;
         boolean canChargeExtra = meterType == MeterType.TOKEN && allowTokenExtraCharge;
         if (actualAmount.compareTo(frozenAmount) > 0 && !canChargeExtra) {
-            log.info(
-                    "提取结算禁止补扣，actual封顶到预扣金额: taskId={}, meterType={}, " + "allowExtraCharge={}, actual={}, frozen={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.57",
                     taskId,
                     meterType,
                     allowTokenExtraCharge,
                     actualAmount,
-                    frozenAmount);
+                    frozenAmount));
             actualAmount = frozenAmount;
         }
         if (canChargeExtra && actualAmount.compareTo(frozenAmount) > 0) {
@@ -1855,9 +1962,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             partialExtra = extraCharged.compareTo(extraRequired) < 0;
             BigDecimal finalSettled = frozenAmount.add(extraCharged);
             actualAmount = finalSettled;
-            log.info(
-                    "[提取TOKEN补扣] taskId={}, userId={}, preHold={}, calculatedActual={}, extraRequired={}, "
-                            + "extraCharged={}, partialCharge={}, finalSettled={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.58",
                     taskId,
                     userId,
                     frozenAmount,
@@ -1865,14 +1971,14 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     extraRequired,
                     extraCharged,
                     partialExtra,
-                    finalSettled);
+                    finalSettled));
             if (partialExtra) {
-                log.info(
-                        "[提取TOKEN补扣] 余额不足，已按最大余额部分补扣, taskId={}, userId={}, 应补={}, 实补={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.59",
                         taskId,
                         userId,
                         extraRequired,
-                        extraCharged);
+                        extraCharged));
             }
         }
 
@@ -1886,13 +1992,14 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 logTextExtractRefundSummary(taskId, userId, frozenAmount, actualAmount, refundAmount);
             } catch (RuntimeException refundEx) {
                 log.error(
-                        "差额退回失败，等待补偿重试, taskId={}, userId={}, " + "frozen={}, actual={}, refund={}, traceId={}",
-                        taskId,
-                        userId,
-                        frozenAmount,
-                        actualAmount,
-                        refundAmount,
-                        task.getBillingTraceId(),
+                        Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.60",
+                                taskId,
+                                userId,
+                                frozenAmount,
+                                actualAmount,
+                                refundAmount,
+                                task.getBillingTraceId()),
                         refundEx);
                 return false;
             }
@@ -1904,7 +2011,9 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 settledSnapshotJson = appendExtraChargeAudit(
                         auditSnapshotJson, extraRequired, extraCharged, partialExtra, actualAmount);
             } catch (Exception ex) {
-                log.warn("补扣审计字段回写快照失败, taskId={}", taskId, ex);
+                log.warn(
+                        Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.61", taskId),
+                        ex);
             }
         }
 
@@ -1927,19 +2036,20 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         int finalRows = extractTaskService.getBaseMapper().update(null, finalUpdate);
 
         if (finalRows > 0) {
-            log.info(
-                    "提取任务差额结算完成, taskId={}, frozen={}, actual={}, refund={}, targetStatus={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.62",
                     taskId,
                     frozenAmount,
                     actualAmount,
                     refundAmount,
-                    targetBillingStatus);
+                    targetBillingStatus));
             clearResumeContextAfterTerminal(taskId, task.getBillingTraceId());
             if (partialExtra) {
-                log.info("部分补扣，提取任务进入PARTIAL_SUCCESS待追补, taskId={}, userId={}", taskId, userId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.63", taskId, userId));
             }
         } else {
-            log.info("提取任务差额结算终态CAS失败（已被其他线程推进）, taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.64", taskId));
         }
 
         return true;
@@ -1968,7 +2078,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             }
             JSONArray items = root.getJSONArray("items");
             if (items == null || items.isEmpty()) {
-                log.warn("多模型提取计费快照无分项，按预冻结额结算");
+                log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.65"));
                 return new MultiModelSettleResult(frozenAmount, false, snapshotJson);
             }
 
@@ -1993,8 +2103,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 for (String usageModelCode : modelUsages.keySet()) {
                     if (!itemModelCodes.contains(usageModelCode)) {
                         aggregationComplete = false;
-                        log.error(
-                                "提取用量模型无法匹配计费分项: usageModelCode={}, itemModelCodes={}", usageModelCode, itemModelCodes);
+                        log.error(Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.66",
+                                usageModelCode,
+                                itemModelCodes));
                         break;
                     }
                 }
@@ -2101,7 +2213,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             root.set(USAGE_KEY_AGGREGATION_COMPLETE, aggregationComplete);
             return new MultiModelSettleResult(totalActual, tokenOverageAllowed, root.toString());
         } catch (Exception e) {
-            log.error("多模型提取差额结算失败，按预冻结额结算", e);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.67"), e);
             return new MultiModelSettleResult(frozenAmount, false, snapshotJson);
         }
     }
@@ -2248,12 +2360,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 exactTokenUsage && allowExtraCharge ? calculatedActual : calculatedActual.min(itemPreHold);
         boolean tokenOverageAllowed = exactTokenUsage && allowExtraCharge && actualAmount.compareTo(itemPreHold) > 0;
         if (hasUnestimatedBillableCall) {
-            log.error("存在无逐次冻结估算的可计费调用，按模型项预冻结上限结算: modelCode={}", modelCode);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.68", modelCode));
             actualAmount = itemPreHold;
             tokenOverageAllowed = false;
         }
         if (ambiguousLegacyCallMapping) {
-            log.error("旧父周期缺少稳定调用槽位，无法安全匹配逐次冻结估算，按模型项预冻结上限结算: modelCode={}", modelCode);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.69", modelCode));
             actualAmount = itemPreHold;
             tokenOverageAllowed = false;
         }
@@ -2271,12 +2383,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     || aggregatedCompleteUsage != completeUsageCallCount
                     || aggregatedObservedCompleteUsage != observedCompleteUsageCallCount
                     || aggregatedBillable != billableCallCount) {
-                log.error(
-                        "逐调用用量与模型聚合不一致，按保守上限结算: modelCode={}, callSuccessful={}, "
-                                + "aggregateSuccessful={}, callUsage={}, aggregateUsage={}, "
-                                + "callCompleteUsage={}, aggregateCompleteUsage={}, "
-                                + "callObservedCompleteUsage={}, aggregateObservedCompleteUsage={}, "
-                                + "callBillable={}, aggregateBillable={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.70",
                         modelCode,
                         successfulCallCount,
                         aggregatedSuccessful,
@@ -2287,7 +2395,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         observedCompleteUsageCallCount,
                         aggregatedObservedCompleteUsage,
                         billableCallCount,
-                        aggregatedBillable);
+                        aggregatedBillable));
                 actualAmount = itemPreHold;
                 tokenOverageAllowed = false;
             }
@@ -2308,7 +2416,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             return rawCallUsages instanceof JSONArray array ? array : JSONUtil.parseArray(rawCallUsages);
         } catch (Exception e) {
-            log.error("解析逐调用计费用量失败", e);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.71"), e);
             return null;
         }
     }
@@ -2399,7 +2507,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     && settleRule.containsKey("allowExtraCharge")
                     && resolveBoolean(settleRule.get("allowExtraCharge"));
         } catch (Exception e) {
-            log.warn("解析文本补扣策略失败，按禁止补扣处理");
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.72"));
             return false;
         }
     }
@@ -2424,7 +2532,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     BILLING_BATCH_TYPE_MULTI_MODEL_EXTRACT,
                     JSONUtil.parseObj(snapshotJson).getStr("batchType"));
         } catch (Exception e) {
-            log.warn("识别提取计费快照失败", e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.73"), e);
             return false;
         }
     }
@@ -2589,7 +2697,9 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 if (aggregate == null) {
                     aggregate = snapshot;
                 } else if (!isSameSettlePricing(aggregate, snapshot)) {
-                    log.warn("批量计费快照存在不同计价口径，降级按预冻结结算: batchType={}", root.getStr("batchType"));
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.74",
+                            root.getStr("batchType")));
                     return null;
                 }
                 estimatedInputTokens +=
@@ -2620,7 +2730,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             aggregate.setPartialExtraCharge(null);
             return JSONUtil.toJsonStr(aggregate);
         } catch (Exception e) {
-            log.warn("批量计费快照聚合失败，降级原快照结算: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.75", e.getMessage()));
             return null;
         }
     }
@@ -2639,7 +2750,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     @Override
     public boolean settleOrRefundAfterExecutionFailure(Long taskId, Long userId, String expectedTraceId) {
         if (StrUtil.isBlank(expectedTraceId)) {
-            log.error("拒绝缺少 expectedTraceId 的父任务失败收口: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.76", taskId));
             return false;
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
@@ -2650,7 +2761,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return false;
         }
         if (!isExpectedSettlementStatus(task.getStatus())) {
-            log.info("失败收口跳过，任务执行权已回收: taskId={}, status={}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.77", taskId, task.getStatus()));
             return false;
         }
         if (isMediaTaskBillingOwner(task)) {
@@ -2661,7 +2773,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 && resolveBoolean(usageData.get(USAGE_KEY_AGGREGATION_COMPLETE))
                 && isModelUsagesValid(usageData.get(USAGE_KEY_MODEL_USAGES));
         if (!aggregationComplete) {
-            log.warn("失败任务用量尚未收敛，保留冻结等待补偿: taskId={}, traceId={}", taskId, expectedTraceId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.78", taskId, expectedTraceId));
             return false;
         }
 
@@ -2669,25 +2782,25 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         int usageCalls = Math.max(0, resolveInt(usageData.get(USAGE_KEY_USAGE_CALL_COUNT), 0));
         int billableCalls = Math.max(0, resolveInt(usageData.get(USAGE_KEY_BILLABLE_CALL_COUNT), 0));
         if (billableCalls > 0 || successfulCalls > 0 || usageCalls > 0) {
-            log.info(
-                    "失败任务存在可计费调用，按聚合用量结算: taskId={}, traceId={}, "
-                            + "successfulCalls={}, usageCalls={}, billableCalls={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.79",
                     taskId,
                     expectedTraceId,
                     successfulCalls,
                     usageCalls,
-                    billableCalls);
+                    billableCalls));
             return settleBilling(taskId, userId, usageData, expectedTraceId);
         }
 
-        log.info("失败任务权威确认无子调用用量，退回冻结: taskId={}, traceId={}", taskId, expectedTraceId);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.80", taskId, expectedTraceId));
         return refundBilling(taskId, userId, expectedTraceId);
     }
 
     @Override
     public boolean refundBilling(Long taskId, Long userId, String expectedTraceId) {
         if (StrUtil.isBlank(expectedTraceId)) {
-            log.error("拒绝缺少 expectedTraceId 的父任务退款: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.81", taskId));
             return false;
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
@@ -2695,11 +2808,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return true;
         }
         if (!Objects.equals(expectedTraceId, task.getBillingTraceId())) {
-            log.info("忽略过期周期退款: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.82", taskId));
             return false;
         }
         if (!isExpectedRefundStatus(task.getStatus())) {
-            log.info("退款跳过，任务周期无执行权: taskId={}, status={}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.83", taskId, task.getStatus()));
             return false;
         }
         if (isMediaTaskBillingOwner(task)) {
@@ -2717,7 +2831,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             int rows = casUpdateBillingStatusForTrace(
                     taskId, expectedTraceId, ExtractBillingStatus.FROZEN.name(), ExtractBillingStatus.REFUNDING.name());
             if (rows == 0) {
-                log.info("提取任务退回CAS抢锁失败, taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.84", taskId));
                 return false;
             }
         } else if (!ExtractBillingStatus.REFUNDING.name().equals(billingStatus)) {
@@ -2729,7 +2843,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             int fastRows = casUpdateBillingStatusForTrace(
                     taskId, expectedTraceId, ExtractBillingStatus.REFUNDING.name(), ExtractBillingStatus.FAILED.name());
             if (fastRows > 0) {
-                log.info("提取任务退回成功（零金额）, taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.85", taskId));
                 clearResumeContextAfterTerminal(taskId, task.getBillingTraceId());
             }
             return true;
@@ -2739,7 +2853,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             int noFundsRows = casUpdateBillingStatusForTrace(
                     taskId, expectedTraceId, ExtractBillingStatus.REFUNDING.name(), ExtractBillingStatus.FAILED.name());
             if (noFundsRows > 0) {
-                log.info("提取任务未发现冻结流水，仅收口计费状态, taskId={}, traceId={}", taskId, task.getBillingTraceId());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.86",
+                        taskId,
+                        task.getBillingTraceId()));
                 clearResumeContextAfterTerminal(taskId, task.getBillingTraceId());
             }
             return true;
@@ -2750,10 +2867,14 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         int finalRows = casUpdateBillingStatusForTrace(
                 taskId, expectedTraceId, ExtractBillingStatus.REFUNDING.name(), ExtractBillingStatus.FAILED.name());
         if (finalRows > 0) {
-            log.info("提取任务退回成功, taskId={}, userId={}, amount={}", taskId, userId, frozenAmount);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.87",
+                    taskId,
+                    userId,
+                    frozenAmount));
             clearResumeContextAfterTerminal(taskId, task.getBillingTraceId());
         } else {
-            log.info("提取任务退回终态CAS失败（已被其他线程推进）, taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.88", taskId));
         }
 
         return true;
@@ -2823,11 +2944,11 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 if (resumeResult != null) {
                     result = resumeResult;
                 } else if (isMediaTaskBillingOwner(task) && !isParentBusinessTerminal(task.getStatus())) {
-                    log.warn(
-                            "滚动计费父任务业务未终态，补偿暂不收口: taskId={}, status={}, billingStatus={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.extract_billing_service_impl.89",
                             task.getId(),
                             task.getStatus(),
-                            task.getBillingStatus());
+                            task.getBillingStatus()));
                     result = false;
                 } else if (isSettle) {
                     result = settleStaleBilling(task);
@@ -2838,7 +2959,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     processed++;
                 }
             } catch (Exception e) {
-                log.error("补偿处理失败, billingStatus={}, taskId={}", billingStatus, task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.90",
+                                billingStatus,
+                                task.getId()),
+                        e);
             }
         }
         return processed;
@@ -2899,18 +3025,25 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     processed++;
                 }
             } catch (Exception e) {
-                log.error("补偿结算失败, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.91", task.getId()),
+                        e);
             }
         }
 
-        log.info("FROZEN补偿完成: 扫描{}条, 成功{}条", staleTasks.size(), processed);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.92", staleTasks.size(), processed));
         return processed;
     }
 
     boolean settleStaleBilling(RightHandExtractTask task) {
         if (isMediaTaskBillingOwner(task)) {
             if (!isParentBusinessTerminal(task.getStatus())) {
-                log.warn("滚动计费父任务业务未终态，禁止补偿收口: taskId={}, status={}", task.getId(), task.getStatus());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.extract_billing_service_impl.93",
+                        task.getId(),
+                        task.getStatus()));
                 return false;
             }
             return closeMediaTaskOwnedParent(task);
@@ -2920,7 +3053,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return settleBilling(task.getId(), task.getUserId(), plannedUsage, task.getBillingTraceId());
         }
         if (ExtractBillingStatus.SETTLING.name().equals(task.getBillingStatus())) {
-            log.error("SETTLING任务缺少结算计划，禁止猜测全额: taskId={}", task.getId());
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.94", task.getId()));
             return false;
         }
 
@@ -2936,7 +3070,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         Map<String, Object> usageData = aggregateTokenUsage(task.getId());
         boolean complete = resolveBoolean(usageData.get(USAGE_KEY_AGGREGATION_COMPLETE));
         if (!complete || (isMultiModelExtractSnapshot(snapshotJson) && !isCompleteMultiModelUsage(usageData))) {
-            log.warn("文本任务补偿等待用量收敛: taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.95", task.getId()));
             return false;
         }
         return settleBilling(task.getId(), task.getUserId(), usageData, task.getBillingTraceId());
@@ -2949,13 +3084,16 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         billingSnapshotService.saveOrUpdateSnapshot(task, snapshotStage, snapshotJson);
         String persistedSnapshotJson = billingSnapshotService.getSnapshotJson(taskId, snapshotStage);
         if (!Objects.equals(snapshotJson, persistedSnapshotJson)) {
-            log.error("计费快照写入校验失败: taskId={}, stage={}", taskId, snapshotStage);
-            throw new ServiceException("计费快照保存失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.96", taskId, snapshotStage));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.3"));
         }
     }
 
@@ -3103,12 +3241,13 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             return updated;
         });
         if (transitioned == null) {
-            log.error(
-                    "续生回滚上下文状态推进失败: taskId={}, expected={}, target={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.97",
                     taskId,
                     expectedState,
-                    targetContext.rollbackState());
-            throw new ServiceException("计费状态异常");
+                    targetContext.rollbackState()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         return transitioned;
     }
@@ -3117,7 +3256,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             return accountUpdateService.hasFreezeRecord(traceId);
         } catch (Exception e) {
-            log.error("查询续生冻结流水失败，按已冻结处理: traceId={}", traceId, e);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.98", traceId), e);
             return true;
         }
     }
@@ -3125,7 +3265,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     private void saveResumeRollbackContext(RightHandExtractTask task, ResumeBillingContext context) {
         String targetStage = resumeSnapshotStage(context.rollbackState());
         if (StrUtil.isBlank(targetStage)) {
-            throw new ServiceException("计费状态异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.2"));
         }
         billingSnapshotService.saveOrUpdateSnapshot(task, targetStage, serializeResumeBillingContext(context));
         for (String stage : RESUME_SNAPSHOT_STAGES) {
@@ -3187,7 +3328,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     root.getLong("dispatchIntentMillis"),
                     resumeStateFromSnapshotStage(snapshotStage, root.getStr("rollbackState")));
         } catch (Exception e) {
-            log.error("续生回滚上下文解析失败: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.99", taskId), e);
             return null;
         }
     }
@@ -3272,8 +3413,12 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             deleteResumeRollbackContextIfMatch(task.getId(), persisted.resumeTraceId());
             return;
         }
-        log.info("续生被持久化回滚上下文阻止: taskId={}, rollbackState={}", task.getId(), persisted.rollbackState());
-        throw new ServiceException("结算未完成");
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.100",
+                task.getId(),
+                persisted.rollbackState()));
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.1"));
     }
 
     private void clearResumeContextAfterTerminal(Long taskId, String billingTraceId) {
@@ -3286,7 +3431,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 deleteResumeRollbackContextIfMatch(taskId, billingTraceId);
             }
         } catch (Exception e) {
-            log.warn("清理续生临时回滚上下文失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.extract_billing_service_impl.101", taskId), e);
         }
     }
 
@@ -3356,17 +3501,17 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     completionTokens != null ? completionTokens : outputTokens);
         }
         BigDecimal refundAmount = preHoldAmount.subtract(actualAmount).max(BigDecimal.ZERO);
-        log.info(
-                "提取文本LLM完成扣费: taskId={}, userId={}, modelName={}, billingMode={}, skuCode={}, skuName={}, usageSource={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.102",
                 taskId,
                 userId,
                 snapshot.getModelName(),
                 snapshot.getBillingMode(),
                 snapshot.getSkuCode(),
                 snapshot.getSkuName(),
-                resolveUsageSource(usageData));
-        log.info(
-                "提取文本LLM完成扣费tokens: taskId={}, prompt_tokens={}, completion_tokens={}, input_tokens={}, output_tokens={}, total_tokens={}, actualInputTokens={}, actualOutputTokens={}",
+                resolveUsageSource(usageData)));
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.103",
                 taskId,
                 promptTokens != null ? promptTokens : inputTokens,
                 completionTokens != null ? completionTokens : outputTokens,
@@ -3374,33 +3519,33 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                 outputTokens,
                 totalTokens,
                 snapshot.getActualInputTokens(),
-                snapshot.getActualOutputTokens());
-        log.info(
-                "提取文本LLM完成扣费定价: taskId={}, inputPricePerMillion={}, outputPricePerMillion={}, baseAmount={}, modelMultiplier={}, globalMultiplier={}, finalMultiplier={}",
+                snapshot.getActualOutputTokens()));
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.104",
                 taskId,
                 snapshot.getInputPricePerMillion(),
                 snapshot.getOutputPricePerMillion(),
                 snapshot.getBaseAmount(),
                 snapshot.getModelBillingMultiplier(),
                 snapshot.getGlobalBillingMultiplier(),
-                snapshot.getFinalBillingMultiplier());
-        log.info(
-                "提取文本LLM完成扣费公式: taskId={}, preHold={}, actual={}, refund={} = preHold - actual",
+                snapshot.getFinalBillingMultiplier()));
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.105",
                 taskId,
                 preHoldAmount,
                 actualAmount,
-                refundAmount);
+                refundAmount));
     }
 
     private void logTextExtractRefundSummary(
             Long taskId, Long userId, BigDecimal preHoldAmount, BigDecimal actualAmount, BigDecimal refundAmount) {
-        log.info(
-                "提取文本LLM退款说明: taskId={}, userId={}, refund={} = preHold({}) - actual({})",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.extract_billing_service_impl.106",
                 taskId,
                 userId,
                 refundAmount,
                 preHoldAmount,
-                actualAmount);
+                actualAmount));
     }
 
     private String resolveUsageSource(Map<String, Object> usageData) {
@@ -3466,11 +3611,15 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                     processed++;
                 }
             } catch (Exception e) {
-                log.error("提取任务追补失败, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.extract_billing_service_impl.107", task.getId()),
+                        e);
             }
         }
         if (processed > 0) {
-            log.info("提取任务追补扫描完成, total={}, processed={}", tasks.size(), processed);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.108", tasks.size(), processed));
         }
         return processed;
     }
@@ -3481,13 +3630,15 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
             snapshotJson = getBillingSnapshotJson(task, SNAPSHOT_STAGE_FROZEN);
         }
         if (snapshotJson == null) {
-            log.warn("提取追补跳过（无快照）, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.109", task.getId()));
             return false;
         }
         BillingSnapshot snapshot = JSONUtil.toBean(snapshotJson, BillingSnapshot.class);
         if (snapshot.getExtraChargeRequired() == null
                 || snapshot.getExtraChargeRequired().compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("提取追补跳过（快照缺少补扣信息）, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.110", task.getId()));
             return false;
         }
         BigDecimal extraRequired = snapshot.getExtraChargeRequired();
@@ -3515,14 +3666,14 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         int rows = extractTaskService.getBaseMapper().update(null, update);
 
         if (rows > 0) {
-            log.info(
-                    "[提取TOKEN追补] taskId={}, userId={}, extraRequired={}, totalCharged={}, fullyCharged={}, finalSettled={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.extract_billing_service_impl.111",
                     task.getId(),
                     task.getUserId(),
                     extraRequired,
                     totalCharged,
                     fullyCharged,
-                    finalSettled);
+                    finalSettled));
         }
         return rows > 0;
     }

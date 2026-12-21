@@ -21,7 +21,6 @@ dependencies {
     implementation libs.fastjson2
     implementation libs.hutool.all
     implementation libs.commons.lang3
-    implementation libs.weixin.java.mp
     implementation libs.aliyun.oss
     implementation libs.aliyun.sms
     implementation libs.tencent.cos

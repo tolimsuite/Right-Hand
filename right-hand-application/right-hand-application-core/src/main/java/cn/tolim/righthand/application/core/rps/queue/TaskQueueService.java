@@ -3,7 +3,6 @@ package cn.tolim.righthand.application.core.rps.queue;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.application.core.rps.dto.ExtractTaskMessage;
@@ -12,6 +11,7 @@ import cn.tolim.righthand.application.core.rps.service.IExtractBillingService.Re
 import cn.tolim.righthand.application.core.rps.sse.AssetExtractSseManager;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -121,9 +121,6 @@ public class TaskQueueService {
     @org.springframework.context.annotation.Lazy
     private QueueTaskFinalizer taskFinalizer;
 
-    @Autowired
-    private IWechatNotifyService wechatNotifyService;
-
     private final Map<String, TaskDispatchExecutor> executorByMode = new ConcurrentHashMap<>();
 
     private ScheduledExecutorService dispatchExecutor;
@@ -139,7 +136,7 @@ public class TaskQueueService {
             t.setDaemon(true);
             return t;
         });
-        log.info("任务排队调度执行器初始化完成");
+        log.info(Messages.get("log.application_core.rps.queue.task_queue_service.1"));
     }
 
     @PreDestroy
@@ -178,7 +175,7 @@ public class TaskQueueService {
                 exec.execute(this::runTick);
             }
         } catch (Exception e) {
-            log.debug("调度拍投递失败(忽略): {}", e.getMessage());
+            log.debug(Messages.get("log.application_core.rps.queue.task_queue_service.2", e.getMessage()));
         }
     }
 
@@ -189,7 +186,7 @@ public class TaskQueueService {
         try {
             dispatchTick();
         } catch (Exception e) {
-            log.error("调度拍执行异常", e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.3"), e);
         } finally {
             ticking.set(false);
         }
@@ -290,18 +287,21 @@ public class TaskQueueService {
         RLock lock = redissonClient.getLock(TaskQueueKeys.dispatchLockKey(taskId));
         try {
             if (!lock.tryLock(WORKER_CLAIM_LOCK_WAIT_SECONDS, TimeUnit.SECONDS)) {
-                log.info("worker领取未取得派发锁，等待重试: taskId={}", taskId);
-                throw new ServiceException("系统繁忙");
+                log.info(Messages.get("log.application_core.rps.queue.task_queue_service.4", taskId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.info("worker领取等待派发锁被中断: taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.5", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("worker领取派发锁异常: taskId={}", taskId, e);
-            throw new ServiceException("系统繁忙");
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.6", taskId), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
 
         try {
@@ -317,8 +317,8 @@ public class TaskQueueService {
             leaseManager.markActive(taskId);
             return true;
         } catch (Exception e) {
-            log.error("worker领取任务异常: taskId={}", taskId, e);
-            throw new ServiceException("领取任务失败");
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.7", taskId), e);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.task_queue_service.1"));
         } finally {
             releaseDispatchLock(taskId, lock);
         }
@@ -331,8 +331,9 @@ public class TaskQueueService {
         Long taskId = message.getTaskId();
         RLock lock = acquireMqConsumerDispatchLock(taskId);
         if (lock == null) {
-            log.info("MQ周期校验暂未获取派发锁: taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.8", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
         try {
             RightHandExtractTask task = extractTaskService.getOne(
@@ -351,7 +352,7 @@ public class TaskQueueService {
 
             QueuedTaskContext receipt = loadMqReceiptStrict(taskId);
             if (!matchesMqReceipt(message, task, receipt)) {
-                log.info("MQ消息与当前派发收据不匹配: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.queue.task_queue_service.9", taskId));
                 return null;
             }
 
@@ -376,8 +377,8 @@ public class TaskQueueService {
             Double waitingScore =
                     stringRedisTemplate.opsForZSet().score(TaskQueueKeys.WAIT_ZSET, String.valueOf(taskId));
             if (waitingScore != null) {
-                log.info("MQ旧消息尚无已派发收据，等待重投: taskId={}", taskId);
-                throw new ServiceException("派发未完成");
+                log.info(Messages.get("log.application_core.rps.queue.task_queue_service.10", taskId));
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.task_queue_service.2"));
             }
 
             if (StrUtil.isBlank(persistedToken)) {
@@ -393,8 +394,9 @@ public class TaskQueueService {
                 tokenUpdate.set(RightHandExtractTask::getBillingTraceId, generatedToken);
                 tokenUpdate.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                 if (extractTaskService.getBaseMapper().update(null, tokenUpdate) == 0) {
-                    log.info("MQ旧消息周期令牌补全竞争失败: taskId={}", taskId);
-                    throw new ServiceException("系统繁忙");
+                    log.info(Messages.get("log.application_core.rps.queue.task_queue_service.11", taskId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
                 }
                 persistedToken = generatedToken;
             }
@@ -404,13 +406,13 @@ public class TaskQueueService {
             stringRedisTemplate
                     .opsForValue()
                     .set(TaskQueueKeys.ctxKey(taskId), OBJECT_MAPPER.writeValueAsString(receipt));
-            log.info("MQ旧消息已补全派发周期令牌: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.12", taskId));
             return persistedToken;
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("MQ派发周期校验异常: taskId={}", taskId, e);
-            throw new ServiceException("收据校验失败");
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.13", taskId), e);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.task_queue_service.3"));
         } finally {
             releaseDispatchLock(taskId, lock);
         }
@@ -419,8 +421,8 @@ public class TaskQueueService {
     private QueuedTaskContext loadMqReceiptStrict(Long taskId) throws Exception {
         String json = stringRedisTemplate.opsForValue().get(TaskQueueKeys.ctxKey(taskId));
         if (StrUtil.isBlank(json)) {
-            log.error("MQ派发收据缺失: taskId={}", taskId);
-            throw new ServiceException("派发收据缺失");
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.14", taskId));
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.task_queue_service.4"));
         }
         return OBJECT_MAPPER.readValue(json, QueuedTaskContext.class);
     }
@@ -482,7 +484,7 @@ public class TaskQueueService {
                 waiting =
                         stringRedisTemplate.opsForZSet().score(TaskQueueKeys.WAIT_ZSET, String.valueOf(taskId)) != null;
             } catch (Exception e) {
-                log.warn("任务周期判活读取WAIT失败，保守视为存活: taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.15", taskId), e);
                 return true;
             }
 
@@ -527,7 +529,7 @@ public class TaskQueueService {
                         deliveredAt = acceptedAt;
                     }
                 } catch (Exception e) {
-                    log.warn("MQ派发收据时间读取失败，保守判活: taskId={}", taskId, e);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.16", taskId), e);
                     return true;
                 }
                 return deliveredAt > 0L && System.currentTimeMillis() - deliveredAt <= MQ_DELIVERY_RECEIPT_MAX_AGE_MS;
@@ -551,7 +553,11 @@ public class TaskQueueService {
                             try {
                                 ok = doEnqueueLocal(ctx, job);
                             } catch (Exception e) {
-                                log.error("afterCommit LOCAL延迟入队失败, taskId={}", ctx.getTaskId(), e);
+                                log.error(
+                                        Messages.get(
+                                                "log.application_core.rps.queue.task_queue_service.17",
+                                                ctx.getTaskId()),
+                                        e);
                                 ok = false;
                             }
                             if (!ok) {
@@ -599,7 +605,11 @@ public class TaskQueueService {
                             try {
                                 ok = doEnqueue(fctx);
                             } catch (Exception e) {
-                                log.error("afterCommit 延迟入队失败, taskId={}", fctx.getTaskId(), e);
+                                log.error(
+                                        Messages.get(
+                                                "log.application_core.rps.queue.task_queue_service.18",
+                                                fctx.getTaskId()),
+                                        e);
                                 ok = false;
                             }
                             if (!ok) {
@@ -651,7 +661,7 @@ public class TaskQueueService {
         upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, upd);
         if (rows == 0) {
-            log.warn("任务入队CAS失败(非PENDING), 跳过排队: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.19", taskId));
             return false;
         }
 
@@ -659,7 +669,7 @@ public class TaskQueueService {
             double score = computeScore(now, 0);
             writeQueueReceipt(ctx, score);
         } catch (Exception e) {
-            log.error("任务入队写Redis失败，回滚QUEUED→PENDING并清理痕迹, taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.20", taskId), e);
             clearQueueReceiptLockHeld(taskId, ctx.getDispatchToken(), false);
             LambdaUpdateWrapper<RightHandExtractTask> rb = Wrappers.lambdaUpdate();
             rb.eq(RightHandExtractTask::getId, taskId);
@@ -677,13 +687,14 @@ public class TaskQueueService {
         try {
             pushQueuedEventLockHeld(taskId);
         } catch (Exception e) {
-            log.warn("推送排队事件失败(不影响入队), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.21", taskId), e);
         }
-        log.info("任务已入队排队: taskId={}, userId={}, modelCode={}", taskId, ctx.getUserId(), ctx.getModelCode());
+        log.info(Messages.get(
+                "log.application_core.rps.queue.task_queue_service.22", taskId, ctx.getUserId(), ctx.getModelCode()));
         try {
             wakeup();
         } catch (Exception e) {
-            log.warn("唤醒调度失败(不影响入队), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.23", taskId), e);
         }
         return true;
     }
@@ -700,7 +711,7 @@ public class TaskQueueService {
                         .last("LIMIT 1"),
                 false);
         if (task == null || !STATUS_PENDING.equals(task.getStatus())) {
-            log.warn("派发周期令牌解析失败(任务非PENDING): taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.24", taskId));
             return false;
         }
 
@@ -743,7 +754,7 @@ public class TaskQueueService {
         }
 
         if (StrUtil.isNotBlank(requestedToken) && !Objects.equals(requestedToken, persistedToken)) {
-            log.warn("派发周期令牌不匹配，拒绝入队: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.25", taskId));
             return false;
         }
         ctx.setDispatchToken(persistedToken);
@@ -755,13 +766,13 @@ public class TaskQueueService {
             Long taskId = ctx.getTaskId();
             String dispatchToken = ctx.getDispatchToken();
             if (StrUtil.isBlank(dispatchToken)) {
-                log.error("LOCAL任务缺少派发周期令牌，拒绝执行: taskId={}", taskId);
+                log.error(Messages.get("log.application_core.rps.queue.task_queue_service.26", taskId));
                 return;
             }
 
             if (LOCAL_QUEUE_CLAIM_TASK_TYPES.contains(ctx.getTaskType())) {
                 if (!claimTaskForExecution(taskId, dispatchToken)) {
-                    log.info("LOCAL任务已取消、已领取或周期变化，跳过旧执行体: taskId={}", taskId);
+                    log.info(Messages.get("log.application_core.rps.queue.task_queue_service.27", taskId));
                     return;
                 }
             } else {
@@ -770,7 +781,7 @@ public class TaskQueueService {
                         .eq(RightHandExtractTask::getStatus, STATUS_PENDING)
                         .eq(RightHandExtractTask::getBillingTraceId, dispatchToken));
                 if (valid == null || valid == 0L) {
-                    log.info("LOCAL任务周期已变化，跳过旧执行体: taskId={}", taskId);
+                    log.info(Messages.get("log.application_core.rps.queue.task_queue_service.28", taskId));
                     return;
                 }
             }
@@ -800,7 +811,8 @@ public class TaskQueueService {
                         String.valueOf(score),
                         String.valueOf(ctx.getTaskId()));
                 if (!Objects.equals(written, 1L)) {
-                    throw new IllegalStateException("队列写入失败");
+                    throw new IllegalStateException(
+                            Messages.get("error.application_core.rps.queue.task_queue_service.5"));
                 }
                 return;
             } catch (Exception e) {
@@ -808,7 +820,7 @@ public class TaskQueueService {
                     throw e;
                 }
                 singleKeyReceiptMode.set(true);
-                log.info("Redis Cluster 已启用单 key 队列收据写入模式");
+                log.info(Messages.get("log.application_core.rps.queue.task_queue_service.29"));
             }
         }
 
@@ -821,12 +833,16 @@ public class TaskQueueService {
             try {
                 stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
             } catch (Exception cleanupError) {
-                log.warn("撤销等待集收据失败: taskId={}", ctx.getTaskId(), cleanupError);
+                log.warn(
+                        Messages.get("log.application_core.rps.queue.task_queue_service.30", ctx.getTaskId()),
+                        cleanupError);
             }
             try {
                 stringRedisTemplate.delete(ctxKey);
             } catch (Exception cleanupError) {
-                log.warn("撤销上下文收据失败: taskId={}", ctx.getTaskId(), cleanupError);
+                log.warn(
+                        Messages.get("log.application_core.rps.queue.task_queue_service.31", ctx.getTaskId()),
+                        cleanupError);
             }
             throw e;
         }
@@ -857,7 +873,7 @@ public class TaskQueueService {
                             24,
                             TimeUnit.HOURS);
         } catch (Exception e) {
-            log.warn("写派发接受收据失败，保留WAIT对账: taskId={}", ctx.getTaskId(), e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.32", ctx.getTaskId()), e);
         }
     }
 
@@ -869,7 +885,7 @@ public class TaskQueueService {
             String receipt = stringRedisTemplate.opsForValue().get(DISPATCH_ACCEPTED_PREFIX + taskId);
             return matchesAcceptedDispatchReceipt(receipt, dispatchToken);
         } catch (Exception e) {
-            log.warn("读派发接受收据失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.33", taskId), e);
             return false;
         }
     }
@@ -903,7 +919,7 @@ public class TaskQueueService {
             stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
             extractBillingService.confirmResumeBillingSubmission(ctx.getTaskId(), ctx.getDispatchToken());
         } catch (Exception e) {
-            log.warn("派发接受收据收尾失败: taskId={}", ctx.getTaskId(), e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.34", ctx.getTaskId()), e);
         }
         return true;
     }
@@ -915,7 +931,7 @@ public class TaskQueueService {
         Long taskId = ctx.getTaskId();
         RLock lock = acquireDispatchLock(taskId);
         if (lock == null) {
-            log.error("入队失败收口未取得派发锁，交由对账: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.35", taskId));
             return;
         }
         try {
@@ -939,7 +955,7 @@ public class TaskQueueService {
             }
         }
         if (StrUtil.isBlank(ctx.getDispatchToken())) {
-            log.error("入队失败收口缺少派发周期令牌，交由启动对账: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.36", taskId));
             return;
         }
         if (tryRollbackResumableVideoTask(taskId, ctx.getDispatchToken(), "入队失败")) {
@@ -953,28 +969,30 @@ public class TaskQueueService {
             upd.eq(RightHandExtractTask::getBillingTraceId, ctx.getDispatchToken());
             upd.set(RightHandExtractTask::getStatus, "FAILED");
             upd.set(RightHandExtractTask::getErrorMessage, "入队失败")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("入队失败"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(
+                                    Messages.get("error.application_core.rps.queue.task_queue_service.6")));
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             rows = extractTaskService.getBaseMapper().update(null, upd);
         } catch (Exception e) {
-            log.error("延迟入队失败兜底置FAILED异常，跳过外围清理(交由对账/自愈补偿), taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.37", taskId), e);
             return;
         }
         if (rows == 0) {
-            log.info("入队失败兜底跳过，任务状态已变化: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.38", taskId));
             return;
         }
         releaseSlotsLockHeld(taskId, ctx.getDispatchToken());
         try {
-            sseManager.sendError(taskId, "入队失败");
+            sseManager.sendError(taskId, Messages.get("error.application_core.rps.queue.task_queue_service.6"));
         } catch (Exception ignore) {
         }
-        wechatNotifyService.notifyTaskTerminal(taskId);
         if (taskFinalizer != null) {
             try {
                 taskFinalizer.onQueueTaskTerminated(taskId, ctx.getDispatchToken());
             } catch (Exception e) {
-                log.warn("入队失败业务收尾回调异常(忽略): taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.39", taskId), e);
             }
         }
     }
@@ -988,7 +1006,7 @@ public class TaskQueueService {
         try {
             return lock.tryLock() ? lock : null;
         } catch (Exception e) {
-            log.warn("抢派发锁异常, 跳过本任务, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.40", taskId), e);
             return null;
         }
     }
@@ -999,14 +1017,16 @@ public class TaskQueueService {
             return lock.tryLock(MQ_CONSUMER_DISPATCH_LOCK_WAIT_SECONDS, TimeUnit.SECONDS) ? lock : null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.info("MQ周期校验等待派发锁被中断: taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.41", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         } catch (Exception e) {
-            log.warn(
-                    "MQ周期校验获取派发锁异常: taskId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.task_queue_service.42",
                     taskId,
-                    e.getClass().getSimpleName());
-            throw new ServiceException("系统繁忙");
+                    e.getClass().getSimpleName()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
     }
 
@@ -1019,21 +1039,23 @@ public class TaskQueueService {
                 lock.unlock();
             }
         } catch (Exception e) {
-            log.debug("释放派发锁异常(忽略, watchdog 将收敛), taskId={}: {}", taskId, e.getMessage());
+            log.debug(Messages.get("log.application_core.rps.queue.task_queue_service.43", taskId, e.getMessage()));
         }
     }
 
     public void assertTaskDispatchLockHeld(Long taskId) {
         RLock lock = redissonClient.getLock(TaskQueueKeys.dispatchLockKey(taskId));
         if (!lock.isHeldByCurrentThread()) {
-            log.error("任务派发锁已失效: taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.44", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
     }
 
     public <T> T executeWithTaskDispatchLock(Long taskId, Supplier<T> action) {
         if (taskId == null || action == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         RLock lock = null;
         for (int i = 0; i < CANCEL_LOCK_TRY_TIMES && lock == null; i++) {
@@ -1048,8 +1070,9 @@ public class TaskQueueService {
             }
         }
         if (lock == null) {
-            log.info("续跑获取派发锁失败: taskId={}", taskId);
-            throw new ServiceException("系统繁忙");
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.45", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
 
         try {
@@ -1065,22 +1088,22 @@ public class TaskQueueService {
         try {
             reconcileStaleResumeBillings();
         } catch (Exception e) {
-            log.warn("恢复续跑派发异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.46"), e);
         }
         try {
             reconcileTerminalSlots();
         } catch (Exception e) {
-            log.warn("回收终态名额异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.47"), e);
         }
         try {
             reapDeadOwnerLocalTasks();
         } catch (Exception e) {
-            log.warn("回收owner失活LOCAL任务异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.48"), e);
         }
         try {
             drain();
         } catch (Exception e) {
-            log.warn("排队放行异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.49"), e);
         }
     }
 
@@ -1125,8 +1148,8 @@ public class TaskQueueService {
                 if (task == null || !STATUS_QUEUED.equals(task.getStatus())) {
                     continue;
                 }
-                log.warn("回收owner已失活的LOCAL排队任务: taskId={}, owner={}", taskId, owner);
-                failTaskAndRefund(ctx, "执行节点失效");
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.50", taskId, owner));
+                failTaskAndRefund(ctx, Messages.get("error.application_core.rps.queue.task_queue_service.7"));
             } finally {
                 releaseDispatchLock(taskId, dispatchLockToken);
             }
@@ -1223,7 +1246,7 @@ public class TaskQueueService {
                         false);
                 String status = (task == null) ? null : task.getStatus();
                 if (task != null && !Objects.equals(ctx.getDispatchToken(), task.getBillingTraceId())) {
-                    log.warn("清理跨周期队列收据: taskId={}", taskId);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.51", taskId));
                     clearQueueReceiptLockHeld(taskId, ctx.getDispatchToken(), true);
                     continue;
                 }
@@ -1243,7 +1266,11 @@ public class TaskQueueService {
                     cx.eq(RightHandExtractTask::getBillingTraceId, ctx.getDispatchToken());
                     cx.set(RightHandExtractTask::getStatus, "CANCELLED");
                     cx.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                            .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                            .set(
+                                    RightHandExtractTask::getErrorDetailJson,
+                                    TaskErrorSnapshot.fromMessage(
+                                            Messages.get(
+                                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
                     cx.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                     int cxRows = extractTaskService.getBaseMapper().update(null, cx);
                     if (cxRows > 0) {
@@ -1253,20 +1280,25 @@ public class TaskQueueService {
                                 extractBillingService.refundBilling(taskId, ctx.getUserId(), ctx.getDispatchToken());
                             }
                         } catch (Exception e) {
-                            log.error("取消请求退款异常, 需人工核对: taskId={}", taskId, e);
+                            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.52", taskId), e);
                         }
                         try {
-                            sseManager.sendCancelled(taskId, "用户取消");
+                            sseManager.sendCancelled(
+                                    taskId,
+                                    Messages.get(
+                                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                         } catch (Exception ignore) {
                         }
                         if (taskFinalizer != null) {
                             try {
                                 taskFinalizer.onQueueTaskTerminated(taskId, ctx.getDispatchToken());
                             } catch (Exception e) {
-                                log.warn("队列取消业务收尾回调异常(忽略): taskId={}", taskId, e);
+                                log.warn(
+                                        Messages.get("log.application_core.rps.queue.task_queue_service.53", taskId),
+                                        e);
                             }
                         }
-                        log.info("放行前命中取消请求，已在队列层取消: taskId={}", taskId);
+                        log.info(Messages.get("log.application_core.rps.queue.task_queue_service.54", taskId));
                     }
                     clearCancelRequested(taskId, ctx.getDispatchToken());
                     continue;
@@ -1282,7 +1314,8 @@ public class TaskQueueService {
                         boolean acceptedOrRunning = hasAcceptedDispatchReceipt(taskId, ctx.getDispatchToken())
                                 || leaseManager.isAlive(taskId);
                         if (ownerDead || (localJobLost && !acceptedOrRunning)) {
-                            failTaskAndRefund(ctx, "执行任务失效");
+                            failTaskAndRefund(
+                                    ctx, Messages.get("error.application_core.rps.queue.task_queue_service.8"));
                         }
                     }
                     continue;
@@ -1308,7 +1341,7 @@ public class TaskQueueService {
                 if (acq == 1L) {
                     boolean ok = admitAndDispatch(ctx, member);
                     if (!ok) {
-                        log.warn("任务放行派发失败: taskId={}", taskId);
+                        log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.55", taskId));
                     }
                 } else if (acq == -1L) {
                     break;
@@ -1334,12 +1367,12 @@ public class TaskQueueService {
             try {
                 slotManager.release(taskId, ctx.getUserId());
             } catch (Exception e) {
-                log.warn("放行CAS失败回滚名额异常(忽略), taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.56", taskId), e);
             }
             try {
                 stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
             } catch (Exception e) {
-                log.warn("放行CAS失败出等待集异常(忽略), taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.57", taskId), e);
             }
             return false;
         }
@@ -1352,13 +1385,15 @@ public class TaskQueueService {
 
         TaskDispatchExecutor exec = executors().get(ctx.getDispatchMode());
         if (exec == null) {
-            log.error("无对应派发执行器, dispatchMode={}, taskId={}", ctx.getDispatchMode(), taskId);
+            log.error(Messages.get(
+                    "log.application_core.rps.queue.task_queue_service.58", ctx.getDispatchMode(), taskId));
             rollbackDispatchFailure(ctx);
             return false;
         }
 
         if (exec.saturated()) {
-            log.warn("派发执行器已饱和，跳过本次放行直接回排(不推admitted): taskId={}, mode={}", taskId, ctx.getDispatchMode());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.task_queue_service.59", taskId, ctx.getDispatchMode()));
             requeueAfterRetryableReject(ctx, member);
             return false;
         }
@@ -1376,19 +1411,19 @@ public class TaskQueueService {
                 stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
                 extractBillingService.confirmResumeBillingSubmission(taskId, ctx.getDispatchToken());
             } catch (Exception e) {
-                log.warn("派发成功后出等待集异常(保留WAIT供幂等对账), taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.60", taskId), e);
             }
         } catch (TaskDispatchRetryableException retry) {
-            log.warn("任务派发暂不可用，撤销放行并重新入队等待下一拍: taskId={}, 原因={}", taskId, retry.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.61", taskId, retry.getMessage()));
             requeueAfterRetryableReject(ctx, member);
             return false;
         } catch (Exception e) {
-            log.error("派发执行异常, taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.62", taskId), e);
             rollbackDispatchFailure(ctx);
             return false;
         }
 
-        log.info("任务放行成功: taskId={}, mode={}", taskId, ctx.getDispatchMode());
+        log.info(Messages.get("log.application_core.rps.queue.task_queue_service.63", taskId, ctx.getDispatchMode()));
         return true;
     }
 
@@ -1453,38 +1488,38 @@ public class TaskQueueService {
                 stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
                 extractBillingService.confirmResumeBillingSubmission(taskId, ctx.getDispatchToken());
             } catch (Exception receiptEx) {
-                log.warn("PENDING重派已接受但收据收尾失败: taskId={}", taskId, receiptEx);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.64", taskId), receiptEx);
             }
-            log.info("PENDING派发中间态已按周期令牌恢复: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.65", taskId));
             return true;
         } catch (TaskDispatchRetryableException e) {
             slotManager.release(taskId, ctx.getUserId());
             leaseManager.release(taskId);
-            log.info("PENDING重派暂不可用，保留WAIT重试: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.66", taskId));
             return false;
         } catch (Exception e) {
             slotManager.release(taskId, ctx.getUserId());
             leaseManager.release(taskId);
-            log.warn("PENDING重派异常，保留WAIT重试: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.67", taskId), e);
             return false;
         }
     }
 
     private void rollbackDispatchFailure(QueuedTaskContext ctx) {
-        failTaskAndRefund(ctx, "任务派发失败");
+        failTaskAndRefund(ctx, Messages.get("error.application_core.rps.queue.task_queue_service.9"));
     }
 
     private void failTaskAndRefund(QueuedTaskContext ctx, String errorMessage) {
         Long taskId = ctx.getTaskId();
         if (StrUtil.isBlank(ctx.getDispatchToken())) {
-            log.error("任务失败收口缺少派发周期令牌，拒绝跨周期修改: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.68", taskId));
             return;
         }
         if (StrUtil.isNotBlank(ctx.getDispatchToken())
                 && extractBillingService.hasActiveResumeBilling(taskId, ctx.getDispatchToken())
                 && extractBillingService.rollbackResumeAfterQueueFailure(taskId, ctx.getUserId())) {
             finishResumeRollbackResources(taskId, ctx.getDispatchToken());
-            log.warn("续跑派发失败已恢复原任务: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.69", taskId));
             return;
         }
         if (tryRollbackResumableVideoTask(taskId, ctx.getDispatchToken(), errorMessage)) {
@@ -1502,11 +1537,11 @@ public class TaskQueueService {
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             rows = extractTaskService.getBaseMapper().update(null, upd);
         } catch (Exception e) {
-            log.error("任务置 FAILED 异常，跳过退款与清理(交由对账/自愈补偿), taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.70", taskId), e);
             return;
         }
         if (rows == 0) {
-            log.info("失败收口跳过，任务状态已变化: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.71", taskId));
             return;
         }
         try {
@@ -1514,19 +1549,18 @@ public class TaskQueueService {
                 extractBillingService.refundBilling(taskId, ctx.getUserId(), ctx.getDispatchToken());
             }
         } catch (Exception e) {
-            log.error("失败退款异常, 需人工核对, taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.72", taskId), e);
         }
         releaseSlots(taskId, ctx.getDispatchToken());
         try {
             sseManager.sendError(taskId, errorMessage);
         } catch (Exception ignore) {
         }
-        wechatNotifyService.notifyTaskTerminal(taskId);
         if (taskFinalizer != null) {
             try {
                 taskFinalizer.onQueueTaskTerminated(taskId, ctx.getDispatchToken());
             } catch (Exception e) {
-                log.warn("失败收口业务收尾回调异常(忽略): taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.73", taskId), e);
             }
         }
     }
@@ -1567,7 +1601,10 @@ public class TaskQueueService {
                 upd.set(RightHandExtractTask::getTotalCount, priorTotalCount);
             }
             upd.set(RightHandExtractTask::getErrorMessage, "续生提交失败，可重试")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("续生提交失败，可重试"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(
+                                    Messages.get("error.application_core.rps.queue.task_queue_service.10")));
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             int rows = extractTaskService.getBaseMapper().update(null, upd);
             if (rows == 0) {
@@ -1578,7 +1615,7 @@ public class TaskQueueService {
                 try {
                     taskFinalizer.onQueueTaskTerminated(taskId, dispatchToken);
                 } catch (Exception e) {
-                    log.warn("视频续生回滚业务收尾回调异常(忽略): taskId={}", taskId, e);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.74", taskId), e);
                 }
             }
             try {
@@ -1591,15 +1628,15 @@ public class TaskQueueService {
                         data = null;
                     }
                 }
-                sseManager.sendPartialFailed(taskId, data, "续生提交失败，可重试");
+                sseManager.sendPartialFailed(
+                        taskId, data, Messages.get("error.application_core.rps.queue.task_queue_service.10"));
             } catch (Exception e) {
-                log.warn("视频续生回滚 SSE 推送异常(忽略): taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.75", taskId), e);
             }
-            wechatNotifyService.notifyTaskTerminal(taskId);
-            log.warn("视频续生任务入队/派发失败，回滚 PARTIAL_FAILED 保留续生入口: taskId={}, err={}", taskId, errorMessage);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.76", taskId, errorMessage));
             return true;
         } catch (Exception e) {
-            log.error("视频续生回滚 PARTIAL_FAILED 异常，回退默认失败处理: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.77", taskId), e);
             return false;
         }
     }
@@ -1613,7 +1650,7 @@ public class TaskQueueService {
         try {
             stringRedisTemplate.opsForZSet().add(TaskQueueKeys.WAIT_ZSET, member, computeScore(enqueueMillis, 0));
         } catch (Exception e) {
-            log.error("可重试回退-重新入队失败(Redis异常)，按派发失败收口: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.78", taskId), e);
             rollbackDispatchFailure(ctx);
             return;
         }
@@ -1628,7 +1665,7 @@ public class TaskQueueService {
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             rows = extractTaskService.getBaseMapper().update(null, upd);
         } catch (Exception e) {
-            log.error("可重试回退-回写QUEUED失败(DB异常)，撤回入队并按派发失败收口: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_queue_service.79", taskId), e);
             try {
                 stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, member);
             } catch (Exception ignore) {
@@ -1637,7 +1674,7 @@ public class TaskQueueService {
             return;
         }
         if (rows == 0) {
-            log.warn("可重试回退时任务已非PENDING, 撤回入队并放弃重排: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.80", taskId));
             clearQueueReceiptLockHeld(taskId, ctx.getDispatchToken(), false);
             return;
         }
@@ -1645,13 +1682,13 @@ public class TaskQueueService {
         try {
             pushQueuedEventLockHeld(taskId);
         } catch (Exception e) {
-            log.warn("可重试回退推送排队事件失败(忽略, 由本拍 refresh 自愈), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.81", taskId), e);
         }
     }
 
     public void releaseSlots(Long taskId, String dispatchToken) {
         if (taskId == null || StrUtil.isBlank(dispatchToken)) {
-            log.warn("释放任务资源缺少派发周期，保守跳过: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.82", taskId));
             return;
         }
         RLock lock = null;
@@ -1667,7 +1704,7 @@ public class TaskQueueService {
             }
         }
         if (lock == null) {
-            log.warn("释放任务资源未取得派发锁，交由终态对账: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.83", taskId));
             return;
         }
         try {
@@ -1690,12 +1727,12 @@ public class TaskQueueService {
                             .last("LIMIT 1"),
                     false);
         } catch (Exception e) {
-            log.warn("释放名额时查询任务失败，保守跳过: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.84", taskId), e);
             return;
         }
 
         if (task != null && !TERMINAL_STATUS.contains(task.getStatus())) {
-            log.info("跳过活动周期资源释放: taskId={}, status={}", taskId, task.getStatus());
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.85", taskId, task.getStatus()));
             return;
         }
 
@@ -1703,17 +1740,17 @@ public class TaskQueueService {
         String ctxToken = ctx == null ? null : ctx.getDispatchToken();
         String expectedToken = dispatchToken;
         if (StrUtil.isBlank(expectedToken)) {
-            log.warn("锁内释放任务资源缺少派发周期，保守跳过: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.86", taskId));
             return;
         }
         boolean dbMatches = expectedToken != null && Objects.equals(expectedToken, dbToken);
         boolean ctxMatches = expectedToken != null && Objects.equals(expectedToken, ctxToken);
         if (expectedToken != null && ctx != null && !ctxMatches) {
-            log.info("跳过跨周期队列上下文释放: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.87", taskId));
             return;
         }
         if (expectedToken != null && !dbMatches && !ctxMatches) {
-            log.info("跳过跨周期资源释放: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.88", taskId));
             return;
         }
 
@@ -1723,23 +1760,23 @@ public class TaskQueueService {
         try {
             slotManager.release(taskId, userId);
         } catch (Exception e) {
-            log.warn("释放并发名额异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.89", taskId), e);
         }
         try {
             leaseManager.release(taskId);
         } catch (Exception e) {
-            log.warn("释放执行租约异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.90", taskId), e);
         }
         clearQueueReceiptLockHeld(taskId, expectedToken, true);
         try {
             stringRedisTemplate.delete(LEGACY_MQ_RECEIPT_PREFIX + taskId);
         } catch (Exception e) {
-            log.warn("清旧MQ收据标记异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.91", taskId), e);
         }
         try {
             stringRedisTemplate.delete(DISPATCH_ACCEPTED_PREFIX + taskId);
         } catch (Exception e) {
-            log.warn("清派发接受收据异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.92", taskId), e);
         }
         try {
             wakeup();
@@ -1749,29 +1786,29 @@ public class TaskQueueService {
 
     private boolean clearQueueReceiptLockHeld(Long taskId, String dispatchToken, boolean removeLocalJob) {
         if (taskId == null || StrUtil.isBlank(dispatchToken)) {
-            log.warn("清理队列收据缺少派发周期，保守跳过: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.93", taskId));
             return false;
         }
         QueuedTaskContext current = loadCtx(taskId);
         if (current != null && !Objects.equals(dispatchToken, current.getDispatchToken())) {
-            log.info("跳过跨周期队列收据清理: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.94", taskId));
             return false;
         }
         try {
             stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.WAIT_ZSET, String.valueOf(taskId));
         } catch (Exception e) {
-            log.warn("出等待集异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.95", taskId), e);
         }
         try {
             stringRedisTemplate.delete(TaskQueueKeys.ctxKey(taskId));
         } catch (Exception e) {
-            log.warn("清排队上下文异常(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.96", taskId), e);
         }
         if (removeLocalJob) {
             try {
                 localJobRegistry.remove(taskId, dispatchToken);
             } catch (Exception e) {
-                log.warn("清本地执行体异常(忽略), taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.97", taskId), e);
             }
         }
         return true;
@@ -1799,7 +1836,7 @@ public class TaskQueueService {
         }
         if (dispatchLockToken == null) {
             markCancelRequested(taskId);
-            log.info("取消抢派发锁失败，已打取消请求标记 + 交 cancel flag 兜底: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.98", taskId));
             return false;
         }
         try {
@@ -1824,7 +1861,11 @@ public class TaskQueueService {
             upd.eq(RightHandExtractTask::getBillingTraceId, expectedTraceId);
             upd.set(RightHandExtractTask::getStatus, "CANCELLED");
             upd.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(
+                                    Messages.get(
+                                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             int rows = extractTaskService.getBaseMapper().update(null, upd);
             if (rows == 0) {
@@ -1832,7 +1873,7 @@ public class TaskQueueService {
             }
             releaseSlotsLockHeld(taskId, expectedTraceId);
             clearCancelRequested(taskId, expectedTraceId);
-            log.info("队列任务已原子取消: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.task_queue_service.99", taskId));
             return true;
         } finally {
             releaseDispatchLock(taskId, dispatchLockToken);
@@ -1864,7 +1905,7 @@ public class TaskQueueService {
                     }
                 }
             } catch (Exception e) {
-                log.error("续跑持久化恢复失败: taskId={}", taskId, e);
+                log.error(Messages.get("log.application_core.rps.queue.task_queue_service.100", taskId), e);
             } finally {
                 releaseDispatchLock(taskId, lock);
             }
@@ -1917,7 +1958,7 @@ public class TaskQueueService {
         try {
             waiting = stringRedisTemplate.opsForZSet().score(TaskQueueKeys.WAIT_ZSET, String.valueOf(taskId)) != null;
         } catch (Exception e) {
-            log.warn("续跑派发对账读取WAIT失败，保留INTENT重试: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.101", taskId), e);
             return;
         }
 
@@ -1933,7 +1974,7 @@ public class TaskQueueService {
                 writeQueueReceipt(queuedContext, computeScore(enqueueMillis, 0));
                 wakeup();
             } catch (Exception e) {
-                log.warn("续跑队列收据修复失败，保留INTENT重试: taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.102", taskId), e);
             }
             return;
         }
@@ -1958,7 +1999,7 @@ public class TaskQueueService {
                 writeQueueReceipt(queuedContext, computeScore(enqueueMillis, 0));
                 redispatchPending(queuedContext, String.valueOf(taskId), context);
             } catch (Exception e) {
-                log.warn("续跑MQ重建派发失败，保留INTENT: taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.103", taskId), e);
             }
             return;
         }
@@ -1983,7 +2024,7 @@ public class TaskQueueService {
                         rollbackUnrecoverableResumeDispatch(recovery);
                     }
                 } catch (Exception e) {
-                    log.warn("续跑LOCAL重派收据写入失败，保留INTENT: taskId={}", taskId, e);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.104", taskId), e);
                 }
                 return;
             }
@@ -2069,7 +2110,7 @@ public class TaskQueueService {
             try {
                 taskFinalizer.onQueueTaskTerminated(taskId, resumeTraceId);
             } catch (Exception e) {
-                log.warn("续跑恢复业务收尾异常(忽略): taskId={}", taskId, e);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.105", taskId), e);
             }
         }
     }
@@ -2084,14 +2125,14 @@ public class TaskQueueService {
                     false);
             String dispatchToken = task == null ? null : task.getBillingTraceId();
             if (StrUtil.isBlank(dispatchToken)) {
-                log.warn("取消请求缺少派发周期，保守跳过: taskId={}", taskId);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.106", taskId));
                 return;
             }
             stringRedisTemplate
                     .opsForValue()
                     .set(TaskQueueKeys.cancelReqKey(taskId), dispatchToken, 30, TimeUnit.MINUTES);
         } catch (Exception e) {
-            log.warn("打取消请求标记失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.107", taskId), e);
         }
     }
 
@@ -2117,7 +2158,7 @@ public class TaskQueueService {
                     List.of(TaskQueueKeys.cancelReqKey(taskId)),
                     dispatchToken);
         } catch (Exception e) {
-            log.warn("按周期清除取消请求异常: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.108", taskId), e);
         }
     }
 
@@ -2152,7 +2193,7 @@ public class TaskQueueService {
 
     public void clearLease(Long taskId, String expectedDispatchToken) {
         if (taskId == null || StrUtil.isBlank(expectedDispatchToken)) {
-            log.warn("清理执行租约缺少派发周期，保守跳过: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.109", taskId));
             return;
         }
         executeWithTaskDispatchLock(taskId, () -> {
@@ -2170,7 +2211,7 @@ public class TaskQueueService {
                     || !(STATUS_PROCESSING.equals(current.getStatus())
                             || STATUS_FINALIZING.equals(current.getStatus())
                             || STATUS_RECOVERING.equals(current.getStatus()))) {
-                log.info("清理执行租约跳过，任务周期/状态已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.queue.task_queue_service.110", taskId));
                 return Boolean.FALSE;
             }
             leaseManager.release(taskId);
@@ -2187,7 +2228,7 @@ public class TaskQueueService {
             Long n = stringRedisTemplate.delete(keys);
             return n == null ? 0L : n;
         } catch (Exception e) {
-            log.warn("清空执行租约异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.111"), e);
             return 0L;
         }
     }
@@ -2200,7 +2241,7 @@ public class TaskQueueService {
             }
             return OBJECT_MAPPER.readValue(json, QueuedTaskContext.class);
         } catch (Exception e) {
-            log.warn("读取排队上下文失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.112", taskId), e);
             return null;
         }
     }
@@ -2224,12 +2265,12 @@ public class TaskQueueService {
                 return null;
             }
             if (StrUtil.isBlank(t.getBillingTraceId())) {
-                log.warn("排队上下文重建失败(缺少派发周期令牌): taskId={}", taskId);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.113", taskId));
                 return null;
             }
             String taskType = t.getTaskType();
             if (taskType == null || !MQ_CONSUMER_TASK_TYPES.contains(taskType)) {
-                log.warn("排队上下文丢失且非MQ可处理类型, 放弃重建(交由回收): taskId={}, taskType={}", taskId, taskType);
+                log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.114", taskId, taskType));
                 return null;
             }
             QueuedTaskContext ctx = QueuedTaskContext.builder()
@@ -2246,7 +2287,7 @@ public class TaskQueueService {
             stringRedisTemplate.opsForValue().set(TaskQueueKeys.ctxKey(taskId), OBJECT_MAPPER.writeValueAsString(ctx));
             return ctx;
         } catch (Exception e) {
-            log.warn("重建排队上下文失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.115", taskId), e);
             return null;
         }
     }
@@ -2259,7 +2300,7 @@ public class TaskQueueService {
         try {
             sendQueuedIfStillQueued(taskId);
         } catch (Exception e) {
-            log.warn("推送排队事件失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.116", taskId), e);
         } finally {
             releaseDispatchLock(taskId, dispatchLockToken);
         }
@@ -2269,7 +2310,7 @@ public class TaskQueueService {
         try {
             sendQueuedIfStillQueued(taskId);
         } catch (Exception e) {
-            log.warn("推送排队事件(持锁)失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.117", taskId), e);
         }
     }
 
@@ -2343,7 +2384,7 @@ public class TaskQueueService {
                 }
             }
         } catch (Exception e) {
-            log.warn("刷新排队位次异常", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.118"), e);
         }
     }
 

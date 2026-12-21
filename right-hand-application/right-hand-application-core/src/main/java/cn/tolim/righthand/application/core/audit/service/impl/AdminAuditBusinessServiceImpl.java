@@ -34,6 +34,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -90,9 +91,6 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
 
     @Autowired
     private IMediaOssCleanupService mediaOssCleanupService;
-
-    @Autowired
-    private cn.tolim.righthand.application.core.notify.service.IWechatNotifyService wechatNotifyService;
 
     @Autowired
     private ISysUserService sysUserService;
@@ -193,21 +191,28 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
         boolean pass = Boolean.TRUE.equals(request.getPass());
         String reason = request.getReason();
         if (!pass && StrUtil.isBlank(reason)) {
-            log.info("审核项目失败，驳回原因为空: projectId={}", request.getId());
-            throw new ServiceException("请填写原因");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.1", request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.1"));
         }
         RightHandComicProject project =
                 rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
                         .eq(RightHandComicProject::getId, request.getId())
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (project == null) {
-            log.info("审核项目失败，项目不存在: projectId={}", request.getId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.2", request.getId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         Integer beforeStatus = project.getStatus();
         if (!Objects.equals(beforeStatus, ProjectStatusEnum.AUDITING.getValue())) {
-            log.info("审核项目失败，非审核中状态: projectId={}, status={}", request.getId(), beforeStatus);
-            throw new ServiceException("非审核状态");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.3",
+                    request.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.2"));
         }
         boolean metadataChanged = hasPendingProjectMetadata(project);
         Integer afterStatus =
@@ -220,7 +225,8 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                         MOVIE_EPISODE_ID,
                         metadataChanged)) {
             afterStatus = ProjectStatusEnum.AUDIT_PASSED.getValue();
-            log.info("重审驳回保护生效，项目状态保持已过审(线上旧版本继续展示), projectId={}", request.getId());
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.4", request.getId()));
         }
         Date now = DateUtils.getNowDate();
         boolean autoPublished = pass && !Objects.equals(IS_PUBLIC_YES, project.getIsPublic());
@@ -253,8 +259,12 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
         }
         boolean updated = rightHandComicProjectService.update(updateWrapper);
         if (!updated) {
-            log.info("审核项目失败，状态已变化: projectId={}, beforeStatus={}", request.getId(), beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.5",
+                    request.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         if (pass && PROJECT_TYPE_MOVIE.equals(project.getProjectType())) {
             promotePendingVideo(request.getId(), MOVIE_EPISODE_ID, operator);
@@ -284,46 +294,43 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                     reason,
                     operator);
         }
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.PROJECT.getValue(),
-                request.getId(),
-                pass
-                        ? cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_PASSED
-                        : cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_REJECTED,
-                reason);
-        if (autoPublished) {
-            wechatNotifyService.notifyContentAudit(
-                    AuditTargetTypeEnum.PROJECT.getValue(),
-                    request.getId(),
-                    cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_PUBLISHED,
-                    null);
-        }
     }
 
     private void assertProjectReviewContent(RightHandComicProject project) {
         if (StrUtil.isBlank(effectiveProjectDesc(project))) {
-            log.info("审核通过失败，项目描述缺失: projectId={}", project.getId());
-            throw new ServiceException("请填写项目描述");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.6", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.4"));
         }
         if (StrUtil.isBlank(effectiveProjectCoverUrl(project))) {
-            log.info("审核通过失败，项目封面缺失: projectId={}", project.getId());
-            throw new ServiceException("请上传封面图");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.7", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.5"));
         }
         if (!mediaUrlResolver.isSiteImageUrl(effectiveProjectCoverUrl(project))) {
-            log.info("审核通过失败，项目封面地址无效: projectId={}", project.getId());
-            throw new ServiceException("封面图地址无效");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.8", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.6"));
         }
         if (PROJECT_TYPE_MOVIE.equals(project.getProjectType())) {
             RightHandEpisodeEditor editor = getEditor(project.getId(), MOVIE_EPISODE_ID);
             if (!hasPlayableVideo(editor)) {
-                log.info("审核通过失败，电影成片未就绪: projectId={}", project.getId());
-                throw new ServiceException("成片未就绪");
+                log.info(Messages.get(
+                        "log.application_core.audit.service.impl.admin_audit_business_service_impl.9",
+                        project.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.7"));
             }
             return;
         }
         if (!hasApprovedEpisodeForProject(project.getId())) {
-            log.info("审核通过失败，项目无过审剧集: projectId={}", project.getId());
-            throw new ServiceException("暂无过审剧集");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.10", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.8"));
         }
     }
 
@@ -359,21 +366,29 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
         boolean pass = Boolean.TRUE.equals(request.getPass());
         String reason = request.getReason();
         if (!pass && StrUtil.isBlank(reason)) {
-            log.info("审核剧集失败，驳回原因为空: episodeId={}", request.getId());
-            throw new ServiceException("请填写原因");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.11", request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.1"));
         }
         RightHandComicEpisode episode =
                 rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
                         .eq(RightHandComicEpisode::getId, request.getId())
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL));
         if (episode == null) {
-            log.info("审核剧集失败，剧集不存在: episodeId={}", request.getId());
-            throw new ServiceException("剧集不存在");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.12", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
         }
         Integer beforeStatus = episode.getStatus();
         if (!Objects.equals(beforeStatus, EpisodeStatusEnum.AUDITING.getValue())) {
-            log.info("审核剧集失败，非审核中状态: episodeId={}, status={}", request.getId(), beforeStatus);
-            throw new ServiceException("非审核状态");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.13",
+                    request.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.2"));
         }
         boolean metadataChanged = hasPendingEpisodeMetadata(episode);
         Integer afterStatus =
@@ -386,7 +401,8 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                         request.getId(),
                         metadataChanged)) {
             afterStatus = EpisodeStatusEnum.AUDIT_PASSED.getValue();
-            log.info("重审驳回保护生效，剧集状态保持已过审(旧片继续展示), episodeId={}", request.getId());
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.14", request.getId()));
         }
         LambdaUpdateWrapper<RightHandComicEpisode> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandComicEpisode::getId, request.getId());
@@ -408,8 +424,12 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
         }
         boolean updated = rightHandComicEpisodeService.update(updateWrapper);
         if (!updated) {
-            log.info("审核剧集失败，状态已变化: episodeId={}, beforeStatus={}", request.getId(), beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.15",
+                    request.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         if (pass) {
             promotePendingVideo(episode.getProjectId(), request.getId(), operator);
@@ -424,13 +444,6 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                 afterStatus,
                 reason,
                 operator);
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.EPISODE.getValue(),
-                request.getId(),
-                pass
-                        ? cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_PASSED
-                        : cn.tolim.righthand.application.core.notify.service.IWechatNotifyService.AUDIT_EVENT_REJECTED,
-                reason);
     }
 
     private boolean isReauditOfPassedContent(
@@ -454,7 +467,12 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                     .eq(RightHandComicAuditRecord::getAction, AuditActionEnum.PASS.getValue()));
             return passedCount > 0;
         } catch (Exception ex) {
-            log.error("重审判定异常, targetType={}, targetId={}", targetType, targetId, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.audit.service.impl.admin_audit_business_service_impl.16",
+                            targetType,
+                            targetId),
+                    ex);
             return false;
         }
     }
@@ -488,20 +506,34 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
             update.set(RightHandEpisodeEditor::getUpdateBy, operator);
             update.set(RightHandEpisodeEditor::getUpdateTime, DateUtils.getNowDate());
             rightHandEpisodeEditorService.update(update);
-            log.info("审核通过待审新片转正, editorId={}, projectId={}, episodeId={}", editor.getId(), projectId, episodeId);
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.17",
+                    editor.getId(),
+                    projectId,
+                    episodeId));
             if (StrUtil.isNotBlank(oldVideoUrl) && !Objects.equals(oldVideoUrl, newVideoUrl)) {
                 long refCount = rightHandGenRecordService.count(Wrappers.<RightHandGenRecord>lambdaQuery()
                         .eq(RightHandGenRecord::getFileUrl, oldVideoUrl)
                         .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL));
                 if (refCount > 0) {
-                    log.info("旧成片仍被生成记录引用,跳过文件删除, url={}, refCount={}", oldVideoUrl, refCount);
+                    log.info(Messages.get(
+                            "log.application_core.audit.service.impl.admin_audit_business_service_impl.18",
+                            oldVideoUrl,
+                            refCount));
                 } else {
                     mediaOssCleanupService.cleanupFiles(Collections.singletonList(oldVideoUrl));
-                    log.info("旧成片文件已登记回收, url={}", oldVideoUrl);
+                    log.info(Messages.get(
+                            "log.application_core.audit.service.impl.admin_audit_business_service_impl.19",
+                            oldVideoUrl));
                 }
             }
         } catch (Exception ex) {
-            log.error("待审新片转正异常, projectId={}, episodeId={}", projectId, episodeId, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.audit.service.impl.admin_audit_business_service_impl.20",
+                            projectId,
+                            episodeId),
+                    ex);
         }
     }
 
@@ -536,8 +568,9 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                         .eq(RightHandComicProject::getId, request.getId())
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (project == null) {
-            log.info("查询项目审核详情失败，项目不存在: projectId={}", request.getId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.21", request.getId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         boolean metadataChanged = hasPendingProjectMetadata(project);
         return AuditProjectDetailVO.builder()
@@ -575,8 +608,10 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                         .eq(RightHandComicProject::getId, request.getId())
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (project == null) {
-            log.info("查询电影审核详情失败，项目不存在: projectId={}", request.getId());
-            throw new ServiceException("电影不存在");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.22", request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.9"));
         }
         boolean metadataChanged = hasPendingProjectMetadata(project);
         RightHandEpisodeEditor editor = getEditor(request.getId(), MOVIE_EPISODE_ID);
@@ -620,8 +655,10 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                         .eq(RightHandComicEpisode::getId, request.getId())
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL));
         if (episode == null) {
-            log.info("查询剧集审核详情失败，剧集不存在: episodeId={}", request.getId());
-            throw new ServiceException("剧集不存在");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.23", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
         }
         RightHandComicProject project =
                 rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
@@ -677,18 +714,24 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
 
     private void assertEpisodeReviewContent(RightHandComicEpisode episode) {
         if (StrUtil.isBlank(effectiveEpisodeDesc(episode))) {
-            log.info("审核通过失败，单集描述缺失: episodeId={}", episode.getId());
-            throw new ServiceException("请填写剧集描述");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.24", episode.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.10"));
         }
         if (StrUtil.isNotBlank(effectiveEpisodeCoverUrl(episode))
                 && !mediaUrlResolver.isSiteImageUrl(effectiveEpisodeCoverUrl(episode))) {
-            log.info("审核通过失败，单集封面地址无效: episodeId={}", episode.getId());
-            throw new ServiceException("封面图地址无效");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.25", episode.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.6"));
         }
         RightHandEpisodeEditor editor = getEditor(episode.getProjectId(), episode.getId());
         if (!hasPlayableVideo(editor)) {
-            log.info("审核通过失败，剧集成片未就绪: episodeId={}", episode.getId());
-            throw new ServiceException("成片未就绪");
+            log.info(Messages.get(
+                    "log.application_core.audit.service.impl.admin_audit_business_service_impl.26", episode.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.7"));
         }
     }
 

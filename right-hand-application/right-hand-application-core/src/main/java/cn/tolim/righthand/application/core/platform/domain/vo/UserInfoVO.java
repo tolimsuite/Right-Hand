@@ -37,6 +37,4 @@ public class UserInfoVO {
     private Date memberExpireTime;
 
     private BigDecimal totalConsumption;
-
-    private Boolean wechatNotifyEnabled;
 }

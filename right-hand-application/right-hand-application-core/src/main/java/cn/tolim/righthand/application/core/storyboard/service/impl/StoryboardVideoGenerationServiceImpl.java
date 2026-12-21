@@ -32,7 +32,6 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
 import cn.tolim.righthand.application.core.media.util.ReferenceVideoTiming;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
 import cn.tolim.righthand.application.core.model.vo.AiModelVO;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicEpisode;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
@@ -81,6 +80,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.image.ManagedImageResourceValidator;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -303,9 +303,6 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     private IRightHandComicProjectService rightHandComicProjectService;
 
     @Autowired
-    private IWechatNotifyService wechatNotifyService;
-
-    @Autowired
     private cn.tolim.righthand.application.core.billing.service.IAccountUpdateService accountUpdateService;
 
     @Override
@@ -330,14 +327,14 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         int perShotCount = single ? clampCount(request.getCount()) : 1;
 
-        log.info(
-                "分镜图生视频(多参方向)入口: userId={}, shotCount={}, single={}, perShotCount={}, modelName={}, hasInputPrompt={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1",
                 userId,
                 ids.size(),
                 single,
                 perShotCount,
                 request.getModelName(),
-                StrUtil.isNotBlank(request.getVideoPrompt()));
+                StrUtil.isNotBlank(request.getVideoPrompt())));
 
         String creationMode = resolveCreationModeForBatch(ids, userId);
         String funcCode = CreationModeEnum.PRO.getValue().equals(creationMode)
@@ -439,7 +436,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         AiModelConfigVo modelConfig =
                 requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_IMAGE, "image_to_video");
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         int perShotCount = single ? clampCount(request.getCount()) : 1;
         return quotePreparedVideoBatch(
@@ -467,7 +465,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         AiModelConfigVo modelConfig =
                 requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_IMAGE, "image_to_video");
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         int perShotCount = single ? clampCount(request.getCount()) : 1;
         return quotePreparedVideoBatch(
@@ -493,11 +492,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         String creationMode = resolveCreationModeForBatch(ids, userId);
         if (!CreationModeEnum.AUTO_GRID.getValue().equals(creationMode)) {
-            throw new ServiceException("仅宫格模式可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.2"));
         }
         AiModelConfigVo modelConfig = requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_GRID);
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         int perShotCount = single ? clampCount(request.getCount()) : 1;
         StoryboardVideoFromImageGenerateRequest imageRequest = new StoryboardVideoFromImageGenerateRequest();
@@ -530,11 +531,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         String creationMode = resolveCreationModeForBatch(ids, userId);
         if (!CreationModeEnum.AUTO_GRID.getValue().equals(creationMode)) {
-            throw new ServiceException("仅宫格模式可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.2"));
         }
         AiModelConfigVo modelConfig = requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_GRID);
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         int perShotCount = single ? clampCount(request.getCount()) : 1;
         StoryboardVideoFromImageGenerateRequest imageRequest = new StoryboardVideoFromImageGenerateRequest();
@@ -566,7 +569,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         AiModelConfigVo modelConfig =
                 requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_EDGE, "start_end_to_video");
         if (!Boolean.TRUE.equals(modelConfig.getSupportsLastFrame())) {
-            throw new ServiceException("不支持尾帧");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.3"));
         }
         Map<Long, EdgeResolved> edgeMap = buildEdgeResolvedMap(request);
         int perShotCount = single ? clampCount(request.getCount()) : 1;
@@ -734,7 +738,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             modelConfig = aiModelConfigService.selectForBusiness(modelCode, funcCode, "video_to_video");
         }
         if (modelConfig == null) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         cn.tolim.righthand.application.core.media.provider.VideoProviderConfigurationValidator.validate(modelConfig);
         return modelConfig;
@@ -785,7 +790,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 BillingCalcResult result =
                         billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
                 if (result == null || !result.isMatched()) {
-                    throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+                    throw new ServiceException(
+                            result == null
+                                    ? Messages.get(
+                                            "error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                                    : result.getErrorMessage());
                 }
                 BillingQuoteVO item =
                         billingQuoteAssembler.single(quoteType, prepared.modelConfig(), result, perShotCount);
@@ -861,8 +870,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private void validateUserId(Long userId) {
         if (Objects.isNull(userId) || userId <= 0) {
-            log.error("分镜图生视频登录态缺失: userId={}", userId);
-            throw new ServiceException("请先登录");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.2", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         }
     }
 
@@ -889,21 +900,24 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         int perShotCount = single ? clampCount(request.getCount()) : 1;
 
-        log.info(
-                "分镜图生视频(图生方向)入口: userId={}, shotCount={}, single={}, perShotCount={}, modelName={}, imageCount={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.3",
                 userId,
                 ids.size(),
                 single,
                 perShotCount,
                 request.getModelName(),
-                request.getImages() == null ? 0 : request.getImages().size());
+                request.getImages() == null ? 0 : request.getImages().size()));
 
         AiModelConfigVo modelConfig =
                 requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_IMAGE, "image_to_video");
         String modelCode = modelConfig.getModelCode();
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            log.info("图生视频出片模型不支持图片输入: modelCode={}", modelCode);
-            throw new ServiceException("该模型不支持图片");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.4",
+                    modelCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         Long modelId = modelConfig.getId();
         Integer requestedDuration =
@@ -958,25 +972,31 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         int perShotCount = single ? clampCount(request.getCount()) : 1;
 
-        log.info(
-                "分镜宫格生视频入口: userId={}, shotCount={}, single={}, perShotCount={}, modelName={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.5",
                 userId,
                 ids.size(),
                 single,
                 perShotCount,
-                request.getModelName());
+                request.getModelName()));
 
         String creationMode = resolveCreationModeForBatch(ids, userId);
         if (!CreationModeEnum.AUTO_GRID.getValue().equals(creationMode)) {
-            log.info("宫格生视频拒绝：非 auto_grid 创作模式: creationMode={}", creationMode);
-            throw new ServiceException("仅宫格模式可用");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.6",
+                    creationMode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.2"));
         }
 
         AiModelConfigVo modelConfig = requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_GRID);
         String modelCode = modelConfig.getModelCode();
         if (!Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            log.info("宫格生视频模型不支持图片输入: modelCode={}", modelCode);
-            throw new ServiceException("该模型不支持图片");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.7",
+                    modelCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         Long modelId = modelConfig.getId();
         Integer requestedDuration =
@@ -1028,20 +1048,23 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean single = ids.size() == 1;
         int perShotCount = single ? clampCount(request.getCount()) : 1;
 
-        log.info(
-                "分镜首尾帧生视频入口: userId={}, shotCount={}, single={}, perShotCount={}, modelName={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.8",
                 userId,
                 ids.size(),
                 single,
                 perShotCount,
-                request.getModelName());
+                request.getModelName()));
 
         AiModelConfigVo modelConfig =
                 requireVideoModel(request.getModelName(), FUNC_CODE_STORYBOARD_VIDEO_EDGE, "start_end_to_video");
         String modelCode = modelConfig.getModelCode();
         if (!Boolean.TRUE.equals(modelConfig.getSupportsLastFrame())) {
-            log.info("首尾帧生视频模型不支持尾帧输入: modelCode={}", modelCode);
-            throw new ServiceException("不支持尾帧");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.9",
+                    modelCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.3"));
         }
         Long modelId = modelConfig.getId();
         Integer requestedDuration =
@@ -1077,8 +1100,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private List<Long> validateBatchRequestImage(StoryboardVideoFromImageGenerateRequest request) {
         if (Objects.isNull(request)) {
-            log.error("分镜图生视频(图生方向)入参为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.10"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         List<Long> ids = distinctValidIds(request.getStoryboardIds());
         boolean single = ids.size() == 1;
@@ -1091,26 +1116,44 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         .distinct()
                         .count();
         if (!single && explicitImageCount > 0) {
-            log.info("分镜批量图生视频收到整批参考图: count={}", explicitImageCount);
-            throw new ServiceException("批量分镜不能共用参考图");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.11",
+                    explicitImageCount));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.4"));
         }
         if (explicitImageCount > 1) {
-            log.info("分镜图生视频参考图数量超限: count={}", explicitImageCount);
-            throw new ServiceException("图生方向最多传1张图");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.12",
+                    explicitImageCount));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.5"));
         }
         if (StrUtil.isNotBlank(request.getVideoPrompt())
                 && request.getVideoPrompt().length() > MAX_PROMPT_LENGTH) {
-            log.error("分镜图生视频(图生方向)提示词过长: len={}", request.getVideoPrompt().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.13",
+                    request.getVideoPrompt().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (StrUtil.isNotBlank(request.getUserInputText())
                 && request.getUserInputText().length() > MAX_USER_INPUT_LENGTH) {
-            log.error("分镜图生视频用户补充内容过长: len={}", request.getUserInputText().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "用户补充内容过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.14",
+                    request.getUserInputText().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.10"));
         }
         if (Objects.nonNull(request.getDurationSeconds()) && request.getDurationSeconds() <= 0) {
-            log.error("分镜图生视频(图生方向) durationSeconds 非法: val={}", request.getDurationSeconds());
-            throw new ServiceException("时长有误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.15",
+                    request.getDurationSeconds()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.6"));
         }
         return ids;
     }
@@ -1139,85 +1182,128 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private List<Long> validateBatchRequestMulti(StoryboardVideoGenerateRequest request) {
         if (Objects.isNull(request)) {
-            log.error("分镜图生视频入参为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.16"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         List<Long> ids = distinctValidIds(request.getStoryboardIds());
         boolean single = ids.size() == 1;
         StoryboardVideoAdvancedOptions.normalize(request, single);
         validateCountRule(single, request.getCount());
         if (!single && CollectionUtil.isNotEmpty(request.getReferenceVideoRecordIds())) {
-            log.info(
-                    "分镜批量出片不接受整批参考视频: shotCount={}, videoCount={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.17",
                     ids.size(),
-                    request.getReferenceVideoRecordIds().size());
-            throw new ServiceException("参考视频仅限单镜");
+                    request.getReferenceVideoRecordIds().size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.7"));
         }
         if (StrUtil.isNotBlank(request.getVideoPrompt())
                 && request.getVideoPrompt().length() > MAX_PROMPT_LENGTH) {
-            log.error("分镜图生视频提示词过长: len={}", request.getVideoPrompt().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.18",
+                    request.getVideoPrompt().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (StrUtil.isNotBlank(request.getUserInputText())
                 && request.getUserInputText().length() > MAX_USER_INPUT_LENGTH) {
-            log.error("分镜视频用户补充内容过长: len={}", request.getUserInputText().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "用户补充内容过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.19",
+                    request.getUserInputText().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.10"));
         }
         if (Objects.nonNull(request.getDurationSeconds())
                 && request.getDurationSeconds() <= 0
                 && request.getDurationSeconds() != -1) {
-            log.error("分镜图生视频 durationSeconds 非法: val={}", request.getDurationSeconds());
-            throw new ServiceException("时长有误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.20",
+                    request.getDurationSeconds()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.6"));
         }
         return ids;
     }
 
     private List<Long> validateBatchRequestGrid(StoryboardVideoGridGenerateRequest request) {
         if (Objects.isNull(request)) {
-            log.error("分镜宫格生视频入参为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.21"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         List<Long> ids = distinctValidIds(request.getStoryboardIds());
         boolean single = ids.size() == 1;
         validateCountRule(single, request.getCount());
         if (StrUtil.isNotBlank(request.getVideoPrompt())
                 && request.getVideoPrompt().length() > MAX_PROMPT_LENGTH) {
-            log.error("分镜宫格生视频提示词过长: len={}", request.getVideoPrompt().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.22",
+                    request.getVideoPrompt().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (StrUtil.isNotBlank(request.getUserInputText())
                 && request.getUserInputText().length() > MAX_USER_INPUT_LENGTH) {
-            log.error("分镜宫格视频用户补充内容过长: len={}", request.getUserInputText().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "用户补充内容过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.23",
+                    request.getUserInputText().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.10"));
         }
         if (Objects.nonNull(request.getDurationSeconds()) && request.getDurationSeconds() <= 0) {
-            log.error("分镜宫格生视频 durationSeconds 非法: val={}", request.getDurationSeconds());
-            throw new ServiceException("时长有误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.24",
+                    request.getDurationSeconds()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.6"));
         }
         return ids;
     }
 
     private List<Long> validateBatchRequestEdge(StoryboardVideoEdgeGenerateRequest request) {
         if (Objects.isNull(request)) {
-            log.error("分镜首尾帧生视频入参为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.25"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         List<Long> ids = distinctValidIds(request.getStoryboardIds());
         boolean single = ids.size() == 1;
         validateCountRule(single, request.getCount());
         if (StrUtil.isNotBlank(request.getVideoPrompt())
                 && request.getVideoPrompt().length() > MAX_PROMPT_LENGTH) {
-            log.error("分镜首尾帧生视频提示词过长: len={}", request.getVideoPrompt().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.26",
+                    request.getVideoPrompt().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (StrUtil.isNotBlank(request.getUserInputText())
                 && request.getUserInputText().length() > MAX_USER_INPUT_LENGTH) {
-            log.error("分镜首尾帧视频用户补充内容过长: len={}", request.getUserInputText().length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "用户补充内容过长，请精简");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.27",
+                    request.getUserInputText().length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.10"));
         }
         if (Objects.nonNull(request.getDurationSeconds()) && request.getDurationSeconds() <= 0) {
-            log.error("分镜首尾帧生视频 durationSeconds 非法: val={}", request.getDurationSeconds());
-            throw new ServiceException("时长有误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.28",
+                    request.getDurationSeconds()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.6"));
         }
         return ids;
     }
@@ -1356,13 +1442,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     private String validateUploadedImageUrl(String url, RightHandStoryboard sb, boolean validateRemoteUrl) {
         String u = StrUtil.trim(url);
         if (!mediaUrlResolver.isSiteImageUrl(u)) {
-            log.info("首尾帧上传图非本站资源: storyboardId={}, url={}", sb.getId(), u);
-            throw new ServiceException("图片不可用");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.29",
+                    sb.getId(),
+                    u));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
         }
         String full = mediaUrlResolver.toFullUrl(u);
         if (validateRemoteUrl && !managedImageResourceValidator.isReadableImage(full)) {
-            log.info("首尾帧上传图非法(格式/不可达/非图片): storyboardId={}, url={}", sb.getId(), full);
-            throw new ServiceException("图片不可用");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.30",
+                    sb.getId(),
+                    full));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
         }
         return full;
     }
@@ -1440,8 +1534,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private List<Long> distinctValidIds(List<Long> rawIds) {
         if (CollectionUtil.isEmpty(rawIds)) {
-            log.error("分镜图生视频 storyboardIds 为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.31"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         List<Long> ids = new ArrayList<>();
         for (Long id : rawIds) {
@@ -1450,12 +1546,19 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
         }
         if (ids.isEmpty()) {
-            log.error("分镜图生视频 storyboardIds 全部非法: count={}", rawIds.size());
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.32",
+                    rawIds.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (ids.size() > MAX_BATCH_SHOTS) {
-            log.info("分镜批量出片镜头数超限: size={}, max={}", ids.size(), MAX_BATCH_SHOTS);
-            throw new ServiceException("数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.33",
+                    ids.size(),
+                    MAX_BATCH_SHOTS));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.14"));
         }
         return ids;
     }
@@ -1466,14 +1569,19 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         if (!single) {
             if (count > MIN_COUNT) {
-                log.info("分镜图生视频多镜头批量禁止 count>1: count={}", count);
-                throw new ServiceException("批量限1条");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.34",
+                        count));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.8"));
             }
             return;
         }
         if (count < MIN_COUNT || count > MAX_COUNT) {
-            log.error("分镜图生视频 count 越界: count={}", count);
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.35", count));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
     }
 
@@ -1482,14 +1590,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             return MIN_COUNT;
         }
         if (count < MIN_COUNT || count > MAX_COUNT) {
-            log.info("分镜视频输出数量超限: min={}, max={}, actual={}", MIN_COUNT, MAX_COUNT, count);
-            throw new ServiceException("生成视频数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.36",
+                    MIN_COUNT,
+                    MAX_COUNT,
+                    count));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.9"));
         }
         return count;
     }
 
     private String shortReason(String message) {
-        String safe = StrUtil.blankToDefault(message, "生成失败");
+        String safe = StrUtil.blankToDefault(
+                message,
+                Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         return StrUtil.sub(safe, 0, 12);
     }
 
@@ -1512,16 +1627,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         .last("limit 1"),
                 false);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
-            log.error("分镜不存在或已删除: storyboardId={}, userId={}", storyboardId, userId);
-            throw new ServiceException("分镜不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.13",
+                    storyboardId,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(userId, storyboard.getUserId())) {
-            log.error(
-                    "分镜归属校验失败: storyboardId={}, ownerUserId={}, requestUserId={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.14",
                     storyboardId,
                     storyboard.getUserId(),
-                    userId);
-            throw new ServiceException("无权访问");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return storyboard;
     }
@@ -1532,8 +1652,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         String dbPrompt = storyboard.getVideoPrompt();
         if (StrUtil.isBlank(dbPrompt)) {
-            log.error("分镜图生视频提示词为空（视频提示词未生成）: storyboardId={}, userId={}", storyboard.getId(), storyboard.getUserId());
-            throw new ServiceException("请先生成提示词");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.37",
+                    storyboard.getId(),
+                    storyboard.getUserId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.10"));
         }
         return dbPrompt;
     }
@@ -1541,33 +1665,46 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     private String resolveModelCode(String requestModelCode, String funcCode) {
         List<AiModelVO> pool = aiModelBusinessService.listAvailableModelsByFuncCode(funcCode);
         if (CollectionUtil.isEmpty(pool)) {
-            log.error("分镜图生视频模型池未配置或全部失效: funcCode={}", funcCode);
-            throw new ServiceException("功能未配置");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.38",
+                    funcCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.11"));
         }
 
         if (StrUtil.isNotBlank(requestModelCode)) {
             AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(requestModelCode);
             if (Objects.isNull(modelConfig)) {
-                log.info("用户指定视频模型不可用: requestModelCode={}", requestModelCode);
-                throw new ServiceException("模型不存在");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.39",
+                        requestModelCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             if (!Objects.equals(MODEL_TYPE_VIDEO, modelConfig.getModelType())) {
-                log.info(
-                        "用户指定模型类型不匹配: requestModelCode={}, actualType={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.23",
                         requestModelCode,
-                        modelConfig.getModelType());
-                throw new ServiceException("模型不可用");
+                        modelConfig.getModelType()));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
             }
             boolean inPool = pool.stream().anyMatch(m -> Objects.equals(modelConfig.getId(), m.getId()));
             if (!inPool) {
-                log.error("分镜图生视频模型不在 {} 池内: modelCode={}, poolSize={}", funcCode, requestModelCode, pool.size());
-                throw new ServiceException("模型不可用");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.40",
+                        funcCode,
+                        requestModelCode,
+                        pool.size()));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
             }
             return requestModelCode;
         }
 
         String fallback = pool.get(0).getModelCode();
-        log.info("分镜图生视频未指定模型，使用池内默认: funcCode={}, modelCode={}", funcCode, fallback);
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.41",
+                funcCode,
+                fallback));
         return fallback;
     }
 
@@ -1613,10 +1750,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     rpsFormImageBusinessService.planReferenceEnable(storyboard.getProjectId(), userId, libraryNames);
             java.util.List<String> missingNames = enablePlan.missingNames();
             if (CollectionUtil.isNotEmpty(missingNames)) {
-                log.warn(
-                        "分镜图生视频存在失效引用，将降级为文字描述: storyboardId={}, missing={}",
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.42",
                         storyboard.getId(),
-                        formatMissingRefs(nameByN, missingNames));
+                        formatMissingRefs(nameByN, missingNames)));
                 java.util.Set<String> missingSet = missingNames.stream()
                         .map(StoryboardVideoGenerationServiceImpl::normalizeAssetRefName)
                         .collect(java.util.stream.Collectors.toSet());
@@ -1628,10 +1765,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                             storyboard.getProjectId(), userId, libraryNames);
                     java.util.List<String> unexpectedMissing = enablePlan.missingNames();
                     if (CollectionUtil.isNotEmpty(unexpectedMissing)) {
-                        log.warn(
-                                "分镜图生视频有效引用二次启用时状态变化，将继续文字降级: storyboardId={}, missing={}",
+                        log.warn(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.43",
                                 storyboard.getId(),
-                                unexpectedMissing);
+                                unexpectedMissing));
                     }
                 }
             }
@@ -1703,17 +1840,23 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             String ovUrl = StrUtil.trim(overrides.get(formName));
             if (StrUtil.isNotBlank(ovUrl)) {
                 if (!mediaUrlResolver.isSiteImageUrl(ovUrl)) {
-                    log.info("多参图生视频临时参考图非本站资源: storyboardId={}, name={}, url={}", storyboard.getId(), formName, ovUrl);
-                    throw new ServiceException("图片不可用");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.44",
+                            storyboard.getId(),
+                            formName,
+                            ovUrl));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
                 }
                 String ovFull = mediaUrlResolver.toFullUrl(ovUrl);
                 if (validateRemoteUrls && !managedImageResourceValidator.isReadableImage(ovFull)) {
-                    log.info(
-                            "多参图生视频临时参考图非法(格式/不可达/非图片): storyboardId={}, name={}, url={}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.45",
                             storyboard.getId(),
                             formName,
-                            ovFull);
-                    throw new ServiceException("图片不可用");
+                            ovFull));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
                 }
                 refs.add(new ResolvedReference(n, formName, formName, null, false, ovFull));
                 continue;
@@ -1739,21 +1882,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             refs.add(new ResolvedReference(n, formName, assetName, assetType, settingCard, fullUrl));
         }
         if (CollectionUtil.isNotEmpty(unresolvedNames)) {
-            log.warn(
-                    "分镜图生视频引用文字降级: storyboardId={}, unresolved={}, formatted={}, refTotal={}",
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.46",
                     storyboard.getId(),
                     unresolvedNames,
                     formatMissingRefs(nameByN, unresolvedNames),
-                    nameByN.size());
+                    nameByN.size()));
         }
         ReferenceResolution resolution = compactResolvedReferences(videoPrompt, refs);
-        log.info(
-                "分镜图生视频参考解析完成: storyboardId={}, refTotal={}, resolved={}, degraded={}, tempOverride={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.47",
                 storyboard.getId(),
                 nameByN.size(),
                 resolution.references.size(),
                 nameByN.size() - resolution.references.size(),
-                nameByN.size() - libraryNames.size());
+                nameByN.size() - libraryNames.size()));
         return resolution;
     }
 
@@ -1876,24 +2019,37 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         .last("limit 1"),
                 false);
         if (Objects.isNull(rec) || !DEL_FLAG_NORMAL.equals(rec.getDelFlag())) {
-            log.error("首帧底图记录不存在或已删除: recordId={}, storyboardId={}", recordId, storyboard.getId());
-            throw new ServiceException("底图不可用");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.48",
+                    recordId,
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.12"));
         }
         if (!Objects.equals(userId, rec.getUserId())) {
-            log.error("首帧底图归属校验失败: recordId={}, ownerUserId={}, requestUserId={}", recordId, rec.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.49",
+                    recordId,
+                    rec.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         if (!Objects.equals(storyboard.getId(), rec.getStoryboardId())) {
-            log.error(
-                    "首帧底图与分镜不匹配: recordId={}, recStoryboardId={}, requestStoryboardId={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.50",
                     recordId,
                     rec.getStoryboardId(),
-                    storyboard.getId());
-            throw new ServiceException("底图不可用");
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.12"));
         }
         if (StrUtil.isBlank(rec.getFileUrl())) {
-            log.error("首帧底图 fileUrl 为空: recordId={}", recordId);
-            throw new ServiceException("底图未就绪");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.51",
+                    recordId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.13"));
         }
         return mediaUrlResolver.toFullUrl(rec.getFileUrl());
     }
@@ -2128,34 +2284,41 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 effective.audioRecordIds,
                 effective.referenceAudioIds);
         if (!resolved.getUnavailablePersonalVoices().isEmpty()) {
-            throw new ReferenceAudioValidationException(
-                    "角色录音不可用，请重新选择：" + String.join("、", resolved.getUnavailablePersonalVoices()));
+            throw new ReferenceAudioValidationException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.14"));
         }
         if (resolved.isInvalidAudioIndex()
                 && resolved.getAudioReferences().stream()
                         .anyMatch(audio -> ReferenceAudioInput.SOURCE_PERSONAL_VOICE.equals(audio.getSourceType()))) {
-            throw new ReferenceAudioValidationException("角色录音引用编号冲突，请重新选择");
+            throw new ReferenceAudioValidationException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.15"));
         }
         if (resolved.isInvalidAudioIndex()) {
-            log.warn("分镜参考音频编号冲突已降级: storyboardId={}", storyboard.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.52",
+                    storyboard.getId()));
         }
         if (CollectionUtil.isNotEmpty(resolved.getUnresolvedAudioRecordIds())) {
-            log.info(
-                    "分镜参考音频记录不可用: storyboardId={}, ids={}", storyboard.getId(), resolved.getUnresolvedAudioRecordIds());
-            throw new ReferenceAudioValidationException("参考音频不可用");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.53",
+                    storyboard.getId(),
+                    resolved.getUnresolvedAudioRecordIds()));
+            throw new ReferenceAudioValidationException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.16"));
         }
         if (CollectionUtil.isNotEmpty(resolved.getUnresolvedReferenceAudioIds())) {
-            log.info(
-                    "分镜上传参考音频不可用: storyboardId={}, ids={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.54",
                     storyboard.getId(),
-                    resolved.getUnresolvedReferenceAudioIds());
-            throw new ReferenceAudioValidationException("参考音频不可用");
+                    resolved.getUnresolvedReferenceAudioIds()));
+            throw new ReferenceAudioValidationException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.16"));
         }
         if (CollectionUtil.isNotEmpty(resolved.getUnresolvedAudioNames())) {
-            log.warn(
-                    "分镜角色未绑音色已跳过参考音频: storyboardId={}, unresolved={}",
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.55",
                     storyboard.getId(),
-                    resolved.getUnresolvedAudioNames());
+                    resolved.getUnresolvedAudioNames()));
         }
         if (CollectionUtil.isEmpty(resolved.getAudioReferences())) {
             return new ArrayList<>();
@@ -2272,29 +2435,42 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         int maxRefImages = ReferenceImageLimiter.resolveMax(modelConfig, MAX_REFERENCE_IMAGES);
         int actualReferenceImages = countDistinctReferenceImages(resolution.references, baseImageUrl);
         if (maxRefImages == ReferenceImageLimiter.FORBID && actualReferenceImages > 0) {
-            log.info("多参视频模型禁止参考图: storyboardId={}, actual={}", sb.getId(), actualReferenceImages);
-            throw new ServiceException("模型不支持图片");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.56",
+                    sb.getId(),
+                    actualReferenceImages));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         } else if (maxRefImages >= 0 && actualReferenceImages > maxRefImages) {
-            log.info(
-                    "多参视频参考图数量超限: storyboardId={}, max={}, actual={}", sb.getId(), maxRefImages, actualReferenceImages);
-            throw new ServiceException("参考图数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.57",
+                    sb.getId(),
+                    maxRefImages,
+                    actualReferenceImages));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.11"));
         }
         int minReferenceImages = ReferenceImageLimiter.readMinFromCapabilityJson(modelConfig.getCapabilityJson());
         boolean klingModel = KlingConstants.PROVIDER_CODE.equalsIgnoreCase(StrUtil.trim(modelConfig.getProviderCode()));
         if (actualReferenceImages < minReferenceImages) {
-            log.info(
-                    "多参视频有效参考图不足: storyboardId={}, required={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.58",
                     sb.getId(),
                     minReferenceImages,
-                    actualReferenceImages);
-            throw new ServiceException("请选择参考图");
+                    actualReferenceImages));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         if (CollectionUtil.isEmpty(resolution.references)
                 && StrUtil.isBlank(baseImageUrl)
                 && CollectionUtil.isEmpty(referenceVideos)
                 && Boolean.FALSE.equals(modelConfig.getSupportsTextInput())) {
-            log.info("多参视频零引用且模型不支持纯文本: storyboardId={}, modelCode={}", sb.getId(), modelConfig.getModelCode());
-            throw new ServiceException("请选择参考图");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.59",
+                    sb.getId(),
+                    modelConfig.getModelCode()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         VideoReferenceContext ctx = new VideoReferenceContext(
                 resolution.prompt,
@@ -2310,8 +2486,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         String finalPrompt = plan.getFinalPrompt();
         if (StrUtil.length(finalPrompt) > MAX_PROMPT_LENGTH) {
-            log.info("多参图生视频最终提示词过长: storyboardId={}, len={}", sb.getId(), StrUtil.length(finalPrompt));
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.60",
+                    sb.getId(),
+                    StrUtil.length(finalPrompt)));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         return new PreparedShot(
                 sb,
@@ -2362,7 +2543,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         JsonNode supportsVideo = capability.get("supportsVideoInput");
         if (supportsVideo != null && supportsVideo.isBoolean() && !supportsVideo.asBoolean()) {
-            throw new ServiceException("模型不支持视频");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.17"));
         }
         Integer maximum = nonNegativeInteger(capability.get("maxReferenceVideos"));
         if (maximum == null && capability.path("sceneRules").isObject()) {
@@ -2377,12 +2559,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             maximum = largestSceneMaximum < 0 ? null : largestSceneMaximum;
         }
         if (maximum != null && referenceVideos.size() > maximum) {
-            log.info(
-                    "参考视频探测前数量超限: modelCode={}, max={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.61",
                     modelConfig.getModelCode(),
                     maximum,
-                    referenceVideos.size());
-            throw new ServiceException("参考视频数量超限");
+                    referenceVideos.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
         }
     }
 
@@ -2437,20 +2620,24 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 plannedPrompt, storyboard, userId, single ? request.getReferenceOverrides() : null, false, false);
         int actualReferenceImages = countDistinctReferenceImages(resolution.references, baseImageUrl);
         if (maxReferences == ReferenceImageLimiter.FORBID && actualReferenceImages > 0) {
-            throw new ServiceException("模型不支持图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         }
         if (maxReferences >= 0 && actualReferenceImages > maxReferences) {
-            throw new ServiceException("参考图数量超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.11"));
         }
         int minReferenceImages = ReferenceImageLimiter.readMinFromCapabilityJson(modelConfig.getCapabilityJson());
         if (actualReferenceImages < minReferenceImages) {
-            throw new ServiceException("请选择参考图");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         if (CollectionUtil.isEmpty(resolution.references)
                 && StrUtil.isBlank(baseImageUrl)
                 && CollectionUtil.isEmpty(referenceVideos)
                 && Boolean.FALSE.equals(modelConfig.getSupportsTextInput())) {
-            throw new ServiceException("请选择参考图");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         VideoReferencePlan plan = videoReferencePlanner.plan(new VideoReferenceContext(
                 resolution.prompt,
@@ -2523,12 +2710,20 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         boolean useFrontPrompt = single && StrUtil.isNotBlank(request.getVideoPrompt());
         String videoPrompt = useFrontPrompt ? request.getVideoPrompt() : sb.getVideoPromptImage();
         if (StrUtil.isBlank(videoPrompt)) {
-            log.info("图生视频提示词为空(video_prompt_image 未生成且未传入): storyboardId={}", sb.getId());
-            throw new ServiceException("请先生成提示词");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.62",
+                    sb.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.10"));
         }
         if (videoPrompt.length() > MAX_PROMPT_LENGTH) {
-            log.info("图生视频提示词过长(含库回落): storyboardId={}, len={}", sb.getId(), videoPrompt.length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.63",
+                    sb.getId(),
+                    videoPrompt.length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (!useFrontPrompt || sameEditorPrompt(videoPrompt, sb.getVideoPromptImage())) {
             videoPrompt =
@@ -2548,13 +2743,19 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         videoPrompt = alignPromptWithResolvedRoleAudios(videoPrompt, sb, referenceAudios);
         int maxRef = ReferenceImageLimiter.resolveMax(modelConfig, MAX_REFERENCE_IMAGES);
         if (maxRef == ReferenceImageLimiter.FORBID) {
-            log.info("图生视频模型禁用参考图: storyboardId={}", sb.getId());
-            throw new ServiceException("该模型不支持图片");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.64",
+                    sb.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         String refImageUrl = resolveImageDirectionInput(sb, single, request, userId, validateRemoteUrls);
         if (StrUtil.isBlank(refImageUrl)) {
-            log.info("图生视频无参考图且无分镜主图: storyboardId={}", sb.getId());
-            throw new ServiceException("请选择参考图");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.65",
+                    sb.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         if (applyMutations && useFrontPrompt) {
             persistVideoPromptImage(sb.getId(), userId, videoPrompt);
@@ -2584,8 +2785,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         VideoReferencePlan plan = videoReferencePlanner.plan(ctx);
         String finalPrompt = plan.getFinalPrompt();
         if (StrUtil.length(finalPrompt) > MAX_PROMPT_LENGTH) {
-            log.info("图生视频最终提示词过长: storyboardId={}, len={}", sb.getId(), StrUtil.length(finalPrompt));
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.66",
+                    sb.getId(),
+                    StrUtil.length(finalPrompt)));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         return new PreparedShot(
                 sb,
@@ -2619,11 +2825,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         int maxReferences = ReferenceImageLimiter.resolveMax(modelConfig, MAX_REFERENCE_IMAGES);
         if (maxReferences == ReferenceImageLimiter.FORBID) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         String referenceImageUrl = resolveImageDirectionInput(storyboard, single, request, userId, false);
         if (StrUtil.isBlank(referenceImageUrl)) {
-            throw new ServiceException("请选择参考图");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.2"));
         }
         List<ReferenceAudioInput> referenceAudios = resolveAndValidateReferenceAudios(
                 "",
@@ -2685,11 +2893,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             return resolveBaseImageUrl(null, storyboard, userId);
         }
         if (!mediaUrlResolver.isSiteImageUrl(referenceImageUrl)) {
-            throw new ServiceException("图片不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(referenceImageUrl);
         if (validateRemoteUrl && !managedImageResourceValidator.isReadableImage(fullUrl)) {
-            throw new ServiceException("图片不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
         }
         return fullUrl;
     }
@@ -2710,8 +2920,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 ? null
                 : resolveEdgeFrameUrl(er.firstImageUrl, er.firstImageRecordId, sb, userId, validateRemoteUrls);
         if (StrUtil.isBlank(firstUrl)) {
-            log.info("首尾帧生视频缺少首帧来源(上传图/记录ID 均无): storyboardId={}", sb.getId());
-            throw new ServiceException("请选择首帧");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.67",
+                    sb.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.18"));
         }
         Long firstRecId = firstFromUpload ? null : (er != null ? er.firstImageRecordId : null);
         boolean lastFromUpload = er != null && StrUtil.isNotBlank(er.lastImageUrl);
@@ -2748,8 +2961,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         VideoReferencePlan plan = videoReferencePlanner.plan(ctx);
         String finalPrompt = plan.getFinalPrompt();
         if (StrUtil.length(finalPrompt) > MAX_PROMPT_LENGTH) {
-            log.info("首尾帧生视频最终提示词过长: storyboardId={}, len={}", sb.getId(), StrUtil.length(finalPrompt));
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.68",
+                    sb.getId(),
+                    StrUtil.length(finalPrompt)));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         return new PreparedShot(
                 sb,
@@ -2776,7 +2994,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         if (Boolean.TRUE.equals(locked)) {
             if (hasActiveTaskInDb(storyboardId)) {
                 releaseLockIfMine(lockKey, token);
-                log.info("分镜图生视频抢锁后发现父任务仍活跃(锁曾过期)，拒绝重复出片: storyboardId={}", storyboardId);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.69",
+                        storyboardId));
                 return null;
             }
             return token;
@@ -2787,10 +3007,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         Object existing = redisCache.getCacheObject(lockKey);
         long lockTs = parseLeadingTs(existing);
         if (lockTs > 0 && System.currentTimeMillis() - lockTs < LOCK_INFLIGHT_GRACE_MS) {
-            log.info("分镜图生视频锁处于在建宽限期(疑似并发在建任务)，按处理中对待: storyboardId={}", storyboardId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.70",
+                    storyboardId));
             return null;
         }
-        log.warn("分镜图生视频 Redis 锁疑似泄漏（DB 无活跃任务且超在建宽限期），CAS 清理重抢: lockKey={}", lockKey);
+        log.warn(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.71", lockKey));
         releaseLockIfMine(lockKey, existing);
         String newToken = newLockToken();
         Boolean re = redisCache
@@ -2802,7 +3025,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         if (hasActiveTaskInDb(storyboardId)) {
             releaseLockIfMine(lockKey, newToken);
-            log.info("分镜图生视频重抢后发现父任务已活跃，CAS 释放并拒绝: storyboardId={}", storyboardId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.72",
+                    storyboardId));
             return null;
         }
         return newToken;
@@ -2888,7 +3113,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     String token = acquireShotLock(lockKey, id);
                     if (token == null) {
                         if (single) {
-                            throw new ServiceException("任务处理中");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.service.impl.media_generation_service_impl.8"));
                         }
                         rejected.add(new StoryboardVideoGenerateVO.ShotResult(id, false, "任务处理中"));
                         continue;
@@ -2904,11 +3130,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                             : null;
                     if (useRecommendedDuration && Objects.isNull(recommendedDurationSeconds)) {
                         String creationMode = resolveCreationMode(sb.getProjectId(), sb.getEpisodeId());
-                        log.warn(
-                                "分镜建议时长缺失，按后续优先级兜底: storyboardId={}, creationMode={}, reason={}",
+                        log.warn(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.73",
                                 sb.getId(),
                                 creationMode,
-                                StoryboardDurationResolver.explainRecommendedDurationMiss(sb.getScriptParams()));
+                                StoryboardDurationResolver.explainRecommendedDurationMiss(sb.getScriptParams())));
                     }
                     Resolution duration = Boolean.TRUE.equals(modelConfig.getSupportsDuration())
                             ? StoryboardDurationResolver.resolve(
@@ -2928,20 +3154,30 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     if (single) {
                         throw e;
                     }
-                    log.info("分镜批量出片跳过镜头: storyboardId={}, reason={}", id, e.getMessage());
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.74",
+                            id,
+                            e.getMessage()));
                     rejected.add(new StoryboardVideoGenerateVO.ShotResult(id, false, shortReason(e.getMessage())));
                 }
             }
             if (prepared.isEmpty()) {
-                log.info("分镜批量出片无可受理镜头: ids={}, rejectedCount={}", ids, rejected.size());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.75",
+                        ids,
+                        rejected.size()));
                 if (ids.stream().filter(Objects::nonNull).distinct().count() > 1
                         && CollectionUtil.isNotEmpty(rejected)
                         && rejected.stream().allMatch(item -> "任务处理中".equals(item.getReason()))) {
-                    throw new ServiceException("任务执行中，请先停止");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
                 }
                 String reason =
                         rejected.isEmpty() ? "没有可生成的分镜" : rejected.get(0).getReason();
-                throw TaskErrorPresentation.toServiceException(reason, "没有可生成分镜");
+                throw TaskErrorPresentation.toServiceException(
+                        reason,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.11"));
             }
             slotReservation = resolveWorkflowSlot(prepared, inheritedReservation, batchWorkflow);
             acquiredHere = inheritedReservation == null && slotReservation != null;
@@ -2984,13 +3220,14 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 .allMatch(item -> Objects.equals(first.getProjectId(), item.storyboard.getProjectId())
                         && Objects.equals(first.getEpisodeId(), item.storyboard.getEpisodeId()));
         if (!sameScope) {
-            throw new ServiceException("分镜归属不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.9"));
         }
         if (inheritedReservation != null) {
             if (!Objects.equals(first.getProjectId(), inheritedReservation.projectId())
                     || !Objects.equals(first.getEpisodeId(), inheritedReservation.episodeId())
                     || !inheritedReservation.logicalTypes().contains(BatchTaskLogicalType.STORYBOARD_VIDEO_WORKFLOW)) {
-                throw new ServiceException("任务范围无效");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.3"));
             }
             batchTaskSlotService.requireOwned(inheritedReservation);
             return inheritedReservation;
@@ -3073,8 +3310,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             task.setInputSnapshot(OBJECT_MAPPER.writeValueAsString(inputMap));
         } catch (Exception e) {
-            log.error("分镜批量出片 inputSnapshot 序列化失败: direction={}", direction, e);
-            throw new ServiceException("提交失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.76",
+                            direction),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
         }
         task.setStatus(TASK_STATUS_PENDING);
         task.setTotalCount(newSubtasks);
@@ -3128,20 +3370,32 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     shotOrdinalById,
                     takeSlotsByShot);
         } catch (RuntimeException ex) {
-            log.error("分镜图生视频批量入队异常: taskId={}", taskId, ex);
-            updateTaskFailed(taskId, "提交失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.77",
+                            taskId),
+                    ex);
+            updateTaskFailed(
+                    taskId,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             for (ShotLock l : heldLocks) {
                 releaseLockIfMine(l.key, l.token);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
         if (!enqueued) {
-            log.error("分镜图生视频批量入队失败: taskId={}", taskId);
-            updateTaskFailed(taskId, "提交失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.78",
+                    taskId));
+            updateTaskFailed(
+                    taskId,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             for (ShotLock l : heldLocks) {
                 releaseLockIfMine(l.key, l.token);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
 
         StoryboardVideoGenerateVO vo = new StoryboardVideoGenerateVO();
@@ -3192,7 +3446,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("分镜出片余额预检异常(忽略, 交由统一冻结兜底): userId={}", userId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.79",
+                            userId),
+                    e);
         }
     }
 
@@ -3237,8 +3495,14 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 bizSeqBase = Math.addExact(
                         Math.multiplyExact(taskId, MediaGenFanInSupport.BIZ_SEQ_PARENT_FACTOR), (long) ordinal * 1000L);
             } catch (ArithmeticException overflow) {
-                log.error("分镜图生视频 bizSeqBase 编码溢出: taskId={}, ordinal={}", taskId, ordinal, overflow);
-                throw new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.80",
+                                taskId,
+                                ordinal),
+                        overflow);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
             List<Integer> takeSlots = (takeSlotsByShot != null) ? takeSlotsByShot.get(sid) : null;
             if (CollectionUtil.isEmpty(takeSlots)) {
@@ -3396,7 +3660,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             return OBJECT_MAPPER.writeValueAsString(genParamsMap);
         } catch (Exception e) {
-            log.warn("分镜图生视频 genParams 序列化失败, 降级最小快照: storyboardId={}", storyboardId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.81",
+                            storyboardId),
+                    e);
             return "{\"parentTaskId\":" + parentTaskId + ",\"storyboardId\":" + storyboardId + ",\"takeIndex\":"
                     + takeIndex + ",\"bizSeq\":" + bizSeq + "}";
         }
@@ -3409,20 +3677,28 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 releaseBatchLocksAndSlots(batch, dispatchToken);
                 return;
             }
             if (!updateTaskStatus(taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING)) {
-                log.warn("分镜批量出片任务已被其他线程处理, 跳过: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.82",
+                        taskId));
                 return;
             }
             assetExtractService.markTaskProcessing(taskId);
             heartbeatActivated = true;
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 releaseBatchLocksAndSlots(batch, dispatchToken);
                 return;
@@ -3485,7 +3761,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                                                 return null;
                                             });
                                 } catch (Exception pe) {
-                                    log.error("分镜批量出片DIRECT内联落库失败,交由事件兜底: taskId={}, bizSeq={}", taskId, bizSeq, pe);
+                                    log.error(
+                                            Messages.get(
+                                                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.83",
+                                                    taskId,
+                                                    bizSeq),
+                                            pe);
                                 }
                             } else {
                                 asyncPending++;
@@ -3498,17 +3779,17 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                                             .name()
                                             .equals(resp.getErrorCode());
                             if (contentRejected) {
-                                log.warn(
-                                        "分镜批量出片被内容安全策略拒绝: taskId={}, storyboardId={}, status={}",
+                                log.warn(Messages.get(
+                                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.84",
                                         taskId,
                                         shot.storyboard.getId(),
-                                        st);
+                                        st));
                             } else {
-                                log.error(
-                                        "分镜批量出片提交即终态非成功: taskId={}, storyboardId={}, status={}",
+                                log.error(Messages.get(
+                                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.85",
                                         taskId,
                                         shot.storyboard.getId(),
-                                        st);
+                                        st));
                             }
                             if (Objects.nonNull(resp) && Objects.nonNull(resp.getTaskId())) {
                                 onMediaVideoTaskTerminal(resp.getTaskId(), false, null);
@@ -3530,12 +3811,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         cancelledMid = true;
                         break outer;
                     } catch (Exception perItemEx) {
-                        log.error(
-                                "分镜批量出片单条提交失败: taskId={}, storyboardId={}, take={}, err={}",
+                        log.error(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.86",
                                 taskId,
                                 shot.storyboard.getId(),
                                 slot + 1,
-                                perItemEx.getMessage());
+                                perItemEx.getMessage()));
                         int takeNumber = slot + 1;
                         batchParentSubmissionGuard.executeManagedBusinessCommit(taskId, dispatchToken, () -> {
                             fanInSupport.incrFail(
@@ -3557,7 +3838,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
             if (asyncPending > 0) {
                 assetExtractService.touchTaskProcessing(taskId);
-                log.info("分镜批量出片已提交,转异步等待扇入: taskId={}, asyncPending={}", taskId, asyncPending);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.87",
+                        taskId,
+                        asyncPending));
                 return;
             }
             batchParentSubmissionGuard.executeManagedBusinessCommit(taskId, dispatchToken, () -> {
@@ -3565,7 +3849,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 return null;
             });
         } catch (Exception e) {
-            log.error("分镜批量出片提交阶段失败: taskId={}", taskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.88",
+                            taskId),
+                    e);
             TaskErrorResult errorResult = ErrorNormalizer.normalize(e);
             if (updateTaskFailed(taskId, errorResult)) {
                 sseManager.sendError(taskId, errorResult);
@@ -3601,7 +3889,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             int total = task.getTotalCount() == null ? 0 : task.getTotalCount();
             List<Long> storyboardIds = fanInSupport.parseBatchStoryboardIds(task.getInputSnapshot());
             if (total > 0 && CollectionUtil.isEmpty(storyboardIds)) {
-                log.error("分镜批量出片取消收尾缺少批次镜头范围: taskId={}", taskId);
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.89",
+                        taskId));
                 return false;
             }
             List<RightHandGenRecord> succ = loadSucceededRecordsByParentTask(taskId, storyboardIds);
@@ -3614,31 +3904,50 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             try {
                 resultJson = OBJECT_MAPPER.writeValueAsString(resultMap);
             } catch (Exception e) {
-                log.warn("分镜批量出片取消结果序列化失败: taskId={}", taskId, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.90",
+                                taskId),
+                        e);
             }
             boolean updated = updateTaskCancelledWithResult(taskId, resultJson);
             if (updated) {
                 try {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 } catch (Exception e) {
-                    log.warn("分镜批量出片取消SSE发送失败: taskId={}", taskId, e);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.91",
+                                    taskId),
+                            e);
                 }
                 try {
                     fanInSupport.cleanup(taskId);
                 } catch (Exception e) {
-                    log.warn("分镜批量出片取消清理扇入状态失败: taskId={}", taskId, e);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.92",
+                                    taskId),
+                            e);
                 }
-                log.info(
-                        "分镜批量出片在安全检查点取消: taskId={}, total={}, success={}, fail={}, pending={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.93",
                         taskId,
                         total,
                         successCount,
                         failCount,
-                        pendingCount);
+                        pendingCount));
             }
             return updated;
         } catch (Exception e) {
-            log.error("分镜批量出片取消收尾失败，保留PROCESSING等待租约回收: taskId={}", taskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.94",
+                            taskId),
+                    e);
             return false;
         }
     }
@@ -3647,7 +3956,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             return batchParentSubmissionGuard.execute(taskId, () -> cancelVideoBatchAtCheckpoint(taskId));
         } catch (Exception e) {
-            log.error("分镜批量出片取消串行收口失败: taskId={}", taskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.95",
+                            taskId),
+                    e);
             return false;
         }
     }
@@ -3680,7 +3993,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             BillingCalcResult result =
                     billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
             if (result == null || !result.isMatched()) {
-                throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+                throw new ServiceException(
+                        result == null
+                                ? Messages.get(
+                                        "error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                                : result.getErrorMessage());
             }
             items.add(billingQuoteAssembler.single("TASK_RESUME", prepared.modelConfig(), result, shot.takeCount));
         }
@@ -3690,28 +4007,34 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     private VideoResumeBillingPlan prepareVideoResumeBillingPlan(Long taskId, Long userId) {
         validateUserId(userId);
         if (taskId == null || taskId <= 0) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandExtractTask task = extractTaskService.getById(taskId);
         if (task == null || !DEL_FLAG_NORMAL.equals(task.getDelFlag()) || !Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_STORYBOARD_VIDEO_GENERATE.equals(task.getTaskType())) {
-            throw new ServiceException("类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("状态不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         JsonNode input;
         try {
             input = OBJECT_MAPPER.readTree(StrUtil.blankToDefault(task.getInputSnapshot(), "{}"));
         } catch (Exception e) {
-            throw new ServiceException("任务数据异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         if (input.path("runNo").asInt(0) >= MAX_RUN_NO) {
-            throw new ServiceException("重试次数超限");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.7"));
         }
         String direction = input.path("direction").asText(DIRECTION_MULTI);
         String modelCode = input.path("modelCode").asText(null);
@@ -3726,7 +4049,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 direction,
                 input.path("capabilityCode").asText(null));
         if (modelConfig == null) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         Boolean generateAudio =
                 input.hasNonNull("generateAudio") ? input.get("generateAudio").asBoolean() : null;
@@ -3790,7 +4114,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
         }
         if (takeByShot.isEmpty()) {
-            throw new ServiceException("任务数据异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         Map<Long, TreeSet<Integer>> succeeded = new LinkedHashMap<>();
         for (RightHandGenRecord record : loadSucceededRecordsByParentTask(taskId, takeByShot.keySet())) {
@@ -3875,7 +4200,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     durationSourceByShot.get(entry.getKey())));
         }
         if (shots.isEmpty()) {
-            throw new ServiceException("无可续生项");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.51"));
         }
         return new VideoResumeBillingPlan(
                 task,
@@ -3891,19 +4217,29 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     public StoryboardVideoGenerateVO resumeVideo(Long taskId, Long userId) {
         validateUserId(userId);
         if (Objects.isNull(taskId) || taskId <= 0) {
-            log.error("分镜批量出片续生入参无效: taskId={}", taskId);
-            throw new ServiceException("参数错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.96",
+                    taskId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandExtractTask task = extractTaskService.getById(taskId);
         if (Objects.isNull(task) || !DEL_FLAG_NORMAL.equals(task.getDelFlag())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.error("分镜批量出片续生归属校验失败: taskId={}, owner={}, req={}", taskId, task.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.97",
+                    taskId,
+                    task.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         if (!TASK_TYPE_STORYBOARD_VIDEO_GENERATE.equals(task.getTaskType())) {
-            throw new ServiceException("类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (TASK_STATUS_PENDING.equals(task.getStatus())
                 || TASK_STATUS_QUEUED.equals(task.getStatus())
@@ -3918,8 +4254,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            log.info("分镜批量出片续生拒绝：状态不可续: taskId={}, status={}", taskId, task.getStatus());
-            throw new ServiceException("状态不支持");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.98",
+                    taskId,
+                    task.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         VideoResumeBillingPlan preparedResume = prepareVideoResumeBillingPlan(taskId, userId);
         String originalStatus = task.getStatus();
@@ -3929,8 +4269,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             input = OBJECT_MAPPER.readTree(StrUtil.blankToDefault(task.getInputSnapshot(), "{}"));
         } catch (Exception e) {
-            log.error("分镜批量出片续生 inputSnapshot 解析失败: taskId={}", taskId, e);
-            throw new ServiceException("任务数据异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.99",
+                            taskId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         String direction = input.path("direction").asText(DIRECTION_MULTI);
         String modelCode = input.path("modelCode").asText(null);
@@ -3950,8 +4295,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 || input.path("overwriteExistingFinal").asBoolean(true);
         int priorRunNo = input.path("runNo").asInt(0);
         if (priorRunNo >= MAX_RUN_NO) {
-            log.warn("分镜批量出片续生次数超限(编码位耗尽): taskId={}, priorRunNo={}", taskId, priorRunNo);
-            throw new ServiceException("重试次数超限");
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.100",
+                    taskId,
+                    priorRunNo));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.7"));
         }
         int newRunNo = priorRunNo + 1;
         Integer originalTotalCount = task.getTotalCount();
@@ -4017,8 +4366,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
         }
         if (origTakeByShot.isEmpty()) {
-            log.error("分镜批量出片续生全集为空(快照缺 allShots/shots): taskId={}", taskId);
-            throw new ServiceException("任务数据异常");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.101",
+                    taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         int originalTotalShots = origTakeByShot.size();
 
@@ -4104,11 +4456,15 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         int seedSuccessCount = seedRecordIds.size();
 
         if (remainByShot.isEmpty()) {
-            log.info("分镜批量出片续生无待补镜头: taskId={}", taskId);
-            throw new ServiceException("无可续生项");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.102",
+                    taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.51"));
         }
         if (StrUtil.isBlank(modelCode)) {
-            throw new ServiceException("任务数据异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
 
         String funcCode = input.hasNonNull("funcCode") ? input.get("funcCode").asText() : null;
@@ -4124,13 +4480,16 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 direction,
                 input.path("capabilityCode").asText(null));
         if (Objects.isNull(modelConfig)) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (imageLike && !Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            throw new ServiceException("该模型不支持图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.1"));
         }
         if (edge && !Boolean.TRUE.equals(modelConfig.getSupportsLastFrame())) {
-            throw new ServiceException("不支持尾帧");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.3"));
         }
         generateAudio = resolveGenerateAudioOrDefault(modelConfig, generateAudio);
         assertGenerateAudioAllowed(modelConfig, generateAudio);
@@ -4155,7 +4514,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_VIDEO_GENERATE + ":" + id;
                     String token = acquireShotLock(lockKey, id);
                     if (token == null) {
-                        throw new ServiceException("任务处理中");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.8"));
                     }
                     heldLocks.add(new ShotLock(lockKey, token));
                     if (projectId == null) {
@@ -4211,7 +4571,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                             recommendedDurationByShot.get(id), durationByShot.get(id), durationSourceByShot.get(id));
                     PreparedShot planned = plannedShots.get(id);
                     if (!samePreparedVideoBillingInputs(planned, ps) || planned.takeCount != remain) {
-                        throw new ServiceException("任务数据变化");
+                        throw new ServiceException(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.8"));
                     }
                     prepared.add(ps);
                 }
@@ -4226,7 +4588,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 for (ShotLock l : heldLocks) {
                     releaseLockIfMine(l.key, l.token);
                 }
-                throw new ServiceException("无可续生项");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.51"));
             }
             int newSubtasks = prepared.stream().mapToInt(p -> p.takeCount).sum();
             Map<String, Object> newSnap = new LinkedHashMap<>();
@@ -4301,8 +4664,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 for (ShotLock l : heldLocks) {
                     releaseLockIfMine(l.key, l.token);
                 }
-                log.error("分镜批量出片续生快照序列化失败: taskId={}", taskId, e);
-                throw new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.103",
+                                taskId),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
 
             LambdaUpdateWrapper<RightHandExtractTask> toPending = Wrappers.lambdaUpdate();
@@ -4326,15 +4694,23 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 for (ShotLock l : heldLocks) {
                     releaseLockIfMine(l.key, l.token);
                 }
-                log.error("分镜批量出片续生状态CAS异常: taskId={}", taskId, ex);
-                throw new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.104",
+                                taskId),
+                        ex);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
             if (casRows == 0) {
                 for (ShotLock l : heldLocks) {
                     releaseLockIfMine(l.key, l.token);
                 }
-                log.warn("分镜批量出片续生 CAS 失败（状态已变）: taskId={}", taskId);
-                throw new ServiceException("状态不支持");
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.105",
+                        taskId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
             }
 
             boolean enqueued;
@@ -4372,15 +4748,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         shotOrdinalById,
                         missingSlotsByShot);
             } catch (RuntimeException ex) {
-                log.error("分镜批量出片续生入队异常，回滚原状态: taskId={}", taskId, ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.106",
+                                taskId),
+                        ex);
                 releaseLocksAndRollbackResume(
                         taskId, heldLocks, originalTotalCount, originalStatus, originalInputSnapshot);
-                throw new ServiceException("提交失败，请重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
             if (!enqueued) {
                 releaseLocksAndRollbackResume(
                         taskId, heldLocks, originalTotalCount, originalStatus, originalInputSnapshot);
-                throw new ServiceException("提交失败，请重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
 
             StoryboardVideoGenerateVO vo = new StoryboardVideoGenerateVO();
@@ -4395,15 +4777,19 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 voItems.add(new StoryboardVideoGenerateVO.ShotResult(ps.storyboard.getId(), true, null));
             }
             vo.setItems(voItems);
-            log.info(
-                    "分镜批量出片续生提交: taskId={}, resumeShots={}, newSubtasks={}, seedSuccess={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.107",
                     taskId,
                     prepared.size(),
                     newSubtasks,
-                    seedSuccessCount);
+                    seedSuccessCount));
             return vo;
         } catch (RuntimeException e) {
-            log.error("分镜批量出片续生受理失败: taskId={}", taskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.108",
+                            taskId),
+                    e);
             throw e;
         }
     }
@@ -4416,8 +4802,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE)
                     .eq(RightHandMediaTask::getBizTaskId, bizTaskId));
         } catch (Exception e) {
-            log.error("分镜批量出片 durable 复用查询失败(防重复扣费, fail-closed): bizTaskId={}", bizTaskId, e);
-            throw new ServiceException("查询失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.109",
+                            bizTaskId),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.9"));
         }
         if (CollectionUtil.isEmpty(tasks)) {
             return null;
@@ -4818,7 +5209,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             rightHandGenRecordService.save(record);
         } catch (DuplicateKeyException dup) {
-            log.info("分镜出片 gen_record 已存在(biz_seq 唯一键冲突,幂等忽略): bizSeq={}, storyboardId={}", bizSeq, storyboard.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.110",
+                    bizSeq,
+                    storyboard.getId()));
             markExistingVideoRecordAsFinal(bizSeq, job.userId, job.overwriteExistingFinal);
             return null;
         }
@@ -4856,7 +5250,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                             .last("limit 1"),
                     false);
         } catch (Exception e) {
-            log.warn("分镜出片 bizSeq 查重异常(按不存在处理): bizSeq={}", bizSeq, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.111",
+                            bizSeq),
+                    e);
             return null;
         }
     }
@@ -4920,7 +5318,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         contextConsumed = true;
                     }
                 } catch (Exception e) {
-                    log.error("分镜出片事件落库异常: mediaTaskId={}, bizSeq={}", mediaTaskId, bizSeq, e);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.112",
+                                    mediaTaskId,
+                                    bizSeq),
+                            e);
                     fanInSupport.incrFail(parentTaskId, "任务数据处理异常: " + e.getMessage());
                 }
                 finalizeVideoBatchIfDone(parentTaskId);
@@ -4930,7 +5333,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 return null;
             });
         } catch (BatchTaskExecutionRejectedException rejected) {
-            log.info("分镜出片事件执行周期已变化，跳过业务回写: mediaTaskId={}, parentTaskId={}", mediaTaskId, parentTaskId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.113",
+                    mediaTaskId,
+                    parentTaskId));
         }
     }
 
@@ -4947,13 +5353,19 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             return true;
         }
         if (CollectionUtil.isEmpty(ctx)) {
-            log.error("分镜出片事件落库缺少上下文(跳过,计失败防卡死): mediaTaskId={}, bizSeq={}", mt.getId(), bizSeq);
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.114",
+                    mt.getId(),
+                    bizSeq));
             fanInSupport.incrFail(fanInSupport.decodeParentTaskId(bizSeq), "任务数据处理异常: 媒体上下文缺失");
             return false;
         }
         Long storyboardId = ctx.get("storyboardId") instanceof Number n ? n.longValue() : null;
         if (Objects.isNull(storyboardId)) {
-            log.error("分镜出片事件落库缺 storyboardId(跳过,计失败防卡死): mediaTaskId={}, bizSeq={}", mt.getId(), bizSeq);
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.115",
+                    mt.getId(),
+                    bizSeq));
             fanInSupport.incrFail(fanInSupport.decodeParentTaskId(bizSeq), "任务数据处理异常: 分镜标识缺失");
             return false;
         }
@@ -4988,7 +5400,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         try {
             rightHandGenRecordService.save(record);
         } catch (DuplicateKeyException dup) {
-            log.info("分镜出片事件落库 gen_record 已存在(biz_seq 唯一键冲突,幂等忽略): bizSeq={}, storyboardId={}", bizSeq, storyboardId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.116",
+                    bizSeq,
+                    storyboardId));
             markExistingVideoRecordAsFinal(bizSeq, mt.getUserId(), overwriteExistingFinal);
             return true;
         }
@@ -5010,21 +5425,21 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                             .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                             .last("LIMIT 1"));
             if (Objects.isNull(currentStoryboard)) {
-                log.warn(
-                        "分镜视频自动设为主视频失败(分镜不存在或无权): storyboardId={}, recordId={}, userId={}",
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.117",
                         storyboardId,
                         recordId,
-                        userId);
+                        userId));
                 return;
             }
             if (!overwriteExistingFinal
                     && Objects.nonNull(currentStoryboard.getFinalVideoId())
                     && !Objects.equals(currentStoryboard.getFinalVideoId(), recordId)) {
-                log.info(
-                        "单个分镜视频生成保留已有主视频: storyboardId={}, finalVideoId={}, recordId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.118",
                         storyboardId,
                         currentStoryboard.getFinalVideoId(),
-                        recordId);
+                        recordId));
                 return;
             }
 
@@ -5038,11 +5453,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 reserveFinal.set(RightHandStoryboard::getUpdateTime, DateUtils.getNowDate());
                 reserveFinal.set(RightHandStoryboard::getUpdateBy, String.valueOf(userId));
                 if (!rightHandStoryboardService.update(reserveFinal)) {
-                    log.info(
-                            "单个分镜视频生成保留并发选定的主视频: storyboardId={}, recordId={}, userId={}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.119",
                             storyboardId,
                             recordId,
-                            userId);
+                            userId));
                     return;
                 }
             }
@@ -5085,15 +5500,20 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 update.set(RightHandStoryboard::getUpdateBy, String.valueOf(userId));
                 boolean updated = rightHandStoryboardService.update(update);
                 if (!updated) {
-                    log.warn(
-                            "分镜视频自动设为主视频失败(分镜不存在或无权): storyboardId={}, recordId={}, userId={}",
+                    log.warn(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.117",
                             storyboardId,
                             recordId,
-                            userId);
+                            userId));
                 }
             }
         } catch (Exception e) {
-            log.warn("分镜视频自动设为主视频异常(不阻断): storyboardId={}, recordId={}", storyboardId, recordId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.120",
+                            storyboardId,
+                            recordId),
+                    e);
         }
     }
 
@@ -5115,7 +5535,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
             return OBJECT_MAPPER.convertValue(opt, Map.class);
         } catch (Exception e) {
-            log.warn("分镜出片解析媒体任务上下文失败: mediaTaskId={}", mt.getId(), e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.121",
+                            mt.getId()),
+                    e);
             return java.util.Collections.emptyMap();
         }
     }
@@ -5152,14 +5576,17 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelledWithResult(taskId, resultJson)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
-                log.info(
-                        "分镜批量出片收尾检测到取消，结果已保留: taskId={}, total={}, success={}, fail={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.122",
                         taskId,
                         total,
                         successCount,
-                        failCount);
+                        failCount));
                 return;
             }
 
@@ -5171,14 +5598,22 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 }
             } else if (failCount > 0) {
                 if (updateTaskPartialFailed(taskId, total, resultJson)) {
-                    sseManager.sendPartialFailed(taskId, resultMap, "部分完成");
+                    sseManager.sendPartialFailed(
+                            taskId,
+                            resultMap,
+                            Messages.get("error.application_core.rps.sse.asset_extract_sse_manager.1"));
                 }
             } else {
                 if (updateTaskSuccess(taskId, total, resultJson)) {
                     sseManager.sendComplete(taskId, resultMap);
                 }
             }
-            log.info("分镜批量出片收尾: taskId={}, total={}, success={}, fail={}", taskId, total, successCount, failCount);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.123",
+                    taskId,
+                    total,
+                    successCount,
+                    failCount));
         } finally {
             releaseShotLocksFromSnapshot(task);
             try {
@@ -5259,8 +5694,13 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     .lt(RightHandGenRecord::getBizSeq, upperBizSeq)
                     .orderByAsc(RightHandGenRecord::getBizSeq));
         } catch (Exception e) {
-            log.error("分镜批量出片续生反查 right_hand_gen_record 失败(fail-closed): taskId={}", taskId, e);
-            throw new ServiceException("任务数据异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.124",
+                            taskId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
     }
 
@@ -5279,7 +5719,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             }
             return null;
         } catch (Exception e) {
-            log.warn("分镜批量出片续生解析 takeIndex 失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.125",
+                    e.getMessage()));
             return null;
         }
     }
@@ -5351,11 +5793,12 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         JsonNode flag = readField(modelConfig == null ? null : modelConfig.getCapabilityJson(), "supportsAudio");
         boolean supports = flag != null && flag.asBoolean(false);
         if (!supports) {
-            log.info(
-                    "分镜出片模型不支持音画同出: modelCode={}, generateAudio={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.126",
                     modelConfig == null ? null : modelConfig.getModelCode(),
-                    generateAudio);
-            throw new ServiceException("模型不支持音频");
+                    generateAudio));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.19"));
         }
     }
 
@@ -5367,7 +5810,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             JsonNode root = OBJECT_MAPPER.readTree(capabilityJson);
             return root.get(key);
         } catch (Exception e) {
-            log.warn("分镜图生视频 capability_json 解析失败, key={}, err={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.127",
+                    key,
+                    e.getMessage()));
             return null;
         }
     }
@@ -5398,7 +5844,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             sseManager.sendStepProgressWithData(
                     taskId, "video_gen", progress, stepId, stepTitle, processed, total, extras);
         } catch (Exception e) {
-            log.warn("分镜批量出片 progress 推送异常: taskId={}, {}/{}", taskId, processed, total);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.128",
+                    taskId,
+                    processed,
+                    total));
         }
     }
 
@@ -5422,7 +5872,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             sseManager.sendStepProgressWithData(
                     taskId, "video_gen", progress, stepId, stepTitle, submitted, total, extras);
         } catch (Exception e) {
-            log.warn("分镜批量出片提交进度推送异常: taskId={}, {}/{}", taskId, submitted, total);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.129",
+                    taskId,
+                    submitted,
+                    total));
         }
     }
 
@@ -5469,10 +5923,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图生视频成功CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.130",
+                    taskId));
             return false;
         }
-        wechatNotifyService.notifyTaskTerminal(taskId);
         releaseWorkflowSlot(taskId);
         return true;
     }
@@ -5490,10 +5945,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜批量出片部分失败CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.131",
+                    taskId));
             return false;
         }
-        wechatNotifyService.notifyTaskTerminal(taskId);
         releaseWorkflowSlot(taskId);
         return true;
     }
@@ -5516,7 +5972,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             u.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             extractTaskService.getBaseMapper().update(null, u);
         } catch (Exception e) {
-            log.warn("分镜批量出片续生回滚原状态失败: taskId={}", taskId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.132",
+                            taskId),
+                    e);
         }
         for (ShotLock l : heldLocks) {
             releaseLockIfMine(l.key, l.token);
@@ -5547,10 +6007,11 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图生视频失败CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.133",
+                    taskId));
             return false;
         }
-        wechatNotifyService.notifyTaskTerminal(taskId);
         releaseWorkflowSlot(taskId);
         return true;
     }
@@ -5561,11 +6022,17 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图生视频取消CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.134",
+                    taskId));
             return false;
         }
         releaseWorkflowSlot(taskId);
@@ -5578,14 +6045,20 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         if (StrUtil.isNotBlank(resultJson)) {
             update.set(RightHandExtractTask::getResultData, resultJson);
         }
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图生视频取消(保留结果)CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.135",
+                    taskId));
             return false;
         }
         releaseWorkflowSlot(taskId);

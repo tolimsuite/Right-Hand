@@ -29,7 +29,7 @@ public class RightHandUserSocial extends BaseEntity implements Serializable {
     @Excel(name = "三方平台唯一标识")
     private String openid;
 
-    @Excel(name = "三方平台全平台唯一标识 (如微信的unionid)")
+    @Excel(name = "三方平台全平台唯一标识")
     private String unionid;
 
     @Excel(name = "三方平台返回的原始数据报文")

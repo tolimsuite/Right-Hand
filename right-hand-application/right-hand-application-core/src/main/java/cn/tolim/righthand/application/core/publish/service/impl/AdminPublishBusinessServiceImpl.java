@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.enums.AuditActionEnum;
 import cn.tolim.righthand.application.core.enums.AuditTargetTypeEnum;
 import cn.tolim.righthand.application.core.enums.ProjectStatusEnum;
-import cn.tolim.righthand.application.core.notify.service.IWechatNotifyService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.application.core.platform.domain.RightHandPublishWhitelist;
 import cn.tolim.righthand.application.core.platform.domain.RightHandUserProfile;
@@ -27,6 +26,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
@@ -64,9 +64,6 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     @Autowired
     private ISysUserService sysUserService;
 
-    @Autowired
-    private IWechatNotifyService wechatNotifyService;
-
     @Override
     public List<RightHandPublishItemVo> selectPublishList(AdminPublishListRequest request) {
         return rightHandComicProjectService.selectPublishItemVoList(
@@ -78,12 +75,19 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     public void forceOnline(AdminPublishActionRequest request, String operator) {
         RightHandComicProject project = loadProject(request.getId());
         if (!Objects.equals(project.getStatus(), ProjectStatusEnum.AUDIT_PASSED.getValue())) {
-            log.info("上架失败，项目未审核通过: projectId={}, status={}", request.getId(), project.getStatus());
-            throw new ServiceException("请先通过审核");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.1",
+                    request.getId(),
+                    project.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.14"));
         }
         if (Objects.equals(IS_PUBLIC_YES, project.getIsPublic())) {
-            log.info("上架失败，作品已是发布状态: projectId={}", request.getId());
-            throw new ServiceException("作品已发布");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.2",
+                    request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.1"));
         }
         LambdaUpdateWrapper<RightHandComicProject> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandComicProject::getId, request.getId());
@@ -102,24 +106,25 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
                 project.getStatus(),
                 request.getReason(),
                 operator);
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.PROJECT.getValue(),
-                request.getId(),
-                IWechatNotifyService.AUDIT_EVENT_PUBLISHED,
-                null);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void forceOffline(AdminPublishActionRequest request, String operator) {
         if (StrUtil.isBlank(request.getReason())) {
-            log.info("审核回撤失败，回撤理由为空: projectId={}", request.getId());
-            throw new ServiceException("请填写原因");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.3",
+                    request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.1"));
         }
         RightHandComicProject project = loadProject(request.getId());
         if (!Objects.equals(IS_PUBLIC_YES, project.getIsPublic())) {
-            log.info("下架失败，作品未发布: projectId={}", request.getId());
-            throw new ServiceException("作品未发布");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.4",
+                    request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.2"));
         }
         LambdaUpdateWrapper<RightHandComicProject> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandComicProject::getId, request.getId());
@@ -143,12 +148,17 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     @Transactional(rollbackFor = Exception.class)
     public void revokeAudit(AdminPublishActionRequest request, String operator) {
         if (StrUtil.isBlank(request.getReason())) {
-            throw new ServiceException("请填写原因");
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.1"));
         }
         RightHandComicProject project = loadProject(request.getId());
         if (!Objects.equals(project.getStatus(), ProjectStatusEnum.AUDIT_PASSED.getValue())) {
-            log.info("回撤失败，项目非审核通过状态: projectId={}, status={}", request.getId(), project.getStatus());
-            throw new ServiceException("非审核通过状态");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.5",
+                    request.getId(),
+                    project.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.3"));
         }
         Integer beforeStatus = project.getStatus();
         Integer afterStatus = ProjectStatusEnum.AUDIT_FAILED.getValue();
@@ -162,8 +172,12 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
         updateWrapper.set(RightHandComicProject::getUpdateTime, DateUtils.getNowDate());
         boolean updated = rightHandComicProjectService.update(updateWrapper);
         if (!updated) {
-            log.info("审核回撤失败，状态已变化: projectId={}, beforeStatus={}", request.getId(), beforeStatus);
-            throw new ServiceException("状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.6",
+                    request.getId(),
+                    beforeStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.3"));
         }
         rightHandComicAuditRecordService.saveAuditRecord(
                 AuditTargetTypeEnum.PROJECT.getValue(),
@@ -174,11 +188,6 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
                 afterStatus,
                 request.getReason(),
                 operator);
-        wechatNotifyService.notifyContentAudit(
-                AuditTargetTypeEnum.PROJECT.getValue(),
-                request.getId(),
-                IWechatNotifyService.AUDIT_EVENT_REVOKED,
-                request.getReason());
     }
 
     @Override
@@ -190,12 +199,18 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     public void addWhitelist(AdminWhitelistAddRequest request, String operator) {
         SysUser user = sysUserService.selectUserById(request.getUserId());
         if (Objects.isNull(user)) {
-            log.info("添加白名单失败，用户不存在: userId={}", request.getUserId());
-            throw new ServiceException("用户不存在");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.7",
+                    request.getUserId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.6"));
         }
         if (rightHandPublishWhitelistService.existsByUserId(request.getUserId())) {
-            log.info("添加白名单失败，用户已在名单内: userId={}", request.getUserId());
-            throw new ServiceException("用户已在名单");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.8",
+                    request.getUserId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.4"));
         }
         RightHandPublishWhitelist entity = new RightHandPublishWhitelist();
         entity.setUserId(request.getUserId());
@@ -209,11 +224,18 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     public void removeWhitelist(AdminWhitelistRemoveRequest request, String operator) {
         RightHandPublishWhitelist entity = rightHandPublishWhitelistService.getById(request.getId());
         if (Objects.isNull(entity)) {
-            log.info("移除白名单失败，记录不存在: id={}", request.getId());
-            throw new ServiceException("记录不存在");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.9",
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         rightHandPublishWhitelistService.removeById(request.getId());
-        log.info("发布白名单已移除: id={}, userId={}, operator={}", request.getId(), entity.getUserId(), operator);
+        log.info(Messages.get(
+                "log.application_core.publish.service.impl.admin_publish_business_service_impl.10",
+                request.getId(),
+                entity.getUserId(),
+                operator));
     }
 
     @Override
@@ -231,12 +253,16 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
     public void setUserPublishPermission(AdminPublishPermissionRequest request, String operator) {
         if (!Objects.equals(USER_PUBLISH_ENABLED, request.getPublishEnabled())
                 && !Objects.equals(USER_PUBLISH_DISABLED, request.getPublishEnabled())) {
-            throw new ServiceException("权限取值非法");
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.5"));
         }
         RightHandUserProfile profile = rightHandUserProfileService.getByUserId(request.getUserId());
         if (Objects.isNull(profile)) {
-            log.info("设置发布权限失败，用户扩展信息不存在: userId={}", request.getUserId());
-            throw new ServiceException("用户不存在");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.11",
+                    request.getUserId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.admin_publish_business_service_impl.6"));
         }
         LambdaUpdateWrapper<RightHandUserProfile> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandUserProfile::getId, profile.getId());
@@ -244,11 +270,11 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
         updateWrapper.set(RightHandUserProfile::getUpdateBy, operator);
         updateWrapper.set(RightHandUserProfile::getUpdateTime, DateUtils.getNowDate());
         rightHandUserProfileService.update(updateWrapper);
-        log.info(
-                "用户发布权限已更新: userId={}, publishEnabled={}, operator={}",
+        log.info(Messages.get(
+                "log.application_core.publish.service.impl.admin_publish_business_service_impl.12",
                 request.getUserId(),
                 request.getPublishEnabled(),
-                operator);
+                operator));
     }
 
     private RightHandComicProject loadProject(Long projectId) {
@@ -257,8 +283,9 @@ public class AdminPublishBusinessServiceImpl implements IAdminPublishBusinessSer
                         .eq(RightHandComicProject::getId, projectId)
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (Objects.isNull(project)) {
-            log.info("发布管理操作失败，项目不存在: projectId={}", projectId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.admin_publish_business_service_impl.13", projectId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         return project;
     }

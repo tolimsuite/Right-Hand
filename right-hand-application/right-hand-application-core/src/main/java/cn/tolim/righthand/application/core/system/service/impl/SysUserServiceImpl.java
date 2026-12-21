@@ -17,6 +17,7 @@ import cn.tolim.righthand.core.domain.SysUserRole;
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
 import java.util.Date;
@@ -118,7 +119,8 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public void checkUserAllowed(SysUser user) {
         if (StringUtils.isNotNull(user.getUserId()) && user.isAdmin()) {
-            throw new ServiceException("不允许操作超级管理员用户");
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.1"));
         }
     }
 
@@ -129,7 +131,8 @@ public class SysUserServiceImpl implements ISysUserService {
             user.setUserId(userId);
             List<SysUser> users = SpringUtils.getAopProxy(this).selectUserList(user);
             if (StringUtils.isEmpty(users)) {
-                throw new ServiceException("没有权限访问用户数据！");
+                throw new ServiceException(
+                        Messages.get("error.application_core.system.service.impl.sys_user_service_impl.2"));
             }
         }
     }
@@ -154,7 +157,6 @@ public class SysUserServiceImpl implements ISysUserService {
         userProfile.setFrozenBalance(new java.math.BigDecimal("0.00"));
         userProfile.setMemberLevel("normal");
         userProfile.setTotalConsumption(new java.math.BigDecimal("0.00"));
-        userProfile.setWechatNotifyEnabled(0);
         userProfile.setBalanceReminderAvailable(0);
         userProfile.setPublishEnabled(1);
         userProfile.setDelFlag("0");
@@ -162,10 +164,11 @@ public class SysUserServiceImpl implements ISysUserService {
         userProfile.setCreateTime(new Date());
         int rows = userProfileService.insertRightHandUserProfile(userProfile);
         if (rows <= 0) {
-            log.error("初始化用户扩展信息失败: userId={}", userId);
-            throw new ServiceException("账户初始化失败");
+            log.error(Messages.get("log.application_core.system.service.impl.sys_user_service_impl.1", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.3"));
         }
-        log.info("初始化用户扩展信息成功: userId={}", userId);
+        log.info(Messages.get("log.application_core.system.service.impl.sys_user_service_impl.2", userId));
     }
 
     @Override
@@ -249,7 +252,8 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public String importUser(List<SysUser> userList, Boolean isUpdateSupport, String operName) {
         if (StringUtils.isNull(userList) || userList.size() == 0) {
-            throw new ServiceException("导入用户数据不能为空！");
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.4"));
         }
         int successNum = 0;
         int failureNum = 0;

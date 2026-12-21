@@ -23,7 +23,6 @@ public class ProviderBalanceRecipient extends BaseEntity {
 
     private String targetHash;
     private String displayValue;
-    private String wechatNickname;
     private Integer enabled;
     private Integer dailyReportEnabled;
     private String providerIds;
