@@ -808,23 +808,27 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private String resolveCreationMode(Long projectId, Long episodeId) {
         if (Objects.nonNull(episodeId) && episodeId > 0) {
-            RightHandComicEpisode episode = rightHandComicEpisodeService.getOne(
-                    Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .select(RightHandComicEpisode::getId, RightHandComicEpisode::getCreationMode)
                             .eq(RightHandComicEpisode::getId, episodeId)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
         }
         if (Objects.nonNull(projectId) && projectId > 0) {
-            RightHandComicProject project = rightHandComicProjectService.getOne(
-                    Wrappers.<RightHandComicProject>lambdaQuery()
+            RightHandComicProject project = rightHandComicProjectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
                             .select(RightHandComicProject::getId, RightHandComicProject::getDefaultCreationMode)
                             .eq(RightHandComicProject::getId, projectId)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(project) && StrUtil.isNotBlank(project.getDefaultCreationMode())) {
                 return project.getDefaultCreationMode().trim();
             }
@@ -1609,8 +1613,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     }
 
     private RightHandStoryboard loadAndCheckStoryboard(Long storyboardId, Long userId) {
-        RightHandStoryboard storyboard = rightHandStoryboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard storyboard = rightHandStoryboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(
                                 RightHandStoryboard::getId,
                                 RightHandStoryboard::getProjectId,
@@ -1624,8 +1628,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                                 RightHandStoryboard::getScriptParams,
                                 RightHandStoryboard::getDelFlag)
                         .eq(RightHandStoryboard::getId, storyboardId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
             log.error(Messages.get(
                     "log.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.13",
@@ -2007,8 +2013,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         if (Objects.isNull(recordId)) {
             return null;
         }
-        RightHandGenRecord rec = rightHandGenRecordService.getOne(
-                Wrappers.<RightHandGenRecord>lambdaQuery()
+        RightHandGenRecord rec = rightHandGenRecordService
+                .list(Wrappers.<RightHandGenRecord>lambdaQuery()
                         .select(
                                 RightHandGenRecord::getId,
                                 RightHandGenRecord::getUserId,
@@ -2016,8 +2022,10 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                                 RightHandGenRecord::getFileUrl,
                                 RightHandGenRecord::getDelFlag)
                         .eq(RightHandGenRecord::getId, recordId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(rec) || !DEL_FLAG_NORMAL.equals(rec.getDelFlag())) {
             log.error(Messages.get(
                     "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.48",
@@ -5239,16 +5247,18 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
 
     private RightHandGenRecord loadGenRecordByBizSeq(long bizSeq) {
         try {
-            return rightHandGenRecordService.getOne(
-                    Wrappers.<RightHandGenRecord>lambdaQuery()
+            return rightHandGenRecordService
+                    .list(Wrappers.<RightHandGenRecord>lambdaQuery()
                             .select(
                                     RightHandGenRecord::getId,
                                     RightHandGenRecord::getStoryboardId,
                                     RightHandGenRecord::getUserId)
                             .eq(RightHandGenRecord::getBizSeq, bizSeq)
                             .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         } catch (Exception e) {
             log.warn(
                     Messages.get(
@@ -5269,16 +5279,20 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
     }
 
     private BigDecimal resolveSettledVideoCost(long bizSeq, Long userId, String videoUrl) {
-        RightHandMediaTask settled = rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(RightHandMediaTask::getActualCost)
-                .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE)
-                .eq(RightHandMediaTask::getBizTaskId, bizSeq)
-                .eq(RightHandMediaTask::getUserId, userId)
-                .eq(RightHandMediaTask::getStatus, TASK_STATUS_SUCCEEDED)
-                .eq(RightHandMediaTask::getOssUrl, videoUrl)
-                .isNotNull(RightHandMediaTask::getActualCost)
-                .orderByDesc(RightHandMediaTask::getId)
-                .last("LIMIT 1"));
+        RightHandMediaTask settled = rightHandMediaTaskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(RightHandMediaTask::getActualCost)
+                        .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE)
+                        .eq(RightHandMediaTask::getBizTaskId, bizSeq)
+                        .eq(RightHandMediaTask::getUserId, userId)
+                        .eq(RightHandMediaTask::getStatus, TASK_STATUS_SUCCEEDED)
+                        .eq(RightHandMediaTask::getOssUrl, videoUrl)
+                        .isNotNull(RightHandMediaTask::getActualCost)
+                        .orderByDesc(RightHandMediaTask::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return settled == null ? null : settled.getActualCost();
     }
 
@@ -5417,13 +5431,16 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             return;
         }
         try {
-            RightHandStoryboard currentStoryboard =
-                    rightHandStoryboardService.getOne(Wrappers.<RightHandStoryboard>lambdaQuery()
+            RightHandStoryboard currentStoryboard = rightHandStoryboardService
+                    .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                             .select(RightHandStoryboard::getId, RightHandStoryboard::getFinalVideoId)
                             .eq(RightHandStoryboard::getId, storyboardId)
                             .eq(RightHandStoryboard::getUserId, userId)
                             .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(currentStoryboard)) {
                 log.warn(Messages.get(
                         "log.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.117",
@@ -5750,14 +5767,16 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             if (Objects.isNull(projectId) || projectId <= 0) {
                 return null;
             }
-            RightHandComicProject project = rightHandComicProjectService.getOne(
-                    Wrappers.<RightHandComicProject>lambdaQuery()
+            RightHandComicProject project = rightHandComicProjectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
                             .select(RightHandComicProject::getId, RightHandComicProject::getAspectRatio)
                             .eq(RightHandComicProject::getId, projectId)
                             .eq(RightHandComicProject::getUserId, userId)
                             .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             return Objects.isNull(project) ? null : StrUtil.trimToNull(project.getAspectRatio());
         }
         return null;

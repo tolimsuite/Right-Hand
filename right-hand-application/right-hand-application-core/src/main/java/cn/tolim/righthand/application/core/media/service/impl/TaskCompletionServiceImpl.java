@@ -112,10 +112,13 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || reason.length() > 500)
             throw new ServiceException(
                     Messages.get("error.application_core.media.service.impl.task_completion_service_impl.1"));
-        RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<RightHandMediaTask>()
+        RightHandMediaTask task = rightHandMediaTaskMapper
+                .selectList(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<RightHandMediaTask>()
                         .eq(RightHandMediaTask::getId, taskId)
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null
                 || !Objects.equals(expectedUpdateTime, task.getUpdateTime())
                 || task.getStatus() == null

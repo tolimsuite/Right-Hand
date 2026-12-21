@@ -134,8 +134,8 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
 
     private RightHandEpisodeEditor locateEditor(EpisodeFinalVideoDownloadRequest request, Long userId) {
         if (Objects.nonNull(request.getEpisodeEditorId())) {
-            RightHandEpisodeEditor editor =
-                    rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+            RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper
+                    .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                             .select(
                                     RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getUserId,
                                     RightHandEpisodeEditor::getProjectId, RightHandEpisodeEditor::getEpisodeId,
@@ -143,7 +143,10 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                                     RightHandEpisodeEditor::getPendingVideoUrl, RightHandEpisodeEditor::getDelFlag)
                             .eq(RightHandEpisodeEditor::getId, request.getEpisodeEditorId())
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(editor)) {
                 log.error(Messages.get(
                         "log.application_core.compose.service.impl.episode_final_video_download_service_impl.6",
@@ -170,8 +173,8 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                     userId));
             throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
-        RightHandEpisodeEditor editor =
-                rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .select(
                                 RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getUserId,
                                 RightHandEpisodeEditor::getProjectId, RightHandEpisodeEditor::getEpisodeId,
@@ -182,7 +185,10 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                         .eq(RightHandEpisodeEditor::getEpisodeId, request.getEpisodeId())
                         .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandEpisodeEditor::getId)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(editor)) {
             log.info(Messages.get(
                     "log.application_core.compose.service.impl.episode_final_video_download_service_impl.9",

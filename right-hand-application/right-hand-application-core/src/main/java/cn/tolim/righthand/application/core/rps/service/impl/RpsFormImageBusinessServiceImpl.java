@@ -1525,16 +1525,18 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         validateProjectOwnership(projectId, userId);
         for (Long sourceImageId : sourceImageIds) {
             try {
-                RightHandRolePropSceneFormImage probe = rpsFormImageService.getOne(
-                        Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+                RightHandRolePropSceneFormImage probe = rpsFormImageService
+                        .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                                 .select(
                                         RightHandRolePropSceneFormImage::getId,
                                         RightHandRolePropSceneFormImage::getProjectId)
                                 .eq(RightHandRolePropSceneFormImage::getId, sourceImageId)
                                 .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                                 .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (Objects.isNull(probe)) {
                     summary.addFailure(
                             sourceImageId,
@@ -1594,12 +1596,16 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     "log.application_core.rps.service.impl.rps_business_service_impl.47", projectId, userId));
             throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
-        RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .select(RightHandComicProject::getId)
-                .eq(RightHandComicProject::getId, projectId)
-                .eq(RightHandComicProject::getUserId, userId)
-                .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandComicProject project = projectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .select(RightHandComicProject::getId)
+                        .eq(RightHandComicProject::getId, projectId)
+                        .eq(RightHandComicProject::getUserId, userId)
+                        .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.rps_business_service_impl.48", projectId, userId));
@@ -1619,8 +1625,8 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         }
         Long sourceImageId = request.getSourceImageId();
 
-        RightHandRolePropSceneFormImage sourceImage = rpsFormImageService.getOne(
-                Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+        RightHandRolePropSceneFormImage sourceImage = rpsFormImageService
+                .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                         .select(
                                 RightHandRolePropSceneFormImage::getId,
                                 RightHandRolePropSceneFormImage::getFormId,
@@ -1636,8 +1642,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                         .eq(RightHandRolePropSceneFormImage::getId, sourceImageId)
                         .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                         .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(sourceImage)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.rps_form_image_business_service_impl.49",
@@ -1667,8 +1675,8 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.11"));
         }
 
-        RightHandRolePropScene asset = rpsService.getOne(
-                Wrappers.<RightHandRolePropScene>lambdaQuery()
+        RightHandRolePropScene asset = rpsService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
                         .select(
                                 RightHandRolePropScene::getId,
                                 RightHandRolePropScene::getUserId,
@@ -1676,8 +1684,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                                 RightHandRolePropScene::getDelFlag,
                                 RightHandRolePropScene::getName)
                         .eq(RightHandRolePropScene::getId, sourceImage.getAssetId())
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(asset)
                 || !DEL_FLAG_NORMAL.equals(asset.getDelFlag())
                 || !Objects.equals(userId, asset.getUserId())) {
@@ -1697,8 +1707,8 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.12"));
         }
 
-        RightHandRolePropSceneForm form = rpsFormService.getOne(
-                Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
+        RightHandRolePropSceneForm form = rpsFormService
+                .list(Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
                         .select(
                                 RightHandRolePropSceneForm::getId,
                                 RightHandRolePropSceneForm::getAssetId,
@@ -1708,8 +1718,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                                 RightHandRolePropSceneForm::getEpisodeId,
                                 RightHandRolePropSceneForm::getName)
                         .eq(RightHandRolePropSceneForm::getId, sourceImage.getFormId())
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(form)
                 || !DEL_FLAG_NORMAL.equals(form.getDelFlag())
                 || !Objects.equals(userId, form.getUserId())) {

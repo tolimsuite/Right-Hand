@@ -471,14 +471,16 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
             throw new ServiceException(Messages.get(
                     "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.10"));
         }
-        RightHandComicProject project = comicProjectService.getOne(
-                Wrappers.<RightHandComicProject>lambdaQuery()
+        RightHandComicProject project = comicProjectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
                         .select(RightHandComicProject::getId, RightHandComicProject::getProjectType)
                         .eq(RightHandComicProject::getId, projectId)
                         .eq(RightHandComicProject::getUserId, userId)
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             log.info(Messages.get(
                     "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.23",
@@ -497,14 +499,16 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
             throw new ServiceException(Messages.get(
                     "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.11"));
         }
-        RightHandComicEpisode episode = comicEpisodeService.getOne(
-                Wrappers.<RightHandComicEpisode>lambdaQuery()
+        RightHandComicEpisode episode = comicEpisodeService
+                .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                         .select(RightHandComicEpisode::getId)
                         .eq(RightHandComicEpisode::getId, episodeId)
                         .eq(RightHandComicEpisode::getProjectId, projectId)
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(episode)) {
             log.info(Messages.get(
                     "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.25",
@@ -556,13 +560,15 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
 
     private int readConfigInt(String configName, int defaultValue) {
         try {
-            RightHandConfig config = rightHandConfigService.getOne(
-                    Wrappers.<RightHandConfig>lambdaQuery()
+            RightHandConfig config = rightHandConfigService
+                    .list(Wrappers.<RightHandConfig>lambdaQuery()
                             .select(RightHandConfig::getConfigValue)
                             .eq(RightHandConfig::getCategory, CONFIG_CATEGORY)
                             .eq(RightHandConfig::getConfigName, configName)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(config) && StrUtil.isNotBlank(config.getConfigValue())) {
                 int value = Integer.parseInt(StrUtil.trim(config.getConfigValue()));
                 return value > 0 ? value : defaultValue;

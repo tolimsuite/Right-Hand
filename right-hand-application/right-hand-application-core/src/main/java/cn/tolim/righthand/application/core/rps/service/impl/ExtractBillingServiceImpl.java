@@ -357,13 +357,16 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
         try {
             preparedContext = transactionTemplate.execute(status -> {
                 if (Objects.nonNull(assetExtractProjectId)) {
-                    RightHandComicProject lockedProject =
-                            comicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+                    RightHandComicProject lockedProject = comicProjectService
+                            .list(Wrappers.<RightHandComicProject>lambdaQuery()
                                     .select(RightHandComicProject::getId)
                                     .eq(RightHandComicProject::getId, assetExtractProjectId)
                                     .eq(RightHandComicProject::getUserId, userId)
                                     .eq(RightHandComicProject::getDelFlag, "0")
-                                    .last("FOR UPDATE"));
+                                    .last("FOR UPDATE"))
+                            .stream()
+                            .findFirst()
+                            .orElse(null);
                     if (Objects.isNull(lockedProject)) {
                         throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
                     }
@@ -3130,7 +3133,7 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     private RightHandExtractTask selectTaskForUpdate(Long taskId) {
         return extractTaskService
                 .getBaseMapper()
-                .selectOne(Wrappers.<RightHandExtractTask>lambdaQuery()
+                .selectList(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getProjectId,
@@ -3150,7 +3153,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                                 RightHandExtractTask::getFrozenAmount,
                                 RightHandExtractTask::getBillingSnapshotJson)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean matchesActiveResumeCycle(RightHandExtractTask task, Long userId, ResumeBillingContext context) {
@@ -3277,8 +3283,8 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
     }
 
     private ResumeBillingContext loadResumeRollbackContext(Long taskId) {
-        RightHandExtractTaskBillingSnapshot snapshot = billingSnapshotService.getOne(
-                Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
+        RightHandExtractTaskBillingSnapshot snapshot = billingSnapshotService
+                .list(Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
                         .select(
                                 RightHandExtractTaskBillingSnapshot::getId,
                                 RightHandExtractTaskBillingSnapshot::getSnapshotStage,
@@ -3289,8 +3295,10 @@ public class ExtractBillingServiceImpl implements IExtractBillingService {
                         .orderByDesc(
                                 RightHandExtractTaskBillingSnapshot::getUpdateTime,
                                 RightHandExtractTaskBillingSnapshot::getId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (snapshot == null) {
             return null;
         }

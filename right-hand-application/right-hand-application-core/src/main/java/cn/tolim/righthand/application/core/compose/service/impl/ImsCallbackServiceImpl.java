@@ -36,10 +36,14 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
             String callbackUserData = firstNotBlank(userData, readJsonValue(eventMessage, "UserData", "userData"));
             RightHandMediaTask task = null;
             if (StrUtil.isNotBlank(resolvedJobId)) {
-                task = taskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                        .eq(RightHandMediaTask::getProtocol, MpsConfigManager.MODE_ALIYUN_IMS)
-                        .eq(RightHandMediaTask::getProviderTaskId, resolvedJobId)
-                        .last("LIMIT 1"));
+                task = taskMapper
+                        .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                                .eq(RightHandMediaTask::getProtocol, MpsConfigManager.MODE_ALIYUN_IMS)
+                                .eq(RightHandMediaTask::getProviderTaskId, resolvedJobId)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
             }
             if (task == null) {
                 String taskId = firstNotBlank(

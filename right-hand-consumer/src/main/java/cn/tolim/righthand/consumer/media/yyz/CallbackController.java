@@ -115,11 +115,13 @@ public class CallbackController {
             return null;
         }
         try {
-            RightHandAiModel model = rightHandAiModelService.getOne(
-                    new LambdaQueryWrapper<RightHandAiModel>()
+            RightHandAiModel model = rightHandAiModelService
+                    .list(new LambdaQueryWrapper<RightHandAiModel>()
                             .eq(RightHandAiModel::getModelCode, modelName)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (model == null || model.getProviderId() == null) {
                 return null;
             }

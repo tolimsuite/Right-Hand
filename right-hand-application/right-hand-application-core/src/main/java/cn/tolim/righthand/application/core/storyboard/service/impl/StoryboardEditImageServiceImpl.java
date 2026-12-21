@@ -427,8 +427,8 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
     }
 
     private RightHandStoryboard loadAndCheckStoryboard(Long storyboardId, Long userId) {
-        RightHandStoryboard storyboard = rightHandStoryboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard storyboard = rightHandStoryboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(
                                 RightHandStoryboard::getId,
                                 RightHandStoryboard::getProjectId,
@@ -436,8 +436,10 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                                 RightHandStoryboard::getUserId,
                                 RightHandStoryboard::getDelFlag)
                         .eq(RightHandStoryboard::getId, storyboardId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
             log.info(Messages.get(
                     "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.22",

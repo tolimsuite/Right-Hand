@@ -636,8 +636,7 @@ public class MediaGenerationServiceImpl
         RightHandMediaTask previous = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, previousTaskId)
                 .eq(RightHandMediaTask::getUserId, userId)
-                .eq(RightHandMediaTask::getMediaType, MediaType.TEXT.name())
-                .last("LIMIT 1"));
+                .eq(RightHandMediaTask::getMediaType, MediaType.TEXT.name()));
         if (previous == null
                 || !MediaTaskStatus.SUCCEEDED.name().equals(previous.getStatus())
                 || !Objects.equals(request.getProjectId(), previous.getProjectId())
@@ -2216,8 +2215,7 @@ public class MediaGenerationServiceImpl
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, taskId)
                 .eq(RightHandMediaTask::getUserId, userId)
-                .eq(RightHandMediaTask::getMediaType, MediaType.TEXT.name())
-                .last("LIMIT 1"));
+                .eq(RightHandMediaTask::getMediaType, MediaType.TEXT.name()));
         if (task == null) {
             throw new ServiceException(
                     Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
@@ -2307,8 +2305,7 @@ public class MediaGenerationServiceImpl
         }
         RightHandMediaTask current = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .select(RightHandMediaTask::getStatus)
-                .eq(RightHandMediaTask::getId, taskId)
-                .last("LIMIT 1"));
+                .eq(RightHandMediaTask::getId, taskId));
         if (current != null && MediaTaskStatus.CANCELLED.name().equals(current.getStatus())) {
             control.cancel();
             return true;
@@ -2603,8 +2600,7 @@ public class MediaGenerationServiceImpl
         }
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, taskId)
-                .eq(RightHandMediaTask::getUserId, ownerUserId)
-                .last("LIMIT 1"));
+                .eq(RightHandMediaTask::getUserId, ownerUserId));
         if (task == null) {
             log.info(Messages.get(
                     "log.application_core.media.service.impl.media_generation_service_impl.45", ownerUserId, taskId));
@@ -3951,8 +3947,7 @@ public class MediaGenerationServiceImpl
         RightHandMediaResult winner =
                 rightHandMediaResultMapper.selectOne(new LambdaQueryWrapper<RightHandMediaResult>()
                         .eq(RightHandMediaResult::getTaskId, task.getId())
-                        .eq(RightHandMediaResult::getResultIndex, 0)
-                        .last("LIMIT 1"));
+                        .eq(RightHandMediaResult::getResultIndex, 0));
         if (winner == null || StringUtils.isBlank(winner.getOssUrl()))
             throw new ServiceException("MEDIA_RESULT_PERSISTENCE_UNCONFIRMED");
         task.setOssUrl(winner.getOssUrl());
@@ -4711,8 +4706,7 @@ public class MediaGenerationServiceImpl
                 .eq(RightHandMediaTask::getRequestHash, requestHash)
                 .ne(RightHandMediaTask::getStatus, MediaTaskStatus.FAILED.name())
                 .ge(RightHandMediaTask::getCreateTime, windowStart)
-                .orderByDesc(RightHandMediaTask::getCreateTime)
-                .last("limit 1");
+                .orderByDesc(RightHandMediaTask::getCreateTime);
         return rightHandMediaTaskMapper.selectOne(wrapper);
     }
 
@@ -4720,9 +4714,8 @@ public class MediaGenerationServiceImpl
         if (StrUtil.isBlank(idempotencyKey)) {
             return null;
         }
-        return rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                .eq(RightHandMediaTask::getIdempotencyKey, idempotencyKey)
-                .last("limit 1"));
+        return rightHandMediaTaskMapper.selectOne(
+                new LambdaQueryWrapper<RightHandMediaTask>().eq(RightHandMediaTask::getIdempotencyKey, idempotencyKey));
     }
 
     private void validateTextIdempotencyWinner(

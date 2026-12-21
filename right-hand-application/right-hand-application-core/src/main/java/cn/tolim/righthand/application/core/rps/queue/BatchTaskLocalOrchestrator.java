@@ -354,15 +354,17 @@ public class BatchTaskLocalOrchestrator {
             return true;
         }
 
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.nonNull(current)
                 && Objects.equals(TASK_STATUS_PROCESSING, current.getStatus())
                 && Objects.equals(dispatchToken, current.getBillingTraceId());

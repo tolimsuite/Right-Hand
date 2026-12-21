@@ -748,8 +748,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
     }
 
     private AssetExtractTaskVO findReconnectableTask(Long projectId, Long episodeId, Long userId) {
-        RightHandExtractTask latest = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask latest = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
@@ -762,8 +762,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                         .eq(RightHandExtractTask::getTaskType, TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH)
                         .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandExtractTask::getId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(latest) || StrUtil.isBlank(latest.getStatus())) {
             return null;
         }
@@ -1140,15 +1142,17 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         if (Objects.isNull(taskId) || StrUtil.isBlank(executionTraceId)) {
             return false;
         }
-        return Objects.nonNull(extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        return Objects.nonNull(extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId)
                         .eq(RightHandExtractTask::getId, taskId)
                         .in(RightHandExtractTask::getStatus, TASK_STATUS_PROCESSING, TASK_STATUS_FINALIZING)
                         .eq(RightHandExtractTask::getBillingStatus, BILLING_STATUS_FROZEN)
                         .eq(RightHandExtractTask::getBillingTraceId, executionTraceId)
-                        .last("LIMIT 1"),
-                false));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null));
     }
 
     @Override

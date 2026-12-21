@@ -678,8 +678,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                 Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getStatus)
                         .eq(RightHandExtractTask::getId, holderTaskId)
-                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
+                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (holderTask != null
                 && (TASK_STATUS_PENDING.equals(holderTask.getStatus())
@@ -771,8 +770,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                                 RightHandExtractTask::getId, RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getTotalCount, RightHandExtractTask::getUserId)
                         .eq(RightHandExtractTask::getId, runningTaskId)
-                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
+                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (Objects.isNull(task) || !Objects.equals(userId, task.getUserId())) {
             return null;
@@ -1328,8 +1326,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                                 RightHandMediaTask::getErrorMessage,
                                 RightHandMediaTask::getErrorDetailJson,
                                 RightHandMediaTask::getRequestJson)
-                        .eq(RightHandMediaTask::getId, mediaTaskId)
-                        .last("LIMIT 1"),
+                        .eq(RightHandMediaTask::getId, mediaTaskId),
                 false);
         if (Objects.isNull(mediaTask) || Objects.isNull(mediaTask.getParentTaskId())) {
             return;
@@ -1401,8 +1398,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                                 RightHandAudioRecord::getSyncMediaTaskId,
                                 RightHandAudioRecord::getStatus,
                                 RightHandAudioRecord::getErrorMessage)
-                        .eq(RightHandAudioRecord::getId, mediaTask.getBizTaskId())
-                        .last("LIMIT 1"),
+                        .eq(RightHandAudioRecord::getId, mediaTask.getBizTaskId()),
                 false);
         if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
             log.error(Messages.get(
@@ -1449,8 +1445,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                     existingVideo = mediaTaskService.getOne(
                             Wrappers.<RightHandMediaTask>lambdaQuery()
                                     .select(RightHandMediaTask::getId, RightHandMediaTask::getStatus)
-                                    .eq(RightHandMediaTask::getId, audioRecord.getSyncMediaTaskId())
-                                    .last("LIMIT 1"),
+                                    .eq(RightHandMediaTask::getId, audioRecord.getSyncMediaTaskId()),
                             false);
                 }
                 if (Objects.nonNull(existingVideo)) {
@@ -1555,8 +1550,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
         RightHandAudioRecord audioRecord = rightHandAudioRecordService.getOne(
                 Wrappers.<RightHandAudioRecord>lambdaQuery()
                         .select(RightHandAudioRecord::getId, RightHandAudioRecord::getStoryboardId)
-                        .eq(RightHandAudioRecord::getId, mediaTask.getBizTaskId())
-                        .last("LIMIT 1"),
+                        .eq(RightHandAudioRecord::getId, mediaTask.getBizTaskId()),
                 false);
         if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
             log.error(Messages.get(
@@ -1614,8 +1608,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .eq(RightHandGenRecord::getGenType, GenTypeEnum.COMPOSE.getValue())
                         .eq(RightHandGenRecord::getFileUrl, mediaTask.getOssUrl())
                         .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
-                        .orderByDesc(RightHandGenRecord::getId)
-                        .last("LIMIT 1"),
+                        .orderByDesc(RightHandGenRecord::getId),
                 false);
         if (Objects.isNull(lipSyncRecord)) {
             log.warn(Messages.get(
@@ -2014,8 +2007,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .eq(RightHandMediaTask::getParentTaskId, parentTaskId)
                         .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE_LIP_SYNC)
                         .eq(RightHandMediaTask::getBizTaskId, audioRecordId)
-                        .orderByDesc(RightHandMediaTask::getId)
-                        .last("LIMIT 1"),
+                        .orderByDesc(RightHandMediaTask::getId),
                 false);
     }
 
@@ -2050,8 +2042,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                                 RightHandExtractTask::getErrorDetailJson,
                                 RightHandExtractTask::getTotalCount)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
+                        .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL),
                 false);
     }
 
@@ -2227,8 +2218,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                                 RightHandGenRecord::getFileUrl,
                                 RightHandGenRecord::getVideoDuration,
                                 RightHandGenRecord::getDelFlag)
-                        .eq(RightHandGenRecord::getId, storyboard.getFinalVideoId())
-                        .last("LIMIT 1"),
+                        .eq(RightHandGenRecord::getId, storyboard.getFinalVideoId()),
                 false);
         if (Objects.isNull(record)
                 || !Objects.equals(DEL_FLAG_NORMAL, record.getDelFlag())
@@ -2253,8 +2243,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .eq(RightHandAudioRecord::getUserId, userId)
                         .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL)
                         .isNotNull(RightHandAudioRecord::getSyncMediaTaskId)
-                        .orderByDesc(RightHandAudioRecord::getId)
-                        .last("LIMIT 1"),
+                        .orderByDesc(RightHandAudioRecord::getId),
                 false);
         if (Objects.isNull(latest) || Objects.isNull(latest.getSyncMediaTaskId())) {
             return;
@@ -2781,8 +2770,7 @@ public class StoryboardLipSyncServiceImpl implements IStoryboardLipSyncService {
                         .eq(RightHandExtractTask::getTaskType, TASK_TYPE_LIP_SYNC_BATCH)
                         .in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING)
                         .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
-                        .orderByDesc(RightHandExtractTask::getId)
-                        .last("LIMIT 1"),
+                        .orderByDesc(RightHandExtractTask::getId),
                 false);
     }
 

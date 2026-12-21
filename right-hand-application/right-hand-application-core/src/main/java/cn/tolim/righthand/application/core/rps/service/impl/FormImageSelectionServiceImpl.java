@@ -140,8 +140,8 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                     "log.application_core.rps.service.impl.form_image_selection_service_impl.8", imageId, userId));
             throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
-        RightHandRolePropSceneFormImage image = formImageService.getOne(
-                Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+        RightHandRolePropSceneFormImage image = formImageService
+                .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                         .select(
                                 RightHandRolePropSceneFormImage::getId,
                                 RightHandRolePropSceneFormImage::getFormId,
@@ -149,8 +149,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .eq(RightHandRolePropSceneFormImage::getId, imageId)
                         .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                         .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(image)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.form_image_selection_service_impl.9", imageId, userId));
@@ -161,8 +163,8 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
     }
 
     private RightHandRolePropSceneForm lockForm(Long formId, Long userId) {
-        RightHandRolePropSceneForm form = formService.getOne(
-                Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
+        RightHandRolePropSceneForm form = formService
+                .list(Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
                         .select(
                                 RightHandRolePropSceneForm::getId,
                                 RightHandRolePropSceneForm::getAssetId,
@@ -172,8 +174,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .eq(RightHandRolePropSceneForm::getId, formId)
                         .eq(RightHandRolePropSceneForm::getUserId, userId)
                         .eq(RightHandRolePropSceneForm::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1 FOR UPDATE"),
-                false);
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(form)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.form_image_selection_service_impl.10", formId, userId));
@@ -184,15 +188,17 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
     }
 
     private RightHandRolePropSceneFormImage requireImageInForm(Long imageId, Long formId, Long userId) {
-        RightHandRolePropSceneFormImage image = formImageService.getOne(
-                Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+        RightHandRolePropSceneFormImage image = formImageService
+                .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                         .select(RightHandRolePropSceneFormImage::getId, RightHandRolePropSceneFormImage::getIsUse)
                         .eq(RightHandRolePropSceneFormImage::getId, imageId)
                         .eq(RightHandRolePropSceneFormImage::getFormId, formId)
                         .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                         .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(image)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.form_image_selection_service_impl.11",
@@ -206,14 +212,16 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
     }
 
     private RightHandRolePropScene requireAsset(RightHandRolePropSceneForm form, Long userId) {
-        RightHandRolePropScene asset = assetService.getOne(
-                Wrappers.<RightHandRolePropScene>lambdaQuery()
+        RightHandRolePropScene asset = assetService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
                         .select(RightHandRolePropScene::getId, RightHandRolePropScene::getAssetType)
                         .eq(RightHandRolePropScene::getId, form.getAssetId())
                         .eq(RightHandRolePropScene::getUserId, userId)
                         .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(asset)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.form_image_selection_service_impl.12",

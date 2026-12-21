@@ -867,8 +867,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
             if (stopAudioBatchIfCancelled(taskId)) {
                 return;
             }
-            dubbedRecord = rightHandGenRecordService.getOne(
-                    Wrappers.<RightHandGenRecord>lambdaQuery()
+            dubbedRecord = rightHandGenRecordService
+                    .list(Wrappers.<RightHandGenRecord>lambdaQuery()
                             .select(RightHandGenRecord::getId, RightHandGenRecord::getFileUrl)
                             .eq(RightHandGenRecord::getStoryboardId, ctx.storyboardId)
                             .eq(RightHandGenRecord::getGenType, ComposeConstants.GEN_TYPE_COMPOSE)
@@ -876,8 +876,10 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                             .eq(!hasProviderTaskId, RightHandGenRecord::getFileUrl, mediaTask.getOssUrl())
                             .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByDesc(RightHandGenRecord::getId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(dubbedRecord)) {
                 break;
             }
@@ -1379,8 +1381,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
         if (Objects.isNull(voiceModelId)) {
             return null;
         }
-        RightHandAiModel model = rightHandAiModelService.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        RightHandAiModel model = rightHandAiModelService
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .select(
                                 RightHandAiModel::getId,
                                 RightHandAiModel::getStatus,
@@ -1388,8 +1390,10 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                                 RightHandAiModel::getModelType,
                                 RightHandAiModel::getModelCode)
                         .eq(RightHandAiModel::getId, voiceModelId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(model)
                 || !Objects.equals(STATUS_NORMAL, model.getStatus())
                 || !Objects.equals(DEL_FLAG_NORMAL, model.getDelFlag())) {
@@ -1411,8 +1415,8 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
     }
 
     private RightHandExtractTask findActiveTask(Long projectId, Long episodeId, Long userId) {
-        return extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        return extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getStatus)
                         .eq(RightHandExtractTask::getProjectId, projectId)
                         .eq(RightHandExtractTask::getEpisodeId, episodeId)
@@ -1421,8 +1425,10 @@ public class StoryboardAudioBatchServiceImpl implements IStoryboardAudioBatchSer
                         .in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING)
                         .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandExtractTask::getId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void failTask(Long taskId, String errorMessage) {

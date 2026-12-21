@@ -437,8 +437,8 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             return null;
         }
         long scopedEpisodeId = Objects.isNull(episodeId) ? EPISODE_ID_NONE : episodeId;
-        RightHandReferenceAudio audio = referenceAudioService.getOne(
-                Wrappers.<RightHandReferenceAudio>lambdaQuery()
+        RightHandReferenceAudio audio = referenceAudioService
+                .list(Wrappers.<RightHandReferenceAudio>lambdaQuery()
                         .select(
                                 RightHandReferenceAudio::getId,
                                 RightHandReferenceAudio::getAudioUrl,
@@ -451,8 +451,10 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
                                 .eq(RightHandReferenceAudio::getEpisodeId, EPISODE_ID_NONE))
                         .eq(RightHandReferenceAudio::getStatus, STATUS_NORMAL)
                         .eq(RightHandReferenceAudio::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(audio)) {
             log.info(Messages.get(
                     "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.14",
@@ -534,11 +536,13 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
         if (Objects.isNull(voice.getModelId())) {
             return;
         }
-        RightHandAiModel model = aiModelService.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        RightHandAiModel model = aiModelService
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getId, voice.getModelId())
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(model)) {
             return;
         }
