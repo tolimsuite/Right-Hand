@@ -1,5 +1,4 @@
 [versions]
-java = "25"
 spring-boot = "4.2.0"
 mybatis-plus = "3.5.19"
 pagehelper = "4.1.1"

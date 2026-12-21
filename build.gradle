@@ -19,13 +19,11 @@ spotless {
     }
 }
 
-def javaVersion = libs.versions.java.get().toInteger()
-
 subprojects {
     pluginManager.withPlugin('java') {
         java {
             toolchain {
-                languageVersion = JavaLanguageVersion.of(javaVersion)
+                languageVersion = JavaLanguageVersion.of(25)
             }
         }
 
