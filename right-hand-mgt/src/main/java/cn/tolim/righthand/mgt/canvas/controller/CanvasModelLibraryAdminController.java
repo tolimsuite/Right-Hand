@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.canvas.model.*;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,8 @@ public class CanvasModelLibraryAdminController {
     @Log(title = "白模版本管理", businessType = BusinessType.UPDATE)
     public AjaxResult edit(@Valid @RequestBody CanvasModelLibraryRequests.Edit request) {
         if ("DELETED".equals(request.getStatus()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("删除请使用删除接口");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.canvas.controller.canvas_model_library_admin_controller.1"));
         return AjaxResult.success(models.edit(request));
     }
 

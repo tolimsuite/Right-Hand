@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysMenu;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.core.service.ISysMenuService;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,11 +61,11 @@ public class SysMenuController extends BaseController {
     @PostMapping
     public AjaxResult add(@Validated @RequestBody SysMenu menu) {
         if (!menuService.checkMenuNameUnique(menu)) {
-            return error("新增菜单'" + menu.getMenuName() + "'失败，菜单名称已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.3", menu.getMenuName()));
         } else if (UserConstants.YES_FRAME.equals(menu.getIsFrame()) && !StringUtils.ishttp(menu.getPath())) {
-            return error("新增菜单'" + menu.getMenuName() + "'失败，地址必须以http(s)://开头");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.4", menu.getMenuName()));
         } else if (!menuService.checkRouteConfigUnique(menu)) {
-            return error("新增菜单'" + menu.getMenuName() + "'失败，路由名称或地址已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.5", menu.getMenuName()));
         }
         menu.setCreateBy(getUsername());
         return toAjax(menuService.insertMenu(menu));
@@ -75,13 +76,13 @@ public class SysMenuController extends BaseController {
     @PutMapping
     public AjaxResult edit(@Validated @RequestBody SysMenu menu) {
         if (!menuService.checkMenuNameUnique(menu)) {
-            return error("修改菜单'" + menu.getMenuName() + "'失败，菜单名称已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.6", menu.getMenuName()));
         } else if (UserConstants.YES_FRAME.equals(menu.getIsFrame()) && !StringUtils.ishttp(menu.getPath())) {
-            return error("修改菜单'" + menu.getMenuName() + "'失败，地址必须以http(s)://开头");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.7", menu.getMenuName()));
         } else if (menu.getMenuId().equals(menu.getParentId())) {
-            return error("修改菜单'" + menu.getMenuName() + "'失败，上级菜单不能选择自己");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.8", menu.getMenuName()));
         } else if (!menuService.checkRouteConfigUnique(menu)) {
-            return error("修改菜单'" + menu.getMenuName() + "'失败，路由名称或地址已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_menu_controller.9", menu.getMenuName()));
         }
         menu.setUpdateBy(getUsername());
         return toAjax(menuService.updateMenu(menu));
@@ -92,10 +93,10 @@ public class SysMenuController extends BaseController {
     @DeleteMapping("/{menuId}")
     public AjaxResult remove(@PathVariable("menuId") Long menuId) {
         if (menuService.hasChildByMenuId(menuId)) {
-            return warn("存在子菜单,不允许删除");
+            return warn(Messages.get("message.mgt.web.controller.system.sys_menu_controller.1"));
         }
         if (menuService.checkMenuExistRole(menuId)) {
-            return warn("菜单已分配,不允许删除");
+            return warn(Messages.get("message.mgt.web.controller.system.sys_menu_controller.2"));
         }
         return toAjax(menuService.deleteMenuById(menuId));
     }

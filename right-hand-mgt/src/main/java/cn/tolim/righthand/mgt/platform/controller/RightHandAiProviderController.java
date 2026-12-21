@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.mgt.platform.controller.support.AiConfigJsonValidator;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -79,14 +80,15 @@ public class RightHandAiProviderController extends BaseController {
         if (rightHandAiProvider != null
                 && cn.tolim.righthand.application.core.relay.OfficialRelayService.CODE.equals(
                         rightHandAiProvider.getProviderCode()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("右手 AI官方中转编码由系统保留");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_provider_controller.1"));
         AiConfigJsonValidator.validate(rightHandAiProvider);
         concurrencyConfigValidator.validateProviderSave(rightHandAiProvider);
-        log.warn(
-                "[AUDIT-PROVIDER] 新增 provider, operator={}, providerCode={}, baseUrl={}",
+        log.warn(Messages.get(
+                "log.mgt.platform.controller.right_hand_ai_provider_controller.1",
                 getUsername(),
                 rightHandAiProvider == null ? null : rightHandAiProvider.getProviderCode(),
-                rightHandAiProvider == null ? null : rightHandAiProvider.getBaseUrl());
+                rightHandAiProvider == null ? null : rightHandAiProvider.getBaseUrl()));
         return toAjax(rightHandAiProviderService.insertRightHandAiProvider(rightHandAiProvider));
     }
 
@@ -106,7 +108,8 @@ public class RightHandAiProviderController extends BaseController {
         if (rightHandAiProvider != null
                 && cn.tolim.righthand.application.core.relay.OfficialRelayService.CODE.equals(
                         rightHandAiProvider.getProviderCode()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("右手 AI官方中转编码由系统保留");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_provider_controller.1"));
         AiConfigJsonValidator.validate(rightHandAiProvider);
         concurrencyConfigValidator.validateProviderSave(rightHandAiProvider);
         if (old != null) {
@@ -118,9 +121,8 @@ public class RightHandAiProviderController extends BaseController {
                     && !rightHandAiProvider.getApiSecret().equals(old.getApiSecret());
             boolean baseUrlChanged = rightHandAiProvider.getBaseUrl() != null
                     && !java.util.Objects.equals(rightHandAiProvider.getBaseUrl(), old.getBaseUrl());
-            log.warn(
-                    "[AUDIT-PROVIDER] 修改 provider, operator={}, id={}, code={}, "
-                            + "baseUrlChanged={} ({} -> {}), apiKeyChanged={}, apiSecretChanged={}",
+            log.warn(Messages.get(
+                    "log.mgt.platform.controller.right_hand_ai_provider_controller.2",
                     getUsername(),
                     old.getId(),
                     old.getProviderCode(),
@@ -128,7 +130,7 @@ public class RightHandAiProviderController extends BaseController {
                     old.getBaseUrl(),
                     rightHandAiProvider.getBaseUrl(),
                     apiKeyChanged,
-                    apiSecretChanged);
+                    apiSecretChanged));
         }
         return toAjax(rightHandAiProviderService.updateRightHandAiProvider(rightHandAiProvider));
     }
@@ -137,11 +139,11 @@ public class RightHandAiProviderController extends BaseController {
     @Log(title = "AI大模型服务商(官方渠道)配置", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public AjaxResult updateStatus(@Valid @RequestBody RightHandAiProviderStatusRequest request) {
-        log.info(
-                "[AUDIT-PROVIDER] 修改 provider 状态, operator={}, id={}, status={}",
+        log.info(Messages.get(
+                "log.mgt.platform.controller.right_hand_ai_provider_controller.3",
                 getUsername(),
                 request.getId(),
-                request.getStatus());
+                request.getStatus()));
         return toAjax(rightHandAiProviderService.updateRightHandAiProviderStatus(
                 request.getId(), request.getStatus(), getUsername()));
     }
@@ -150,7 +152,10 @@ public class RightHandAiProviderController extends BaseController {
     @Log(title = "AI大模型服务商(官方渠道)配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        log.warn("[AUDIT-PROVIDER] 删除 provider, operator={}, ids={}", getUsername(), java.util.Arrays.toString(ids));
+        log.warn(Messages.get(
+                "log.mgt.platform.controller.right_hand_ai_provider_controller.4",
+                getUsername(),
+                java.util.Arrays.toString(ids)));
         for (Long id : ids) rejectReservedProvider(id);
         return toAjax(rightHandAiProviderService.deleteRightHandAiProviderByIds(ids));
     }
@@ -161,6 +166,7 @@ public class RightHandAiProviderController extends BaseController {
         if (provider != null
                 && cn.tolim.righthand.application.core.relay.OfficialRelayService.CODE.equals(
                         provider.getProviderCode()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("请使用右手 AI官方中转设置");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_provider_controller.2"));
     }
 }

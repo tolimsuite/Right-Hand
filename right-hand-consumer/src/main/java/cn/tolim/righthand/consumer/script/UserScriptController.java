@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.script.vo.ScriptSplitPreviewVO;
 import cn.tolim.righthand.application.core.script.vo.UserScriptVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
@@ -53,7 +54,7 @@ public class UserScriptController extends BaseController {
         RightHandComicScript script = userScriptBusinessService.selectUserScriptByProject(
                 request.getProjectId(), request.getEpisodeId(), userId);
         if (script == null) {
-            return error("剧本不存在，请先创建剧本");
+            return error(Messages.get("message.consumer.script.user_script_controller.1"));
         }
         return success(convertToVO(script));
     }

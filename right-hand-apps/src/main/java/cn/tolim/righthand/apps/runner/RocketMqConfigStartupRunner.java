@@ -1,6 +1,7 @@
 package cn.tolim.righthand.apps.runner;
 
 import cn.tolim.righthand.communal.integration.rocketmq.config.RocketMqConfigManager;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
@@ -19,12 +20,12 @@ public class RocketMqConfigStartupRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             rocketMqConfigManager.refresh();
-            log.info(
-                    "[MQ-STARTUP] RocketMQ 开关配置已在启动时从数据库强制加载: mqType={}, enabled={}",
+            log.info(Messages.get(
+                    "log.apps.runner.rocket_mq_config_startup_runner.1",
                     rocketMqConfigManager.getMqType(),
-                    rocketMqConfigManager.isEnabled());
+                    rocketMqConfigManager.isEnabled()));
         } catch (Exception e) {
-            log.error("[MQ-STARTUP] 启动时强制加载 RocketMQ 开关配置失败（不阻断启动，退回懒加载兜底）", e);
+            log.error(Messages.get("log.apps.runner.rocket_mq_config_startup_runner.2"), e);
         }
     }
 }

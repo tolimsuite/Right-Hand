@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class ConfigTestRequest {
 
-    @NotBlank(message = "测试类型不能为空")
+    @NotBlank(message = "{validation.communal.config.test.config_test_request.1}")
     private String testKey;
 
     private Map<String, Object> payload;

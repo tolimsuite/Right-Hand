@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.assistant.error.AssistantServiceExcep
 import cn.tolim.righthand.application.core.assistant.service.AssistantCommandRecoveryService;
 import cn.tolim.righthand.application.core.assistant.vo.AssistantViews;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,10 @@ public class AssistantCommandRecoveryController {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<AjaxResult> invalidRequest(MethodArgumentNotValidException exception) {
-        return failure(new AssistantServiceException(422, "COMMAND_RECOVERY_REQUEST_INVALID", "恢复参数无效", null));
+        return failure(new AssistantServiceException(
+                422,
+                "COMMAND_RECOVERY_REQUEST_INVALID",
+                Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.4"),
+                null));
     }
 }

@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.sms.utils;
 import cn.tolim.righthand.communal.integration.sms.core.SmsTemplateFactory;
 import cn.tolim.righthand.communal.integration.sms.entity.SmsResult;
 import cn.tolim.righthand.communal.integration.sms.exception.SmsException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +39,7 @@ public class SmsUtils {
 
     private static void checkInit() {
         if (smsTemplateFactory == null) {
-            throw new SmsException("短信服务未初始化");
+            throw new SmsException(Messages.get("error.communal.integration.sms.utils.sms_utils.1"));
         }
     }
 }

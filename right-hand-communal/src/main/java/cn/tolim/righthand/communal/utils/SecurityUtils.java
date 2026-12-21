@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +23,7 @@ public class SecurityUtils {
         try {
             return getLoginUser().getUserId();
         } catch (Exception e) {
-            throw new ServiceException("获取用户ID异常", HttpStatus.UNAUTHORIZED);
+            throw new ServiceException(Messages.get("error.communal.utils.security_utils.1"), HttpStatus.UNAUTHORIZED);
         }
     }
 
@@ -30,7 +31,7 @@ public class SecurityUtils {
         try {
             return getLoginUser().getUsername();
         } catch (Exception e) {
-            throw new ServiceException("获取用户账户异常", HttpStatus.UNAUTHORIZED);
+            throw new ServiceException(Messages.get("error.communal.utils.security_utils.2"), HttpStatus.UNAUTHORIZED);
         }
     }
 
@@ -38,7 +39,7 @@ public class SecurityUtils {
         try {
             return (LoginUser) getAuthentication().getPrincipal();
         } catch (Exception e) {
-            throw new ServiceException("获取用户信息异常", HttpStatus.UNAUTHORIZED);
+            throw new ServiceException(Messages.get("error.communal.utils.security_utils.3"), HttpStatus.UNAUTHORIZED);
         }
     }
 

@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -77,8 +78,9 @@ public class RightHandHomeBannerController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandHomeBanner rightHandHomeBanner) {
         if (Objects.isNull(rightHandHomeBanner) || Objects.isNull(rightHandHomeBanner.getId())) {
-            log.error("修改首页Banner失败：主键为空");
-            throw new ServiceException("参数不能为空");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_home_banner_controller.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         validate(rightHandHomeBanner);
         return toAjax(rightHandHomeBannerService.updateRightHandHomeBanner(rightHandHomeBanner));
@@ -88,7 +90,10 @@ public class RightHandHomeBannerController extends BaseController {
     @Log(title = "首页Banner配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        log.info("删除首页Banner, operator={}, ids={}", getUsername(), Arrays.toString(ids));
+        log.info(Messages.get(
+                "log.mgt.platform.controller.right_hand_home_banner_controller.2",
+                getUsername(),
+                Arrays.toString(ids)));
         return toAjax(rightHandHomeBannerService.deleteRightHandHomeBannerByIds(ids));
     }
 
@@ -109,49 +114,57 @@ public class RightHandHomeBannerController extends BaseController {
 
     private void validate(RightHandHomeBanner rightHandHomeBanner) {
         if (Objects.isNull(rightHandHomeBanner)) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         if (StrUtil.isBlank(rightHandHomeBanner.getTitle())) {
-            throw new ServiceException("标题不能为空");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_faq_controller.1"));
         }
         String type = rightHandHomeBanner.getBannerType();
         if (StrUtil.isBlank(type)
                 || (!BANNER_TYPE_IMAGE.equals(type)
                         && !BANNER_TYPE_VIDEO.equals(type)
                         && !BANNER_TYPE_GIF.equals(type))) {
-            throw new ServiceException("资源类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.1"));
         }
         if (StrUtil.isBlank(rightHandHomeBanner.getResourceUrl())) {
-            throw new ServiceException("资源地址不能为空");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.2"));
         }
         String linkType =
                 StrUtil.isBlank(rightHandHomeBanner.getLinkType()) ? LINK_TYPE_NONE : rightHandHomeBanner.getLinkType();
         if (!LINK_TYPE_NONE.equals(linkType)
                 && !LINK_TYPE_EXTERNAL.equals(linkType)
                 && !LINK_TYPE_INTERNAL.equals(linkType)) {
-            throw new ServiceException("跳转类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.3"));
         }
         if (LINK_TYPE_EXTERNAL.equals(linkType) || LINK_TYPE_INTERNAL.equals(linkType)) {
             String linkUrl = rightHandHomeBanner.getLinkUrl();
             if (StrUtil.isBlank(linkUrl)) {
-                throw new ServiceException("跳转地址不能为空");
+                throw new ServiceException(
+                        Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.4"));
             }
             String trimmed = linkUrl.trim();
             String lower = trimmed.toLowerCase();
             if (LINK_TYPE_EXTERNAL.equals(linkType)) {
                 if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-                    throw new ServiceException("外链格式有误");
+                    throw new ServiceException(
+                            Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.5"));
                 }
             } else {
                 if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
-                    throw new ServiceException("站内地址格式有误");
+                    throw new ServiceException(
+                            Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.6"));
                 }
             }
         }
         if (Objects.nonNull(rightHandHomeBanner.getStartTime())
                 && Objects.nonNull(rightHandHomeBanner.getEndTime())
                 && rightHandHomeBanner.getStartTime().after(rightHandHomeBanner.getEndTime())) {
-            throw new ServiceException("结束时间需晚于开始时间");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.7"));
         }
     }
 }

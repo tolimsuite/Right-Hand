@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.integration.oss.exception.OssException;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.vo.OssUploadLimitsVO;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.util.IdUtils;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
@@ -87,15 +88,15 @@ public class OssTemplate {
             }
             dir = dir.resolve(DateUtils.datePath()).normalize();
             if (!dir.startsWith(baseDir)) {
-                log.error("本地上传路径非法，疑似路径穿越: customDir={}, resolved={}", customDir, dir);
-                throw new OssException("路径非法");
+                log.error(Messages.get("log.communal.integration.oss.core.oss_template.1", customDir, dir));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.1"));
             }
             Files.createDirectories(dir);
 
             Path filePath = dir.resolve(fileName).normalize();
             if (!filePath.startsWith(baseDir)) {
-                log.error("本地上传文件路径非法: filePath={}", filePath);
-                throw new OssException("路径非法");
+                log.error(Messages.get("log.communal.integration.oss.core.oss_template.2", filePath));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.1"));
             }
             file.transferTo(filePath.toFile());
 
@@ -109,8 +110,8 @@ public class OssTemplate {
         } catch (OssException e) {
             throw e;
         } catch (IOException e) {
-            log.error("本地文件写入失败：{}", e.getMessage(), e);
-            throw new OssException("文件写入失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.3", e.getMessage()), e);
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.2"));
         }
     }
 
@@ -120,7 +121,7 @@ public class OssTemplate {
         }
         String trimmed = customDir.trim();
         if (trimmed.contains("..") || trimmed.contains("\\")) {
-            throw new OssException("目录非法");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.3"));
         }
         while (trimmed.startsWith("/")) {
             trimmed = trimmed.substring(1);
@@ -132,15 +133,15 @@ public class OssTemplate {
             return null;
         }
         if (!trimmed.matches("[A-Za-z0-9_\\-./]+")) {
-            throw new OssException("目录非法");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.3"));
         }
         return trimmed;
     }
 
     public String uploadBytesToLocal(byte[] bytes, String fileName) {
         if (Objects.isNull(bytes) || bytes.length == 0) {
-            log.error("本地上传字节数组失败：字节数组为空");
-            throw new OssException("上传失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.4"));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
 
         try {
@@ -152,8 +153,8 @@ public class OssTemplate {
 
             return Constants.RESOURCE_PREFIX + "/" + LOCAL_UPLOAD_DIR + "/" + DateUtils.datePath() + "/" + fileName;
         } catch (IOException e) {
-            log.error("本地字节数组写入失败：{}", e.getMessage(), e);
-            throw new OssException("文件写入失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.5", e.getMessage()), e);
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.2"));
         }
     }
 
@@ -190,24 +191,24 @@ public class OssTemplate {
 
         try {
             if (Objects.isNull(ossClient)) {
-                log.error(
-                        "[OSS-UPLOAD] 失败：OSS客户端未初始化（请检查配置是否已保存并点击【同步配置】）, originalFilename={}, size={}B",
+                log.error(Messages.get(
+                        "log.communal.integration.oss.core.oss_template.6",
                         file.getOriginalFilename(),
-                        file.getSize());
-                throw new OssException("OSS未配置");
+                        file.getSize()));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.5"));
             }
 
             String extension = FilenameUtils.getExtension(file.getOriginalFilename());
             String fileName = generateFileName(extension);
             objectKey = buildObjectKey(customDir, fileName, properties);
 
-            log.info(
-                    "[OSS-UPLOAD] 开始上传(MultipartFile), endpoint={}, bucket={}, objectKey={}, size={}B, contentType={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.7",
                     properties.getEndpoint(),
                     properties.getBucketName(),
                     objectKey,
                     file.getSize(),
-                    file.getContentType());
+                    file.getContentType()));
 
             InputStream inputStream = file.getInputStream();
             ObjectMetadata metadata = new ObjectMetadata();
@@ -220,59 +221,62 @@ public class OssTemplate {
             ossClient.putObject(putObjectRequest);
 
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[OSS-UPLOAD] 上传成功(MultipartFile), objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.8",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (IOException e) {
             log.error(
-                    "[OSS-UPLOAD] 文件读取失败, originalFilename={}, error={}",
-                    file.getOriginalFilename(),
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.9",
+                            file.getOriginalFilename(),
+                            e.getMessage()),
                     e);
-            throw new OssException("文件读取失败");
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.5"));
         } catch (OssException e) {
             throw e;
         } catch (Exception e) {
             log.error(
-                    "[OSS-UPLOAD] 上传异常(MultipartFile), endpoint={}, bucket={}, objectKey={}, size={}B, elapsedMs={}, error={}",
-                    properties.getEndpoint(),
-                    properties.getBucketName(),
-                    objectKey,
-                    file.getSize(),
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.10",
+                            properties.getEndpoint(),
+                            properties.getBucketName(),
+                            objectKey,
+                            file.getSize(),
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
     }
 
     public String uploadBytesToOss(byte[] bytes, String fileName, String customDir) {
         if (Objects.isNull(bytes) || bytes.length == 0) {
-            log.error("[OSS-UPLOAD] 失败：字节数组为空, fileName={}", fileName);
-            throw new OssException("上传失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.11", fileName));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
 
         OssProperties properties = ossConfigManager.getOssProperties();
 
         if (Objects.isNull(ossClient)) {
-            log.error("[OSS-UPLOAD] 失败：OSS客户端未初始化（请检查配置是否已保存并点击【同步配置】）, fileName={}, size={}B", fileName, bytes.length);
-            throw new OssException("OSS未配置");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.12", fileName, bytes.length));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.5"));
         }
 
         String extension = FilenameUtils.getExtension(fileName);
         String newFileName = generateFileName(extension);
         String objectKey = buildObjectKey(customDir, newFileName, properties);
 
-        log.info(
-                "[OSS-UPLOAD] 开始上传, endpoint={}, bucket={}, objectKey={}, size={}B, contentType={}",
+        log.info(Messages.get(
+                "log.communal.integration.oss.core.oss_template.13",
                 properties.getEndpoint(),
                 properties.getBucketName(),
                 objectKey,
                 bytes.length,
-                getContentType(extension));
+                getContentType(extension)));
 
         long startMs = System.currentTimeMillis();
         try {
@@ -284,23 +288,24 @@ public class OssTemplate {
             ossClient.putObject(properties.getBucketName(), objectKey, inputStream, metadata);
 
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[OSS-UPLOAD] 上传成功, objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.14",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (Exception e) {
             log.error(
-                    "[OSS-UPLOAD] 上传异常, endpoint={}, bucket={}, objectKey={}, size={}B, elapsedMs={}, error={}",
-                    properties.getEndpoint(),
-                    properties.getBucketName(),
-                    objectKey,
-                    bytes.length,
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.15",
+                            properties.getEndpoint(),
+                            properties.getBucketName(),
+                            objectKey,
+                            bytes.length,
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
     }
 
@@ -319,24 +324,24 @@ public class OssTemplate {
 
         try {
             if (Objects.isNull(cosClient)) {
-                log.error(
-                        "[COS-UPLOAD] 失败：COS客户端未初始化（请检查配置是否已保存并点击【同步配置】）, originalFilename={}, size={}B",
+                log.error(Messages.get(
+                        "log.communal.integration.oss.core.oss_template.16",
                         file.getOriginalFilename(),
-                        file.getSize());
-                throw new OssException("COS未配置");
+                        file.getSize()));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.6"));
             }
 
             String extension = FilenameUtils.getExtension(file.getOriginalFilename());
             String fileName = generateFileName(extension);
             objectKey = buildObjectKey(customDir, fileName, properties.getCosPrefix());
 
-            log.info(
-                    "[COS-UPLOAD] 开始上传(MultipartFile), region={}, bucket={}, objectKey={}, size={}B, contentType={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.17",
                     properties.getCosRegion(),
                     properties.getCosBucketName(),
                     objectKey,
                     file.getSize(),
-                    file.getContentType());
+                    file.getContentType()));
 
             com.qcloud.cos.model.ObjectMetadata metadata = new com.qcloud.cos.model.ObjectMetadata();
             metadata.setContentLength(file.getSize());
@@ -349,59 +354,62 @@ public class OssTemplate {
             cosClient.putObject(putObjectRequest);
 
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[COS-UPLOAD] 上传成功(MultipartFile), objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.18",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (IOException e) {
             log.error(
-                    "[COS-UPLOAD] 文件读取失败, originalFilename={}, error={}",
-                    file.getOriginalFilename(),
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.19",
+                            file.getOriginalFilename(),
+                            e.getMessage()),
                     e);
-            throw new OssException("文件读取失败");
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.5"));
         } catch (OssException e) {
             throw e;
         } catch (Exception e) {
             log.error(
-                    "[COS-UPLOAD] 上传异常(MultipartFile), region={}, bucket={}, objectKey={}, size={}B, elapsedMs={}, error={}",
-                    properties.getCosRegion(),
-                    properties.getCosBucketName(),
-                    objectKey,
-                    file.getSize(),
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.20",
+                            properties.getCosRegion(),
+                            properties.getCosBucketName(),
+                            objectKey,
+                            file.getSize(),
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
     }
 
     public String uploadBytesToCos(byte[] bytes, String fileName, String customDir) {
         if (Objects.isNull(bytes) || bytes.length == 0) {
-            log.error("[COS-UPLOAD] 失败：字节数组为空, fileName={}", fileName);
-            throw new OssException("上传失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.21", fileName));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
 
         OssProperties properties = ossConfigManager.getOssProperties();
 
         if (Objects.isNull(cosClient)) {
-            log.error("[COS-UPLOAD] 失败：COS客户端未初始化（请检查配置是否已保存并点击【同步配置】）, fileName={}, size={}B", fileName, bytes.length);
-            throw new OssException("COS未配置");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.22", fileName, bytes.length));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.6"));
         }
 
         String extension = FilenameUtils.getExtension(fileName);
         String newFileName = generateFileName(extension);
         String objectKey = buildObjectKey(customDir, newFileName, properties.getCosPrefix());
 
-        log.info(
-                "[COS-UPLOAD] 开始上传, region={}, bucket={}, objectKey={}, size={}B, contentType={}",
+        log.info(Messages.get(
+                "log.communal.integration.oss.core.oss_template.23",
                 properties.getCosRegion(),
                 properties.getCosBucketName(),
                 objectKey,
                 bytes.length,
-                getContentType(extension));
+                getContentType(extension)));
 
         long startMs = System.currentTimeMillis();
         try {
@@ -415,23 +423,24 @@ public class OssTemplate {
             cosClient.putObject(putObjectRequest);
 
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[COS-UPLOAD] 上传成功, objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.24",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (Exception e) {
             log.error(
-                    "[COS-UPLOAD] 上传异常, region={}, bucket={}, objectKey={}, size={}B, elapsedMs={}, error={}",
-                    properties.getCosRegion(),
-                    properties.getCosBucketName(),
-                    objectKey,
-                    bytes.length,
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.25",
+                            properties.getCosRegion(),
+                            properties.getCosBucketName(),
+                            objectKey,
+                            bytes.length,
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
     }
 
@@ -453,42 +462,43 @@ public class OssTemplate {
         String uploadToken = auth.uploadToken(properties.getQiniuBucketName());
         long startMs = System.currentTimeMillis();
 
-        log.info(
-                "[QINIU-UPLOAD] 开始上传, bucket={}, objectKey={}, size={}B, contentType={}",
+        log.info(Messages.get(
+                "log.communal.integration.oss.core.oss_template.26",
                 properties.getQiniuBucketName(),
                 objectKey,
                 file.getSize(),
-                contentType);
+                contentType));
         Response response = null;
         try (InputStream inputStream = file.getInputStream()) {
             response = qiniuUploadManager.put(
                     inputStream, file.getSize(), objectKey, uploadToken, null, contentType, true);
             if (!response.isOK()) {
-                log.error(
-                        "[QINIU-UPLOAD] 上传失败, bucket={}, objectKey={}, status={}",
+                log.error(Messages.get(
+                        "log.communal.integration.oss.core.oss_template.27",
                         properties.getQiniuBucketName(),
                         objectKey,
-                        response.statusCode);
-                throw new OssException("上传失败");
+                        response.statusCode));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
             }
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[QINIU-UPLOAD] 上传成功, objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.28",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (OssException e) {
             throw e;
         } catch (Exception e) {
             log.error(
-                    "[QINIU-UPLOAD] 上传异常, bucket={}, objectKey={}, elapsedMs={}, error={}",
-                    properties.getQiniuBucketName(),
-                    objectKey,
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.29",
+                            properties.getQiniuBucketName(),
+                            objectKey,
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         } finally {
             closeQiniuResponse(response);
         }
@@ -496,8 +506,8 @@ public class OssTemplate {
 
     public String uploadBytesToQiniu(byte[] bytes, String fileName, String customDir) {
         if (Objects.isNull(bytes) || bytes.length == 0) {
-            log.error("[QINIU-UPLOAD] 失败：字节数组为空, fileName={}", fileName);
-            throw new OssException("上传失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.30", fileName));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
 
         OssProperties properties = ossConfigManager.getOssProperties();
@@ -512,31 +522,32 @@ public class OssTemplate {
         try {
             response = qiniuUploadManager.put(bytes, objectKey, uploadToken, null, getContentType(extension), true);
             if (!response.isOK()) {
-                log.error(
-                        "[QINIU-UPLOAD] 上传失败, bucket={}, objectKey={}, status={}",
+                log.error(Messages.get(
+                        "log.communal.integration.oss.core.oss_template.27",
                         properties.getQiniuBucketName(),
                         objectKey,
-                        response.statusCode);
-                throw new OssException("上传失败");
+                        response.statusCode));
+                throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
             }
             String url = getFileUrl(objectKey, properties);
-            log.info(
-                    "[QINIU-UPLOAD] 上传成功, objectKey={}, url={}, elapsedMs={}",
+            log.info(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.28",
                     objectKey,
                     url,
-                    System.currentTimeMillis() - startMs);
+                    System.currentTimeMillis() - startMs));
             return url;
         } catch (OssException e) {
             throw e;
         } catch (Exception e) {
             log.error(
-                    "[QINIU-UPLOAD] 上传异常, bucket={}, objectKey={}, elapsedMs={}, error={}",
-                    properties.getQiniuBucketName(),
-                    objectKey,
-                    System.currentTimeMillis() - startMs,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.communal.integration.oss.core.oss_template.29",
+                            properties.getQiniuBucketName(),
+                            objectKey,
+                            System.currentTimeMillis() - startMs,
+                            e.getMessage()),
                     e);
-            throw new OssException("上传失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         } finally {
             closeQiniuResponse(response);
         }
@@ -548,8 +559,8 @@ public class OssTemplate {
                         properties.getQiniuAccessKey(),
                         properties.getQiniuSecretKey(),
                         properties.getQiniuBucketName())) {
-            log.error("[QINIU-UPLOAD] 七牛云配置不完整");
-            throw new OssException("七牛云未配置");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.31"));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.7"));
         }
     }
 
@@ -574,13 +585,13 @@ public class OssTemplate {
             }
         } catch (QiniuException e) {
             if (e.code() == 612) {
-                log.info("七牛云文件已不存在，按删除成功处理: fileUrl={}", fileUrl);
+                log.info(Messages.get("log.communal.integration.oss.core.oss_template.32", fileUrl));
                 return true;
             }
-            log.error("七牛云删除文件失败: code={}, error={}", e.code(), e.error(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.33", e.code(), e.error()), e);
             return false;
         } catch (Exception e) {
-            log.error("七牛云删除文件失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.34", e.getMessage()), e);
             return false;
         }
     }
@@ -606,7 +617,7 @@ public class OssTemplate {
             }
             return false;
         } catch (Exception e) {
-            log.error("COS删除文件失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.35", e.getMessage()), e);
             return false;
         }
     }
@@ -626,7 +637,7 @@ public class OssTemplate {
             }
             return false;
         } catch (Exception e) {
-            log.error("OSS删除文件失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.36", e.getMessage()), e);
             return false;
         }
     }
@@ -639,11 +650,11 @@ public class OssTemplate {
         try {
             String normalizedUrl = normalizeLocalFileUrl(fileUrl);
             if (!normalizedUrl.startsWith(Constants.RESOURCE_PREFIX)) {
-                log.warn("拒绝删除非 profile 路径的文件: {}", fileUrl);
+                log.warn(Messages.get("log.communal.integration.oss.core.oss_template.37", fileUrl));
                 return false;
             }
             if (normalizedUrl.contains("..")) {
-                log.warn("拒绝删除包含 .. 的路径: {}", fileUrl);
+                log.warn(Messages.get("log.communal.integration.oss.core.oss_template.38", fileUrl));
                 return false;
             }
             Path baseDir =
@@ -651,7 +662,7 @@ public class OssTemplate {
             String localPath = RightHandAppConfig.getProfile() + normalizedUrl.replace(Constants.RESOURCE_PREFIX, "");
             Path filePath = Paths.get(localPath).toAbsolutePath().normalize();
             if (!filePath.startsWith(baseDir)) {
-                log.warn("拒绝删除 profile 目录外文件: fileUrl={}, resolved={}", fileUrl, filePath);
+                log.warn(Messages.get("log.communal.integration.oss.core.oss_template.39", fileUrl, filePath));
                 return false;
             }
             if (Files.exists(filePath)) {
@@ -660,7 +671,7 @@ public class OssTemplate {
             }
             return true;
         } catch (Exception e) {
-            log.error("本地删除文件失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.40", e.getMessage()), e);
             return false;
         }
     }
@@ -739,7 +750,8 @@ public class OssTemplate {
         if (expireSeconds <= 0) {
             clampedExpire = DEFAULT_EXPIRE_SECONDS;
         } else if (expireSeconds > maxExpireSeconds) {
-            log.warn("临时签名过期时间超过场景上限，强制 clamp: requested={}s, max={}s", expireSeconds, maxExpireSeconds);
+            log.warn(
+                    Messages.get("log.communal.integration.oss.core.oss_template.41", expireSeconds, maxExpireSeconds));
             clampedExpire = maxExpireSeconds;
         } else {
             clampedExpire = expireSeconds;
@@ -784,7 +796,7 @@ public class OssTemplate {
                 }
                 return fileUrl;
             } catch (Exception e) {
-                log.error("获取COS签名URL失败：{}", e.getMessage(), e);
+                log.error(Messages.get("log.communal.integration.oss.core.oss_template.42", e.getMessage()), e);
                 return fileUrl;
             }
         }
@@ -804,7 +816,7 @@ public class OssTemplate {
             }
             return fileUrl;
         } catch (Exception e) {
-            log.error("获取签名URL失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.43", e.getMessage()), e);
             return fileUrl;
         }
     }
@@ -826,8 +838,8 @@ public class OssTemplate {
                 : Math.max(1, Math.min(168, properties.getModelSignedUrlExpireHours()));
         String signed = generateSignedUrl(fileUrl, hours * 3600, 168 * 3600, true);
         if (StrUtil.isBlank(signed) || Objects.equals(signed, fileUrl)) {
-            log.error("模型资源临时签名失败, mode={}, resource={}", mode, fileUrl);
-            throw new OssException("签名失败");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.44", mode, fileUrl));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.8"));
         }
         return signed;
     }
@@ -943,7 +955,7 @@ public class OssTemplate {
 
     public void refresh() {
         ossConfigManager.refresh();
-        log.info("OSS配置已刷新");
+        log.info(Messages.get("log.communal.integration.oss.core.oss_template.45"));
     }
 
     public Map<String, String> getCurrentConfig() {
@@ -1023,8 +1035,10 @@ public class OssTemplate {
 
     public String uploadSystemGeneratedFile(MultipartFile file, String customDir) {
         if (Objects.isNull(file) || file.isEmpty()) {
-            log.error("系统生成文件为空, fileName={}", Objects.isNull(file) ? null : file.getOriginalFilename());
-            throw new OssException("上传失败");
+            log.error(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.46",
+                    Objects.isNull(file) ? null : file.getOriginalFilename()));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.4"));
         }
         OssProperties properties = ossConfigManager.getOssProperties();
         String mode = Objects.isNull(properties) ? "local" : properties.getUploadMode();
@@ -1067,7 +1081,8 @@ public class OssTemplate {
         if (fileId == null
                 || !fileId.matches("[a-f0-9]{32}")
                 || extension == null
-                || !extension.matches("[a-zA-Z0-9]{1,8}")) throw new OssException("文件写入标识无效");
+                || !extension.matches("[a-zA-Z0-9]{1,8}"))
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.9"));
         String mode =
                 p == null ? "local" : Objects.toString(p.getUploadMode(), "oss").toLowerCase(java.util.Locale.ROOT);
         String prefix = p == null
@@ -1101,7 +1116,8 @@ public class OssTemplate {
     public void writeManaged(ManagedWrite planned, String fileId, String extension, byte[] bytes) {
         OssProperties p = ossConfigManager.getOssProperties();
         ManagedWrite current = planManagedWrite(p, fileId, extension);
-        if (!current.equals(planned) || bytes == null || bytes.length == 0) throw new OssException("存储配置已变化或文件为空");
+        if (!current.equals(planned) || bytes == null || bytes.length == 0)
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.10"));
         String mode =
                 p == null ? "local" : Objects.toString(p.getUploadMode(), "oss").toLowerCase(java.util.Locale.ROOT);
         String key = planned.location().substring(1);
@@ -1149,13 +1165,14 @@ public class OssTemplate {
                 }
             }
         } catch (Exception ex) {
-            throw new OssException("文件写入失败");
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.2"));
         }
     }
 
     public boolean deleteManaged(ManagedWrite planned, String fileId, String extension) {
         OssProperties p = ossConfigManager.getOssProperties();
-        if (!planManagedWrite(p, fileId, extension).equals(planned)) throw new OssException("原文件存储配置尚未恢复");
+        if (!planManagedWrite(p, fileId, extension).equals(planned))
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.11"));
         String
                 mode =
                         p == null
@@ -1199,20 +1216,22 @@ public class OssTemplate {
 
     private void validateFile(MultipartFile file) {
         if (Objects.isNull(file) || file.isEmpty()) {
-            log.error("上传失败：文件为空");
-            throw new OssException("文件为空");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.47"));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.3"));
         }
 
         String originalFilename = file.getOriginalFilename();
         if (StrUtil.isNotBlank(originalFilename) && originalFilename.length() > DEFAULT_FILE_NAME_LENGTH) {
-            log.error("上传失败：文件名过长，length={}", originalFilename.length());
-            throw new OssException("文件名过长");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.48", originalFilename.length()));
+            throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.12"));
         }
 
         String extension = FilenameUtils.getExtension(originalFilename);
         if (!isAllowedExtension(extension)) {
-            log.error("上传失败：不支持的文件类型，extension={}", extension);
-            throw new OssException("文件类型错误");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.49", extension));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.4"));
         }
 
         OssProperties properties = ossConfigManager.getOssProperties();
@@ -1225,20 +1244,26 @@ public class OssTemplate {
             for (OssProperties.UploadTypeLimit limit : limits) {
                 if (limit.getExtensions().contains(extLower)) {
                     if (fileSize > limit.getMaxBytes()) {
-                        log.error(
-                                "上传失败：{}文件大小超出限制，size={}, maxBytes={}", limit.getName(), fileSize, limit.getMaxBytes());
-                        throw new OssException(limit.getName() + "大小不能超过 " + limit.getMaxSizeMb() + "MB");
+                        log.error(Messages.get(
+                                "log.communal.integration.oss.core.oss_template.50",
+                                limit.getName(),
+                                fileSize,
+                                limit.getMaxBytes()));
+                        throw new OssException(Messages.get("error.communal.integration.oss.core.oss_template.13"));
                     }
                     return;
                 }
             }
-            log.error("上传失败：不支持的文件类型，extension={}", extension);
-            throw new OssException("文件类型错误");
+            log.error(Messages.get("log.communal.integration.oss.core.oss_template.49", extension));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.4"));
         }
 
         if (fileSize > properties.getMaxFileSize()) {
-            log.error("上传失败：文件大小超出限制，size={}, maxSize={}", fileSize, properties.getMaxFileSize());
-            throw new OssException("文件过大");
+            log.error(Messages.get(
+                    "log.communal.integration.oss.core.oss_template.51", fileSize, properties.getMaxFileSize()));
+            throw new OssException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.6"));
         }
     }
 

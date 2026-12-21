@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.service.IAdminUploadService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.file.FileUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,7 +38,7 @@ public class CommonController {
             String fileName, Boolean delete, HttpServletResponse response, HttpServletRequest request) {
         try {
             if (!FileUtils.checkAllowDownload(fileName)) {
-                throw new Exception(StringUtils.format("文件名称({})非法，不允许下载。", fileName));
+                throw new Exception(Messages.get("error.mgt.web.controller.common.common_controller.1", fileName));
             }
             String realFileName = System.currentTimeMillis() + fileName.substring(fileName.indexOf("_") + 1);
             String filePath = RightHandAppConfig.getDownloadPath() + fileName;
@@ -49,7 +50,7 @@ public class CommonController {
                 FileUtils.deleteFile(filePath);
             }
         } catch (Exception e) {
-            log.error("下载文件失败", e);
+            log.error(Messages.get("log.mgt.web.controller.common.common_controller.1"), e);
         }
     }
 
@@ -66,11 +67,12 @@ public class CommonController {
             return ajax;
         } catch (Exception e) {
             log.error(
-                    "后台单文件上传失败, fileName={}, exception={}",
-                    file == null ? null : file.getOriginalFilename(),
-                    e.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.mgt.web.controller.common.common_controller.2",
+                            file == null ? null : file.getOriginalFilename(),
+                            e.getClass().getSimpleName()),
                     e);
-            return AjaxResult.error("上传失败");
+            return AjaxResult.error(Messages.get("message.mgt.web.controller.common.common_controller.1"));
         }
     }
 
@@ -97,11 +99,12 @@ public class CommonController {
             return ajax;
         } catch (Exception e) {
             log.error(
-                    "后台多文件上传失败, fileCount={}, exception={}",
-                    files == null ? 0 : files.size(),
-                    e.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.mgt.web.controller.common.common_controller.3",
+                            files == null ? 0 : files.size(),
+                            e.getClass().getSimpleName()),
                     e);
-            return AjaxResult.error("上传失败");
+            return AjaxResult.error(Messages.get("message.mgt.web.controller.common.common_controller.1"));
         }
     }
 
@@ -110,7 +113,7 @@ public class CommonController {
             throws Exception {
         try {
             if (!FileUtils.checkAllowDownload(resource)) {
-                throw new Exception(StringUtils.format("资源文件({})非法，不允许下载。", resource));
+                throw new Exception(Messages.get("error.mgt.web.controller.common.common_controller.2", resource));
             }
             String localPath = RightHandAppConfig.getProfile();
             String downloadPath = localPath + FileUtils.stripPrefix(resource);
@@ -119,7 +122,7 @@ public class CommonController {
             FileUtils.setAttachmentResponseHeader(response, downloadName);
             FileUtils.writeBytes(downloadPath, response.getOutputStream());
         } catch (Exception e) {
-            log.error("下载文件失败", e);
+            log.error(Messages.get("log.mgt.web.controller.common.common_controller.1"), e);
         }
     }
 }

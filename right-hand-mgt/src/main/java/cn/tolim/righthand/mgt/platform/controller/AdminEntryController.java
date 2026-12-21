@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.core.controller.BaseController;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -61,7 +62,7 @@ public class AdminEntryController extends BaseController {
             String v = rightHandConfigService.getConfigValue(CATEGORY, KEY_ENABLED);
             return "true".equalsIgnoreCase(v) || "Y".equalsIgnoreCase(v) || "1".equals(v);
         } catch (Exception e) {
-            log.warn("读取后台入口开关异常，按未启用处理: {}", e.getMessage());
+            log.warn(Messages.get("log.mgt.platform.controller.admin_entry_controller.1", e.getMessage()));
             return false;
         }
     }

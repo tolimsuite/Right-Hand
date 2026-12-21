@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardWorkben
 import cn.tolim.righthand.application.core.storyboard.vo.StoryboardVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -53,20 +54,21 @@ public class StoryboardWorkbenchController extends BaseController {
     public AjaxResult delete(@Valid @RequestBody StoryboardDeleteRequest request) {
         Long userId = SecurityUtils.getUserId();
         int deletedCount = storyboardWorkbenchService.deleteStoryboard(request, userId);
-        return AjaxResult.success("删除成功", deletedCount);
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"), deletedCount);
     }
 
     @PostMapping("/sort")
     public AjaxResult sort(@Valid @RequestBody StoryboardSortRequest request) {
         Long userId = SecurityUtils.getUserId();
         storyboardWorkbenchService.sortStoryboards(request, userId);
-        return success("排序成功");
+        return success(Messages.get("message.consumer.storyboard.storyboard_workbench_controller.1"));
     }
 
     @PostMapping("/update")
     public AjaxResult update(@Valid @RequestBody StoryboardSaveRequest request) {
         Long userId = SecurityUtils.getUserId();
         storyboardWorkbenchService.saveStoryboard(request, userId);
-        return success("保存成功");
+        return success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 }

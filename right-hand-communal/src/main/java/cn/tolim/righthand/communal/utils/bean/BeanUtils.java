@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.utils.bean;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,7 @@ public class BeanUtils extends org.springframework.beans.BeanUtils {
         try {
             copyProperties(src, dest);
         } catch (Exception e) {
-            log.error("Bean属性复制失败", e);
+            log.error(Messages.get("log.communal.utils.bean.bean_utils.1"), e);
         }
     }
 

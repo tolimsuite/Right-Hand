@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.image;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.ClientConfig;
 import com.qcloud.cos.auth.BasicCOSCredentials;
@@ -55,7 +56,7 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
             int status = connection.getResponseCode();
             String requestId = connection.getHeaderField("x-cos-request-id");
             if (status < 200 || status >= 300) {
-                log.warn("CI主体检测失败: http={}, requestId={}", status, requestId);
+                log.warn(Messages.get("log.communal.image.tencent_ci_image_object_detector.1", status, requestId));
                 ImageDetectionException.Code code = status == 429
                         ? ImageDetectionException.Code.RATE_LIMITED
                         : status == 401 || status == 403
@@ -70,18 +71,30 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
             }
             String contentType = connection.getContentType();
             if (contentType == null || !contentType.toLowerCase().contains("xml")) {
-                throw new ImageDetectionException(ImageDetectionException.Code.PROTOCOL_ERROR, "识别响应异常", 1, requestId);
+                throw new ImageDetectionException(
+                        ImageDetectionException.Code.PROTOCOL_ERROR,
+                        Messages.get("error.communal.image.tencent_ci_image_object_detector.1"),
+                        1,
+                        requestId);
             }
             byte[] body = readBounded(connection.getInputStream());
             return parse(body, input.imageWidth(), input.imageHeight(), requestId);
         } catch (ImageDetectionException e) {
             throw e;
         } catch (SocketTimeoutException e) {
-            log.warn("CI主体检测超时");
-            throw new ImageDetectionException(ImageDetectionException.Code.TIMEOUT, "识别服务超时", 1);
+            log.warn(Messages.get("log.communal.image.tencent_ci_image_object_detector.2"));
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.TIMEOUT,
+                    Messages.get("error.communal.image.tencent_ci_image_object_detector.2"),
+                    1);
         } catch (IOException e) {
-            log.warn("CI主体检测网络异常: {}", e.getClass().getSimpleName());
-            throw new ImageDetectionException(ImageDetectionException.Code.PROVIDER_ERROR, "识别网络异常", 1);
+            log.warn(Messages.get(
+                    "log.communal.image.tencent_ci_image_object_detector.3",
+                    e.getClass().getSimpleName()));
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.PROVIDER_ERROR,
+                    Messages.get("error.communal.image.tencent_ci_image_object_detector.3"),
+                    1);
         } finally {
             if (connection != null) connection.disconnect();
         }
@@ -104,8 +117,13 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
         } catch (ImageDetectionException e) {
             throw e;
         } catch (RuntimeException e) {
-            log.error("生成CI请求签名失败: {}", e.getClass().getSimpleName());
-            throw new ImageDetectionException(ImageDetectionException.Code.UNCONFIGURED, "图像检测未配置", 0);
+            log.error(Messages.get(
+                    "log.communal.image.tencent_ci_image_object_detector.4",
+                    e.getClass().getSimpleName()));
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.UNCONFIGURED,
+                    Messages.get("error.communal.image.image_detection_config_manager.1"),
+                    0);
         } finally {
             client.shutdown();
         }
@@ -133,8 +151,13 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
                             new Date(System.currentTimeMillis() + 60_000));
             return new SignedRequest(url, authorization);
         } catch (Exception e) {
-            log.error("生成CI请求签名失败: {}", e.getClass().getSimpleName());
-            throw new ImageDetectionException(ImageDetectionException.Code.UNCONFIGURED, "图像检测未配置", 0);
+            log.error(Messages.get(
+                    "log.communal.image.tencent_ci_image_object_detector.4",
+                    e.getClass().getSimpleName()));
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.UNCONFIGURED,
+                    Messages.get("error.communal.image.image_detection_config_manager.1"),
+                    0);
         }
     }
 
@@ -156,7 +179,10 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
             int count;
             while ((count = input.read(chunk)) != -1) {
                 if (output.size() + count > MAX_RESPONSE_BYTES) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.PROTOCOL_ERROR, "识别响应过大", 1);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.PROTOCOL_ERROR,
+                            Messages.get("error.communal.image.tencent_ci_image_object_detector.4"),
+                            1);
                 }
                 output.write(chunk, 0, count);
             }
@@ -180,9 +206,17 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
             if (root != null && "Error".equals(root.getTagName())) {
                 String code = childText(root, "Code");
                 if (code.contains("AccessDenied") || code.contains("Signature")) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.AUTH_ERROR, "识别授权失败", 1, requestId);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.AUTH_ERROR,
+                            Messages.get("error.communal.image.tencent_ci_image_object_detector.5"),
+                            1,
+                            requestId);
                 }
-                throw new ImageDetectionException(ImageDetectionException.Code.PROVIDER_ERROR, "识别服务异常", 1, requestId);
+                throw new ImageDetectionException(
+                        ImageDetectionException.Code.PROVIDER_ERROR,
+                        Messages.get("error.communal.image.tencent_ci_image_object_detector.6"),
+                        1,
+                        requestId);
             }
             if (root == null || !"RecognitionResult".equals(root.getTagName())) {
                 throw new IllegalArgumentException("root");
@@ -213,12 +247,12 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
                             || height <= 0
                             || (long) x + width > imageWidth
                             || (long) y + height > imageHeight) {
-                        log.warn("CI主体检测包含无效矩形, requestId={}", requestId);
+                        log.warn(Messages.get("log.communal.image.tencent_ci_image_object_detector.5", requestId));
                         continue;
                     }
                     objects.add(new DetectedObject(name, confidence, new PixelBox(x, y, width, height)));
                 } catch (RuntimeException e) {
-                    log.warn("CI主体检测包含无效项目, requestId={}", requestId);
+                    log.warn(Messages.get("log.communal.image.tencent_ci_image_object_detector.6", requestId));
                 }
             }
             if ((status == 0 && rawObjects != 0) || (status == 1 && objects.isEmpty())) {
@@ -228,8 +262,12 @@ public class TencentCiImageObjectDetector implements ImageObjectDetector {
         } catch (ImageDetectionException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("CI主体检测协议异常, requestId={}", requestId);
-            throw new ImageDetectionException(ImageDetectionException.Code.PROTOCOL_ERROR, "识别响应异常", 1, requestId);
+            log.warn(Messages.get("log.communal.image.tencent_ci_image_object_detector.7", requestId));
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.PROTOCOL_ERROR,
+                    Messages.get("error.communal.image.tencent_ci_image_object_detector.1"),
+                    1,
+                    requestId);
         }
     }
 

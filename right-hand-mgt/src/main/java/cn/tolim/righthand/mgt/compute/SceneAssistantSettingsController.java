@@ -23,7 +23,9 @@ public class SceneAssistantSettingsController extends BaseController {
         this.settings = settings;
     }
 
-    public record Update(@NotNull(message = "请明确设置场景助手开关") Boolean enabled) {}
+    public record Update(
+            @NotNull(message = "{validation.mgt.compute.scene_assistant_settings_controller.1}")
+            Boolean enabled) {}
 
     @GetMapping
     @PreAuthorize("@ss.hasPermi('right-hand:compute:query')")

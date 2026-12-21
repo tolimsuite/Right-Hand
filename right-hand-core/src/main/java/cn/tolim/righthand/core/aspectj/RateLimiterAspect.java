@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.ip.IpUtils;
 import cn.tolim.righthand.support.enums.LimitType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
@@ -48,13 +49,13 @@ public class RateLimiterAspect {
         try {
             Long number = redisTemplate.execute(limitScript, keys, count, time);
             if (StringUtils.isNull(number) || number.intValue() > count) {
-                throw new ServiceException("访问过于频繁，请稍候再试");
+                throw new ServiceException(Messages.get("error.core.aspectj.rate_limiter_aspect.1"));
             }
-            log.info("限制请求'{}',当前请求'{}',缓存key'{}'", count, number.intValue(), combineKey);
+            log.info(Messages.get("log.core.aspectj.rate_limiter_aspect.1", count, number.intValue(), combineKey));
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            throw new RuntimeException("服务器限流异常，请稍候再试");
+            throw new RuntimeException(Messages.get("error.core.aspectj.rate_limiter_aspect.2"));
         }
     }
 

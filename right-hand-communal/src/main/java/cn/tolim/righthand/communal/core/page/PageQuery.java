@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.sql.SqlUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -65,7 +66,7 @@ public class PageQuery implements Serializable {
         String[] orderByArr = orderBy.split(",");
         String[] isAscArr = isAsc.split(",");
         if (isAscArr.length != 1 && isAscArr.length != orderByArr.length) {
-            throw new ServiceException("排序参数有误");
+            throw new ServiceException(Messages.get("error.communal.core.page.page_query.1"));
         }
 
         List<OrderItem> list = new ArrayList<>();
@@ -77,7 +78,7 @@ public class PageQuery implements Serializable {
             } else if ("desc".equals(isAscStr)) {
                 list.add(OrderItem.desc(orderByStr));
             } else {
-                throw new ServiceException("排序参数有误");
+                throw new ServiceException(Messages.get("error.communal.core.page.page_query.1"));
             }
         }
         return list;

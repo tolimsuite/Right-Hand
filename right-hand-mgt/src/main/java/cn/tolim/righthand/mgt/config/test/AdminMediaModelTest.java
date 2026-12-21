@@ -18,6 +18,7 @@ import cn.tolim.righthand.communal.config.test.ConfigTestResult;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PreDestroy;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -113,14 +114,15 @@ public class AdminMediaModelTest {
                     && (!"video".equals(type)
                             || image.length() > 4096
                             || !cn.tolim.righthand.communal.utils.image.ImageUrlValidator.isValidImageUrl(image))) {
-                return ConfigTestResult.fail("请提供可公开访问的参考图片地址");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.6"));
             }
             var input = new TestInput(token(payload.get("capabilityCode")), image);
             Plan plan = prepare(modelId, type, input);
             var result = result(plan, "confirmation", "请确认本次模型生成测试");
             synchronized (tickets) {
                 tickets.values().removeIf(ticket -> expired(ticket.expires()));
-                if (tickets.size() >= MAX_ENTRIES) return ConfigTestResult.fail("测试请求较多，请稍后再试");
+                if (tickets.size() >= MAX_ENTRIES)
+                    return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.7"));
                 String id = UUID.randomUUID().toString();
                 tickets.put(
                         id,
@@ -148,7 +150,7 @@ public class AdminMediaModelTest {
                     || expired(ticket.expires())
                     || !Objects.equals(operator, ticket.operatorId())
                     || !Objects.equals(modelId, ticket.modelId())) {
-                return ConfigTestResult.fail("确认已失效，请重新获取报价");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.8"));
             }
             tickets.remove(id);
         }
@@ -161,7 +163,7 @@ public class AdminMediaModelTest {
         if (!ticket.identity().equals(plan.identity())
                 || !ticket.spec().equals(plan.spec())
                 || ticket.estimate().compareTo(plan.estimate()) != 0) {
-            return ConfigTestResult.fail("模型配置或报价已变化，请重新获取报价");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.9"));
         }
         String runId = UUID.randomUUID().toString();
         ConfigTestResult pending = result(plan, "running", "正在请求上游生成");
@@ -169,7 +171,8 @@ public class AdminMediaModelTest {
         Run run = new Run(operator, modelId, pending);
         synchronized (runs) {
             runs.values().removeIf(entry -> expired(entry.expires));
-            if (runs.size() >= MAX_ENTRIES) return ConfigTestResult.fail("测试请求较多，请稍后再试");
+            if (runs.size() >= MAX_ENTRIES)
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.7"));
             runs.put(runId, run);
         }
         try {
@@ -183,7 +186,7 @@ public class AdminMediaModelTest {
             synchronized (runs) {
                 runs.remove(runId);
             }
-            return ConfigTestResult.fail("生成测试正在排队，请稍后重新确认");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.10"));
         }
         return pending;
     }
@@ -195,7 +198,7 @@ public class AdminMediaModelTest {
                     || expired(run.expires)
                     || !Objects.equals(run.operatorId, operator)
                     || !Objects.equals(run.modelId, modelId)) {
-                return ConfigTestResult.fail("测试记录已过期");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.11"));
             }
             return run.result;
         }
@@ -204,7 +207,7 @@ public class AdminMediaModelTest {
     private Plan prepare(Long modelId, String type, TestInput input) {
         AiModelConfigVo initial = configurations.selectForAdminTest(modelId, input.capabilityCode());
         if (initial == null || blank(initial.getBaseUrl()) || blank(initial.getApiKey())) {
-            throw new ServiceException("模型调用地址或密钥未配置");
+            throw new ServiceException(Messages.get("error.mgt.config.test.admin_media_model_test.1"));
         }
         String textMode = "image".equals(type) ? "text_to_image" : "text_to_video";
         if (input.capabilityCode() == null
@@ -219,7 +222,7 @@ public class AdminMediaModelTest {
                         modelId, alternate.get().getCode());
         }
         if (initial == null || input.imageUrl() == null && Boolean.FALSE.equals(initial.getSupportsTextInput())) {
-            throw new ServiceException("当前模型只支持参考素材输入，无法用文本样例测试");
+            throw new ServiceException(Messages.get("error.mgt.config.test.admin_media_model_test.2"));
         }
         var capability = ModelCapabilityResolver.parseCapability(initial.getCapabilityJson());
         String size = smallestSize(
@@ -272,7 +275,7 @@ public class AdminMediaModelTest {
             Function<String, ProviderTaskResult> poll) {
         var price = billing.calculate(prepared.modelConfig(), prepared.billingInput());
         if (price == null || !price.isMatched() || price.getAmount() == null) {
-            throw new ServiceException("当前测试规格暂无可用计费规则");
+            throw new ServiceException(Messages.get("error.mgt.config.test.admin_media_model_test.3"));
         }
         var config = prepared.modelConfig();
         String identity =
@@ -290,7 +293,7 @@ public class AdminMediaModelTest {
                 || !Objects.equals(expected.getBindingCode(), actual.getBindingCode())
                 || !Objects.equals(expected.getBaseUrl(), actual.getBaseUrl())
                 || !Objects.equals(expected.getApiKey(), actual.getApiKey())) {
-            throw new ServiceException("无法为此模型的当前连接获取报价");
+            throw new ServiceException(Messages.get("error.mgt.config.test.admin_media_model_test.4"));
         }
         return actual;
     }
@@ -302,7 +305,7 @@ public class AdminMediaModelTest {
                 return failure(
                         plan,
                         submitted == null || blank(submitted.getSubmissionErrorMessage())
-                                ? "上游未接受生成请求，请检查模型配置和额度"
+                                ? Messages.get("error.mgt.config.test.admin_media_model_test.16")
                                 : testMessage(plan, submitted.getSubmissionErrorMessage()));
             }
             var direct = new ArrayList<String>();
@@ -320,7 +323,7 @@ public class AdminMediaModelTest {
                 return failure(
                         plan,
                         blank(submitted.getSubmissionErrorMessage())
-                                ? "上游未返回可预览结果或任务"
+                                ? Messages.get("error.mgt.config.test.admin_media_model_test.17")
                                 : testMessage(plan, submitted.getSubmissionErrorMessage()));
             long end = deadline(Duration.ofMinutes(5));
             while (!expired(end) && !Thread.currentThread().isInterrupted()) {
@@ -331,7 +334,7 @@ public class AdminMediaModelTest {
                     return failure(
                             plan,
                             blank(response.getRawErrorMessage())
-                                    ? "上游任务生成失败，请检查供应商任务记录"
+                                    ? Messages.get("error.mgt.config.test.admin_media_model_test.18")
                                     : testMessage(plan, response.getRawErrorMessage()));
                 }
                 if ("SUCCEEDED".equals(response.getStatus())) {
@@ -343,12 +346,12 @@ public class AdminMediaModelTest {
                     if (url != null) return complete(plan, url);
                 }
             }
-            return failure(plan, "测试等待超时，上游任务可能仍在运行");
+            return failure(plan, Messages.get("error.mgt.config.test.admin_media_model_test.12"));
         } catch (InterruptedException cancelled) {
             Thread.currentThread().interrupt();
-            return failure(plan, "测试已中断");
+            return failure(plan, Messages.get("error.mgt.config.test.admin_media_model_test.13"));
         } catch (RuntimeException upstream) {
-            return failure(plan, "上游请求失败，请检查模型连接或查看请求日志");
+            return failure(plan, Messages.get("error.mgt.config.test.admin_media_model_test.14"));
         }
     }
 
@@ -420,7 +423,8 @@ public class AdminMediaModelTest {
 
     private static <T> T unique(List<T> clients, Predicate<T> match) {
         var choices = clients.stream().filter(match).toList();
-        if (choices.size() != 1) throw new ServiceException("当前模型未绑定唯一的正式生成协议");
+        if (choices.size() != 1)
+            throw new ServiceException(Messages.get("error.mgt.config.test.admin_media_model_test.5"));
         return choices.get(0);
     }
 
@@ -450,7 +454,8 @@ public class AdminMediaModelTest {
 
     private static String testMessage(Plan plan, String message) {
         String safe = message.replace(plan.config().getApiKey(), "[凭据已隐藏]");
-        return cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(safe, "上游测试失败");
+        return cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
+                safe, Messages.get("error.mgt.config.test.admin_media_model_test.15"));
     }
 
     private static boolean blank(String value) {

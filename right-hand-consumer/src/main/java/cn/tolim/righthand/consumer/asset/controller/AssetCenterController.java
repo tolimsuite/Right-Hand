@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.asset.center.service.IAssetCenterServ
 import cn.tolim.righthand.application.core.asset.center.vo.AssetCenterDetailVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import java.util.Map;
@@ -28,20 +29,20 @@ public class AssetCenterController extends BaseController {
     public AjaxResult categoryTree(@RequestBody(required = false) AssetCenterCategoryTreeRequest request) {
         Long userId = SecurityUtils.getUserId();
         Map<String, Object> data = assetCenterService.categoryTree(request, userId);
-        return AjaxResult.success("查询成功", data);
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.asset_center_controller.1"), data);
     }
 
     @PostMapping("/list")
     public AjaxResult list(@RequestBody(required = false) AssetCenterListRequest request) {
         Long userId = SecurityUtils.getUserId();
         Map<String, Object> data = assetCenterService.listAssets(request, userId);
-        return AjaxResult.success("查询成功", data);
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.asset_center_controller.1"), data);
     }
 
     @PostMapping("/detail")
     public AjaxResult detail(@RequestBody(required = false) AssetCenterDetailRequest request) {
         Long userId = SecurityUtils.getUserId();
         AssetCenterDetailVO data = assetCenterService.detail(request, userId);
-        return AjaxResult.success("查询成功", data);
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.asset_center_controller.1"), data);
     }
 }

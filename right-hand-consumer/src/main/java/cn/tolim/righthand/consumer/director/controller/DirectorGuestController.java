@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.director.dto.DirectorRequests;
 import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -52,7 +53,10 @@ public class DirectorGuestController {
     private Long user() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof LoginUser login))
-            throw new DirectorException("AUTH_REQUIRED", 401, "请先登录");
+            throw new DirectorException(
+                    "AUTH_REQUIRED",
+                    401,
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         return login.getUserId();
     }
 }

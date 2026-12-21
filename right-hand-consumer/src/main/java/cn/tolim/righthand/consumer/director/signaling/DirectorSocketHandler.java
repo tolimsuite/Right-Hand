@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.director.DirectorIds;
 import cn.tolim.righthand.application.core.director.DirectorProperties;
 import cn.tolim.righthand.application.core.director.DirectorSignalBus;
 import cn.tolim.righthand.application.core.director.DirectorSignalingService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.PostConstruct;
@@ -141,7 +142,9 @@ public class DirectorSocketHandler extends TextWebSocketHandler {
                                     fatal)
                             .toJSONString());
         } catch (RuntimeException error) {
-            log.info("虚拟相机信令拒绝 type={}", error.getClass().getSimpleName());
+            log.info(Messages.get(
+                    "log.consumer.director.signaling.director_socket_handler.1",
+                    error.getClass().getSimpleName()));
             send(
                     connection,
                     JSONObject.of("type", "ERROR", "code", "INVALID_MESSAGE", "message", "消息不可用", "fatal", true)
@@ -157,7 +160,7 @@ public class DirectorSocketHandler extends TextWebSocketHandler {
             try {
                 signaling.disconnect(connection.endpoint);
             } catch (RuntimeException ignored) {
-                log.info("虚拟相机连接清理等待租约回收");
+                log.info(Messages.get("log.consumer.director.signaling.director_socket_handler.2"));
             }
         }
     }

@@ -77,7 +77,10 @@ public class AssistantController {
     }
 
     @PostMapping("/realtime/ticket")
-    @Operation(summary = "签发助手实时连接票据", description = "一次性票据仅授权当前用户连接指定助手会话，并从 afterSeq 恢复持久事件")
+    @Operation(
+            summary = "Issues a real-time connection ticket for the assistant",
+            description =
+                    "The single-use ticket authorizes only the current user to connect to the specified assistant session and resume persistent events from afterSeq")
     public AjaxResult realtimeTicket(@Valid @RequestBody AssistantRealtimeRequests.Ticket request) {
         return AjaxResult.success(assistantRealtimeService.createTicket(SecurityUtils.getUserId(), request));
     }

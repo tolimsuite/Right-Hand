@@ -3,6 +3,7 @@ package cn.tolim.righthand.mgt.platform.controller;
 import cn.tolim.righthand.application.core.media.service.MediaProviderRouteHealth;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.mgt.platform.monitor.ModelQueueMonitorService;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,7 +28,8 @@ public class ModelQueueMonitorController extends BaseController {
     @PreAuthorize("@ss.hasPermi('right-hand:modelmonitor:list')")
     @GetMapping("/route-health")
     public AjaxResult routeHealth(@RequestParam String modelCode) {
-        if (modelCode.isBlank() || modelCode.length() > 160) return error("模型编码无效");
+        if (modelCode.isBlank() || modelCode.length() > 160)
+            return error(Messages.get("message.mgt.platform.controller.model_queue_monitor_controller.1"));
         return success(routeHealth.monitor(modelCode));
     }
 }

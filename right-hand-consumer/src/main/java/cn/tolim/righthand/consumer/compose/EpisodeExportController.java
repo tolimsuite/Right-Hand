@@ -54,7 +54,7 @@ public class EpisodeExportController extends BaseController {
         return success(result);
     }
 
-    @Operation(summary = "停止成片导出")
+    @Operation(summary = "Stops video export")
     @PostMapping("/cancel")
     public AjaxResult cancel(@Valid @RequestBody EpisodeExportStatusRequest request) {
         videoComposeService.cancelExport(request);

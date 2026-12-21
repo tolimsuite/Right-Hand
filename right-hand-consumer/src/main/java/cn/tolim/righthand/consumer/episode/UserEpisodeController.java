@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.episode.service.IUserEpisodeBusinessS
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicEpisode;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
@@ -44,7 +45,7 @@ public class UserEpisodeController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         RightHandComicEpisode episode = userEpisodeBusinessService.selectUserEpisodeById(request.getId(), userId);
         if (episode == null) {
-            return error("剧集不存在或无权限访问");
+            return error(Messages.get("message.consumer.episode.user_episode_controller.2"));
         }
         return success(userEpisodeBusinessService.convertToVO(episode));
     }
@@ -75,7 +76,7 @@ public class UserEpisodeController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             userEpisodeBusinessService.submitAudit(request.getId(), userId);
-            return success("提交审核成功");
+            return success(Messages.get("message.consumer.episode.user_episode_controller.1"));
         } catch (RuntimeException e) {
             return error(e.getMessage());
         }

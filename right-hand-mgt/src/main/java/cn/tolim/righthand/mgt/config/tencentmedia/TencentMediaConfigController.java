@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.tencent.TencentMediaCosConfig;
 import cn.tolim.righthand.communal.tencent.TencentMediaCosConfigManager;
 import cn.tolim.righthand.communal.tencent.TencentMediaServiceSettings;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.qcloud.cos.COSClient;
@@ -64,9 +65,9 @@ public class TencentMediaConfigController extends BaseController {
     @PostMapping("/service/{service}")
     public AjaxResult saveService(@PathVariable String service, @RequestBody ServiceSettings input) {
         if (!TencentMediaServiceSettings.SERVICES.contains(service) || input == null || input.enabled() == null)
-            return AjaxResult.error("服务配置无效");
+            return AjaxResult.error(Messages.get("message.mgt.config.tencentmedia.tencent_media_config_controller.1"));
         configWriter.upsertConfigValue("tencent_media_" + service, "enabled", String.valueOf(input.enabled()));
-        return AjaxResult.success("保存成功");
+        return AjaxResult.success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand-config:right-hand-config:edit')")
@@ -90,13 +91,15 @@ public class TencentMediaConfigController extends BaseController {
     @PostMapping("/cos")
     @Transactional(rollbackFor = Exception.class)
     public AjaxResult save(@RequestBody CosSettings input) {
-        if (input == null) return AjaxResult.error("配置不能为空");
+        if (input == null)
+            return AjaxResult.error(Messages.get("message.mgt.config.tencentmedia.tencent_media_config_controller.2"));
         try {
             Map<String, String> site = Boolean.TRUE.equals(input.importFromSite()) ? siteCosConfig() : Map.of();
             if (!site.isEmpty()
                     && (!Objects.equals(input.region(), site.get("cosRegion"))
                             || !Objects.equals(input.bucketName(), site.get("cosBucketName")))) {
-                throw new IllegalArgumentException("网站 COS 配置已变化，请重新导入预览后保存");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.1"));
             }
             String region = site.isEmpty() ? input.region() : site.get("cosRegion");
             String bucket = site.isEmpty() ? input.bucketName() : site.get("cosBucketName");
@@ -108,13 +111,15 @@ public class TencentMediaConfigController extends BaseController {
             if (old.legacy()
                     && "true".equals(manager.publicConfig().get("legacyConflict"))
                     && !Boolean.TRUE.equals(input.confirmLegacyConflict()))
-                throw new IllegalArgumentException("旧图像识别与视频处理使用不同 COS 桶，请确认统一迁移目标后再保存");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.2"));
             String effectiveId =
                     site.isEmpty() ? secretValue(input.secretId(), old.secretId()) : site.get("cosSecretId");
             String effectiveKey =
                     site.isEmpty() ? secretValue(input.secretKey(), old.secretKey()) : site.get("cosSecretKey");
             if (StrUtil.isBlank(effectiveId) || StrUtil.isBlank(effectiveKey))
-                throw new IllegalArgumentException("请填写完整的 COS 凭证");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.3"));
             boolean locationChanged = !Objects.equals(old.region(), region)
                     || !Objects.equals(old.bucketName(), bucket)
                     || !Objects.equals(old.stagingPrefix(), stagingPrefix)
@@ -134,7 +139,8 @@ public class TencentMediaConfigController extends BaseController {
             configWriter.upsertConfigValue(CATEGORY, "outputPrefix", outputPrefix);
             configWriter.upsertConfigValue(CATEGORY, "secretId", effectiveId);
             configWriter.upsertConfigValue(CATEGORY, "secretKey", effectiveKey);
-            return AjaxResult.success("保存成功");
+            return AjaxResult.success(
+                    Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
         } catch (IllegalArgumentException ex) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
                     .setRollbackOnly();
@@ -167,7 +173,8 @@ public class TencentMediaConfigController extends BaseController {
                         storage.get("cosBucketName"),
                         storage.get("cosSecretId"),
                         storage.get("cosSecretKey"))) {
-            throw new IllegalArgumentException("网站当前没有可用的 COS 配置");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.4"));
         }
         return storage;
     }
@@ -176,7 +183,8 @@ public class TencentMediaConfigController extends BaseController {
     @PostMapping("/cos/check")
     public AjaxResult checkCos() {
         TencentMediaCosConfig config = manager.current();
-        if (!config.configured()) return AjaxResult.error("请先保存完整的处理 COS 配置");
+        if (!config.configured())
+            return AjaxResult.error(Messages.get("message.mgt.config.tencentmedia.tencent_media_config_controller.3"));
         try {
             verifyCosAccess(
                     config.region(),
@@ -222,18 +230,24 @@ public class TencentMediaConfigController extends BaseController {
             client.putObject(bucket, key, new ByteArrayInputStream(content), metadata);
             uploaded = true;
             if (client.getObjectMetadata(bucket, key).getContentLength() != content.length)
-                throw new IllegalArgumentException("COS 对象读取校验失败");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.5"));
             client.deleteObject(bucket, key);
             uploaded = false;
         } catch (RuntimeException ex) {
-            log.warn("腾讯云媒体 COS 连通测试失败, errorType={}", ex.getClass().getSimpleName());
-            throw new IllegalArgumentException("COS 读写失败，请检查地域、桶、密钥和权限");
+            log.warn(Messages.get(
+                    "log.mgt.config.tencentmedia.tencent_media_config_controller.1",
+                    ex.getClass().getSimpleName()));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.6"));
         } finally {
             if (uploaded && client != null) {
                 try {
                     client.deleteObject(bucket, key);
                 } catch (RuntimeException ex) {
-                    log.warn("腾讯云媒体 COS 测试对象清理失败, errorType={}", ex.getClass().getSimpleName());
+                    log.warn(Messages.get(
+                            "log.mgt.config.tencentmedia.tencent_media_config_controller.2",
+                            ex.getClass().getSimpleName()));
                 }
             }
             if (client != null) client.shutdown();
@@ -245,9 +259,12 @@ public class TencentMediaConfigController extends BaseController {
                 .in(RightHandMediaTask::getStatus, ACTIVE)
                 .in(RightHandMediaTask::getProtocol, PROTOCOLS));
         if (count != null && count > 0)
-            throw new IllegalArgumentException("有 " + count + " 个腾讯云媒体任务进行中，请在任务结束后更换处理桶或地域");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.7"));
         long pendingFiles = taskFiles.pendingCleanupCount();
-        if (pendingFiles > 0) throw new IllegalArgumentException("有 " + pendingFiles + " 个腾讯云临时对象尚待清理，请稍后重试");
+        if (pendingFiles > 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.8"));
     }
 
     private static String secretValue(String submitted, String old) {
@@ -256,9 +273,11 @@ public class TencentMediaConfigController extends BaseController {
 
     private static void validate(CosSettings input) {
         if (StrUtil.isBlank(input.region()) || !input.region().matches("[a-z0-9-]{3,64}"))
-            throw new IllegalArgumentException("COS 地域格式错误");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.9"));
         if (StrUtil.isBlank(input.bucketName()) || !input.bucketName().matches("[A-Za-z0-9-]+-[0-9]+"))
-            throw new IllegalArgumentException("COS 桶格式错误");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.10"));
         normalizePrefix(input.stagingPrefix(), "right-hand-ci/staging/");
         normalizePrefix(input.outputPrefix(), "right-hand-ci/output/");
     }
@@ -268,7 +287,9 @@ public class TencentMediaConfigController extends BaseController {
         if (!result.matches("[A-Za-z0-9_/-]{1,120}/")
                 || result.startsWith("/")
                 || result.contains("//")
-                || result.contains("..")) throw new IllegalArgumentException("处理目录只允许安全的桶内相对路径，并以 / 结尾");
+                || result.contains(".."))
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.tencentmedia.tencent_media_config_controller.11"));
         return result;
     }
 

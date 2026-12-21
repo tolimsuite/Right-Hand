@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.integration.sms.config.properties.SmsProperti
 import cn.tolim.righthand.communal.integration.sms.entity.SmsResult;
 import cn.tolim.righthand.communal.integration.sms.exception.SmsException;
 import cn.tolim.righthand.communal.integration.sms.utils.SmsBaoResponseCodes;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.util.LogSanitizer;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -53,11 +54,11 @@ public class SmsBaoSmsTemplate implements SmsTemplate {
             boolean success = response.isOk() && SmsBaoResponseCodes.isSuccess(body);
             String message = success ? "短信宝已受理" : response.isOk() ? SmsBaoResponseCodes.describe(body) : "短信宝连接失败";
             if (!success) {
-                log.error(
-                        "短信宝发送失败: phone={}, status={}, code={}",
+                log.error(Messages.get(
+                        "log.communal.integration.sms.core.sms_bao_sms_template.1",
                         LogSanitizer.maskPhone(phones),
                         response.getStatus(),
-                        SmsBaoResponseCodes.firstLine(body));
+                        SmsBaoResponseCodes.firstLine(body)));
             }
             return SmsResult.builder()
                     .isSuccess(success)
@@ -65,29 +66,29 @@ public class SmsBaoSmsTemplate implements SmsTemplate {
                     .response(SmsBaoResponseCodes.firstLine(body))
                     .build();
         } catch (Exception e) {
-            log.error(
-                    "短信宝请求异常: phone={}, exception={}",
+            log.error(Messages.get(
+                    "log.communal.integration.sms.core.sms_bao_sms_template.2",
                     LogSanitizer.maskPhone(phones),
-                    e.getClass().getSimpleName());
-            throw new SmsException("短信发送失败");
+                    e.getClass().getSimpleName()));
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.sms_bao_sms_template.1"));
         }
     }
 
     private void validateConfig(String phones) {
         if (StrUtil.isBlank(phones)) {
-            log.info("短信宝发送失败: 手机号为空");
-            throw new SmsException("手机号不能为空");
+            log.info(Messages.get("log.communal.integration.sms.core.sms_bao_sms_template.3"));
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.aliyun_sms_template.1"));
         }
         if (StrUtil.hasBlank(properties.getSmsBaoUsername(), properties.getSmsBaoApiKey())) {
-            log.info("短信宝发送失败: 账号或密钥未配置");
-            throw new SmsException("短信宝配置不全");
+            log.info(Messages.get("log.communal.integration.sms.core.sms_bao_sms_template.4"));
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.sms_bao_sms_template.2"));
         }
     }
 
     static String renderContent(String template, Map<String, String> param) {
         if (StrUtil.isBlank(template)) {
-            log.info("短信宝发送失败: 内容模板为空");
-            throw new SmsException("短信模板不能为空");
+            log.info(Messages.get("log.communal.integration.sms.core.sms_bao_sms_template.5"));
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.sms_bao_sms_template.3"));
         }
         String content = template;
         if (param != null) {
@@ -97,8 +98,8 @@ public class SmsBaoSmsTemplate implements SmsTemplate {
             }
         }
         if (content.matches("(?s).*\\{[A-Za-z_][A-Za-z0-9_]*}.*")) {
-            log.info("短信宝发送失败: 内容模板存在未替换占位符");
-            throw new SmsException("短信模板参数缺失");
+            log.info(Messages.get("log.communal.integration.sms.core.sms_bao_sms_template.6"));
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.sms_bao_sms_template.4"));
         }
         return content;
     }

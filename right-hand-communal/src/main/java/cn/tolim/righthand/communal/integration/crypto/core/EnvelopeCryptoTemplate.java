@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.integration.crypto.config.ApiCryptoConfig;
 import cn.tolim.righthand.support.crypto.EnvelopeCryptoUtils;
 import cn.tolim.righthand.support.crypto.GzipUtils;
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,31 +22,36 @@ public class EnvelopeCryptoTemplate {
     public byte[] decryptAesKey(String encryptedKeyBase64) {
         ApiCryptoConfig config = configProvider.getConfig();
         if (StrUtil.isBlank(encryptedKeyBase64)) {
-            log.error("接口解密失败: 缺少加密密钥头 X-Encrypt-Key");
-            throw new ApiCryptoException("缺少密钥");
+            log.error(Messages.get("log.communal.integration.crypto.core.envelope_crypto_template.1"));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.1"));
         }
         if (StrUtil.isBlank(config.getPrivateKey())) {
-            log.error("接口解密失败: 未配置 RSA 私钥 (right_hand_config:api_crypto.private_key)");
-            throw new ApiCryptoException("密钥未配置");
+            log.error(Messages.get("log.communal.integration.crypto.core.envelope_crypto_template.2"));
+            throw new ApiCryptoException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.1"));
         }
         byte[] cipher = EnvelopeCryptoUtils.base64Decode(encryptedKeyBase64.trim());
         byte[] aesKey = EnvelopeCryptoUtils.rsaDecrypt(cipher, config.getPrivateKey());
         if (aesKey.length != EnvelopeCryptoUtils.AES_KEY_LENGTH) {
-            log.error("接口解密失败: AES 密钥长度非法, 实际={}字节", aesKey.length);
-            throw new ApiCryptoException("密钥非法");
+            log.error(Messages.get("log.communal.integration.crypto.core.envelope_crypto_template.3", aesKey.length));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.2"));
         }
         return aesKey;
     }
 
     public byte[] decryptRequestBody(String bodyBase64, byte[] aesKey, String ivBase64) {
         if (StrUtil.isBlank(ivBase64)) {
-            log.error("接口解密失败: 缺少 IV 头 X-Encrypt-Iv");
-            throw new ApiCryptoException("缺少向量");
+            log.error(Messages.get("log.communal.integration.crypto.core.envelope_crypto_template.4"));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.3"));
         }
         byte[] iv = EnvelopeCryptoUtils.base64Decode(ivBase64.trim());
         if (iv.length != EnvelopeCryptoUtils.GCM_IV_LENGTH) {
-            log.error("接口解密失败: IV 长度非法, 实际={}字节", iv.length);
-            throw new ApiCryptoException("向量非法");
+            log.error(Messages.get("log.communal.integration.crypto.core.envelope_crypto_template.5", iv.length));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.4"));
         }
         byte[] cipher = EnvelopeCryptoUtils.base64Decode(bodyBase64);
         return EnvelopeCryptoUtils.aesGcmDecrypt(cipher, aesKey, iv);
@@ -54,8 +60,12 @@ public class EnvelopeCryptoTemplate {
     public EncryptedResult encryptResponse(byte[] plain, byte[] aesKey) {
         ApiCryptoConfig config = configProvider.getConfig();
         if (plain.length > config.getMaxPlainSize()) {
-            log.error("接口加密失败: 明文超过上限, size={}字节, max={}字节", plain.length, config.getMaxPlainSize());
-            throw new ApiCryptoException("数据过大");
+            log.error(Messages.get(
+                    "log.communal.integration.crypto.core.envelope_crypto_template.6",
+                    plain.length,
+                    config.getMaxPlainSize()));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.5"));
         }
         boolean gzip = false;
         byte[] payload = plain;

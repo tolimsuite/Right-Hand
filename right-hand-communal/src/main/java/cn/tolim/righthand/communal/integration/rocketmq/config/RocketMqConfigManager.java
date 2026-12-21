@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.integration.rocketmq.config;
 
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.rocketmq.config.properties.RocketMqProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
@@ -37,7 +38,7 @@ public class RocketMqConfigManager {
     }
 
     public void refresh() {
-        log.info("刷新消息队列开关配置...");
+        log.info(Messages.get("log.communal.integration.rocketmq.config.rocket_mq_config_manager.1"));
 
         Map<String, String> allConfig = new HashMap<>();
         for (String key : new String[] {"mqType", "enabled"}) {
@@ -55,7 +56,8 @@ public class RocketMqConfigManager {
         enabled = Boolean.parseBoolean(getCacheValue("enabled", "false"));
 
         initialized = true;
-        log.info("消息队列开关配置刷新完成: mqType={}, enabled={}", currentMqType, enabled);
+        log.info(Messages.get(
+                "log.communal.integration.rocketmq.config.rocket_mq_config_manager.2", currentMqType, enabled));
     }
 
     public boolean isEnabled() {

@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.utils.reflect;
 
 import cn.tolim.righthand.communal.core.text.Convert;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -53,14 +54,14 @@ public class ReflectUtils {
     public static <E> E getFieldValue(final Object obj, final String fieldName) {
         Field field = getAccessibleField(obj, fieldName);
         if (field == null) {
-            logger.debug("在 [" + obj.getClass() + "] 中，没有找到 [" + fieldName + "] 字段 ");
+            logger.debug(Messages.get("log.communal.utils.reflect.reflect_utils.1", obj.getClass(), fieldName));
             return null;
         }
         E result = null;
         try {
             result = (E) field.get(obj);
         } catch (IllegalAccessException e) {
-            logger.error("不可能抛出的异常{}", e.getMessage());
+            logger.error(Messages.get("log.communal.utils.reflect.reflect_utils.2", e.getMessage()));
         }
         return result;
     }
@@ -68,13 +69,13 @@ public class ReflectUtils {
     public static <E> void setFieldValue(final Object obj, final String fieldName, final E value) {
         Field field = getAccessibleField(obj, fieldName);
         if (field == null) {
-            logger.debug("在 [" + obj.getClass() + "] 中，没有找到 [" + fieldName + "] 字段 ");
+            logger.debug(Messages.get("log.communal.utils.reflect.reflect_utils.1", obj.getClass(), fieldName));
             return;
         }
         try {
             field.set(obj, value);
         } catch (IllegalAccessException e) {
-            logger.error("不可能抛出的异常: {}", e.getMessage());
+            logger.error(Messages.get("log.communal.utils.reflect.reflect_utils.3", e.getMessage()));
         }
     }
 
@@ -86,7 +87,7 @@ public class ReflectUtils {
         }
         Method method = getAccessibleMethod(obj, methodName, parameterTypes);
         if (method == null) {
-            logger.debug("在 [" + obj.getClass() + "] 中，没有找到 [" + methodName + "] 方法 ");
+            logger.debug(Messages.get("log.communal.utils.reflect.reflect_utils.4", obj.getClass(), methodName));
             return null;
         }
         try {
@@ -101,7 +102,7 @@ public class ReflectUtils {
     public static <E> E invokeMethodByName(final Object obj, final String methodName, final Object[] args) {
         Method method = getAccessibleMethodByName(obj, methodName, args.length);
         if (method == null) {
-            logger.debug("在 [" + obj.getClass() + "] 中，没有找到 [" + methodName + "] 方法 ");
+            logger.debug(Messages.get("log.communal.utils.reflect.reflect_utils.4", obj.getClass(), methodName));
             return null;
         }
         try {

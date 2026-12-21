@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.mail.core;
 import cn.tolim.righthand.communal.integration.mail.config.MailConfigManager;
 import cn.tolim.righthand.communal.integration.mail.utils.MailAccount;
 import cn.tolim.righthand.communal.integration.mail.utils.MailException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.File;
 import java.util.Collection;
 import java.util.Map;
@@ -19,14 +20,14 @@ public class MailTemplateFactory {
 
     public MailAccount getMailAccount() {
         if (!mailConfigManager.isEnabled()) {
-            throw new MailException("邮箱服务未启用");
+            throw new MailException(Messages.get("error.communal.integration.mail.core.mail_template_factory.1"));
         }
         return mailConfigManager.getMailAccount();
     }
 
     public void refresh() {
         mailConfigManager.refresh();
-        log.info("邮箱配置已刷新");
+        log.info(Messages.get("log.communal.integration.mail.core.mail_template_factory.1"));
     }
 
     public Map<String, String> getCurrentConfig() {

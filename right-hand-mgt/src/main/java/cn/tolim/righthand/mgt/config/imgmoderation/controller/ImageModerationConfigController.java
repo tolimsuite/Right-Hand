@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.moderation.config.ImageModerationConfigManager;
 import cn.tolim.righthand.mgt.config.imgmoderation.dto.ImageModerationConfigSaveRequest;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.Map;
 import java.util.Objects;
@@ -45,7 +46,8 @@ public class ImageModerationConfigController extends BaseController {
     @PostMapping("/config")
     public AjaxResult saveConfig(@RequestBody ImageModerationConfigSaveRequest request) {
         if (Objects.isNull(request)) {
-            return AjaxResult.error("参数不能为空");
+            return AjaxResult.error(
+                    Messages.get("message.mgt.config.imgmoderation.controller.image_moderation_config_controller.1"));
         }
         try {
             saveBoolean("enabled", request.getEnabled());
@@ -59,10 +61,16 @@ public class ImageModerationConfigController extends BaseController {
             saveBoolean("failOpenOnError", request.getFailOpenOnError());
             saveBoolean("logPassed", request.getLogPassed());
             saveInteger("logRetentionDays", request.getLogRetentionDays());
-            return AjaxResult.success("保存成功");
+            return AjaxResult.success(
+                    Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
         } catch (Exception e) {
-            log.error("保存图片审查配置失败, error={}", e.getMessage(), e);
-            return AjaxResult.error("保存失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.mgt.config.imgmoderation.controller.image_moderation_config_controller.1",
+                            e.getMessage()),
+                    e);
+            return AjaxResult.error(
+                    Messages.get("message.mgt.config.imgmoderation.controller.image_moderation_config_controller.2"));
         }
     }
 

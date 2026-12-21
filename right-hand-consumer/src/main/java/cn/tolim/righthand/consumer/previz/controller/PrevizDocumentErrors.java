@@ -1,6 +1,7 @@
 package cn.tolim.righthand.consumer.previz.controller;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.io.IOException;
 import org.springframework.http.ResponseEntity;
@@ -47,11 +48,15 @@ public class PrevizDocumentErrors {
         org.springframework.http.converter.HttpMessageNotReadableException.class
     })
     public ResponseEntity<AjaxResult> parameters(Exception failure) {
-        return ResponseEntity.badRequest().body(AjaxResult.error(400, "项目文档结构、参数或引用无效"));
+        return ResponseEntity.badRequest()
+                .body(AjaxResult.error(
+                        400, Messages.get("message.consumer.previz.controller.previz_document_errors.1")));
     }
 
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<AjaxResult> permission(ServiceException failure) {
-        return ResponseEntity.status(403).body(AjaxResult.error(403, "没有该项目或引用资源的访问权限"));
+        return ResponseEntity.status(403)
+                .body(AjaxResult.error(
+                        403, Messages.get("message.consumer.previz.controller.previz_document_errors.2")));
     }
 }

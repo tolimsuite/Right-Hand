@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,7 +27,10 @@ public class UserNotificationController {
     private final NotificationRealtimeService realtimeService;
 
     @PostMapping("/list")
-    @Operation(summary = "分页查询本人系统通知", description = "按发布时间和发布序号倒序稳定分页，可按已读状态筛选")
+    @Operation(
+            summary = "Paginated query of the caller's system notifications",
+            description =
+                    "Provides stable pagination in descending order of publish time and publish sequence, with filtering by read status")
     public AjaxResult list(@Valid @RequestBody NotificationUserRequests.ListRequest request) {
         Long userId = requireCUser();
         NotificationViews.Page<NotificationViews.UserNotification> page = notificationService.userList(userId, request);
@@ -38,31 +42,43 @@ public class UserNotificationController {
     }
 
     @PostMapping("/detail")
-    @Operation(summary = "查询本人系统通知详情", description = "仅返回当前账户可见的已发布通知正文")
+    @Operation(
+            summary = "Query details of the caller's system notification",
+            description = "Returns only the content of published notifications visible to the current account")
     public AjaxResult detail(@Valid @RequestBody NotificationUserRequests.IdRequest request) {
         return AjaxResult.success(notificationService.userDetail(requireCUser(), request.getId()));
     }
 
     @PostMapping("/unread")
-    @Operation(summary = "查询本人通知未读状态", description = "在一致性快照中返回unreadCount与stateVersion")
+    @Operation(
+            summary = "Queries the current user's notification unread status",
+            description = "Returns unreadCount and stateVersion in a consistent snapshot")
     public AjaxResult unread(@Valid @RequestBody NotificationUserRequests.StateRequest request) {
         return AjaxResult.success(notificationService.unread(requireCUser()));
     }
 
     @PostMapping("/read")
-    @Operation(summary = "标记一条本人通知已读", description = "首次阅读惰性写入，重复请求保持幂等")
+    @Operation(
+            summary = "Marks a notification of the current user as read",
+            description = "Lazily writes on first read; repeated requests remain idempotent")
     public AjaxResult read(@Valid @RequestBody NotificationUserRequests.IdRequest request) {
         return AjaxResult.success(notificationService.read(requireCUser(), request.getId()));
     }
 
     @PostMapping("/read-all")
-    @Operation(summary = "标记本人当前通知全读", description = "以严格发布序号建立并发安全水位，不误读并发后发布消息")
+    @Operation(
+            summary = "Mark all of the caller's current notifications as read",
+            description =
+                    "Establishes a concurrency-safe watermark using the strict publish sequence, so messages published concurrently are not misread")
     public AjaxResult readAll(@Valid @RequestBody NotificationUserRequests.StateRequest request) {
         return AjaxResult.success(notificationService.readAll(requireCUser()));
     }
 
     @PostMapping("/ticket")
-    @Operation(summary = "签发通知WebSocket票据", description = "返回短时单次票据，票据须通过Sec-WebSocket-Protocol提供且不得拼入URL")
+    @Operation(
+            summary = "Issue a notification WebSocket ticket",
+            description =
+                    "Returns a short-lived single-use ticket; the ticket must be provided via Sec-WebSocket-Protocol and must not be appended to the URL")
     public AjaxResult ticket(@Valid @RequestBody NotificationUserRequests.Ticket request) {
         Long userId = requireCUser();
         LoginUser loginUser = SecurityUtils.getLoginUser();
@@ -75,8 +91,11 @@ public class UserNotificationController {
         if (SecurityUtils.isBackendUser() || !notificationService.isActiveCUser(userId)) {
             ApiErrorDetails detail = new ApiErrorDetails();
             detail.setErrorCode("NOTIFICATION_C_USER_REQUIRED");
-            detail.setReason("仅限C端用户");
-            throw new ServiceException("无访问权限", HttpStatus.FORBIDDEN).setClientErrorData(detail);
+            detail.setReason(Messages.get("error.consumer.notification.controller.user_notification_controller.2"));
+            throw new ServiceException(
+                            Messages.get("error.consumer.notification.controller.user_notification_controller.1"),
+                            HttpStatus.FORBIDDEN)
+                    .setClientErrorData(detail);
         }
         return userId;
     }

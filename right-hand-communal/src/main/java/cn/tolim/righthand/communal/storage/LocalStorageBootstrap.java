@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.storage;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.utils.file.FileUploadUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.file.*;
 import java.util.*;
 import org.springframework.core.env.*;
@@ -44,7 +45,7 @@ public final class LocalStorageBootstrap {
                     || relative.toString().isBlank()
                     || relative.startsWith("..")
                     || !properties.add(area.property()))
-                throw new IllegalStateException("本地存储区域声明无效: " + area.property());
+                throw new IllegalStateException(Messages.get("error.communal.storage.local_storage_bootstrap.1"));
         }
         Path target = LocalStorageMigration.validateRoot(configured), oldBase = null;
         boolean complete = Files.isRegularFile(
@@ -68,7 +69,8 @@ public final class LocalStorageBootstrap {
                             destination = target.resolve("private").resolve(area.relativePath());
                     Path existing = sources.putIfAbsent(source, destination);
                     if (existing != null && !existing.equals(destination) && Files.exists(source))
-                        throw new IllegalStateException("多个存储用途共用来源目录，请先拆分: " + area.property());
+                        throw new IllegalStateException(
+                                Messages.get("error.communal.storage.local_storage_bootstrap.2"));
                 }
         }
         copiedFiles = LocalStorageMigration.migrate(target, sources);

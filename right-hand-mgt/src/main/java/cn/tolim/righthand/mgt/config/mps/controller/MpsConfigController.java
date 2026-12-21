@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.tencent.TencentMediaCosConfigManager;
 import cn.tolim.righthand.mgt.config.mps.dto.MpsConfigSaveRequest;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -77,7 +78,8 @@ public class MpsConfigController extends BaseController {
     @Transactional(rollbackFor = Exception.class)
     public AjaxResult saveConfig(@RequestBody MpsConfigSaveRequest request) {
         if (Objects.isNull(request)) {
-            return AjaxResult.error("参数不能为空");
+            return AjaxResult.error(
+                    Messages.get("message.mgt.config.imgmoderation.controller.image_moderation_config_controller.1"));
         }
         try {
             validateRequest(request);
@@ -117,16 +119,17 @@ public class MpsConfigController extends BaseController {
             saveInteger("creditRate", request.getCreditRate());
             saveDecimal("profitMultiplier", request.getProfitMultiplier());
             refreshAfterCommit();
-            return AjaxResult.success("保存成功");
+            return AjaxResult.success(
+                    Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
         } catch (IllegalArgumentException e) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
                     .setRollbackOnly();
             return AjaxResult.error(e.getMessage());
         } catch (Exception e) {
-            log.error("保存视频合成配置失败, error={}", e.getMessage(), e);
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.1", e.getMessage()), e);
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
                     .setRollbackOnly();
-            return AjaxResult.error("保存失败");
+            return AjaxResult.error(Messages.get("message.mgt.config.mps.controller.mps_config_controller.1"));
         }
     }
 
@@ -135,8 +138,9 @@ public class MpsConfigController extends BaseController {
                 .trim()
                 .toLowerCase();
         if (!PROCESS_MODES.contains(mode)) {
-            log.error("保存媒体处理配置失败: 不支持的处理方式 mode={}", mode);
-            throw new IllegalArgumentException("方式错误");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.2", mode));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.8"));
         }
         request.setProcessMode(mode);
         validateCommonFields(request, mode);
@@ -150,17 +154,22 @@ public class MpsConfigController extends BaseController {
         if ("tencent-mps".equals(mode)) {
             validatePositive(request.getTencentMaxConcurrency(), "腾讯并发");
             var processingCos = mediaCosConfigManager.forMps();
-            if (!processingCos.configured()) throw new IllegalArgumentException("请先配置腾讯云媒体服务 COS");
+            if (!processingCos.configured())
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.1"));
             String region = StrUtil.blankToDefault(firstNonNull(request.getTencentRegion(), request.getRegion()), "");
             region = region.trim().toLowerCase();
             if (!region.matches("[a-z0-9-]{3,64}")) {
-                log.error("腾讯MPS地域格式非法, region={}", region);
-                throw new IllegalArgumentException("地域格式错误");
+                log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.3", region));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.2"));
             }
             request.setTencentRegion(region);
             if (!region.equalsIgnoreCase(processingCos.region())) {
-                log.error("腾讯MPS与处理COS地域不一致, mpsRegion={}, cosRegion={}", region, processingCos.region());
-                throw new IllegalArgumentException("地域不一致");
+                log.error(Messages.get(
+                        "log.mgt.config.mps.controller.mps_config_controller.4", region, processingCos.region()));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.3"));
             }
             validateEnabledSecrets(
                     request.getEnabled(),
@@ -177,24 +186,27 @@ public class MpsConfigController extends BaseController {
         } else if ("aliyun-ims".equals(mode)) {
             validatePositive(request.getAliyunMaxConcurrency(), "阿里并发");
             if (!"oss".equals(storageMode)) {
-                log.error("阿里IMS仅允许OSS存储, storageMode={}", storageMode);
-                throw new IllegalArgumentException("存储不匹配");
+                log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.5", storageMode));
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.7"));
             }
             String imsRegion =
                     StrUtil.blankToDefault(request.getAliyunRegion(), "").trim().toLowerCase();
             if (!ALIYUN_IMS_REGIONS.contains(imsRegion)) {
-                log.error("阿里IMS地域不支持云剪辑, imsRegion={}", imsRegion);
-                throw new IllegalArgumentException("地域不支持");
+                log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.6", imsRegion));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.4"));
             }
             request.setAliyunRegion(imsRegion);
             String ossRegion = parseOssRegion(storage.get("endpoint"));
             if (StrUtil.isBlank(ossRegion) || !imsRegion.equalsIgnoreCase(ossRegion)) {
-                log.error(
-                        "阿里IMS与OSS地域不一致, imsRegion={}, ossRegion={}, endpoint={}",
+                log.error(Messages.get(
+                        "log.mgt.config.mps.controller.mps_config_controller.7",
                         imsRegion,
                         ossRegion,
-                        storage.get("endpoint"));
-                throw new IllegalArgumentException("地域不一致");
+                        storage.get("endpoint")));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.3"));
             }
             validateEnabledSecrets(
                     request.getEnabled(),
@@ -213,11 +225,12 @@ public class MpsConfigController extends BaseController {
                     || request.getFfmpegThreads() == null
                     || request.getFfmpegThreads() < 0
                     || request.getFfmpegThreads() > 256) {
-                log.error(
-                        "本地FFmpeg运行参数非法, timeout={}, threads={}",
+                log.error(Messages.get(
+                        "log.mgt.config.mps.controller.mps_config_controller.8",
                         request.getFfmpegTimeoutSeconds(),
-                        request.getFfmpegThreads());
-                throw new IllegalArgumentException("运行参数错误");
+                        request.getFfmpegThreads()));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.5"));
             }
         }
         validateNonNegative(
@@ -248,8 +261,8 @@ public class MpsConfigController extends BaseController {
             ffmpegPath = MpsProperties.DEFAULT_FFMPEG_PATH;
             ffprobePath = MpsProperties.DEFAULT_FFPROBE_PATH;
         } else if (StrUtil.hasBlank(ffmpegPath, ffprobePath)) {
-            log.error("自定义FFmpeg与FFprobe路径必须同时填写");
-            throw new IllegalArgumentException("路径未配置");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.9"));
+            throw new IllegalArgumentException(Messages.get("error.mgt.config.mps.controller.mps_config_controller.6"));
         } else {
             try {
                 ffmpegRuntimeValidator.validate(ffmpegPath, ffprobePath);
@@ -257,26 +270,30 @@ public class MpsConfigController extends BaseController {
                 request.setFfprobePath(ffprobePath);
             } catch (Exception e) {
                 log.error(
-                        "自定义FFmpeg运行时校验失败, ffmpegPath={}, ffprobePath={}, error={}",
-                        ffmpegPath,
-                        ffprobePath,
-                        e.getMessage(),
+                        Messages.get(
+                                "log.mgt.config.mps.controller.mps_config_controller.10",
+                                ffmpegPath,
+                                ffprobePath,
+                                e.getMessage()),
                         e);
-                throw new IllegalArgumentException("FFmpeg不可用");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.7"));
             }
         }
 
         String fontPath =
                 StrUtil.blankToDefault(request.getFfmpegFontFile(), "").trim();
         if (StrUtil.isBlank(fontPath)) {
-            log.error("FFmpeg字幕字体路径为空");
-            throw new IllegalArgumentException("字体路径无效");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.11"));
+            throw new IllegalArgumentException(Messages.get("error.mgt.config.mps.controller.mps_config_controller.8"));
         }
         try {
             ffmpegRuntimeValidator.validateFont(ffmpegPath, ffprobePath, fontPath);
             request.setFfmpegFontFile(fontPath);
         } catch (FontValidationException e) {
-            log.error("FFmpeg字幕字体校验失败, fontPath={}, error={}", fontPath, e.getMessage(), e);
+            log.error(
+                    Messages.get("log.mgt.config.mps.controller.mps_config_controller.12", fontPath, e.getMessage()),
+                    e);
             throw new IllegalArgumentException(e.getUserMessage());
         }
     }
@@ -285,8 +302,8 @@ public class MpsConfigController extends BaseController {
         String resolution =
                 StrUtil.blankToDefault(request.getOutputResolution(), "").trim().toUpperCase();
         if (!Set.of("SD", "HD", "FHD", "2K", "4K").contains(resolution)) {
-            log.error("媒体处理分辨率档非法, resolution={}", resolution);
-            throw new IllegalArgumentException("分辨率错误");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.13", resolution));
+            throw new IllegalArgumentException(Messages.get("error.mgt.config.mps.controller.mps_config_controller.9"));
         }
         request.setOutputResolution(resolution);
         String codec = StrUtil.blankToDefault(request.getCodec(), "").trim().toUpperCase();
@@ -294,8 +311,9 @@ public class MpsConfigController extends BaseController {
                 ? Set.of("H.264")
                 : "aliyun-ims".equals(mode) ? Set.of("H.264", "H.265") : Set.of("H.264", "H.265", "AV1");
         if (!codecs.contains(codec)) {
-            log.error("媒体处理编码不支持, mode={}, codec={}", mode, codec);
-            throw new IllegalArgumentException("编码不支持");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.14", mode, codec));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.mps.controller.mps_config_controller.10"));
         }
         request.setCodec(codec);
         String outputDir =
@@ -307,8 +325,9 @@ public class MpsConfigController extends BaseController {
                 || outputDir.contains(":")
                 || outputDir.startsWith("//")
                 || outputDir.chars().anyMatch(Character::isISOControl)) {
-            log.error("媒体处理输出目录非法, outputDir={}", outputDir);
-            throw new IllegalArgumentException("目录错误");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.15", outputDir));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.mps.controller.mps_config_controller.11"));
         }
         if (!outputDir.startsWith("/")) {
             outputDir = "/" + outputDir;
@@ -323,11 +342,12 @@ public class MpsConfigController extends BaseController {
                 || request.getProfitMultiplier() == null
                 || request.getProfitMultiplier().signum() < 0
                 || request.getProfitMultiplier().compareTo(new BigDecimal("100")) > 0) {
-            log.error(
-                    "媒体处理结算参数非法, creditRate={}, profitMultiplier={}",
+            log.error(Messages.get(
+                    "log.mgt.config.mps.controller.mps_config_controller.16",
                     request.getCreditRate(),
-                    request.getProfitMultiplier());
-            throw new IllegalArgumentException("结算参数错误");
+                    request.getProfitMultiplier()));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.mps.controller.mps_config_controller.12"));
         }
     }
 
@@ -341,18 +361,21 @@ public class MpsConfigController extends BaseController {
                     || StrUtil.isBlank(uri.getHost())
                     || StrUtil.isNotBlank(uri.getUserInfo())
                     || StrUtil.isNotBlank(uri.getFragment())) {
-                throw new IllegalArgumentException("回调地址错误");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.13"));
             }
         } catch (Exception e) {
-            log.error("媒体处理回调地址非法, callbackUrl={}", callbackUrl);
-            throw new IllegalArgumentException("回调地址错误");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.17", callbackUrl));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.mps.controller.mps_config_controller.13"));
         }
     }
 
     private void validatePositive(Integer value, String label) {
         if (value == null || value < 1 || value > 1000) {
-            log.error("媒体处理并发配置非法, label={}, value={}", label, value);
-            throw new IllegalArgumentException("并发错误");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.18", label, value));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.mps.controller.mps_config_controller.14"));
         }
     }
 
@@ -366,8 +389,9 @@ public class MpsConfigController extends BaseController {
         if (Boolean.TRUE.equals(enabled)
                 && (!hasSubmittedOrStoredSecret(submittedId, storedId)
                         || !hasSubmittedOrStoredSecret(submittedSecret, storedSecret))) {
-            log.error("启用媒体处理时密钥未配置, label={}", label);
-            throw new IllegalArgumentException("密钥未配置");
+            log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.19", label));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.1"));
         }
     }
 
@@ -378,8 +402,9 @@ public class MpsConfigController extends BaseController {
     private void validateNonNegative(BigDecimal... values) {
         for (BigDecimal value : values) {
             if (value != null && value.signum() < 0) {
-                log.error("媒体处理单价不能为负数, value={}", value);
-                throw new IllegalArgumentException("单价错误");
+                log.error(Messages.get("log.mgt.config.mps.controller.mps_config_controller.20", value));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.15"));
             }
         }
     }

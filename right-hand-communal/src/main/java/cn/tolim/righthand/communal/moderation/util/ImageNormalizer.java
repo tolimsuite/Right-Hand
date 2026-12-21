@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.moderation.util;
 
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.awt.Color;
 import java.awt.Container;
 import java.awt.Graphics2D;
@@ -24,7 +25,7 @@ public final class ImageNormalizer {
         }
         BufferedImage src = decode(raw);
         if (Objects.isNull(src)) {
-            log.warn("图片归一化失败：ImageIO 与 Toolkit 均无法解码，原字节透传, size={}B", raw.length);
+            log.warn(Messages.get("log.communal.moderation.util.image_normalizer.1", raw.length));
             return raw;
         }
         BufferedImage rgb = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -39,12 +40,12 @@ public final class ImageNormalizer {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(8192, raw.length / 4));
             if (!ManagedImageIO.write(rgb, "jpg", out)) {
-                log.warn("图片归一化失败：JPEG writer 未就绪，原字节透传");
+                log.warn(Messages.get("log.communal.moderation.util.image_normalizer.2"));
                 return raw;
             }
             return out.toByteArray();
         } catch (Exception e) {
-            log.warn("图片归一化 JPEG 编码异常：原字节透传, error={}", e.getMessage());
+            log.warn(Messages.get("log.communal.moderation.util.image_normalizer.3", e.getMessage()));
             return raw;
         }
     }
@@ -56,7 +57,7 @@ public final class ImageNormalizer {
                 return img;
             }
         } catch (Exception e) {
-            log.debug("ImageIO 解码失败，准备回退 Toolkit: {}", e.getMessage());
+            log.debug(Messages.get("log.communal.moderation.util.image_normalizer.4", e.getMessage()));
         }
         PrintStream origErr = System.err;
         try {
@@ -90,7 +91,7 @@ public final class ImageNormalizer {
             }
             return buf;
         } catch (Exception e) {
-            log.warn("Toolkit 回退解码失败: {}", e.getMessage());
+            log.warn(Messages.get("log.communal.moderation.util.image_normalizer.5", e.getMessage()));
             return null;
         } finally {
             System.setErr(origErr);

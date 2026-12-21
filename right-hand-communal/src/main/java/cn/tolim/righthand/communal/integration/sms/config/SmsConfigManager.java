@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.sms.config;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.sms.config.properties.SmsProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -37,7 +38,7 @@ public class SmsConfigManager {
     }
 
     public synchronized void refresh() {
-        log.info("刷新短信配置...");
+        log.info(Messages.get("log.communal.integration.sms.config.sms_config_manager.1"));
 
         Map<String, String> allConfig = configService.getConfigValues("sms");
         configCache.clear();
@@ -51,7 +52,10 @@ public class SmsConfigManager {
                 .toLowerCase(Locale.ROOT);
 
         initialized = true;
-        log.info("短信配置刷新完成: providerType={}, enabled={}", currentProviderType, currentProperties.getEnabled());
+        log.info(Messages.get(
+                "log.communal.integration.sms.config.sms_config_manager.2",
+                currentProviderType,
+                currentProperties.getEnabled()));
     }
 
     public SmsProperties getSmsProperties() {

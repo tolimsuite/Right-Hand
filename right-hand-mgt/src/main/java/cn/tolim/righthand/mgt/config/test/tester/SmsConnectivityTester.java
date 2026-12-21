@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.config.test.ConfigConnectivityTester;
 import cn.tolim.righthand.communal.config.test.ConfigTestRequest;
 import cn.tolim.righthand.communal.config.test.ConfigTestResult;
 import cn.tolim.righthand.communal.integration.sms.utils.SmsBaoResponseCodes;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.aliyun.dysmsapi20170525.models.QuerySmsSignListRequest;
 import com.aliyun.dysmsapi20170525.models.QuerySmsSignListResponse;
 import com.aliyun.teaopenapi.models.Config;
@@ -46,7 +47,7 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
         String accessKeySecret = TesterPayloads.str(payload, "accessKeySecret");
 
         if (StrUtil.hasBlank(accessKeyId, accessKeySecret)) {
-            return ConfigTestResult.fail("请填写短信密钥");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.1"));
         }
 
         try {
@@ -55,9 +56,10 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
             }
             return testAliyun(accessKeyId, accessKeySecret, endpoint);
         } catch (Exception e) {
-            log.error("短信连通性测试未知异常: provider={}, err={}", provider, e.getMessage(), e);
+            log.error(
+                    Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.1", provider, e.getMessage()), e);
             return failWithDetails(
-                    "短信配置测试失败",
+                    Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.2"),
                     "provider=" + provider + "; " + e.getClass().getSimpleName() + ": "
                             + StrUtil.trimToEmpty(e.getMessage()));
         }
@@ -67,7 +69,7 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
         String username = TesterPayloads.str(payload, "smsBaoUsername");
         String apiKey = TesterPayloads.str(payload, "smsBaoApiKey");
         if (StrUtil.hasBlank(username, apiKey)) {
-            return ConfigTestResult.fail("请填写短信宝账号密钥");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.3"));
         }
         try (HttpResponse response = HttpRequest.get(SMS_BAO_QUERY_ENDPOINT)
                 .form(Map.of("u", username, "p", apiKey))
@@ -76,19 +78,28 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
                 .execute()) {
             String body = StrUtil.trimToEmpty(response.body());
             if (response.isOk() && SmsBaoResponseCodes.isSuccess(body)) {
-                ConfigTestResult result = ConfigTestResult.ok("连接成功", "smsbao");
+                ConfigTestResult result = ConfigTestResult.ok(
+                        Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"),
+                        "smsbao");
                 result.setDetails("provider=smsbao; query=ok");
                 return result;
             }
             String message = response.isOk() ? SmsBaoResponseCodes.describe(body) : "短信宝连接失败";
-            log.warn("短信宝连通性测试失败: status={}, code={}", response.getStatus(), SmsBaoResponseCodes.firstLine(body));
+            log.warn(Messages.get(
+                    "log.mgt.config.test.tester.sms_connectivity_tester.2",
+                    response.getStatus(),
+                    SmsBaoResponseCodes.firstLine(body)));
             return failWithDetails(
                     message,
                     "provider=smsbao; status=" + response.getStatus() + "; code="
                             + SmsBaoResponseCodes.firstLine(body));
         } catch (Exception e) {
-            log.error("短信宝连通性测试连接失败: exception={}", e.getClass().getSimpleName());
-            return failWithDetails("短信宝连接失败", "provider=smsbao; " + e.getClass().getSimpleName());
+            log.error(Messages.get(
+                    "log.mgt.config.test.tester.sms_connectivity_tester.3",
+                    e.getClass().getSimpleName()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.4"),
+                    "provider=smsbao; " + e.getClass().getSimpleName());
         }
     }
 
@@ -107,26 +118,34 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
                     ? ""
                     : StrUtil.trimToEmpty(response.getBody().getCode());
             if ("OK".equalsIgnoreCase(code)) {
-                ConfigTestResult result = ConfigTestResult.ok("连接成功", "aliyun");
+                ConfigTestResult result = ConfigTestResult.ok(
+                        Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"),
+                        "aliyun");
                 result.setDetails(details + "; code=OK");
                 return result;
             }
             if (isCredentialError(code)) {
-                log.warn("阿里云短信连通性测试: 凭证错误, code={}", code);
-                return failWithDetails("短信密钥或签名无效", details + "; code=" + code);
+                log.warn(Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.4", code));
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.5"),
+                        details + "; code=" + code);
             }
-            ConfigTestResult result = ConfigTestResult.ok("连接成功", "aliyun");
+            ConfigTestResult result = ConfigTestResult.ok(
+                    Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"), "aliyun");
             result.setDetails(details + "; code=" + code);
             return result;
         } catch (Exception e) {
             String msg = StrUtil.trimToEmpty(e.getMessage());
             if (isCredentialError(msg)) {
-                log.warn("阿里云短信连通性测试: 凭证错误, err={}", msg);
+                log.warn(Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.5", msg));
                 return failWithDetails(
-                        "短信密钥或签名无效", details + "; " + e.getClass().getSimpleName());
+                        Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.5"),
+                        details + "; " + e.getClass().getSimpleName());
             }
-            log.error("阿里云短信连通性测试连接失败: err={}", msg);
-            return failWithDetails("短信服务连接失败", details + "; " + e.getClass().getSimpleName());
+            log.error(Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.6", msg));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.6"),
+                    details + "; " + e.getClass().getSimpleName());
         }
     }
 
@@ -149,21 +168,27 @@ public class SmsConnectivityTester implements ConfigConnectivityTester {
             req.setInternational(0L);
             client.DescribeSmsSignList(req);
 
-            ConfigTestResult result = ConfigTestResult.ok("连接成功", "tencent");
+            ConfigTestResult result = ConfigTestResult.ok(
+                    Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"), "tencent");
             result.setDetails(details + "; describe=ok");
             return result;
         } catch (TencentCloudSDKException e) {
             String errorCode = StrUtil.trimToEmpty(e.getErrorCode());
             if (isCredentialError(errorCode)) {
-                log.warn("腾讯云短信连通性测试: 凭证错误, errorCode={}", errorCode);
-                return failWithDetails("短信密钥或签名无效", details + "; errorCode=" + errorCode);
+                log.warn(Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.7", errorCode));
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.5"),
+                        details + "; errorCode=" + errorCode);
             }
-            ConfigTestResult result = ConfigTestResult.ok("连接成功", "tencent");
+            ConfigTestResult result = ConfigTestResult.ok(
+                    Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"), "tencent");
             result.setDetails(details + "; errorCode=" + errorCode);
             return result;
         } catch (Exception e) {
-            log.error("腾讯云短信连通性测试连接失败: err={}", e.getMessage());
-            return failWithDetails("短信服务连接失败", details + "; " + e.getClass().getSimpleName());
+            log.error(Messages.get("log.mgt.config.test.tester.sms_connectivity_tester.8", e.getMessage()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.sms_connectivity_tester.6"),
+                    details + "; " + e.getClass().getSimpleName());
         }
     }
 

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.tencent;
 
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,8 @@ public class TencentMediaServiceSettings {
     private final ConfigService configService;
 
     public Map<String, String> read(String service) {
-        if (!SERVICES.contains(service)) throw new IllegalArgumentException("未知的腾讯云媒体服务");
+        if (!SERVICES.contains(service))
+            throw new IllegalArgumentException(Messages.get("error.communal.tencent.tencent_media_service_settings.1"));
         try {
             Map<String, String> values = configService.getConfigValues("tencent_media_" + service);
             return values == null ? Map.of() : values;

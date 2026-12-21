@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.canvas.publication.service.CanvasPubl
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,8 @@ public class CanvasPublicationAdminController {
     @PostMapping("/review")
     public AjaxResult review(@Valid @RequestBody Review request) {
         if ("OFFLINE".equals(request.getAction()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("下架请使用独立下架接口");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.canvas.publication.canvas_publication_admin_controller.1"));
         return AjaxResult.success(service.review(request, "ADMIN:" + SecurityUtils.getUserId()));
     }
 

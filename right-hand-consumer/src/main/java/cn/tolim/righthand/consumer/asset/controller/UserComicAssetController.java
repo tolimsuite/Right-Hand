@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.satoken.LoginHelper;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequestMapping("/api/user/asset/custom")
-@Tag(name = "C端个人参考素材")
+@Tag(name = "End-user personal reference assets")
 public class UserComicAssetController extends BaseController {
 
     @Resource
@@ -39,47 +40,57 @@ public class UserComicAssetController extends BaseController {
         Long id = userComicAssetService.createAsset(request, userId);
         Map<String, Object> data = new HashMap<>();
         data.put("id", id);
-        return AjaxResult.success("创建成功", data);
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.user_comic_asset_controller.1"), data);
     }
 
     @PostMapping("/list")
     public AjaxResult list(@RequestBody(required = false) UserComicAssetListRequest request) {
         Long userId = SecurityUtils.getUserId();
         Map<String, Object> data = userComicAssetService.listAsset(request, userId);
-        return AjaxResult.success("查询成功", data);
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.asset_center_controller.1"), data);
     }
 
     @PostMapping("/page")
     @Anonymous
-    @Operation(summary = "合并分页查询个人与官方素材", description = "未登录时仅返回官方素材；登录后按个人素材、官方推荐、官方非推荐顺序返回；支持风格分类筛选")
+    @Operation(
+            summary = "Paginates a merged query of personal and official assets",
+            description =
+                    "When signed out, returns only official assets; when signed in, returns personal assets, official recommendations, and official non-recommended items in that order; supports filtering by style category")
     public AjaxResult page(@RequestBody(required = false) MergedAssetPageRequest request) {
         Long userId = LoginHelper.getUserId();
         Map<String, Object> data = userComicAssetService.pageMergedAssets(request, userId);
-        return AjaxResult.success("查询成功", data);
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.asset_center_controller.1"), data);
     }
 
     @PostMapping("/detail")
     public AjaxResult detail(@RequestBody(required = false) UserComicAssetDetailRequest request) {
         Long userId = SecurityUtils.getUserId();
-        return AjaxResult.success("查询成功", userComicAssetService.detailAsset(request, userId));
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.asset_center_controller.1"),
+                userComicAssetService.detailAsset(request, userId));
     }
 
     @PostMapping("/update")
     public AjaxResult update(@RequestBody(required = false) UserComicAssetUpdateRequest request) {
         Long userId = SecurityUtils.getUserId();
         userComicAssetService.updateAsset(request, userId);
-        return AjaxResult.success("修改成功", true);
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.user_comic_asset_controller.2"), true);
     }
 
     @PostMapping("/delete")
     public AjaxResult delete(@RequestBody(required = false) UserComicAssetDeleteRequest request) {
         Long userId = SecurityUtils.getUserId();
         userComicAssetService.deleteAsset(request, userId);
-        return AjaxResult.success("删除成功", true);
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"), true);
     }
 
     @PostMapping("/type/list")
     public AjaxResult typeList() {
-        return AjaxResult.success("查询成功", userComicAssetService.listAllowedTypes());
+        return AjaxResult.success(
+                Messages.get("message.consumer.asset.controller.asset_center_controller.1"),
+                userComicAssetService.listAllowedTypes());
     }
 }

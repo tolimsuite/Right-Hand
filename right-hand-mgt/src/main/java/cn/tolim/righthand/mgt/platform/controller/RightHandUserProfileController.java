@@ -17,6 +17,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -70,28 +71,37 @@ public class RightHandUserProfileController extends BaseController {
     @PostMapping("/adjustBalance")
     public AjaxResult adjustBalance(@RequestBody BalanceAdjustDto dto) {
         if (Objects.isNull(dto) || Objects.isNull(dto.getUserId())) {
-            log.info("余额调整缺少用户ID");
-            return AjaxResult.error("参数缺失");
+            log.info(Messages.get("log.mgt.platform.controller.right_hand_user_profile_controller.1"));
+            return AjaxResult.error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         if (Objects.isNull(dto.getAmount()) || dto.getAmount().signum() <= 0) {
-            log.info("余额调整金额非法, userId={}, amount={}", dto.getUserId(), dto.getAmount());
-            return AjaxResult.error("金额有误");
+            log.info(Messages.get(
+                    "log.mgt.platform.controller.right_hand_user_profile_controller.2",
+                    dto.getUserId(),
+                    dto.getAmount()));
+            return AjaxResult.error(
+                    Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.2"));
         }
         if (StrUtil.isBlank(dto.getAdjustType())) {
-            log.info("余额调整方向缺失, userId={}", dto.getUserId());
-            return AjaxResult.error("方向不能为空");
+            log.info(Messages.get("log.mgt.platform.controller.right_hand_user_profile_controller.3", dto.getUserId()));
+            return AjaxResult.error(
+                    Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.3"));
         }
         boolean isAdd = Objects.equals("add", dto.getAdjustType());
         boolean isDeduct = Objects.equals("deduct", dto.getAdjustType());
         if (!isAdd && !isDeduct) {
-            log.info("余额调整方向非法, userId={}, adjustType={}", dto.getUserId(), dto.getAdjustType());
-            return AjaxResult.error("方向不支持");
+            log.info(Messages.get(
+                    "log.mgt.platform.controller.right_hand_user_profile_controller.4",
+                    dto.getUserId(),
+                    dto.getAdjustType()));
+            return AjaxResult.error(
+                    Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.4"));
         }
         BigDecimal delta = isAdd ? dto.getAmount() : dto.getAmount().negate();
         String traceId = "admin_adjust_" + UUID.randomUUID().toString().replace("-", "");
         String bizName = "管理员调整" + (StrUtil.isBlank(dto.getReason()) ? "" : "：" + dto.getReason());
         accountUpdateService.adminAdjust(dto.getUserId(), delta, traceId, bizName);
-        return AjaxResult.success("调整成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:extenduserprofile:edit')")
@@ -99,10 +109,11 @@ public class RightHandUserProfileController extends BaseController {
     @PutMapping("/changeStatus")
     public AjaxResult changeStatus(@RequestBody SysUser body) {
         if (Objects.isNull(body) || Objects.isNull(body.getUserId())) {
-            return AjaxResult.error("参数缺失");
+            return AjaxResult.error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         if (!Objects.equals("0", body.getStatus()) && !Objects.equals("1", body.getStatus())) {
-            return AjaxResult.error("状态不支持");
+            return AjaxResult.error(
+                    Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.5"));
         }
         SysUser update = new SysUser();
         update.setUserId(body.getUserId());
@@ -110,7 +121,8 @@ public class RightHandUserProfileController extends BaseController {
         int rows = userService.updateUserStatus(update);
         if (rows > 0 && Objects.equals("1", body.getStatus())) {
             int kicked = kickOfflineByUserId(body.getUserId());
-            log.info("用户封禁并踢下线, userId={}, kickedSessions={}", body.getUserId(), kicked);
+            log.info(Messages.get(
+                    "log.mgt.platform.controller.right_hand_user_profile_controller.5", body.getUserId(), kicked));
         }
         return toAjax(rows);
     }
@@ -120,7 +132,7 @@ public class RightHandUserProfileController extends BaseController {
     @DeleteMapping("/user/{userId}")
     public AjaxResult deleteUser(@PathVariable("userId") Long userId) {
         if (Objects.isNull(userId)) {
-            return AjaxResult.error("参数缺失");
+            return AjaxResult.error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         int kicked = kickOfflineByUserId(userId);
         RightHandUserProfile profile = rightHandUserProfileService.getByUserId(userId);
@@ -131,7 +143,7 @@ public class RightHandUserProfileController extends BaseController {
             rightHandUserProfileService.updateRightHandUserProfile(upd);
         }
         int rows = userService.deleteUserById(userId);
-        log.info("管理员删除用户, userId={}, kickedSessions={}", userId, kicked);
+        log.info(Messages.get("log.mgt.platform.controller.right_hand_user_profile_controller.6", userId, kicked));
         return toAjax(rows);
     }
 
@@ -155,7 +167,8 @@ public class RightHandUserProfileController extends BaseController {
                 }
             }
         } catch (Exception e) {
-            log.warn("踢下线清理 token 异常, userId={}, err={}", userId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.mgt.platform.controller.right_hand_user_profile_controller.7", userId, e.getMessage()));
         }
         return count;
     }
@@ -200,6 +213,7 @@ public class RightHandUserProfileController extends BaseController {
     @Log(title = "用户扩展信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        return AjaxResult.error(403, "用户扩展信息禁止手动删除");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_user_profile_controller.6"));
     }
 }

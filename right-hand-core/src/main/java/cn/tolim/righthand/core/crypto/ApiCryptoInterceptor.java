@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.integration.crypto.core.CryptoKeyHolder;
 import cn.tolim.righthand.communal.integration.crypto.core.CryptoPolicyResolver;
 import cn.tolim.righthand.communal.integration.crypto.core.EnvelopeCryptoTemplate;
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -57,20 +58,20 @@ public class ApiCryptoInterceptor implements HandlerInterceptor {
         }
         String ts = request.getHeader(HEADER_TS);
         if (StrUtil.isBlank(ts)) {
-            log.error("接口解密失败: 缺少时间戳头 X-Encrypt-Ts, uri={}", uri);
-            throw new ApiCryptoException("缺少时间戳");
+            log.error(Messages.get("log.core.crypto.api_crypto_interceptor.1", uri));
+            throw new ApiCryptoException(Messages.get("error.core.crypto.api_crypto_interceptor.1"));
         }
         long clientTs;
         try {
             clientTs = Long.parseLong(ts.trim());
         } catch (NumberFormatException e) {
-            log.error("接口解密失败: 时间戳格式非法, ts={}, uri={}", ts, uri);
-            throw new ApiCryptoException("时间戳非法");
+            log.error(Messages.get("log.core.crypto.api_crypto_interceptor.2", ts, uri));
+            throw new ApiCryptoException(Messages.get("error.core.crypto.api_crypto_interceptor.2"));
         }
         long diff = Math.abs(System.currentTimeMillis() - clientTs);
         if (diff > window) {
-            log.error("接口解密失败: 时间戳超出窗口, diff={}ms, window={}ms, uri={}", diff, window, uri);
-            throw new ApiCryptoException("请求已过期");
+            log.error(Messages.get("log.core.crypto.api_crypto_interceptor.3", diff, window, uri));
+            throw new ApiCryptoException(Messages.get("error.core.crypto.api_crypto_interceptor.3"));
         }
     }
 

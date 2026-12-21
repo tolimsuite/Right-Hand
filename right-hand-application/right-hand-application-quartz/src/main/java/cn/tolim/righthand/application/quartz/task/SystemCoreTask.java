@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.quartz.task;
 import cn.tolim.righthand.application.core.rps.queue.TaskLeaseManager;
 import cn.tolim.righthand.application.core.rps.queue.TaskQueueService;
 import cn.tolim.righthand.application.core.rps.service.IAssetExtractService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,7 @@ public class SystemCoreTask {
         try {
             taskQueueService.triggerDispatch();
         } catch (Exception e) {
-            log.warn("任务队列调度拍触发异常", e);
+            log.warn(Messages.get("log.application_quartz.task.system_core_task.1"), e);
         }
     }
 
@@ -37,7 +38,7 @@ public class SystemCoreTask {
         try {
             taskLeaseManager.heartbeat();
         } catch (Exception e) {
-            log.warn("执行租约心跳异常", e);
+            log.warn(Messages.get("log.application_quartz.task.system_core_task.2"), e);
         }
     }
 
@@ -47,17 +48,17 @@ public class SystemCoreTask {
 
     public void reapLeaselessProcessing(Integer batchSize) {
         if (!reclaimRunning.compareAndSet(false, true)) {
-            log.debug("租约失活僵尸回收上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.system_core_task.3"));
             return;
         }
         try {
             int limit = batchSize != null && batchSize > 0 ? batchSize : DEFAULT_RECLAIM_BATCH;
             int reset = assetExtractService.resetLeaselessProcessingTasks(limit, false);
             if (reset > 0) {
-                log.warn("回收租约失活的 PROCESSING 僵尸任务: {} 条", reset);
+                log.warn(Messages.get("log.application_quartz.task.system_core_task.4", reset));
             }
         } catch (Exception e) {
-            log.error("租约失活僵尸任务回收异常", e);
+            log.error(Messages.get("log.application_quartz.task.system_core_task.5"), e);
         } finally {
             reclaimRunning.set(false);
         }

@@ -25,7 +25,10 @@ public class SeoPublicController {
     private final SeoManagementService seoService;
     private final PublicPageService publicPageService;
 
-    @Operation(summary = "公开详情文档", description = "网关转发原始路径，按当前发布权限生成HTML；不存在或不再公开返回404。")
+    @Operation(
+            summary = "Public detail documentation",
+            description =
+                    "The gateway forwards the raw path and generates HTML according to current publication permissions; returns 404 if the resource does not exist or is no longer public.")
     @GetMapping(value = "/page", produces = "text/html;charset=UTF-8")
     public ResponseEntity<String> page(
             @RequestHeader(value = "X-RightHand-Public-Path", required = false) String path) {

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.quartz.task;
 
 import cn.tolim.righthand.application.core.rps.service.IAssetExtractService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,7 @@ public class ExtractZombieReclaimTask {
 
     public void reclaim(Integer staleMinutes, Integer batchSize) {
         if (!running.compareAndSet(false, true)) {
-            log.debug("提取僵尸任务清理上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.extract_zombie_reclaim_task.1"));
             return;
         }
         try {
@@ -36,10 +37,10 @@ public class ExtractZombieReclaimTask {
             int limit = batchSize != null && batchSize > 0 ? batchSize : DEFAULT_BATCH_SIZE;
             int reclaimed = assetExtractService.reclaimZombieExtractTasks(stale, limit);
             if (reclaimed > 0) {
-                log.info("提取僵尸任务清理完成, reclaimed={}, callerStaleMinutes={}", reclaimed, stale);
+                log.info(Messages.get("log.application_quartz.task.extract_zombie_reclaim_task.2", reclaimed, stale));
             }
         } catch (Exception e) {
-            log.error("提取僵尸任务清理异常", e);
+            log.error(Messages.get("log.application_quartz.task.extract_zombie_reclaim_task.3"), e);
         } finally {
             running.set(false);
         }

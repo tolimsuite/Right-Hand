@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.agent.vo.AgentListGroupVO;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAgent;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -29,12 +30,12 @@ public class AgentClientController extends BaseController {
         try {
             RightHandAgent agent = rightHandAgentService.getByAgentCode(request.getAgentCode());
             if (agent == null) {
-                log.error("智能体查询: 未找到, agentCode={}", request.getAgentCode());
-                return error("智能体不存在");
+                log.error(Messages.get("log.consumer.agent.agent_client_controller.1", request.getAgentCode()));
+                return error(Messages.get("message.consumer.agent.agent_client_controller.1"));
             }
             return success(rightHandAgentService.toClientVO(agent));
         } catch (RuntimeException e) {
-            log.error("智能体查询失败: {}", e.getMessage(), e);
+            log.error(Messages.get("log.consumer.agent.agent_client_controller.2", e.getMessage()), e);
             return error(e.getMessage());
         }
     }
@@ -50,7 +51,7 @@ public class AgentClientController extends BaseController {
                     bizCategoryCodes, projectId, episodeId, userId);
             return success(data);
         } catch (RuntimeException e) {
-            log.error("智能体列表查询失败: {}", e.getMessage(), e);
+            log.error(Messages.get("log.consumer.agent.agent_client_controller.3", e.getMessage()), e);
             return error(e.getMessage());
         }
     }

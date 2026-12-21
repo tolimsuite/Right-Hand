@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.config.test.ConfigConnectivityTester;
 import cn.tolim.righthand.communal.config.test.ConfigTestRequest;
 import cn.tolim.righthand.communal.config.test.ConfigTestResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
@@ -34,7 +35,7 @@ public class SmtpConnectivityTester implements ConfigConnectivityTester {
         String password = TesterPayloads.str(payload, "password");
 
         if (StrUtil.isBlank(host)) {
-            return ConfigTestResult.fail("请填写SMTP主机");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.smtp_connectivity_tester.1"));
         }
 
         String details = StrUtil.format("host={}, port={}, ssl={}, username={}", host, port, ssl, username);
@@ -56,20 +57,26 @@ public class SmtpConnectivityTester implements ConfigConnectivityTester {
             transport = session.getTransport("smtp");
             transport.connect(host, port, username, password);
 
-            ConfigTestResult result = ConfigTestResult.ok("连接成功");
+            ConfigTestResult result = ConfigTestResult.ok(
+                    Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"));
             result.setDetails(details);
             return result;
         } catch (AuthenticationFailedException e) {
-            log.warn("SMTP连通性测试鉴权失败: host={}, port={}", host, port);
-            return failWithDetails("邮箱账号或授权码错误", details + "; " + e.getClass().getSimpleName());
-        } catch (MessagingException e) {
-            log.error("SMTP连通性测试连接失败: host={}, port={}, err={}", host, port, e.getMessage());
+            log.warn(Messages.get("log.mgt.config.test.tester.smtp_connectivity_tester.1", host, port));
             return failWithDetails(
-                    "SMTP端口不通",
+                    Messages.get("error.mgt.config.test.tester.smtp_connectivity_tester.2"),
+                    details + "; " + e.getClass().getSimpleName());
+        } catch (MessagingException e) {
+            log.error(
+                    Messages.get("log.mgt.config.test.tester.smtp_connectivity_tester.2", host, port, e.getMessage()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.smtp_connectivity_tester.3"),
                     details + "; " + e.getClass().getSimpleName() + ": " + StrUtil.trimToEmpty(e.getMessage()));
         } catch (Exception e) {
-            log.error("SMTP连通性测试未知异常: host={}, err={}", host, e.getMessage(), e);
-            return failWithDetails("邮箱配置测试失败", details + "; " + e.getClass().getSimpleName());
+            log.error(Messages.get("log.mgt.config.test.tester.smtp_connectivity_tester.3", host, e.getMessage()), e);
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.smtp_connectivity_tester.4"),
+                    details + "; " + e.getClass().getSimpleName());
         } finally {
             closeQuietly(transport);
         }
@@ -84,7 +91,7 @@ public class SmtpConnectivityTester implements ConfigConnectivityTester {
                 transport.close();
             }
         } catch (MessagingException e) {
-            log.warn("SMTP连通性测试关闭连接异常: {}", e.getMessage());
+            log.warn(Messages.get("log.mgt.config.test.tester.smtp_connectivity_tester.4", e.getMessage()));
         }
     }
 

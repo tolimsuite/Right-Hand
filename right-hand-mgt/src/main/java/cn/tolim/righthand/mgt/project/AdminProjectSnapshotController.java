@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.project.snapshot.service.IProjectSnap
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,25 +21,30 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/right-hand/project-copy")
 @RequiredArgsConstructor
-@Tag(name = "项目复制管理")
+@Tag(name = "Project copy management")
 public class AdminProjectSnapshotController {
     private final IProjectSnapshotService projectSnapshotService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:edit')")
     @Log(title = "项目复制标签", businessType = BusinessType.UPDATE)
     @PostMapping("/label")
-    @Operation(summary = "修改复制项目标签", description = "仅复制来源项目可设置；空值恢复默认标签")
+    @Operation(
+            summary = "Modify tags of a copied project",
+            description = "Can be set only on projects with a copy source; an empty value restores the default label")
     public AjaxResult updateLabel(@Valid @RequestBody AdminProjectCopyLabelRequest request) {
         projectSnapshotService.updateCopyLabel(request, SecurityUtils.getUsername());
-        return AjaxResult.success("修改成功");
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:edit')")
     @Log(title = "重建项目发布快照", businessType = BusinessType.UPDATE)
     @PostMapping("/snapshot/rebuild")
-    @Operation(summary = "重建发布快照", description = "仅在已发布项目的审核内容未变化时生成新 revision，相同内容不重复生成")
+    @Operation(
+            summary = "Rebuilds the publish snapshot",
+            description =
+                    "Generates a new revision only when the reviewed content of the published project has not changed; identical content is not regenerated")
     public AjaxResult rebuildSnapshot(@Valid @RequestBody AdminProjectSnapshotRebuildRequest request) {
         projectSnapshotService.rebuildApprovedSnapshot(request, SecurityUtils.getUsername());
-        return AjaxResult.success("快照重建成功");
+        return AjaxResult.success(Messages.get("message.mgt.project.admin_project_snapshot_controller.1"));
     }
 }

@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErro
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.ArrayList;
@@ -93,7 +94,8 @@ public class RightHandProviderErrorRuleController extends BaseController {
     public AjaxResult test(@RequestBody TestRequest req) {
         String raw = req.getRawMessage();
         if (raw != null && raw.length() > MAX_TEST_RAW_CHARS) {
-            log.warn("[ErrorRule] 测试器输入超长被截断, len={}", raw.length());
+            log.warn(Messages.get(
+                    "log.mgt.platform.controller.right_hand_provider_error_rule_controller.1", raw.length()));
             raw = raw.substring(0, MAX_TEST_RAW_CHARS);
         }
         TaskErrorResult result = ErrorNormalizer.dryRun(

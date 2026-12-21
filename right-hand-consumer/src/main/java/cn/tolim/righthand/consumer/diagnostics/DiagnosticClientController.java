@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.diagnostics.DiagnosticSanitizer;
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticSettings;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.alibaba.fastjson2.JSONObject;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,7 +27,9 @@ public class DiagnosticClientController {
     private final ConcurrentHashMap<Long, long[]> captureWindows = new ConcurrentHashMap<>();
 
     @PostMapping("/status")
-    @Operation(summary = "读取当前实例是否开启错误采集", description = "无业务参数。data.enabled 为布尔值；不返回任何配置秘密。")
+    @Operation(
+            summary = "Reads whether error collection is enabled for the current instance",
+            description = "No business parameters. data.enabled is a boolean; no configuration secrets are returned.")
     public AjaxResult status() {
         SecurityUtils.getUserId();
         return AjaxResult.success(Map.of("enabled", settings.enabled()));
@@ -34,8 +37,9 @@ public class DiagnosticClientController {
 
     @PostMapping("/capture")
     @Operation(
-            summary = "补充浏览器实际可见错误",
-            description = "请求包括 UUID eventId、UUID requestId、ISO8601 requestTime 和 diagnostic 对象。仅附加当前用户浏览器证据，不覆盖服务端原文。")
+            summary = "Append the actual error visible in the browser",
+            description =
+                    "The request includes a UUID eventId, a UUID requestId, an ISO8601 requestTime, and a diagnostic object. Only appends evidence from the current user's browser; does not overwrite the original server text.")
     public AjaxResult capture(@RequestBody JSONObject body) {
         Long userId = SecurityUtils.getUserId();
         if (!settings.enabled()) return AjaxResult.success(Map.of("accepted", false));
@@ -45,11 +49,13 @@ public class DiagnosticClientController {
             requestId = UUID.fromString(body.getString("requestId")).toString();
             time = Instant.parse(body.getString("requestTime")).toString();
         } catch (Exception invalid) {
-            throw new ServiceException("诊断编码或请求时间格式错误");
+            throw new ServiceException(Messages.get("error.consumer.diagnostics.diagnostic_client_controller.1"));
         }
-        if (body.getJSONObject("diagnostic") == null) throw new ServiceException("缺少诊断内容");
+        if (body.getJSONObject("diagnostic") == null)
+            throw new ServiceException(Messages.get("error.consumer.diagnostics.diagnostic_client_controller.2"));
         if (body.toJSONString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
-                > DiagnosticCrypto.MAX_PLAIN_BYTES) throw new ServiceException("浏览器诊断超过容量限制");
+                > DiagnosticCrypto.MAX_PLAIN_BYTES)
+            throw new ServiceException(Messages.get("error.consumer.diagnostics.diagnostic_client_controller.3"));
         long now = System.currentTimeMillis();
         if (captureWindows.size() > 10000)
             captureWindows.entrySet().removeIf(entry -> now - entry.getValue()[0] > 60000);

@@ -63,7 +63,9 @@ public class SkillRuntimeController {
     }
 
     @PostMapping("/invoke")
-    @Operation(summary = "调用入口 Skill", description = "同一主体和幂等键合并进行中的 Web/API/CLI 调用")
+    @Operation(
+            summary = "Invoke the entry Skill",
+            description = "Coalesces in-progress Web/API/CLI calls with the same principal and idempotency key")
     public AjaxResult invoke(
             @Valid @RequestBody SkillInvocationRequests.InvokeRequest request,
             @RequestHeader(value = SOURCE_HEADER, defaultValue = "WEB") String invokeSource) {
@@ -72,26 +74,36 @@ public class SkillRuntimeController {
     }
 
     @PostMapping("/input/respond")
-    @Operation(summary = "提交动态澄清回答", description = "回答必须绑定 requestId、上下文版本和问题结构摘要")
+    @Operation(
+            summary = "Submit a dynamic clarification answer",
+            description = "Answers must bind to requestId, context version, and a question structure digest")
     public AjaxResult respond(@Valid @RequestBody SkillInvocationRequests.RespondRequest request) {
         return AjaxResult.success(
                 invocationService.respond(request, SecurityUtils.getUserId(), SecurityUtils.getUsername()));
     }
 
     @PostMapping("/run/detail")
-    @Operation(summary = "查询 Runtime Run", description = "媒体状态和计费状态从关联 right_hand_media_task 派生")
+    @Operation(
+            summary = "Query a Runtime Run",
+            description = "Media status and billing status are derived from the associated right_hand_media_task")
     public AjaxResult detail(@Valid @RequestBody SkillInvocationRequests.RunRequest request) {
         return AjaxResult.success(invocationService.getRun(request.getRunId(), SecurityUtils.getUserId()));
     }
 
     @PostMapping("/run/history")
-    @Operation(summary = "分页恢复 Runtime 会话历史", description = "仅返回当前用户、项目、剧集和 Skill 范围内的历史 Run")
+    @Operation(
+            summary = "Paginated recovery of Runtime session history",
+            description =
+                    "Returns historical Runs only within the scope of the current user, project, series, and Skill")
     public AjaxResult history(@Valid @RequestBody SkillInvocationRequests.HistoryRequest request) {
         return AjaxResult.success(invocationService.listHistory(request, SecurityUtils.getUserId()));
     }
 
     @PostMapping("/run/events")
-    @Operation(summary = "分页恢复 Runtime 事件", description = "afterSeq 为排他游标；阶段和正文增量按 seq 恢复，模型公开的创作思路只实时传输")
+    @Operation(
+            summary = "Paginated recovery of Runtime events",
+            description =
+                    "afterSeq is an exclusive cursor; stage and content deltas resume by seq, while model-exposed creative reasoning is streamed in real time only")
     public AjaxResult events(@Valid @RequestBody SkillInvocationRequests.EventPageRequest request) {
         Long userId = SecurityUtils.getUserId();
         return AjaxResult.success(Map.of(
@@ -101,7 +113,10 @@ public class SkillRuntimeController {
 
     @PostMapping(value = "/run/events/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @CryptoIgnore
-    @Operation(summary = "订阅 Runtime SSE", description = "先重放 afterSeq 后的持久事件，再实时推送正文、阶段和终态；创作思路增量不持久化")
+    @Operation(
+            summary = "Subscribes to the Runtime SSE",
+            description =
+                    "Replays persisted events after afterSeq first, then pushes content, stage, and terminal state in real time; creative reasoning deltas are not persisted")
     public ResponseEntity<SseEmitter> stream(@Valid @RequestBody SkillInvocationRequests.EventPageRequest request) {
         Long userId = SecurityUtils.getUserId();
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
@@ -143,7 +158,9 @@ public class SkillRuntimeController {
     }
 
     @PostMapping("/run/cancel")
-    @Operation(summary = "取消 Runtime Run", description = "取消关联的现有媒体任务并复用其账务收尾")
+    @Operation(
+            summary = "Cancel a Runtime Run",
+            description = "Cancels the linked existing media task and reuses its billing finalization")
     public AjaxResult cancel(@Valid @RequestBody SkillInvocationRequests.RunRequest request) {
         invocationService.cancel(request.getRunId(), SecurityUtils.getUserId(), SecurityUtils.getUsername());
         return AjaxResult.success();

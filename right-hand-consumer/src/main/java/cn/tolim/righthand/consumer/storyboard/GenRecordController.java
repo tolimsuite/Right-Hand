@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardWorkben
 import cn.tolim.righthand.application.core.storyboard.vo.GenRecordVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -51,6 +52,6 @@ public class GenRecordController extends BaseController {
     public AjaxResult delete(@Valid @RequestBody DeleteGenRecordRequest request) {
         Long userId = SecurityUtils.getUserId();
         storyboardWorkbenchService.deleteGenRecord(request, userId);
-        return success("删除成功");
+        return success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"));
     }
 }

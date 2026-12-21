@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.rps.voice.service.IRoleVoiceBindingBu
 import cn.tolim.righthand.application.core.rps.voice.vo.RoleVoiceBindingVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -55,7 +56,11 @@ public class RoleVoiceBindingController extends BaseController {
             RoleVoiceBindingVO vo = roleVoiceBindingBusinessService.bindVoice(request, userId);
             return success(vo);
         } catch (Exception e) {
-            return error(normalize(e, "绑定失败"));
+            return error(
+                    normalize(
+                            e,
+                            Messages.get(
+                                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1")));
         }
     }
 
@@ -64,9 +69,13 @@ public class RoleVoiceBindingController extends BaseController {
         try {
             Long userId = SecurityUtils.getUserId();
             roleVoiceBindingBusinessService.unbindVoice(request.getAssetId(), userId);
-            return success("解除成功");
+            return success(Messages.get("message.consumer.rps.role_voice_binding_controller.1"));
         } catch (Exception e) {
-            return error(normalize(e, "解绑失败"));
+            return error(
+                    normalize(
+                            e,
+                            Messages.get(
+                                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.3")));
         }
     }
 
@@ -77,7 +86,11 @@ public class RoleVoiceBindingController extends BaseController {
             RoleVoiceBindingVO vo = roleVoiceBindingBusinessService.queryByAssetId(request.getAssetId(), userId);
             return success(vo);
         } catch (Exception e) {
-            return error(normalize(e, "查询失败"));
+            return error(
+                    normalize(
+                            e,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.9")));
         }
     }
 
@@ -86,7 +99,7 @@ public class RoleVoiceBindingController extends BaseController {
         if (StrUtil.isNotBlank(msg) && SAFE_SHORT_MESSAGES.contains(msg)) {
             return msg;
         }
-        log.error("角色音色接口异常兜底: fallback={}, err={}", fallback, msg, e);
+        log.error(Messages.get("log.consumer.rps.role_voice_binding_controller.1", fallback, msg), e);
         return fallback;
     }
 }

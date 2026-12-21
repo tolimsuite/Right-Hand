@@ -1,6 +1,7 @@
 package cn.tolim.righthand.support.crypto;
 
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
@@ -54,7 +55,7 @@ public final class EnvelopeCryptoUtils {
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesKey, "AES"), spec);
             return cipher.doFinal(plain);
         } catch (Exception e) {
-            throw new ApiCryptoException("AES加密失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.envelope_crypto_utils.1"), e);
         }
     }
 
@@ -65,7 +66,7 @@ public final class EnvelopeCryptoUtils {
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(aesKey, "AES"), spec);
             return cipher.doFinal(cipherText);
         } catch (Exception e) {
-            throw new ApiCryptoException("AES解密失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.envelope_crypto_utils.2"), e);
         }
     }
 
@@ -77,7 +78,7 @@ public final class EnvelopeCryptoUtils {
             cipher.init(Cipher.ENCRYPT_MODE, publicKey, buildOaepSpec());
             return cipher.doFinal(data);
         } catch (Exception e) {
-            throw new ApiCryptoException("RSA加密失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.envelope_crypto_utils.3"), e);
         }
     }
 
@@ -89,7 +90,7 @@ public final class EnvelopeCryptoUtils {
             cipher.init(Cipher.DECRYPT_MODE, privateKey, buildOaepSpec());
             return cipher.doFinal(cipherText);
         } catch (Exception e) {
-            throw new ApiCryptoException("RSA解密失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.envelope_crypto_utils.4"), e);
         }
     }
 

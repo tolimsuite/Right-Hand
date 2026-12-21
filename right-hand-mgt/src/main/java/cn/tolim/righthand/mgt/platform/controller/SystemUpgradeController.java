@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -46,7 +47,9 @@ public class SystemUpgradeController extends BaseController {
     @Log(title = "官方资源初始化", businessType = BusinessType.IMPORT)
     @PostMapping("/official-assets/install")
     public AjaxResult installOfficialAssets(@RequestParam("file") MultipartFile file) {
-        return AjaxResult.success("初始化成功", officialAssetsService.install(file));
+        return AjaxResult.success(
+                Messages.get("message.mgt.platform.controller.system_upgrade_controller.1"),
+                officialAssetsService.install(file));
     }
 
     @GetMapping("/status")
@@ -171,7 +174,7 @@ public class SystemUpgradeController extends BaseController {
     @PostMapping("/source")
     public AjaxResult saveSource(@RequestBody UpgradeSourceSaveDto saveDto) {
         systemUpgradeService.saveUpgradeSource(saveDto);
-        return AjaxResult.success("保存成功");
+        return AjaxResult.success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @GetMapping("/official-gateway")
@@ -185,7 +188,7 @@ public class SystemUpgradeController extends BaseController {
     @PostMapping("/official-gateway")
     public AjaxResult saveOfficialGateway(@RequestBody OfficialGatewaySaveDto saveDto) {
         systemUpgradeService.saveOfficialGateway(saveDto);
-        return AjaxResult.success("保存成功");
+        return AjaxResult.success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @PostMapping("/official-api/fetch")

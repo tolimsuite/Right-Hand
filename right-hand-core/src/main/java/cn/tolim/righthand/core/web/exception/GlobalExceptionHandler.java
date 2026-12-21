@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.utils.html.EscapeUtil;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ApiCryptoException;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -38,7 +39,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public AjaxResult handleAccessDeniedException(AccessDeniedException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.error("请求地址'{}',权限校验失败'{}'", requestURI, e.getMessage());
+        log.error(Messages.get("log.core.web.exception.global_exception_handler.1", requestURI, e.getMessage()));
         return AjaxResult.error(HttpStatus.FORBIDDEN, MessageUtils.message("error.forbidden"));
     }
 
@@ -46,21 +47,21 @@ public class GlobalExceptionHandler {
     public AjaxResult handleHttpRequestMethodNotSupported(
             HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.warn("请求地址'{}',不支持'{}'请求", requestURI, e.getMethod());
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.2", requestURI, e.getMethod()));
         return AjaxResult.error(HttpStatus.BAD_METHOD, MessageUtils.message("error.method.not.supported"));
     }
 
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public AjaxResult handleNotFoundException(Exception e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.warn("请求地址'{}'不存在，返回接口不存在", requestURI);
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.3", requestURI));
         return AjaxResult.error(HttpStatus.NOT_FOUND, MessageUtils.message("error.not.found"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public AjaxResult handleHttpMessageNotReadable(HttpMessageNotReadableException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.warn("请求地址'{}',请求体格式错误: {}", requestURI, e.getMessage());
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.4", requestURI, e.getMessage()));
         return AjaxResult.error(HttpStatus.BAD_REQUEST, MessageUtils.message("error.request.body.invalid"));
     }
 
@@ -68,7 +69,7 @@ public class GlobalExceptionHandler {
     public AjaxResult handleMissingServletRequestParameter(
             MissingServletRequestParameterException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.warn("请求地址'{}',缺少必要参数[{}]", requestURI, e.getParameterName());
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.5", requestURI, e.getParameterName()));
         return AjaxResult.error(HttpStatus.BAD_REQUEST, MessageUtils.message("error.missing.parameter"));
     }
 
@@ -76,7 +77,7 @@ public class GlobalExceptionHandler {
     public AjaxResult handleHttpMediaTypeNotSupported(
             HttpMediaTypeNotSupportedException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.warn("请求地址'{}',不支持的媒体类型[{}]", requestURI, e.getContentType());
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.6", requestURI, e.getContentType()));
         return AjaxResult.error(HttpStatus.UNSUPPORTED_TYPE, MessageUtils.message("error.media.type.not.supported"));
     }
 
@@ -93,7 +94,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingPathVariableException.class)
     public AjaxResult handleMissingPathVariableException(MissingPathVariableException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
-        log.error("请求路径中缺少必需的路径变量'{}',发生系统异常.", requestURI, e);
+        log.error(Messages.get("log.core.web.exception.global_exception_handler.7", requestURI), e);
         return AjaxResult.error(MessageUtils.message("error.missing.path.variable"));
     }
 
@@ -106,11 +107,12 @@ public class GlobalExceptionHandler {
             value = EscapeUtil.clean(value);
         }
         log.error(
-                "请求参数类型不匹配'{}',参数[{}]要求类型为'{}',输入值为'{}',发生系统异常.",
-                requestURI,
-                e.getName(),
-                e.getRequiredType().getName(),
-                value,
+                Messages.get(
+                        "log.core.web.exception.global_exception_handler.8",
+                        requestURI,
+                        e.getName(),
+                        e.getRequiredType().getName(),
+                        value),
                 e);
         return AjaxResult.error(MessageUtils.message("error.argument.type.mismatch"));
     }
@@ -119,10 +121,10 @@ public class GlobalExceptionHandler {
     public AjaxResult handleRuntimeException(RuntimeException e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
         if (isClientAbort(e)) {
-            log.info("请求地址'{}'客户端已断开连接，忽略", requestURI);
+            log.info(Messages.get("log.core.web.exception.global_exception_handler.9", requestURI));
             return null;
         }
-        log.error("请求地址'{}',发生未知异常.", requestURI, e);
+        log.error(Messages.get("log.core.web.exception.global_exception_handler.10", requestURI), e);
         String message = e.getMessage();
         if (isSafeBusinessMessage(message)) {
             return AjaxResult.error(message);
@@ -134,10 +136,10 @@ public class GlobalExceptionHandler {
     public AjaxResult handleException(Exception e, HttpServletRequest request) {
         String requestURI = request.getRequestURI();
         if (isClientAbort(e)) {
-            log.info("请求地址'{}'客户端已断开连接，忽略", requestURI);
+            log.info(Messages.get("log.core.web.exception.global_exception_handler.9", requestURI));
             return null;
         }
-        log.error("请求地址'{}',发生系统异常.", requestURI, e);
+        log.error(Messages.get("log.core.web.exception.global_exception_handler.11", requestURI), e);
         String message = e.getMessage();
         if (isSafeBusinessMessage(message)) {
             return AjaxResult.error(message);
@@ -246,15 +248,16 @@ public class GlobalExceptionHandler {
 
     private void logInvalidRequest(BindingResult bindingResult) {
         FieldError fieldError = bindingResult == null ? null : bindingResult.getFieldError();
-        log.error(
-                "请求参数校验失败: object={}, field={}",
+        log.error(Messages.get(
+                "log.core.web.exception.global_exception_handler.12",
                 bindingResult == null ? "unknown" : bindingResult.getObjectName(),
-                fieldError == null ? "unknown" : fieldError.getField());
+                fieldError == null ? "unknown" : fieldError.getField()));
     }
 
     @ExceptionHandler(ApiCryptoException.class)
     public AjaxResult handleApiCryptoException(ApiCryptoException e, HttpServletRequest request) {
-        log.error("请求地址'{}', 接口加解密异常: {}", request.getRequestURI(), e.getMessage());
+        log.error(Messages.get(
+                "log.core.web.exception.global_exception_handler.13", request.getRequestURI(), e.getMessage()));
         return AjaxResult.error(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
@@ -265,19 +268,25 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public AjaxResult handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e, HttpServletRequest request) {
-        log.warn("请求地址'{}', 上传文件超过大小限制, maxBytes={}", request.getRequestURI(), e.getMaxUploadSize(), e);
-        return AjaxResult.error(HttpStatus.ERROR, "文件过大");
+        log.warn(
+                Messages.get(
+                        "log.core.web.exception.global_exception_handler.14",
+                        request.getRequestURI(),
+                        e.getMaxUploadSize()),
+                e);
+        return AjaxResult.error(
+                HttpStatus.ERROR, Messages.get("message.core.web.exception.global_exception_handler.1"));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)
     public AjaxResult handleDuplicateKeyException(DuplicateKeyException e, HttpServletRequest request) {
-        log.warn("请求地址'{}', 数据重复", request.getRequestURI(), e);
-        return AjaxResult.error("数据已存在");
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.15", request.getRequestURI()), e);
+        return AjaxResult.error(Messages.get("message.core.web.exception.global_exception_handler.2"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public AjaxResult handleDataIntegrityViolation(DataIntegrityViolationException e, HttpServletRequest request) {
-        log.warn("请求地址'{}', 数据完整性异常", request.getRequestURI(), e);
-        return AjaxResult.error("数据非法");
+        log.warn(Messages.get("log.core.web.exception.global_exception_handler.16", request.getRequestURI()), e);
+        return AjaxResult.error(Messages.get("message.core.web.exception.global_exception_handler.3"));
     }
 }

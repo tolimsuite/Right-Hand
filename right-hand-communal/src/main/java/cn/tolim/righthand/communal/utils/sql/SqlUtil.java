@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.utils.sql;
 
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.UtilException;
+import cn.tolim.righthand.support.i18n.Messages;
 
 public class SqlUtil {
     public static String SQL_REGEX =
@@ -13,10 +14,10 @@ public class SqlUtil {
 
     public static String escapeOrderBySql(String value) {
         if (StringUtils.isNotEmpty(value) && !isValidOrderBySql(value)) {
-            throw new UtilException("参数不符合规范，不能进行查询");
+            throw new UtilException(Messages.get("error.communal.utils.sql.sql_util.1"));
         }
         if (StringUtils.length(value) > ORDER_BY_MAX_LENGTH) {
-            throw new UtilException("参数已超过最大限制，不能进行查询");
+            throw new UtilException(Messages.get("error.communal.utils.sql.sql_util.2"));
         }
         return value;
     }
@@ -32,7 +33,7 @@ public class SqlUtil {
         String[] sqlKeywords = StringUtils.split(SQL_REGEX, "\\|");
         for (String sqlKeyword : sqlKeywords) {
             if (StringUtils.indexOfIgnoreCase(value, sqlKeyword) > -1) {
-                throw new UtilException("参数存在SQL注入风险");
+                throw new UtilException(Messages.get("error.communal.utils.sql.sql_util.3"));
             }
         }
     }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.consumer.notification.config;
 
 import cn.tolim.righthand.application.core.notification.service.NotificationRealtimeService;
 import cn.tolim.righthand.application.core.notification.service.NotificationService;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -120,7 +121,7 @@ public class NotificationRuntimeConfig {
             try {
                 action.run();
             } catch (RuntimeException error) {
-                log.error("{}失败", name, error);
+                log.error(Messages.get("log.consumer.notification.config.notification_runtime_config.1", name), error);
             }
         }
     }

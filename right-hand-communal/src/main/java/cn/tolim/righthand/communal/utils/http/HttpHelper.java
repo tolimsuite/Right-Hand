@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.utils.http;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.servlet.ServletRequest;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -23,7 +24,7 @@ public class HttpHelper {
                 sb.append(line);
             }
         } catch (IOException e) {
-            LOGGER.warn("getBodyString出现问题！");
+            LOGGER.warn(Messages.get("log.communal.utils.http.http_helper.1"));
         } finally {
             if (reader != null) {
                 try {

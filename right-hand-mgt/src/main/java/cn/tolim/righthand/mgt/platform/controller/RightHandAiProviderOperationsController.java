@@ -19,21 +19,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/right-hand/right-hand-provider/{providerId}/operations")
 @RequiredArgsConstructor
-@Tag(name = "供应商上游运维", description = "按供应商能力查询余额和上游任务")
+@Tag(
+        name = "Provider upstream operations",
+        description = "Queries balance and upstream tasks according to provider capabilities")
 public class RightHandAiProviderOperationsController extends BaseController {
 
     private final IProviderUpstreamOperationsService operationsService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:query')")
     @GetMapping("/capabilities")
-    @Operation(summary = "查询上游运维能力", description = "返回当前供应商声明支持的余额和任务查询能力")
+    @Operation(
+            summary = "Queries upstream operations capabilities",
+            description = "Returns the balance and task query capabilities declared by the current provider")
     public AjaxResult capabilities(@PathVariable Long providerId) {
         return success(operationsService.capabilities(providerId));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:query')")
     @GetMapping("/balance")
-    @Operation(summary = "查询上游余额", description = "按时间范围查询供应商资源包余额")
+    @Operation(
+            summary = "Queries upstream balance",
+            description = "Queries provider resource package balances within a time range")
     public AjaxResult balance(
             @PathVariable Long providerId,
             @RequestParam(required = false) Long startTime,
@@ -44,7 +50,9 @@ public class RightHandAiProviderOperationsController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:list')")
     @PostMapping("/tasks")
-    @Operation(summary = "查询上游任务", description = "按精确任务编号或游标筛选查询供应商任务")
+    @Operation(
+            summary = "Query upstream tasks",
+            description = "Queries provider tasks filtered by exact task number or cursor")
     public AjaxResult tasks(
             @PathVariable Long providerId, @RequestBody(required = false) ProviderUpstreamTaskQuery query) {
         return success(operationsService.tasks(providerId, query));

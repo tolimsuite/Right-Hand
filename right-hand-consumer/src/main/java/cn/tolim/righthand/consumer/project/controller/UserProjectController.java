@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.project.dto.UserProjectUpdateRequest;
 import cn.tolim.righthand.application.core.project.service.IUserProjectBusinessService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
@@ -46,7 +47,7 @@ public class UserProjectController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         RightHandComicProject project = userProjectBusinessService.selectUserProjectById(request.getId(), userId);
         if (project == null) {
-            return error("项目不存在或无权限访问");
+            return error(Messages.get("message.consumer.project.controller.user_project_controller.1"));
         }
         return success(userProjectBusinessService.convertToVO(project));
     }
@@ -85,7 +86,7 @@ public class UserProjectController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             userProjectBusinessService.submitAudit(request.getId(), userId);
-            return success("提交审核成功");
+            return success(Messages.get("message.consumer.episode.user_episode_controller.1"));
         } catch (RuntimeException e) {
             return error(e.getMessage());
         }

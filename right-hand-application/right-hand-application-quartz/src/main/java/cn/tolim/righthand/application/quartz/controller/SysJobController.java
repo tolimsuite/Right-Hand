@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.exception.job.TaskException;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -66,19 +67,19 @@ public class SysJobController extends BaseController {
     @PostMapping
     public AjaxResult add(@RequestBody SysJob job) throws SchedulerException, TaskException {
         if (!CronUtils.isValid(job.getCronExpression())) {
-            return error("新增任务'" + job.getJobName() + "'失败，Cron表达式不正确");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.1", job.getJobName()));
         } else if (StringUtils.containsIgnoreCase(job.getInvokeTarget(), Constants.LOOKUP_RMI)) {
-            return error("新增任务'" + job.getJobName() + "'失败，目标字符串不允许'rmi'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.2", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(
                 job.getInvokeTarget(), new String[] {Constants.LOOKUP_LDAP, Constants.LOOKUP_LDAPS})) {
-            return error("新增任务'" + job.getJobName() + "'失败，目标字符串不允许'ldap(s)'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.3", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(
                 job.getInvokeTarget(), new String[] {Constants.HTTP, Constants.HTTPS})) {
-            return error("新增任务'" + job.getJobName() + "'失败，目标字符串不允许'http(s)'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.4", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(job.getInvokeTarget(), Constants.JOB_ERROR_STR)) {
-            return error("新增任务'" + job.getJobName() + "'失败，目标字符串存在违规");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.5", job.getJobName()));
         } else if (!ScheduleUtils.whiteList(job.getInvokeTarget())) {
-            return error("新增任务'" + job.getJobName() + "'失败，目标字符串不在白名单内");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.6", job.getJobName()));
         }
         job.setCreateBy(getUsername());
         return toAjax(jobService.insertJob(job));
@@ -89,19 +90,19 @@ public class SysJobController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody SysJob job) throws SchedulerException, TaskException {
         if (!CronUtils.isValid(job.getCronExpression())) {
-            return error("修改任务'" + job.getJobName() + "'失败，Cron表达式不正确");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.7", job.getJobName()));
         } else if (StringUtils.containsIgnoreCase(job.getInvokeTarget(), Constants.LOOKUP_RMI)) {
-            return error("修改任务'" + job.getJobName() + "'失败，目标字符串不允许'rmi'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.8", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(
                 job.getInvokeTarget(), new String[] {Constants.LOOKUP_LDAP, Constants.LOOKUP_LDAPS})) {
-            return error("修改任务'" + job.getJobName() + "'失败，目标字符串不允许'ldap(s)'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.9", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(
                 job.getInvokeTarget(), new String[] {Constants.HTTP, Constants.HTTPS})) {
-            return error("修改任务'" + job.getJobName() + "'失败，目标字符串不允许'http(s)'调用");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.10", job.getJobName()));
         } else if (StringUtils.containsAnyIgnoreCase(job.getInvokeTarget(), Constants.JOB_ERROR_STR)) {
-            return error("修改任务'" + job.getJobName() + "'失败，目标字符串存在违规");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.11", job.getJobName()));
         } else if (!ScheduleUtils.whiteList(job.getInvokeTarget())) {
-            return error("修改任务'" + job.getJobName() + "'失败，目标字符串不在白名单内");
+            return error(Messages.get("message.application_quartz.controller.sys_job_controller.12", job.getJobName()));
         }
         job.setUpdateBy(getUsername());
         return toAjax(jobService.updateJob(job));
@@ -121,7 +122,7 @@ public class SysJobController extends BaseController {
     @PutMapping("/run")
     public AjaxResult run(@RequestBody SysJob job) throws SchedulerException {
         boolean result = jobService.run(job);
-        return result ? success() : error("任务不存在或已过期！");
+        return result ? success() : error(Messages.get("message.application_quartz.controller.sys_job_controller.13"));
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:job:remove')")

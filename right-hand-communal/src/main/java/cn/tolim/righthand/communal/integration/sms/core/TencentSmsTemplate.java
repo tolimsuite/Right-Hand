@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.integration.json.utils.JsonUtils;
 import cn.tolim.righthand.communal.integration.sms.config.properties.SmsProperties;
 import cn.tolim.righthand.communal.integration.sms.entity.SmsResult;
 import cn.tolim.righthand.communal.integration.sms.exception.SmsException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.tencentcloudapi.common.Credential;
 import com.tencentcloudapi.common.profile.ClientProfile;
 import com.tencentcloudapi.common.profile.HttpProfile;
@@ -40,10 +41,10 @@ public class TencentSmsTemplate implements SmsTemplate {
     @Override
     public SmsResult send(String phones, String templateId, Map<String, String> param) {
         if (StringUtils.isBlank(phones)) {
-            throw new SmsException("手机号不能为空");
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.aliyun_sms_template.1"));
         }
         if (StringUtils.isBlank(templateId)) {
-            throw new SmsException("模板ID不能为空");
+            throw new SmsException(Messages.get("error.communal.integration.sms.core.aliyun_sms_template.2"));
         }
         SendSmsRequest req = new SendSmsRequest();
         Set<String> set = Arrays.stream(phones.split(StringUtils.SEPARATOR))

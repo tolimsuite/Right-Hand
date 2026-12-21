@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.utils;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.github.houbb.sensitive.word.bs.SensitiveWordBs;
 import com.github.houbb.sensitive.word.core.SensitiveWordHelper;
 import java.util.List;
@@ -64,8 +65,10 @@ public class SensitiveWordUtil {
     public static void checkAndThrow(String text, String fieldName) {
         List<String> sensitiveWords = check(text);
         if (!sensitiveWords.isEmpty()) {
-            throw new cn.tolim.righthand.support.exception.ServiceException(
-                    String.format("%s包含敏感词: %s", fieldName, String.join(", ", sensitiveWords)));
+            throw new cn.tolim.righthand.support.exception.ServiceException(String.format(
+                    Messages.get("error.communal.utils.sensitive_word_util.1"),
+                    fieldName,
+                    String.join(", ", sensitiveWords)));
         }
     }
 }

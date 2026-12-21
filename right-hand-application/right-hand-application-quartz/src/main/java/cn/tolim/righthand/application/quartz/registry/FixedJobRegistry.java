@@ -321,7 +321,7 @@ public final class FixedJobRegistry {
             optional(
                     "providerBalanceTask.tick",
                     "providerBalanceTask.tick()",
-                    "供应商余额监控",
+                    "Provider balance monitoring",
                     "0/30 * * * * ?",
                     30,
                     ScheduleConstants.Status.NORMAL.getValue(),

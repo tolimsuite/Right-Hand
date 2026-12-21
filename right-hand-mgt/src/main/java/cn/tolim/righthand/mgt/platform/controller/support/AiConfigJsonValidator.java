@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.support.ModelBillingRuleValidator;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -72,9 +73,12 @@ public final class AiConfigJsonValidator {
                     && (!value.isIntegralNumber()
                             || !value.canConvertToInt()
                             || value.intValue() < 1
-                            || value.intValue() > 100)) throw new ServiceException("连续查询失败上限必须为1至100的整数");
+                            || value.intValue() > 100))
+                throw new ServiceException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.1"));
         } catch (java.io.IOException invalid) {
-            throw new ServiceException("调度策略必须为合法 JSON 对象");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.2"));
         }
     }
 
@@ -89,10 +93,12 @@ public final class AiConfigJsonValidator {
             callbackUrl =
                     strategy == null ? null : strategy.path("callbackBaseUrl").asText(null);
             if (!ViduCallbackSupport.isValidCallbackBaseUrl(callbackUrl)) {
-                throw new IllegalArgumentException("地址不完整");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.3"));
             }
         } catch (Exception e) {
-            log.error("Vidu 回调地址非法: callbackUrl={}, reason={}", callbackUrl, e.getMessage());
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.1", callbackUrl, e.getMessage()));
             throw new ServiceException(ERR_INVALID_CALLBACK);
         }
     }
@@ -191,19 +197,22 @@ public final class AiConfigJsonValidator {
                                     .path(ConfigurableAsyncMediaConstants.CAPABILITY_FORCE_GENERATE_AUDIO)
                                     .asBoolean(false));
             if (invalid) {
-                log.error(
-                        "可配置异步视频音频字段非法: modelCode={}, field={}, forceGenerateAudio={}",
+                log.error(Messages.get(
+                        "log.mgt.platform.controller.support.ai_config_json_validator.2",
                         model.getModelCode(),
                         field,
                         capability
                                 .path(ConfigurableAsyncMediaConstants.CAPABILITY_FORCE_GENERATE_AUDIO)
-                                .asBoolean(false));
+                                .asBoolean(false)));
                 throw new ServiceException(ERR_INVALID_AUDIO_FIELD);
             }
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("可配置异步视频音频字段解析失败: modelCode={}, reason={}", model.getModelCode(), e.getMessage());
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.3",
+                    model.getModelCode(),
+                    e.getMessage()));
             throw new ServiceException(ERR_INVALID_AUDIO_FIELD);
         }
     }
@@ -225,7 +234,8 @@ public final class AiConfigJsonValidator {
                 return;
             }
             if (!mapping.isObject() || (fixed != null && !fixed.isNull() && mapping.size() > 0)) {
-                throw new IllegalArgumentException("映射结构错误");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.4"));
             }
             JsonNode sizeOptions = capability.get("sizeOptions");
             var fields = mapping.fields();
@@ -236,12 +246,16 @@ public final class AiConfigJsonValidator {
                         ? StrUtil.trim(entry.getValue().asText())
                         : null;
                 if (StrUtil.isBlank(source) || StrUtil.isBlank(target) || !containsIgnoreCase(sizeOptions, source)) {
-                    throw new IllegalArgumentException("映射内容错误");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.5"));
                 }
             }
         } catch (Exception e) {
-            log.error("可配置异步视频分辨率映射非法: modelCode={}, reason={}", model.getModelCode(), e.getMessage());
-            throw new ServiceException("分辨率错误");
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.4",
+                    model.getModelCode(),
+                    e.getMessage()));
+            throw new ServiceException(Messages.get("error.mgt.config.mps.controller.mps_config_controller.9"));
         }
     }
 
@@ -269,14 +283,15 @@ public final class AiConfigJsonValidator {
             callbackUrl =
                     strategy == null ? null : strategy.path("callbackBaseUrl").asText(null);
             if (StrUtil.isNotBlank(callbackUrl) && !ViduCallbackSupport.isValidCallbackBaseUrl(callbackUrl)) {
-                throw new IllegalArgumentException("地址不完整");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.3"));
             }
         } catch (Exception e) {
-            log.error(
-                    "Vidu 模型回调地址非法: modelCode={}, callbackUrl={}, reason={}",
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.5",
                     model.getModelCode(),
                     callbackUrl,
-                    e.getMessage());
+                    e.getMessage()));
             throw new ServiceException(ERR_INVALID_CALLBACK);
         }
     }
@@ -290,7 +305,10 @@ public final class AiConfigJsonValidator {
         try {
             capability = OBJECT_MAPPER.readTree(model.getCapabilityJson());
         } catch (Exception e) {
-            log.error("capability_json 解析失败: modelCode={}, reason={}", model.getModelCode(), e.getMessage());
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.6",
+                    model.getModelCode(),
+                    e.getMessage()));
             throw new ServiceException(ERR_INVALID_JSON);
         }
         if (Objects.isNull(capability)
@@ -300,7 +318,8 @@ public final class AiConfigJsonValidator {
         String reason =
                 resolveReferenceAudioConfigError(model, providerCode, capability, adapterSupportsReferenceAudio);
         if (StrUtil.isNotBlank(reason)) {
-            log.error("视频参考音频能力配置非法: modelCode={}, reason={}", model.getModelCode(), reason);
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.7", model.getModelCode(), reason));
             throw new ServiceException(ERR_INVALID_REFERENCE_AUDIO);
         }
     }
@@ -384,7 +403,9 @@ public final class AiConfigJsonValidator {
     private static BigDecimal referenceAudioSeconds(JsonNode capability, String key) {
         JsonNode value = capability.get(key);
         if (value == null || value.isNull()) return BigDecimal.ZERO;
-        if (!value.isNumber()) throw new ServiceException("音频时长配置无效");
+        if (!value.isNumber())
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.6"));
         return value.decimalValue();
     }
 
@@ -432,11 +453,14 @@ public final class AiConfigJsonValidator {
         if (StrUtil.isBlank(raw)) return;
         try {
             JsonNode root = OBJECT_MAPPER.readTree(raw);
-            if (!root.isObject()) throw new IllegalArgumentException("根节点必须是对象");
+            if (!root.isObject())
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.7"));
             validateMediaCapabilityObject(root, "capabilityJson");
             JsonNode scenes = root.path("sceneRules");
             if (!scenes.isMissingNode() && !scenes.isNull() && !scenes.isObject())
-                throw new IllegalArgumentException("capabilityJson.sceneRules 必须是对象");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.8"));
             if (scenes.isObject()) {
                 var fields = scenes.fields();
                 while (fields.hasNext()) {
@@ -444,16 +468,22 @@ public final class AiConfigJsonValidator {
                     JsonNode scene = field.getValue();
                     String path = "capabilityJson.sceneRules." + field.getKey();
                     if (scene.isNull()) continue;
-                    if (!scene.isObject()) throw new IllegalArgumentException(path + " 必须是对象");
+                    if (!scene.isObject())
+                        throw new IllegalArgumentException(
+                                Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.9"));
                     validateMediaCapabilityObject(scene, path);
                 }
             }
         } catch (IllegalArgumentException ex) {
-            log.info("媒体能力结构无效: {}", ex.getMessage());
-            throw new ServiceException("媒体能力配置无效：" + ex.getMessage());
+            log.info(Messages.get("log.mgt.platform.controller.support.ai_config_json_validator.8", ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.10"));
         } catch (Exception ex) {
-            log.info("媒体能力结构无效: {}", ex.getClass().getSimpleName());
-            throw new ServiceException("媒体能力配置无效：JSON格式错误");
+            log.info(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.8",
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.11"));
         }
     }
 
@@ -469,7 +499,8 @@ public final class AiConfigJsonValidator {
                     && !max.isNull()
                     && max.decimalValue().signum() >= 0
                     && min.decimalValue().compareTo(max.decimalValue()) > 0)
-                throw new IllegalArgumentException(path + ".minReference" + kind + " 不能大于最大值");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.12"));
         }
         validateMediaCount(capability, "maxReferenceMaterials", -1, path);
         for (String prefix : List.of("referenceImage", "referenceVideo", "referenceAudio")) {
@@ -495,7 +526,8 @@ public final class AiConfigJsonValidator {
                 if (value != null
                         && !value.isNull()
                         && (!value.isNumber() || value.decimalValue().signum() < 0)) {
-                    throw new IllegalArgumentException(path + "." + field + " 必须是非负数字");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.13"));
                 }
             }
             for (String suffix :
@@ -508,16 +540,20 @@ public final class AiConfigJsonValidator {
                         && !max.isNull()
                         && max.decimalValue().signum() > 0
                         && min.decimalValue().compareTo(max.decimalValue()) > 0)
-                    throw new IllegalArgumentException(path + "." + prefix + "Min" + suffix + " 不能大于最大值");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.14"));
             }
             JsonNode formats = capability.get(prefix + "Formats");
             if (formats != null && !formats.isNull()) {
-                if (!formats.isArray()) throw new IllegalArgumentException(path + "." + prefix + "Formats 必须是数组");
+                if (!formats.isArray())
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.15"));
                 for (JsonNode format : formats) {
                     if (!format.isTextual()
                             || format.asText().isBlank()
                             || "*".equals(format.asText()) && formats.size() != 1)
-                        throw new IllegalArgumentException(path + "." + prefix + "Formats 包含无效格式");
+                        throw new IllegalArgumentException(
+                                Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.16"));
                 }
             }
         }
@@ -526,7 +562,8 @@ public final class AiConfigJsonValidator {
             if (value != null
                     && !value.isNull()
                     && (!value.isNumber() || value.decimalValue().signum() < 0))
-                throw new IllegalArgumentException(path + "." + field + " 必须是非负数字");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.13"));
         }
     }
 
@@ -538,7 +575,11 @@ public final class AiConfigJsonValidator {
                         || value.decimalValue().stripTrailingZeros().scale() > 0
                         || value.decimalValue().compareTo(BigDecimal.valueOf(minimum)) < 0
                         || value.decimalValue().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0))
-            throw new IllegalArgumentException(path + "." + field + " 必须是" + (minimum == -1 ? "-1或非负整数" : "非负整数"));
+            throw new IllegalArgumentException(path + "." + field
+                    + Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.27")
+                    + (minimum == -1
+                            ? Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.28")
+                            : Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.29")));
     }
 
     private static void validateTextCapability(RightHandAiModel model) {
@@ -554,7 +595,8 @@ public final class AiConfigJsonValidator {
                     if (!modality.isTextual()
                             || !supportedModalities.contains(
                                     modality.asText().trim().toUpperCase(Locale.ROOT))) {
-                        throw new IllegalArgumentException("输入模态非法");
+                        throw new IllegalArgumentException(
+                                Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.17"));
                     }
                 }
             }
@@ -564,14 +606,16 @@ public final class AiConfigJsonValidator {
                     if (!modality.isTextual()
                             || !supportedModalities.contains(
                                     modality.asText().trim().toUpperCase(Locale.ROOT))) {
-                        throw new IllegalArgumentException("输出模态非法");
+                        throw new IllegalArgumentException(
+                                Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.18"));
                     }
                 }
             }
             for (String field : List.of("maxInputImages", "maxInputVideos", "maxInputAudios", "maxInputDocuments")) {
                 JsonNode value = capability.get(field);
                 if (value != null && !value.isNull() && (!value.isIntegralNumber() || value.asInt() < -1)) {
-                    throw new IllegalArgumentException(field + "非法");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.19"));
                 }
             }
             validateTextModalityCount(capability, "IMAGE", "maxInputImages");
@@ -592,7 +636,8 @@ public final class AiConfigJsonValidator {
                 if (value != null
                         && !value.isNull()
                         && (!value.isNumber() || value.decimalValue().signum() < 0)) {
-                    throw new IllegalArgumentException(field + "非法");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.19"));
                 }
             }
             for (String field : List.of(
@@ -603,7 +648,8 @@ public final class AiConfigJsonValidator {
                     "maxReasoningBudgetTokens")) {
                 JsonNode value = capability.get(field);
                 if (value != null && !value.isNull() && (!value.isIntegralNumber() || value.asLong() < 0L)) {
-                    throw new IllegalArgumentException(field + "非法");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.19"));
                 }
             }
             Set<String> levels = new java.util.LinkedHashSet<>();
@@ -616,7 +662,8 @@ public final class AiConfigJsonValidator {
                     if (value.isTextual() && StrUtil.isNotBlank(value.asText())) {
                         String level = value.asText().trim().toLowerCase(Locale.ROOT);
                         if (!supportedLevels.contains(level)) {
-                            throw new IllegalArgumentException("思考档位非法");
+                            throw new IllegalArgumentException(
+                                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.20"));
                         }
                         levels.add(level);
                     }
@@ -626,7 +673,8 @@ public final class AiConfigJsonValidator {
             if (StrUtil.isNotBlank(defaultLevel)
                     && !levels.isEmpty()
                     && !levels.contains(defaultLevel.trim().toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("默认档位非法");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.21"));
             }
             boolean supportsReasoning = capability.path("supportsReasoning").asBoolean(false);
             if (!supportsReasoning
@@ -635,17 +683,23 @@ public final class AiConfigJsonValidator {
                             || capability.path("returnsReasoningContent").asBoolean(false)
                             || StrUtil.isNotBlank(defaultLevel)
                             || !levels.isEmpty())) {
-                throw new IllegalArgumentException("思考能力冲突");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.22"));
             }
             int defaultBudget = capability.path("defaultReasoningBudgetTokens").asInt(0);
             int maxBudget = capability.path("maxReasoningBudgetTokens").asInt(0);
             if ((!capability.path("supportsReasoningBudget").asBoolean(false) && defaultBudget > 0)
                     || (maxBudget > 0 && defaultBudget > maxBudget)) {
-                throw new IllegalArgumentException("思考预算冲突");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.23"));
             }
         } catch (Exception e) {
-            log.error("文本模型能力配置非法: modelCode={}, reason={}", model.getModelCode(), e.getMessage());
-            throw new ServiceException("能力配置错误");
+            log.error(Messages.get(
+                    "log.mgt.platform.controller.support.ai_config_json_validator.9",
+                    model.getModelCode(),
+                    e.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.24"));
         }
     }
 
@@ -661,10 +715,12 @@ public final class AiConfigJsonValidator {
         }
         int count = value.asInt();
         if (declared && count == 0) {
-            throw new IllegalArgumentException(countField + "未配置");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.25"));
         }
         if (!declared && count != 0) {
-            throw new IllegalArgumentException(countField + "能力冲突");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.platform.controller.support.ai_config_json_validator.26"));
         }
     }
 
@@ -707,7 +763,7 @@ public final class AiConfigJsonValidator {
         ctx.put("field", fieldName);
         ctx.put("reason", reason);
         ctx.put("preview", preview);
-        log.error("AI 配置 JSON 字段非法: {}", ctx);
+        log.error(Messages.get("log.mgt.platform.controller.support.ai_config_json_validator.10", ctx));
         return new ServiceException(ERR_INVALID_JSON);
     }
 }

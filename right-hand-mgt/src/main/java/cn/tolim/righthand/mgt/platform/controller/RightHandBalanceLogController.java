@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -54,20 +55,23 @@ public class RightHandBalanceLogController extends BaseController {
     @Log(title = "余额变动记录", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody RightHandBalanceLog rightHandBalanceLog) {
-        return AjaxResult.error(403, "余额流水为审计账本，禁止手动新增");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_balance_log_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:balancelog:edit')")
     @Log(title = "余额变动记录", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandBalanceLog rightHandBalanceLog) {
-        return AjaxResult.error(403, "余额流水为审计账本，禁止手动修改");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_balance_log_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:balancelog:remove')")
     @Log(title = "余额变动记录", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        return AjaxResult.error(403, "余额流水为审计账本，禁止手动删除");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_balance_log_controller.3"));
     }
 }

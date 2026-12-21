@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.quartz.task;
 
 import cn.tolim.righthand.application.core.platform.service.IRightHandImageModerationLogService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,16 +18,16 @@ public class ModerationLogTask {
 
     public void cleanExpired() {
         if (!running.compareAndSet(false, true)) {
-            log.debug("图片审查日志清理上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.moderation_log_task.1"));
             return;
         }
         try {
             int count = rightHandImageModerationLogService.cleanExpired();
             if (count > 0) {
-                log.info("清理过期图片审查日志完成, 删除数量={}", count);
+                log.info(Messages.get("log.application_quartz.task.moderation_log_task.2", count));
             }
         } catch (Exception e) {
-            log.error("清理过期图片审查日志异常", e);
+            log.error(Messages.get("log.application_quartz.task.moderation_log_task.3"), e);
         } finally {
             running.set(false);
         }

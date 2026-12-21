@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.moderation.config.ImageModerationConfigManager;
 import cn.tolim.righthand.communal.moderation.exception.ImageModerationException;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,8 +60,8 @@ public class ImageBytesFetcher {
 
     public FetchOutcome resolve(String fileUrl) {
         if (StrUtil.isBlank(fileUrl)) {
-            log.error("图片字节获取失败：fileUrl 为空");
-            throw new ImageModerationException("图片地址为空");
+            log.error(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.1"));
+            throw new ImageModerationException(Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.1"));
         }
 
         OssProperties oss = ossConfigManager.getOssProperties();
@@ -102,7 +103,8 @@ public class ImageBytesFetcher {
                 try {
                     return httpGet(internalUrl);
                 } catch (Exception e) {
-                    log.warn("COS 内网下载失败，降级公网, url={}, error={}", internalUrl, e.getMessage());
+                    log.warn(Messages.get(
+                            "log.communal.moderation.fetch.image_bytes_fetcher.2", internalUrl, e.getMessage()));
                 }
             }
         }
@@ -118,7 +120,8 @@ public class ImageBytesFetcher {
                 try {
                     return httpGet(internalUrl);
                 } catch (Exception e) {
-                    log.warn("OSS 内网下载失败，降级公网, url={}, error={}", internalUrl, e.getMessage());
+                    log.warn(Messages.get(
+                            "log.communal.moderation.fetch.image_bytes_fetcher.3", internalUrl, e.getMessage()));
                 }
             }
         }
@@ -141,12 +144,12 @@ public class ImageBytesFetcher {
                     checkSize(bytes);
                     return bytes;
                 }
-                log.warn("本地图片不存在或路径非法，降级公网, fileUrl={}", fileUrl);
+                log.warn(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.4", fileUrl));
             }
         } catch (ImageModerationException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("本地图片读取失败，降级公网, fileUrl={}, error={}", fileUrl, e.getMessage());
+            log.warn(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.5", fileUrl, e.getMessage()));
         }
         return publicGet(fileUrl);
     }
@@ -155,8 +158,9 @@ public class ImageBytesFetcher {
         try {
             return httpGet(fileUrl);
         } catch (Exception e) {
-            log.error("公网下载图片失败, url={}, error={}", fileUrl, e.getMessage(), e);
-            throw new ImageModerationException("图片下载失败", e);
+            log.error(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.6", fileUrl, e.getMessage()), e);
+            throw new ImageModerationException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.3"), e);
         }
     }
 
@@ -166,7 +170,8 @@ public class ImageBytesFetcher {
                 .setReadTimeout(READ_TIMEOUT_MS)
                 .execute()) {
             if (!response.isOk()) {
-                throw new ImageModerationException("图片下载状态异常:" + response.getStatus());
+                throw new ImageModerationException(
+                        Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.2"));
             }
             byte[] bytes = response.bodyBytes();
             checkSize(bytes);
@@ -176,12 +181,12 @@ public class ImageBytesFetcher {
 
     private void checkSize(byte[] bytes) {
         if (Objects.isNull(bytes) || bytes.length == 0) {
-            log.error("下载到的图片字节为空");
-            throw new ImageModerationException("图片内容为空");
+            log.error(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.7"));
+            throw new ImageModerationException(Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.3"));
         }
         if (bytes.length > MAX_BYTES) {
-            log.error("图片字节超过上限, size={}B", bytes.length);
-            throw new ImageModerationException("图片过大");
+            log.error(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.8", bytes.length));
+            throw new ImageModerationException(Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.4"));
         }
     }
 
@@ -199,7 +204,7 @@ public class ImageBytesFetcher {
             }
             return sb.toString();
         } catch (Exception e) {
-            log.warn("内网域名拼装失败, fileUrl={}, error={}", fileUrl, e.getMessage());
+            log.warn(Messages.get("log.communal.moderation.fetch.image_bytes_fetcher.9", fileUrl, e.getMessage()));
             return null;
         }
     }

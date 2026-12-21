@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.billing.dto.BillingRulePreviewRequest
 import cn.tolim.righthand.application.core.billing.service.BillingAmountCalculator;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.communal.core.controller.BaseController;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -53,19 +54,19 @@ public class BillingController extends BaseController {
     @PostMapping("/preview")
     public AjaxResult billingPreview(@RequestBody BillingRulePreviewRequest request) {
         if (request == null) {
-            return AjaxResult.error("请求参数不能为空");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.billing_controller.1"));
         }
         int ruleLen = request.getBillingRuleJson() == null
                 ? 0
                 : request.getBillingRuleJson().length();
         if (ruleLen > MAX_BILLING_RULE_CHARS) {
-            return AjaxResult.error("规则内容过大");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.billing_controller.2"));
         }
         int paramsLen = request.getTestParams() == null
                 ? 0
                 : request.getTestParams().toString().length();
         if (paramsLen > MAX_BILLING_TEST_PARAMS_CHARS) {
-            return AjaxResult.error("测试参数过大");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.billing_controller.3"));
         }
         AiModelConfigVo tempConfig = new AiModelConfigVo();
         tempConfig.setBillingMode("SKU");

@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -77,8 +78,9 @@ public class RightHandNoticeController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandNotice rightHandNotice) {
         if (Objects.isNull(rightHandNotice) || Objects.isNull(rightHandNotice.getId())) {
-            log.error("修改公告失败：主键为空");
-            throw new ServiceException("参数不能为空");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_notice_controller.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         validate(rightHandNotice);
         return toAjax(rightHandNoticeService.updateRightHandNotice(rightHandNotice));
@@ -88,7 +90,8 @@ public class RightHandNoticeController extends BaseController {
     @Log(title = "C端公告", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        log.info("删除公告, operator={}, ids={}", getUsername(), Arrays.toString(ids));
+        log.info(Messages.get(
+                "log.mgt.platform.controller.right_hand_notice_controller.2", getUsername(), Arrays.toString(ids)));
         return toAjax(rightHandNoticeService.deleteRightHandNoticeByIds(ids));
     }
 
@@ -121,39 +124,42 @@ public class RightHandNoticeController extends BaseController {
 
     private void validate(RightHandNotice rightHandNotice) {
         if (Objects.isNull(rightHandNotice)) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         if (StrUtil.isBlank(rightHandNotice.getTitle())) {
-            throw new ServiceException("标题不能为空");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_faq_controller.1"));
         }
         if (StrUtil.isBlank(rightHandNotice.getContent())) {
-            throw new ServiceException("内容不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.7"));
         }
         String noticeType = rightHandNotice.getNoticeType();
         if (StrUtil.isNotBlank(noticeType)
                 && !NOTICE_TYPE_SYSTEM.equals(noticeType)
                 && !NOTICE_TYPE_ACTIVITY.equals(noticeType)
                 && !NOTICE_TYPE_UPDATE.equals(noticeType)) {
-            log.error("公告类型非法: {}", noticeType);
-            throw new ServiceException("公告类型不支持");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_notice_controller.3", noticeType));
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_notice_controller.1"));
         }
         String isVideo = rightHandNotice.getIsVideo();
         if (StrUtil.isNotBlank(isVideo) && !FLAG_NO.equals(isVideo) && !FLAG_YES.equals(isVideo)) {
-            log.error("是否视频标志非法: {}", isVideo);
-            throw new ServiceException("视频标志不合法");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_notice_controller.4", isVideo));
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_notice_controller.2"));
         }
         String isTop = rightHandNotice.getIsTop();
         if (StrUtil.isNotBlank(isTop) && !FLAG_NO.equals(isTop) && !FLAG_YES.equals(isTop)) {
-            log.error("是否置顶标志非法: {}", isTop);
-            throw new ServiceException("置顶标志不合法");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_notice_controller.5", isTop));
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_notice_controller.3"));
         }
         if (FLAG_YES.equals(isVideo) && StrUtil.isBlank(rightHandNotice.getVideoUrl())) {
-            throw new ServiceException("视频地址不能为空");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_notice_controller.4"));
         }
         if (Objects.nonNull(rightHandNotice.getStartTime())
                 && Objects.nonNull(rightHandNotice.getEndTime())
                 && rightHandNotice.getStartTime().after(rightHandNotice.getEndTime())) {
-            throw new ServiceException("结束时间需晚于开始时间");
+            throw new ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_home_banner_controller.7"));
         }
     }
 }

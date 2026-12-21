@@ -36,7 +36,7 @@ public class ComposeController extends BaseController {
         return success(result);
     }
 
-    @Operation(summary = "停止一键配音")
+    @Operation(summary = "Stops one-click dubbing")
     @PostMapping("/cancel")
     public AjaxResult cancel(@Valid @RequestBody ComposeStatusRequest request) {
         videoComposeService.cancelVoiceover(request);

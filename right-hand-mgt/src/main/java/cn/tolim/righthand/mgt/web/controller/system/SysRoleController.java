@@ -13,6 +13,7 @@ import cn.tolim.righthand.core.service.ISysRoleService;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.core.web.service.SysPermissionService;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -73,9 +74,9 @@ public class SysRoleController extends BaseController {
     @PostMapping
     public AjaxResult add(@Validated @RequestBody SysRole role) {
         if (!roleService.checkRoleNameUnique(role)) {
-            return error("新增角色'" + role.getRoleName() + "'失败，角色名称已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_role_controller.1", role.getRoleName()));
         } else if (!roleService.checkRoleKeyUnique(role)) {
-            return error("新增角色'" + role.getRoleName() + "'失败，角色权限已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_role_controller.2", role.getRoleName()));
         }
         role.setCreateBy(getUsername());
         return toAjax(roleService.insertRole(role));
@@ -88,9 +89,9 @@ public class SysRoleController extends BaseController {
         roleService.checkRoleAllowed(role);
         roleService.checkRoleAccess(role.getRoleId());
         if (!roleService.checkRoleNameUnique(role)) {
-            return error("修改角色'" + role.getRoleName() + "'失败，角色名称已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_role_controller.3", role.getRoleName()));
         } else if (!roleService.checkRoleKeyUnique(role)) {
-            return error("修改角色'" + role.getRoleName() + "'失败，角色权限已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_role_controller.4", role.getRoleName()));
         }
         role.setUpdateBy(getUsername());
 
@@ -105,7 +106,7 @@ public class SysRoleController extends BaseController {
             }
             return success();
         }
-        return error("修改角色'" + role.getRoleName() + "'失败，请联系管理员");
+        return error(Messages.get("message.mgt.web.controller.system.sys_role_controller.5", role.getRoleName()));
     }
 
     @PreAuthorize("@ss.hasPermi('system:role:edit')")

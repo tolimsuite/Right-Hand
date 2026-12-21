@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.ArrayList;
@@ -48,7 +49,8 @@ public class SysUserOnlineController extends BaseController {
             try {
                 user = redisCache.getCacheObject(key, LoginUser.class);
             } catch (Exception e) {
-                logger.error("在线会话解析失败，已跳过, key={}, err={}", key, e.getMessage());
+                logger.error(
+                        Messages.get("log.application_core.auth.policy.online_session_policy.3", key, e.getMessage()));
                 continue;
             }
             if (Objects.isNull(user) || Objects.isNull(user.getUser())) {
@@ -95,7 +97,8 @@ public class SysUserOnlineController extends BaseController {
             try {
                 user = redisCache.getCacheObject(key, LoginUser.class);
             } catch (Exception e) {
-                logger.error("在线会话解析失败，已跳过, key={}, err={}", key, e.getMessage());
+                logger.error(
+                        Messages.get("log.application_core.auth.policy.online_session_policy.3", key, e.getMessage()));
                 continue;
             }
             if (Objects.nonNull(user) && Objects.equals(userId, user.getUserId())) {

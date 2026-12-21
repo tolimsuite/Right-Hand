@@ -16,6 +16,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
@@ -62,7 +63,7 @@ public class RightHandAuditController extends BaseController {
     @PostMapping("/project/audit")
     public AjaxResult auditProject(@Valid @RequestBody AdminAuditActionRequest request) {
         adminAuditBusinessService.auditProject(request, SecurityUtils.getUsername());
-        return AjaxResult.success("审核成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_audit_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:audit:audit')")
@@ -70,7 +71,7 @@ public class RightHandAuditController extends BaseController {
     @PostMapping("/episode/audit")
     public AjaxResult auditEpisode(@Valid @RequestBody AdminAuditActionRequest request) {
         adminAuditBusinessService.auditEpisode(request, SecurityUtils.getUsername());
-        return AjaxResult.success("审核成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_audit_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:audit:query')")

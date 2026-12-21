@@ -16,6 +16,7 @@ import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.mgt.config.imagedetection.dto.ImageDetectionConfigSaveRequest;
 import cn.tolim.righthand.mgt.config.imagedetection.dto.ImageDetectionTestRequest;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.HashMap;
 import java.util.Map;
@@ -90,11 +91,18 @@ public class ImageDetectionConfigController extends BaseController {
             save("readTimeoutMs", request.getReadTimeoutMs());
             save("maxCallsPerUserMinute", request.getMaxCallsPerUserMinute());
             configManager.current();
-            return AjaxResult.success("保存成功");
+            return AjaxResult.success(
+                    Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
         } catch (Exception e) {
-            log.error("保存图像主体检测配置失败: {}", e.getClass().getSimpleName());
+            log.error(Messages.get(
+                    "log.mgt.config.imagedetection.controller.image_detection_config_controller.1",
+                    e.getClass().getSimpleName()));
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            return AjaxResult.error(e instanceof ImageDetectionException ? e.getMessage() : "配置保存失败");
+            return AjaxResult.error(
+                    e instanceof ImageDetectionException
+                            ? e.getMessage()
+                            : Messages.get(
+                                    "error.mgt.config.imagedetection.controller.image_detection_config_controller.6"));
         }
     }
 
@@ -105,27 +113,49 @@ public class ImageDetectionConfigController extends BaseController {
         int calls = 0;
         try {
             if (request == null || !Set.of("COS_OBJECT", "VERIFIED_URL").contains(request.getSourceType())) {
-                throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "测试图片未选择", 0);
+                throw new ImageDetectionException(
+                        ImageDetectionException.Code.INVALID_IMAGE,
+                        Messages.get("error.mgt.config.imagedetection.controller.image_detection_config_controller.1"),
+                        0);
             }
             ImageDetectionConfig config = configManager.current();
             if (!config.enabled())
-                throw new ImageDetectionException(ImageDetectionException.Code.DISABLED, "图像检测未启用", 0);
+                throw new ImageDetectionException(
+                        ImageDetectionException.Code.DISABLED,
+                        Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_video_subject_detection_service_impl.2"),
+                        0);
             DetectImageObjectsInput input;
             String traceId = UUID.randomUUID().toString();
             if ("COS_OBJECT".equals(request.getSourceType())) {
                 if (!"COS_OBJECT".equals(config.cosImageAccessMode()) || StrUtil.isNotBlank(request.getImageUrl())) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "图片来源错误", 0);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.INVALID_IMAGE,
+                            Messages.get("error.communal.image.image_source.1"),
+                            0);
                 }
                 if (!registeredImage.hasCosKey(request.getObjectKey())) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "图片未登记", 0);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.INVALID_IMAGE,
+                            Messages.get(
+                                    "error.mgt.config.imagedetection.controller.image_detection_config_controller.2"),
+                            0);
                 }
                 input = sourceProbe.cosObject(request.getObjectKey(), config, traceId);
             } else {
                 if (StrUtil.isBlank(request.getImageUrl()) || StrUtil.isNotBlank(request.getObjectKey())) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "图片地址不可用", 0);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.INVALID_IMAGE,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.rps_form_image_business_service_impl.4"),
+                            0);
                 }
                 if (!registeredImage.hasUrl(request.getImageUrl())) {
-                    throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "图片未登记", 0);
+                    throw new ImageDetectionException(
+                            ImageDetectionException.Code.INVALID_IMAGE,
+                            Messages.get(
+                                    "error.mgt.config.imagedetection.controller.image_detection_config_controller.2"),
+                            0);
                 }
                 input = sourceProbe.verifiedUrl(request.getImageUrl(), traceId);
             }
@@ -144,8 +174,17 @@ public class ImageDetectionConfigController extends BaseController {
             return AjaxResult.success(testData(
                     e.getCode().name(), calls, 0, elapsed(started), e.getMessage(), e.getProviderRequestId(), null));
         } catch (Exception e) {
-            log.error("图像主体检测测试失败: {}", e.getClass().getSimpleName());
-            return AjaxResult.success(testData("ERROR", calls, 0, elapsed(started), "测试失败", null, null));
+            log.error(Messages.get(
+                    "log.mgt.config.imagedetection.controller.image_detection_config_controller.2",
+                    e.getClass().getSimpleName()));
+            return AjaxResult.success(testData(
+                    "ERROR",
+                    calls,
+                    0,
+                    elapsed(started),
+                    Messages.get("message.mgt.config.imagedetection.controller.image_detection_config_controller.1"),
+                    null,
+                    null));
         }
     }
 
@@ -185,18 +224,21 @@ public class ImageDetectionConfigController extends BaseController {
                 || request.getReadTimeoutMs() > 120000
                 || request.getMaxCallsPerUserMinute() < 1
                 || request.getMaxCallsPerUserMinute() > 120) {
-            throw new IllegalArgumentException("配置参数错误");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.imagedetection.controller.image_detection_config_controller.3"));
         }
         if ("DEDICATED".equals(request.getCredentialSource())
                 && (StrUtil.isBlank(request.getRegion())
                         || !request.getRegion().matches("[a-z0-9-]{3,64}")
                         || StrUtil.isBlank(request.getBucketName())
                         || !request.getBucketName().matches("[a-zA-Z0-9-]+-[0-9]+"))) {
-            throw new IllegalArgumentException("地域或桶错误");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.imagedetection.controller.image_detection_config_controller.4"));
         }
         if (request.getCosImageAccessMode() != null
                 && !Set.of("COS_OBJECT", "PUBLIC_URL").contains(request.getCosImageAccessMode())) {
-            throw new IllegalArgumentException("取图方式错误");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.imagedetection.controller.image_detection_config_controller.5"));
         }
     }
 

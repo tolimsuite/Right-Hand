@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.utils.file.FileUtils;
 import cn.tolim.righthand.communal.utils.file.ImageUtils;
 import cn.tolim.righthand.communal.utils.reflect.ReflectUtils;
 import cn.tolim.righthand.support.exception.UtilException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.File;
@@ -216,7 +217,7 @@ public class ExcelUtil<T> {
         try {
             list = importExcel(StringUtils.EMPTY, is, titleNum);
         } catch (Exception e) {
-            log.error("导入Excel异常{}", e.getMessage());
+            log.error(Messages.get("log.communal.utils.poi.excel_util.1", e.getMessage()));
             throw new UtilException(e.getMessage());
         } finally {
             IOUtils.closeQuietly(is);
@@ -230,7 +231,7 @@ public class ExcelUtil<T> {
         List<T> list = new ArrayList<T>();
         Sheet sheet = StringUtils.isNotEmpty(sheetName) ? wb.getSheet(sheetName) : wb.getSheetAt(0);
         if (sheet == null) {
-            throw new IOException("文件sheet不存在");
+            throw new IOException(Messages.get("error.communal.utils.poi.excel_util.1"));
         }
         boolean isXSSFWorkbook = !(wb instanceof HSSFWorkbook);
         Map<String, List<PictureData>> pictures = null;
@@ -244,7 +245,7 @@ public class ExcelUtil<T> {
             Map<String, Integer> cellMap = new HashMap<String, Integer>();
             Row heard = sheet.getRow(titleNum);
             if (heard == null) {
-                throw new UtilException("文件标题行为空，请检查Excel文件格式");
+                throw new UtilException(Messages.get("error.communal.utils.poi.excel_util.2"));
             }
             for (int i = 0; i < heard.getLastCellNum(); i++) {
                 Cell cell = heard.getCell(i);
@@ -381,7 +382,7 @@ public class ExcelUtil<T> {
             writeSheet();
             wb.write(response.getOutputStream());
         } catch (Exception e) {
-            log.error("导出Excel异常{}", e.getMessage());
+            log.error(Messages.get("log.communal.utils.poi.excel_util.2", e.getMessage()));
         } finally {
             IOUtils.closeQuietly(wb);
         }
@@ -396,8 +397,8 @@ public class ExcelUtil<T> {
             wb.write(out);
             return AjaxResult.success(filename);
         } catch (Exception e) {
-            log.error("导出Excel异常{}", e.getMessage());
-            throw new UtilException("导出Excel失败，请联系网站管理员！");
+            log.error(Messages.get("log.communal.utils.poi.excel_util.2", e.getMessage()));
+            throw new UtilException(Messages.get("error.communal.utils.poi.excel_util.3"));
         } finally {
             IOUtils.closeQuietly(wb);
             IOUtils.closeQuietly(out);
@@ -467,7 +468,7 @@ public class ExcelUtil<T> {
                         }
                         column += currentSubFields.size();
                     } catch (Exception e) {
-                        log.error("填充集合数据失败", e);
+                        log.error(Messages.get("log.communal.utils.poi.excel_util.3"), e);
                     }
                 } else {
                     addCell(excel, row, vo, field, column);
@@ -493,7 +494,7 @@ public class ExcelUtil<T> {
                         maxSubListSize = Math.max(maxSubListSize, subList.size());
                     }
                 } catch (Exception e) {
-                    log.error("获取集合大小失败", e);
+                    log.error(Messages.get("log.communal.utils.poi.excel_util.4"), e);
                 }
             }
         }
@@ -765,7 +766,7 @@ public class ExcelUtil<T> {
                 addStatisticsData(column, Convert.toStr(value), attr);
             }
         } catch (Exception e) {
-            log.error("导出Excel失败{}", e);
+            log.error(Messages.get("log.communal.utils.poi.excel_util.5", e));
         }
         return cell;
     }
@@ -890,7 +891,7 @@ public class ExcelUtil<T> {
                     .getMethod("format", new Class[] {Object.class, String[].class, Cell.class, Workbook.class});
             value = formatMethod.invoke(instance, value, excel.args(), cell, this.wb);
         } catch (Exception e) {
-            log.error("不能格式化数据 " + excel.handler(), e.getMessage());
+            log.error(Messages.get("log.communal.utils.poi.excel_util.6", excel.handler()), e.getMessage());
         }
         return Convert.toStr(value);
     }
@@ -1195,7 +1196,7 @@ public class ExcelUtil<T> {
         try {
             method = pojoClass.getMethod(getMethodName.toString(), new Class[] {});
         } catch (Exception e) {
-            log.error("获取对象异常{}", e.getMessage());
+            log.error(Messages.get("log.communal.utils.poi.excel_util.7", e.getMessage()));
         }
         return method;
     }

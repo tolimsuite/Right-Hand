@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.config.test;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,18 +25,20 @@ public class ConfigConnectivityTestRegistry {
     public ConfigTestResult run(ConfigTestRequest req) {
         ConfigConnectivityTester tester = testers.get(req.getTestKey());
         if (tester == null) {
-            throw new ServiceException("不支持的测试类型");
+            throw new ServiceException(Messages.get("error.communal.config.test.config_connectivity_test_registry.1"));
         }
         long start = System.currentTimeMillis();
         ConfigTestResult result;
         try {
             result = tester.test(req);
             if (result == null) {
-                result = ConfigTestResult.fail("测试无返回结果");
+                result = ConfigTestResult.fail(
+                        Messages.get("error.communal.config.test.config_connectivity_test_registry.2"));
             }
         } catch (Exception e) {
-            log.warn("配置连通性测试执行异常, testKey={}", req.getTestKey(), e);
-            result = ConfigTestResult.fail("测试执行异常");
+            log.warn(Messages.get("log.communal.config.test.config_connectivity_test_registry.1", req.getTestKey()), e);
+            result = ConfigTestResult.fail(
+                    Messages.get("error.communal.config.test.config_connectivity_test_registry.3"));
         }
         result.setElapsedMs(System.currentTimeMillis() - start);
         return result;

@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.integration.image;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -40,10 +41,12 @@ public final class ImageLayerCompositor {
 
     public static Result compose(int width, int height, ImageSource background, List<Layer> layers) throws IOException {
         if (width < 1 || height < 1 || (long) width * height > ImageRegionProcessor.MAX_PIXELS) {
-            throw new IllegalArgumentException("合成画布尺寸无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_layer_compositor.1"));
         }
         if (layers == null || layers.isEmpty() || layers.size() > MAX_LAYERS) {
-            throw new IllegalArgumentException("合成图层数量无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_layer_compositor.2"));
         }
         BufferedImage output = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = output.createGraphics();
@@ -78,7 +81,8 @@ public final class ImageLayerCompositor {
             graphics.dispose();
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        if (!ManagedImageIO.write(output, "png", bytes)) throw new IOException("PNG 编码器不可用");
+        if (!ManagedImageIO.write(output, "png", bytes))
+            throw new IOException(Messages.get("error.communal.integration.image.image_layer_compositor.3"));
         return new Result(width, height, bytes.toByteArray());
     }
 
@@ -99,7 +103,8 @@ public final class ImageLayerCompositor {
                 || !finite(layer.opacity())
                 || layer.opacity() < 0f
                 || layer.opacity() > 1f) {
-            throw new IllegalArgumentException("合成图层参数无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_layer_compositor.4"));
         }
         Rect rect = layer.rect();
         if (!finite(rect.x())
@@ -112,7 +117,8 @@ public final class ImageLayerCompositor {
                 || rect.height() <= 0
                 || rect.x() + rect.width() > 1.000001
                 || rect.y() + rect.height() > 1.000001) {
-            throw new IllegalArgumentException("合成图层位置越界");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_layer_compositor.5"));
         }
     }
 
@@ -154,19 +160,26 @@ public final class ImageLayerCompositor {
     }
 
     private static BufferedImage decode(byte[] bytes) throws IOException {
-        if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("图层图片为空");
+        if (bytes == null || bytes.length == 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_layer_compositor.6"));
         ImageIO.setUseCache(false);
         try (ImageInputStream stream = ManagedImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-            if (stream == null) throw new IllegalArgumentException("图层图片格式无效");
+            if (stream == null)
+                throw new IllegalArgumentException(
+                        Messages.get("error.communal.integration.image.image_layer_compositor.7"));
             Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
-            if (!readers.hasNext()) throw new IllegalArgumentException("图层图片格式无效");
+            if (!readers.hasNext())
+                throw new IllegalArgumentException(
+                        Messages.get("error.communal.integration.image.image_layer_compositor.7"));
             ImageReader reader = readers.next();
             try {
                 reader.setInput(stream);
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width < 1 || height < 1 || (long) width * height > ImageRegionProcessor.MAX_PIXELS) {
-                    throw new IllegalArgumentException("图层图片尺寸无效");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.communal.integration.image.image_layer_compositor.8"));
                 }
                 return reader.read(0);
             } finally {

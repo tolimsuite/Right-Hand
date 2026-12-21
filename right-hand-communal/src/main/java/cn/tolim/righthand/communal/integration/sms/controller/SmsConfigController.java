@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.sms.core.SmsTemplateFactory;
 import cn.tolim.righthand.communal.integration.sms.dto.SmsTestRequest;
 import cn.tolim.righthand.communal.integration.sms.entity.SmsResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import cn.tolim.righthand.support.util.LogSanitizer;
 import java.util.Map;
@@ -44,7 +45,8 @@ public class SmsConfigController {
     @PostMapping("/testSend")
     public AjaxResult testSend(@RequestBody SmsTestRequest request) {
         if (Objects.isNull(request) || StrUtil.isBlank(request.getPhone())) {
-            return AjaxResult.error("手机号必填");
+            return AjaxResult.error(
+                    Messages.get("message.communal.integration.sms.controller.sms_config_controller.1"));
         }
         String code = StrUtil.isBlank(request.getCode())
                 ? RandomUtil.randomNumbers(6)
@@ -52,16 +54,28 @@ public class SmsConfigController {
         try {
             SmsResult result = smsTemplateFactory.sendCode(request.getPhone().trim(), code);
             if (!Objects.isNull(result) && result.isSuccess()) {
-                return AjaxResult.success(StrUtil.blankToDefault(result.getMessage(), "发送已受理"), result);
+                return AjaxResult.success(
+                        StrUtil.blankToDefault(
+                                result.getMessage(),
+                                Messages.get("error.communal.integration.sms.controller.sms_config_controller.1")),
+                        result);
             }
-            log.info("短信测试发送失败: phone={}, result={}", LogSanitizer.maskPhone(request.getPhone()), result);
-            return AjaxResult.error(!Objects.isNull(result) ? result.getMessage() : "发送失败", result);
-        } catch (Exception e) {
-            log.error(
-                    "短信测试发送异常: phone={}, exception={}",
+            log.info(Messages.get(
+                    "log.communal.integration.sms.controller.sms_config_controller.1",
                     LogSanitizer.maskPhone(request.getPhone()),
-                    e.getClass().getSimpleName());
-            return AjaxResult.error("发送异常");
+                    result));
+            return AjaxResult.error(
+                    !Objects.isNull(result)
+                            ? result.getMessage()
+                            : Messages.get("error.communal.integration.sms.controller.sms_config_controller.2"),
+                    result);
+        } catch (Exception e) {
+            log.error(Messages.get(
+                    "log.communal.integration.sms.controller.sms_config_controller.2",
+                    LogSanitizer.maskPhone(request.getPhone()),
+                    e.getClass().getSimpleName()));
+            return AjaxResult.error(
+                    Messages.get("message.communal.integration.sms.controller.sms_config_controller.2"));
         }
     }
 }

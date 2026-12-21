@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.reconciliation.MediaSubmissionR
 import cn.tolim.righthand.application.core.media.service.IMediaBillingService;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
 import cn.tolim.righthand.application.core.media.service.TaskDispatchService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ public class MediaTask {
 
     public void dispatch(Integer batchSize) {
         if (!dispatchRunning.compareAndSet(false, true)) {
-            log.debug("调度中心上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.media_task.1"));
             return;
         }
         try {
@@ -72,13 +73,13 @@ public class MediaTask {
                     || reconciled > 0
                     || staleClosed > 0
                     || queuedDrained > 0) {
-                log.info(
-                        "调度中心执行完成, polled={}, expired={}, reconciled={}, staleClosed={}, queuedDrained={}",
+                log.info(Messages.get(
+                        "log.application_quartz.task.media_task.2",
                         polled,
                         expired,
                         reconciled,
                         staleClosed,
-                        queuedDrained);
+                        queuedDrained));
             }
         } finally {
             dispatchRunning.set(false);
@@ -91,13 +92,13 @@ public class MediaTask {
 
     public void compensate(Integer batchSize) {
         if (!compensateRunning.compareAndSet(false, true)) {
-            log.debug("媒体任务补偿上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.media_task.3"));
             return;
         }
         try {
             int handled = mediaGenerationService.compensateProcessingTasks(batchSize);
             if (handled > 0) {
-                log.info("媒体任务补偿完成, handled={}", handled);
+                log.info(Messages.get("log.application_quartz.task.media_task.4", handled));
             }
         } finally {
             compensateRunning.set(false);
@@ -110,7 +111,7 @@ public class MediaTask {
 
     public void billingCompensate(Integer batchSize) {
         if (!billingCompensateRunning.compareAndSet(false, true)) {
-            log.debug("媒体计费补偿上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.media_task.5"));
             return;
         }
         try {
@@ -134,14 +135,14 @@ public class MediaTask {
 
     public void extraChargeCompensate(Integer batchSize) {
         if (!extraChargeRunning.compareAndSet(false, true)) {
-            log.debug("媒体TOKEN追补上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.media_task.6"));
             return;
         }
         try {
             int limit = batchSize != null && batchSize > 0 ? batchSize : 50;
             int handled = billingFacadeService.retryPartialExtraCharges(limit);
             if (handled > 0) {
-                log.info("媒体TOKEN追补完成, handled={}", handled);
+                log.info(Messages.get("log.application_quartz.task.media_task.7", handled));
             }
         } finally {
             extraChargeRunning.set(false);
@@ -154,14 +155,14 @@ public class MediaTask {
 
     public void ossCompensate(Integer batchSize) {
         if (!ossCompensateRunning.compareAndSet(false, true)) {
-            log.debug("OSS 持久化补偿上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.media_task.8"));
             return;
         }
         try {
             int limit = batchSize != null && batchSize > 0 ? batchSize : 50;
             int handled = mediaGenerationService.compensateOssPersistence(limit);
             if (handled > 0) {
-                log.info("OSS 持久化补偿完成, handled={}", handled);
+                log.info(Messages.get("log.application_quartz.task.media_task.9", handled));
             }
         } finally {
             tencentMediaTemporaryCleanup.runOnce(batchSize != null && batchSize > 0 ? batchSize : 50);

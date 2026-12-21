@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.utils.file;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.utils.StringUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -21,7 +22,7 @@ public class ImageUtils {
         try {
             return IOUtils.toByteArray(is);
         } catch (Exception e) {
-            log.error("图片加载异常 {}", e);
+            log.error(Messages.get("log.communal.utils.file.image_utils.1", e));
             return null;
         } finally {
             IOUtils.closeQuietly(is);
@@ -34,7 +35,7 @@ public class ImageUtils {
             result = Arrays.copyOf(result, result.length);
             return new ByteArrayInputStream(result);
         } catch (Exception e) {
-            log.error("获取图片异常 {}", e);
+            log.error(Messages.get("log.communal.utils.file.image_utils.2", e));
         }
         return null;
     }
@@ -56,7 +57,7 @@ public class ImageUtils {
             }
             return IOUtils.toByteArray(in);
         } catch (Exception e) {
-            log.error("获取文件路径异常 {}", e);
+            log.error(Messages.get("log.communal.utils.file.image_utils.3", e));
             return null;
         } finally {
             IOUtils.closeQuietly(in);

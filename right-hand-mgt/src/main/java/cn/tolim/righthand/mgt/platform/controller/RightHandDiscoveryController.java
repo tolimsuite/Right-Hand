@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.discovery.vo.DiscoveryPageResult;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,13 +27,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/right-hand/discovery")
 @RequiredArgsConstructor
-@Tag(name = "发现内容管理", description = "管理发现内容投放和独立投稿审核，不参与项目流程审核")
+@Tag(
+        name = "Discover content management",
+        description =
+                "Manages discovery content placement and independent submission review; does not participate in project workflow review")
 public class RightHandDiscoveryController {
     private final IDiscoveryMediaBusinessService discoveryMediaBusinessService;
 
     @PreAuthorize("@ss.hasPermi('commercial:discovery:list')")
     @PostMapping("/list")
-    @Operation(summary = "分页查询发现内容", description = "按名称、媒体类型、来源和审核状态筛选；列表不返回提示词")
+    @Operation(
+            summary = "Paginated query of discovery content",
+            description =
+                    "Filters by name, media type, source, and moderation status; the list does not return prompts")
     public AjaxResult list(@Valid @RequestBody(required = false) AdminDiscoveryPageRequest request) {
         DiscoveryPageResult<DiscoveryManageVO> page = discoveryMediaBusinessService.pageAdmin(request);
         AjaxResult result = AjaxResult.success();
@@ -43,7 +50,10 @@ public class RightHandDiscoveryController {
 
     @PreAuthorize("@ss.hasPermi('commercial:discovery:query')")
     @PostMapping("/detail")
-    @Operation(summary = "查询发现内容详情", description = "返回管理字段、预留提示词和按时间倒序的独立审核操作记录，仅管理员可用")
+    @Operation(
+            summary = "Query discovery content details",
+            description =
+                    "Returns management fields, reserved prompts, and separate moderation operation records in reverse chronological order; admin only")
     public AjaxResult detail(@Valid @RequestBody DiscoveryDetailRequest request) {
         return AjaxResult.success(discoveryMediaBusinessService.getAdmin(request.getId()));
     }
@@ -51,38 +61,49 @@ public class RightHandDiscoveryController {
     @PreAuthorize("@ss.hasPermi('commercial:discovery:add')")
     @Log(title = "发现内容", businessType = BusinessType.INSERT)
     @PostMapping("/add")
-    @Operation(summary = "新增并发布发现内容", description = "管理员可新增图片或视频；视频必须有封面，图片复用封面字段")
+    @Operation(
+            summary = "Adds and publishes discovery content",
+            description = "Admins can add images or videos; videos must have a cover, and images reuse the cover field")
     public AjaxResult add(@Valid @RequestBody AdminDiscoverySaveRequest request) {
         Long id = discoveryMediaBusinessService.createAdmin(
                 request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("新增成功", Map.of("id", id));
+        return AjaxResult.success(
+                Messages.get("message.mgt.platform.controller.right_hand_discovery_controller.1"), Map.of("id", id));
     }
 
     @PreAuthorize("@ss.hasPermi('commercial:discovery:edit')")
     @Log(title = "发现内容", businessType = BusinessType.UPDATE)
     @PostMapping("/edit")
-    @Operation(summary = "编辑发现内容", description = "管理员编辑后直接生效并记录操作日志，不改变当前审核状态")
+    @Operation(
+            summary = "Edit discovery content",
+            description =
+                    "Admin edits take effect immediately and are recorded in the operation log without changing the current review status")
     public AjaxResult edit(@Valid @RequestBody AdminDiscoveryUpdateRequest request) {
         discoveryMediaBusinessService.updateAdmin(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("修改成功");
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('commercial:discovery:review')")
     @Log(title = "发现投稿审核", businessType = BusinessType.UPDATE)
     @PostMapping("/review")
-    @Operation(summary = "审核或恢复发现内容", description = "支持通过、拒绝、撤销；拒绝和撤销原因必填，管理员自建内容撤销后可恢复发布")
+    @Operation(
+            summary = "Review or restore discovery content",
+            description =
+                    "Supports approve, reject, and revoke; reject and revoke reasons are required; admin-created content can be re-published after revocation")
     public AjaxResult review(@Valid @RequestBody AdminDiscoveryReviewRequest request) {
         discoveryMediaBusinessService.reviewAdmin(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("操作成功");
+        return AjaxResult.success(Messages.get("message.consumer.rps.user_task_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('commercial:discovery:remove')")
     @Log(title = "发现内容", businessType = BusinessType.DELETE)
     @PostMapping("/remove")
-    @Operation(summary = "删除发现内容", description = "软删除并立即停止公开展示，同时写入操作记录")
+    @Operation(
+            summary = "Deletes discovery content",
+            description = "Soft-deletes and immediately stops public display, while writing an operation record")
     public AjaxResult remove(@Valid @RequestBody DiscoveryDetailRequest request) {
         discoveryMediaBusinessService.deleteAdmin(
                 request.getId(), SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("删除成功");
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"));
     }
 }

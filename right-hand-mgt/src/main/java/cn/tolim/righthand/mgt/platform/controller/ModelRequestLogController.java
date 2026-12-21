@@ -2,6 +2,7 @@ package cn.tolim.righthand.mgt.platform.controller;
 
 import cn.tolim.righthand.application.core.model.requestlog.ModelRequestLogStore;
 import cn.tolim.righthand.application.core.model.requestlog.ModelRequestLogStore.Settings;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.io.IOException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,7 +40,7 @@ public class ModelRequestLogController {
         try {
             return AjaxResult.success((Object) logs.detail(id));
         } catch (IOException unavailable) {
-            return AjaxResult.error("日志正文已清理或不可用");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.model_request_log_controller.1"));
         }
     }
 
@@ -55,9 +56,9 @@ public class ModelRequestLogController {
         try {
             return AjaxResult.success(logs.save(settings));
         } catch (IllegalArgumentException invalid) {
-            return AjaxResult.error("请核对日志类型、目录和保留范围");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.model_request_log_controller.2"));
         } catch (IOException unavailable) {
-            return AjaxResult.error("日志目录不可写或与公开资源目录冲突");
+            return AjaxResult.error(Messages.get("message.mgt.platform.controller.model_request_log_controller.3"));
         }
     }
 }

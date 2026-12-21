@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.tolim.righthand.communal.integration.redis.config.properties.RedissonProperties;
 import cn.tolim.righthand.communal.integration.redis.handler.KeyPrefixHandler;
 import cn.tolim.righthand.communal.integration.redis.manager.PlusSpringCacheManager;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.codec.JsonJacksonCodec;
@@ -59,7 +60,7 @@ public class RedisConfig {
                         .setReadMode(clusterServersConfig.getReadMode())
                         .setSubscriptionMode(clusterServersConfig.getSubscriptionMode());
             }
-            log.info("初始化 redis 配置");
+            log.info(Messages.get("log.communal.integration.redis.config.redis_config.1"));
         };
     }
 

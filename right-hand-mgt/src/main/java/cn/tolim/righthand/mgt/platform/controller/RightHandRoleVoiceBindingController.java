@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -57,11 +58,11 @@ public class RightHandRoleVoiceBindingController extends BaseController {
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id) {
         if (Objects.isNull(id)) {
-            return error("参数无效");
+            return error(Messages.get("message.mgt.platform.controller.right_hand_role_voice_binding_controller.1"));
         }
         RightHandRoleVoiceBinding entity = bindingService.getById(id);
         if (Objects.isNull(entity)) {
-            return error("记录不存在");
+            return error(Messages.get("message.mgt.platform.controller.right_hand_role_voice_binding_controller.2"));
         }
         return success(entity);
     }
@@ -71,11 +72,11 @@ public class RightHandRoleVoiceBindingController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandRoleVoiceBinding request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            return error("参数无效");
+            return error(Messages.get("message.mgt.platform.controller.right_hand_role_voice_binding_controller.1"));
         }
         RightHandRoleVoiceBinding existing = bindingService.getById(request.getId());
         if (Objects.isNull(existing) || !Objects.equals(DEL_FLAG_NORMAL, existing.getDelFlag())) {
-            return error("记录不存在");
+            return error(Messages.get("message.mgt.platform.controller.right_hand_role_voice_binding_controller.2"));
         }
         RightHandRoleVoiceBinding update = new RightHandRoleVoiceBinding();
         update.setId(request.getId());
@@ -96,7 +97,7 @@ public class RightHandRoleVoiceBindingController extends BaseController {
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
         if (ids == null || ids.length == 0) {
-            return error("参数无效");
+            return error(Messages.get("message.mgt.platform.controller.right_hand_role_voice_binding_controller.1"));
         }
         int count = 0;
         String operator = SecurityUtils.getUsername();

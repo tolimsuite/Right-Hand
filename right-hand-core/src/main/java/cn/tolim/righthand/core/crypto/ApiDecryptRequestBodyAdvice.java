@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.crypto.core.CryptoKeyHolder;
 import cn.tolim.righthand.communal.integration.crypto.core.EnvelopeCryptoTemplate;
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -56,8 +57,9 @@ public class ApiDecryptRequestBodyAdvice extends RequestBodyAdviceAdapter {
         }
         byte[] aesKey = CryptoKeyHolder.getAesKey();
         if (aesKey == null) {
-            log.error("请求解密失败: ThreadLocal 中无 AES 密钥, uri={}", request.getRequestURI());
-            throw new ApiCryptoException("缺少密钥");
+            log.error(Messages.get("log.core.crypto.api_decrypt_request_body_advice.1", request.getRequestURI()));
+            throw new ApiCryptoException(
+                    Messages.get("error.communal.integration.crypto.core.envelope_crypto_template.1"));
         }
         String iv = request.getHeader(ApiCryptoInterceptor.HEADER_IV);
         byte[] plain = cryptoTemplate.decryptRequestBody(bodyBase64, aesKey, iv);

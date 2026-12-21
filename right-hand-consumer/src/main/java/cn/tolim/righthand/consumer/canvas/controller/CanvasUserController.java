@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.platform.service.IOssBusinessService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
@@ -125,7 +126,10 @@ public class CanvasUserController extends BaseController {
     }
 
     @PostMapping("/workspace/tasks/active")
-    @Operation(summary = "查询画布进行中节点任务", description = "一次返回工作区全部未终态节点任务，只读取本地任务状态。")
+    @Operation(
+            summary = "Query in-progress node tasks on the canvas",
+            description =
+                    "Returns all non-terminal node tasks in the workspace in one call, reading only local task state.")
     public AjaxResult activeTasks(@Valid @RequestBody CanvasRequests.ActiveTasks request) {
         return success(generationService.activeTasks(request.getWorkspaceId(), SecurityUtils.getUserId()));
     }
@@ -279,7 +283,10 @@ public class CanvasUserController extends BaseController {
     }
 
     @PostMapping("/resource/metadata/prepare")
-    @Operation(summary = "准备画布视频素材信息", description = "仅解析并保存已登记本站视频的可信元数据，不创建生成任务或扣除积分。")
+    @Operation(
+            summary = "Prepares canvas video asset information",
+            description =
+                    "Only parses and stores trusted metadata for videos registered on this site; does not create generation tasks or deduct credits.")
     public AjaxResult prepareResourceMetadata(@Valid @RequestBody CanvasRequests.ResourceMetadataPrepare request) {
         Long userId = SecurityUtils.getUserId();
         accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
@@ -293,26 +300,36 @@ public class CanvasUserController extends BaseController {
                         new cn.tolim.righthand.support.result.ApiErrorDetails();
                 details.setErrorCode("CANVAS_RESOURCE_METADATA_PREPARATION_BUSY");
                 details.setRetryable(false);
-                throw new cn.tolim.righthand.support.exception.ServiceException("媒体信息正在准备，请稍后重试", 409)
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                                Messages.get(
+                                        "error.application_core.canvas.service.impl.canvas_resource_service_impl.31"),
+                                409)
                         .setClientErrorData(details);
             }
             return success(resourceService.prepareMetadata(request, userId));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new cn.tolim.righthand.support.exception.ServiceException("媒体信息准备被中断");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.1"));
         } finally {
             if (acquired && lock.isHeldByCurrentThread()) lock.unlock();
         }
     }
 
     @PostMapping("/image/split")
-    @Operation(summary = "按原图像素裁切画布图片", description = "生成并登记图片素材，不发起模型任务或扣除生成积分。")
+    @Operation(
+            summary = "Crops the canvas image by original image pixels",
+            description =
+                    "Generates and registers image assets without initiating a model task or deducting generation credits.")
     public AjaxResult splitImage(@Valid @RequestBody CanvasRequests.ImageSplit request) {
         return success(imageSplitService.split(request, SecurityUtils.getUserId()));
     }
 
     @PostMapping("/image/layer/merge")
-    @Operation(summary = "合并画布已登记图片图层", description = "确定性生成并登记透明 PNG，不创建媒体任务且不扣除积分。")
+    @Operation(
+            summary = "Merges registered image layers on the canvas",
+            description =
+                    "Deterministically generates and registers a transparent PNG without creating a media task or deducting credits.")
     public AjaxResult mergeImageLayers(@Valid @RequestBody CanvasRequests.ImageLayerMerge request) {
         return success(imageLayerMergeService.merge(request, SecurityUtils.getUserId()));
     }
@@ -342,16 +359,19 @@ public class CanvasUserController extends BaseController {
         String requestHash = uploadHash(files, mediaTypes);
         String requestId = uploadRequestId == null ? "content_" + requestHash.substring(0, 32) : uploadRequestId;
         if (!requestId.matches("[A-Za-z0-9_-]{1,64}")) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("上传请求标识格式错误");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.2"));
         }
         RLock lock = redissonClient.getLock("canvas:upload:" + workspaceId + ":" + userId + ":" + requestId);
         try {
             if (!lock.tryLock(10, TimeUnit.SECONDS)) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("相同上传请求正在处理，请稍后重试");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.consumer.canvas.controller.canvas_user_controller.3"));
             }
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new cn.tolim.righthand.support.exception.ServiceException("上传等待被中断");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.4"));
         }
         try {
             List<java.util.Map<String, Object>> recovered =
@@ -388,7 +408,8 @@ public class CanvasUserController extends BaseController {
             }
             return HexFormat.of().formatHex(digest.digest());
         } catch (Exception error) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("上传文件无法计算校验摘要");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.5"));
         }
     }
 
@@ -418,19 +439,28 @@ public class CanvasUserController extends BaseController {
         return success();
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "登记音频参考附件", description = "只使用当前工作区已授权素材；复用官方上传与归属记录，不创建生成任务或扣费")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Registers an audio reference attachment",
+            description =
+                    "Uses only assets authorized in the current workspace; reuses official upload and ownership records without creating generation tasks or charging fees")
     @PostMapping("/generate/audio/attachment")
     public AjaxResult prepareAudioAttachment(@Valid @RequestBody CanvasRequests.AudioAttachment request) {
         return success(generationService.prepareAudioAttachment(request, SecurityUtils.getUserId()));
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "音频节点生成", description = "复用业务能力绑定、节点租约和统一媒体任务；参数由当前音频能力决定")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Audio node generation",
+            description =
+                    "Reuses business capability bindings, node leases, and unified media tasks; parameters are determined by the current audio capability")
     @PostMapping("/generate/audio")
     public AjaxResult generateAudio(@Valid @RequestBody CanvasRequests.GenerateAudio request) {
         return success(generationService.generateAudio(request, SecurityUtils.getUserId()));
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "音频节点报价", description = "只读验证当前业务能力、工作区素材和计价参数，不创建任务或冻结积分")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Audio node quote",
+            description =
+                    "Read-only validation of current business capabilities, workspace assets, and pricing parameters; does not create tasks or freeze credits")
     @PostMapping("/generate/audio/quote")
     public AjaxResult quoteAudio(@Valid @RequestBody CanvasRequests.AudioQuote request) {
         return success(generationService.quoteAudio(request, SecurityUtils.getUserId()));
@@ -496,13 +526,16 @@ public class CanvasUserController extends BaseController {
 
     private static void validateUploadRequest(List<MultipartFile> files, List<String> mediaTypes) {
         if (files == null || files.isEmpty() || files.size() > 20)
-            throw new cn.tolim.righthand.support.exception.ServiceException("单次只能上传1到20个文件");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.6"));
         if (mediaTypes == null || mediaTypes.size() != files.size())
-            throw new cn.tolim.righthand.support.exception.ServiceException("每个文件必须指定 mediaType");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.consumer.canvas.controller.canvas_user_controller.7"));
         for (int i = 0; i < files.size(); i++) {
             MultipartFile file = files.get(i);
             if (file == null || file.isEmpty())
-                throw new cn.tolim.righthand.support.exception.ServiceException("上传文件不能为空");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.17"));
             String type =
                     mediaTypes.get(i) == null ? "" : mediaTypes.get(i).trim().toUpperCase(Locale.ROOT);
             String name = file.getOriginalFilename() == null
@@ -515,10 +548,13 @@ public class CanvasUserController extends BaseController {
                 case "VIDEO" -> Set.of("mp4", "mov", "webm", "m4v");
                 case "AUDIO" -> Set.of("mp3", "wav", "m4a", "aac", "ogg", "flac");
                 case "DOCUMENT" -> Set.of("pdf", "txt", "srt");
-                default -> throw new cn.tolim.righthand.support.exception.ServiceException("mediaType 类型不支持");
+                default ->
+                    throw new cn.tolim.righthand.support.exception.ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.43"));
             };
             if (!allowed.contains(ext))
-                throw new cn.tolim.righthand.support.exception.ServiceException("文件扩展名与 mediaType 不匹配: " + name);
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.consumer.canvas.controller.canvas_user_controller.8"));
         }
     }
 }

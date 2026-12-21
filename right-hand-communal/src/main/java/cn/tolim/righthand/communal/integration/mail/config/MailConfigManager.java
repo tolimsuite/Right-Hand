@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.integration.mail.config;
 
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.mail.utils.MailAccount;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
@@ -31,7 +32,7 @@ public class MailConfigManager {
     }
 
     public void refresh() {
-        log.info("刷新邮箱配置...");
+        log.info(Messages.get("log.communal.integration.mail.config.mail_config_manager.1"));
 
         Map<String, String> allConfig = configService.getConfigValues("mail");
         configCache.clear();
@@ -42,7 +43,10 @@ public class MailConfigManager {
         currentMailAccount = buildMailAccount();
 
         initialized = true;
-        log.info("邮箱配置刷新完成: host={}, from={}", currentMailAccount.getHost(), currentMailAccount.getFrom());
+        log.info(Messages.get(
+                "log.communal.integration.mail.config.mail_config_manager.2",
+                currentMailAccount.getHost(),
+                currentMailAccount.getFrom()));
     }
 
     public MailAccount getMailAccount() {

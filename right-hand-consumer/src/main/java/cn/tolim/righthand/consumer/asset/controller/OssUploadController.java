@@ -2,6 +2,7 @@ package cn.tolim.righthand.consumer.asset.controller;
 
 import cn.tolim.righthand.application.core.platform.domain.dto.OssUploadResponse;
 import cn.tolim.righthand.application.core.platform.service.IOssBusinessService;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import java.util.List;
@@ -26,16 +27,17 @@ public class OssUploadController {
         try {
             List<OssUploadResponse> responses = ossBusinessService.uploadList(files, customDir);
 
-            AjaxResult ajax = AjaxResult.success("上传成功");
+            AjaxResult ajax =
+                    AjaxResult.success(Messages.get("message.consumer.asset.controller.oss_upload_controller.1"));
             ajax.put("data", responses);
             ajax.put("count", responses.size());
             return ajax;
         } catch (RuntimeException e) {
-            log.error("统一上传失败：{}", e.getMessage(), e);
+            log.error(Messages.get("log.consumer.asset.controller.oss_upload_controller.1", e.getMessage()), e);
             return AjaxResult.error(e.getMessage());
         } catch (Exception e) {
-            log.error("统一上传失败：{}", e.getMessage(), e);
-            return AjaxResult.error("上传失败，请重试");
+            log.error(Messages.get("log.consumer.asset.controller.oss_upload_controller.1", e.getMessage()), e);
+            return AjaxResult.error(Messages.get("message.consumer.asset.controller.oss_upload_controller.2"));
         }
     }
 }

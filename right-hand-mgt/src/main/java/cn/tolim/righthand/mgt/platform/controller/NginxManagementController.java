@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.upgrade.dto.NginxConfigRequest;
 import cn.tolim.righthand.application.core.upgrade.service.NginxManagementService;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -23,7 +24,10 @@ public class NginxManagementController {
 
     @GetMapping
     @PreAuthorize("@ss.hasPermi('right-hand-config:upgrade:list')")
-    @Operation(summary = "读取受管Nginx配置", description = "返回配置快照、修订摘要及当前配置预览，不返回凭证。")
+    @Operation(
+            summary = "Reads the managed Nginx configuration",
+            description =
+                    "Returns the configuration snapshot, revision summary, and current configuration preview, without returning credentials.")
     public AjaxResult configuration() {
         return AjaxResult.success(nginx.configuration());
     }
@@ -31,24 +35,39 @@ public class NginxManagementController {
     @PostMapping("/validate")
     @PreAuthorize("@ss.hasPermi('right-hand-config:upgrade:nginx')")
     @Log(title = "Nginx配置校验", businessType = BusinessType.OTHER, isSaveRequestData = false)
-    @Operation(summary = "校验Nginx候选配置", description = "只生成临时配置并校验，不改变生效配置；返回任务ID。")
+    @Operation(
+            summary = "Validates the candidate Nginx configuration",
+            description =
+                    "Only generates and validates a temporary configuration without changing the active configuration; returns a task ID.")
     public AjaxResult validate(@Valid @RequestBody NginxConfigRequest request) {
-        return AjaxResult.success("校验任务已受理", nginx.submit("NGINX_VALIDATE", request));
+        return AjaxResult.success(
+                Messages.get("message.mgt.platform.controller.nginx_management_controller.1"),
+                nginx.submit("NGINX_VALIDATE", request));
     }
 
     @PostMapping("/apply")
     @PreAuthorize("@ss.hasPermi('right-hand-config:upgrade:nginx')")
     @Log(title = "Nginx配置应用", businessType = BusinessType.UPDATE, isSaveRequestData = false)
-    @Operation(summary = "应用并平滑重载Nginx", description = "校验修订摘要，备份后写入受管配置；失败自动恢复，不重启应用。")
+    @Operation(
+            summary = "Applies and gracefully reloads Nginx",
+            description =
+                    "Validates the revision digest, backs up, then writes the managed configuration; automatically restores on failure without restarting the application.")
     public AjaxResult apply(@Valid @RequestBody NginxConfigRequest request) {
-        return AjaxResult.success("应用任务已受理", nginx.submit("NGINX_APPLY", request));
+        return AjaxResult.success(
+                Messages.get("message.mgt.platform.controller.nginx_management_controller.2"),
+                nginx.submit("NGINX_APPLY", request));
     }
 
     @PostMapping("/rollback")
     @PreAuthorize("@ss.hasPermi('right-hand-config:upgrade:nginx')")
     @Log(title = "Nginx配置恢复", businessType = BusinessType.UPDATE, isSaveRequestData = false)
-    @Operation(summary = "恢复上次Nginx配置", description = "仅恢复Nginx字段，不回退数据库等其他部署配置；返回任务ID。")
+    @Operation(
+            summary = "Restore the previous Nginx configuration",
+            description =
+                    "Restores only Nginx fields and does not roll back database or other deployment configuration; returns the task ID.")
     public AjaxResult rollback(@Valid @RequestBody NginxConfigRequest request) {
-        return AjaxResult.success("恢复任务已受理", nginx.submit("NGINX_ROLLBACK", request));
+        return AjaxResult.success(
+                Messages.get("message.mgt.platform.controller.nginx_management_controller.3"),
+                nginx.submit("NGINX_ROLLBACK", request));
     }
 }

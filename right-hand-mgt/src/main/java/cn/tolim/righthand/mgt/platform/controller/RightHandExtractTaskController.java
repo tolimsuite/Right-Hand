@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -66,21 +67,24 @@ public class RightHandExtractTaskController extends BaseController {
     @Log(title = "资产提取任务", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody RightHandExtractTask rightHandExtractTask) {
-        return AjaxResult.error(403, "提取任务由业务流水线写入，禁止手动新增");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_extract_task_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:extracttask:edit')")
     @Log(title = "资产提取任务", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandExtractTask rightHandExtractTask) {
-        return AjaxResult.error(403, "提取任务关键字段与扣费联动，禁止手动修改");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_extract_task_controller.3"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:extracttask:remove')")
     @Log(title = "资产提取任务", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        return AjaxResult.error(403, "提取任务禁止手动删除");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_extract_task_controller.4"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:extracttask:edit')")
@@ -89,17 +93,20 @@ public class RightHandExtractTaskController extends BaseController {
     public AjaxResult reclaimTask(@PathVariable Long taskId) {
         RightHandExtractTask task = rightHandExtractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null) {
-            return AjaxResult.error("任务不存在");
+            return AjaxResult.error(Messages.get("message.consumer.rps.user_task_controller.10"));
         }
         String status = task.getStatus();
         if (!"PENDING".equals(status) && !"PROCESSING".equals(status)) {
-            return AjaxResult.error("任务已终态（" + status + "），无需清理");
+            return AjaxResult.error(
+                    Messages.get("message.mgt.platform.controller.right_hand_extract_task_controller.5", status));
         }
         try {
             forceReclaimSingleTask(task);
-            return AjaxResult.success("清理成功，taskId=" + taskId);
+            return AjaxResult.success(
+                    Messages.get("message.mgt.platform.controller.right_hand_extract_task_controller.1", taskId));
         } catch (Exception e) {
-            return AjaxResult.error("清理失败: " + e.getMessage());
+            return AjaxResult.error(Messages.get(
+                    "message.mgt.platform.controller.right_hand_extract_task_controller.6", e.getMessage()));
         }
     }
 
@@ -119,7 +126,10 @@ public class RightHandExtractTaskController extends BaseController {
         update.set(RightHandExtractTask::getUpdateTime, new java.util.Date());
         int rows = rightHandExtractTaskService.getBaseMapper().update(null, update);
         if (rows <= 0) {
-            log.warn("管理员清理任务CAS未命中，跳过退款和锁释放: taskId={}, expectedTraceId={}", taskId, task.getBillingTraceId());
+            log.warn(Messages.get(
+                    "log.mgt.platform.controller.right_hand_extract_task_controller.1",
+                    taskId,
+                    task.getBillingTraceId()));
             return;
         }
         if (task.getUserId() != null
@@ -129,10 +139,18 @@ public class RightHandExtractTaskController extends BaseController {
                 boolean refunded =
                         extractBillingService.refundBilling(taskId, task.getUserId(), task.getBillingTraceId());
                 if (!refunded) {
-                    log.warn("管理员清理任务退款未收口: taskId={}, expectedTraceId={}", taskId, task.getBillingTraceId());
+                    log.warn(Messages.get(
+                            "log.mgt.platform.controller.right_hand_extract_task_controller.2",
+                            taskId,
+                            task.getBillingTraceId()));
                 }
             } catch (Exception ex) {
-                log.error("管理员清理任务退款异常: taskId={}, expectedTraceId={}", taskId, task.getBillingTraceId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.mgt.platform.controller.right_hand_extract_task_controller.3",
+                                taskId,
+                                task.getBillingTraceId()),
+                        ex);
             }
         }
         assetExtractService.releaseExtractLockForTask(taskId, task.getBillingTraceId());

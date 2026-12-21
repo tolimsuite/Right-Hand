@@ -15,6 +15,7 @@ import cn.tolim.righthand.mgt.config.ConfigSecretMask;
 import cn.tolim.righthand.mgt.config.storage.dto.StorageConfigSaveRequest;
 import cn.tolim.righthand.mgt.config.test.tester.OssConnectivityTester;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.net.URI;
 import java.util.Map;
@@ -68,7 +69,8 @@ public class StorageConfigController extends BaseController {
     @Transactional(rollbackFor = Exception.class)
     public AjaxResult saveConfig(@RequestBody StorageConfigSaveRequest request) {
         if (request == null) {
-            return AjaxResult.error("参数不能为空");
+            return AjaxResult.error(
+                    Messages.get("message.mgt.config.imgmoderation.controller.image_moderation_config_controller.1"));
         }
         try {
             validate(request);
@@ -96,16 +98,17 @@ public class StorageConfigController extends BaseController {
             saveValue("allowedExtensions", request.getAllowedExtensions());
             saveValue("maxBatchCount", request.getMaxBatchCount());
             saveValue("uploadTypeLimits", request.getUploadTypeLimits());
-            return AjaxResult.success("保存成功，请点击同步配置使配置生效");
+            return AjaxResult.success(
+                    Messages.get("message.mgt.config.storage.controller.storage_config_controller.1"));
         } catch (IllegalArgumentException e) {
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
                     .setRollbackOnly();
             return AjaxResult.error(e.getMessage());
         } catch (Exception e) {
-            log.error("保存文件存储配置失败", e);
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.1"), e);
             org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus()
                     .setRollbackOnly();
-            return AjaxResult.error("保存失败");
+            return AjaxResult.error(Messages.get("message.mgt.config.mps.controller.mps_config_controller.1"));
         }
     }
 
@@ -113,8 +116,9 @@ public class StorageConfigController extends BaseController {
         String mode =
                 StrUtil.blankToDefault(request.getUploadMode(), "local").trim().toLowerCase();
         if (!MODES.contains(mode)) {
-            log.error("不支持的文件存储方式, mode={}", mode);
-            throw new IllegalArgumentException("方式错误");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.2", mode));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.8"));
         }
         request.setUploadMode(mode);
         normalizeDomain(request.getResourceAccessDomain());
@@ -132,34 +136,48 @@ public class StorageConfigController extends BaseController {
         }
         Integer hours = request.getModelSignedUrlExpireHours();
         if (hours == null || hours < 1 || hours > 168) {
-            log.error("模型临时链接有效期非法, hours={}", hours);
-            throw new IllegalArgumentException("有效期错误");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.3", hours));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.1"));
         }
         if ("oss".equals(mode)) {
-            require(request.getEndpoint(), "OSS地址");
+            require(
+                    request.getEndpoint(),
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.8"));
             request.setEndpoint(normalizeOssEndpoint(request.getEndpoint()));
-            require(request.getBucketName(), "OSS桶");
+            require(
+                    request.getBucketName(),
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.9"));
             requireSecret(request.getAccessKeyId(), "accessKeyId");
             requireSecret(request.getAccessKeySecret(), "accessKeySecret");
         } else if ("cos".equals(mode)) {
-            require(request.getCosRegion(), "COS地域");
+            require(
+                    request.getCosRegion(),
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.10"));
             String cosRegion = request.getCosRegion().trim().toLowerCase();
             if (!cosRegion.matches("[a-z0-9-]{3,64}")) {
-                log.error("COS地域格式非法, region={}", request.getCosRegion());
-                throw new IllegalArgumentException("地域格式错误");
+                log.error(Messages.get(
+                        "log.mgt.config.storage.controller.storage_config_controller.4", request.getCosRegion()));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.mps.controller.mps_config_controller.2"));
             }
             request.setCosRegion(cosRegion);
-            require(request.getCosBucketName(), "COS桶");
+            require(
+                    request.getCosBucketName(),
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.11"));
             requireSecret(request.getCosSecretId(), "cosSecretId");
             requireSecret(request.getCosSecretKey(), "cosSecretKey");
         } else if ("qiniu".equals(mode)) {
-            require(request.getQiniuBucketName(), "七牛空间");
+            require(
+                    request.getQiniuBucketName(),
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.12"));
             requireSecret(request.getQiniuAccessKey(), "qiniuAccessKey");
             requireSecret(request.getQiniuSecretKey(), "qiniuSecretKey");
         }
         if (storageOwnershipChanged(request, mode) && hasActiveComposeTask()) {
-            log.error("存在未完成合成任务时禁止切换存储归属, targetMode={}", mode);
-            throw new IllegalArgumentException("有合成任务处理中");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.5", mode));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.2"));
         }
         validateMediaProcessOwnership(request, mode);
     }
@@ -220,30 +238,33 @@ public class StorageConfigController extends BaseController {
         if ("tencent-mps".equals(processMode)) {
             String mediaRegion = firstNotBlank(media.get("tencentRegion"), media.get("region"));
             if (!"cos".equals(storageMode) || !StrUtil.equalsIgnoreCase(mediaRegion, request.getCosRegion())) {
-                log.error(
-                        "文件存储与腾讯MPS配置不匹配, storageMode={}, cosRegion={}, mpsRegion={}",
+                log.error(Messages.get(
+                        "log.mgt.config.storage.controller.storage_config_controller.6",
                         storageMode,
                         request.getCosRegion(),
-                        mediaRegion);
-                throw new IllegalArgumentException("处理方式不匹配");
+                        mediaRegion));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.storage.controller.storage_config_controller.3"));
             }
         } else if ("aliyun-ims".equals(processMode)) {
             String ossRegion = parseOssRegion(request.getEndpoint());
             String imsRegion = media.get("aliyunRegion");
             if (!"oss".equals(storageMode) || !StrUtil.equalsIgnoreCase(ossRegion, imsRegion)) {
-                log.error(
-                        "文件存储与阿里IMS配置不匹配, storageMode={}, ossRegion={}, imsRegion={}",
+                log.error(Messages.get(
+                        "log.mgt.config.storage.controller.storage_config_controller.7",
                         storageMode,
                         ossRegion,
-                        imsRegion);
-                throw new IllegalArgumentException("处理方式不匹配");
+                        imsRegion));
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.storage.controller.storage_config_controller.3"));
             }
         }
     }
 
     private String normalizeDomain(String domain) {
         if (StrUtil.isBlank(domain)) {
-            throw new IllegalArgumentException("请手动填写文件存储的资源访问地址，再保存并同步配置");
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.4"));
         }
         try {
             URI uri = URI.create(domain.trim());
@@ -254,13 +275,15 @@ public class StorageConfigController extends BaseController {
                     || (StrUtil.isNotBlank(uri.getPath()) && !"/".equals(uri.getPath()))
                     || StrUtil.isNotBlank(uri.getQuery())
                     || StrUtil.isNotBlank(uri.getFragment())) {
-                throw new IllegalArgumentException("地址错误");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.storage.controller.storage_config_controller.5"));
             }
             String value = domain.trim();
             return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
         } catch (Exception e) {
-            log.warn("资源访问地址格式非法");
-            throw new IllegalArgumentException("资源访问地址格式错误，请填写协议、域名及实际端口，不要填写路径或查询参数");
+            log.warn(Messages.get("log.mgt.config.storage.controller.storage_config_controller.8"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.6"));
         }
     }
 
@@ -284,27 +307,31 @@ public class StorageConfigController extends BaseController {
                     || (StrUtil.isNotBlank(uri.getPath()) && !"/".equals(uri.getPath()))
                     || StrUtil.isNotBlank(uri.getQuery())
                     || StrUtil.isNotBlank(uri.getFragment())) {
-                throw new IllegalArgumentException("地址错误");
+                throw new IllegalArgumentException(
+                        Messages.get("error.mgt.config.storage.controller.storage_config_controller.5"));
             }
             return host.toLowerCase();
         } catch (Exception e) {
-            log.error("OSS Endpoint格式非法, endpoint={}", endpoint);
-            throw new IllegalArgumentException("地址错误");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.9", endpoint));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.5"));
         }
     }
 
     private void require(String value, String label) {
         if (StrUtil.isBlank(value)) {
-            log.error("文件存储必填项为空, label={}", label);
-            throw new IllegalArgumentException("配置未填写");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.10", label));
+            throw new IllegalArgumentException(
+                    Messages.get("error.mgt.config.storage.controller.storage_config_controller.7"));
         }
     }
 
     private void requireSecret(String submitted, String key) {
         if ((StrUtil.isBlank(submitted) || ConfigSecretMask.isPlaceholder(submitted.trim()))
                 && StrUtil.isBlank(configService.getConfigValue(CATEGORY, key))) {
-            log.error("文件存储密钥未配置, key={}", key);
-            throw new IllegalArgumentException("密钥未配置");
+            log.error(Messages.get("log.mgt.config.storage.controller.storage_config_controller.11", key));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.1"));
         }
     }
 

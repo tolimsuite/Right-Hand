@@ -14,6 +14,7 @@ import cn.tolim.righthand.communal.exception.job.TaskException;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.druid.pool.DruidDataSource;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
@@ -68,7 +69,10 @@ public class SysJobServiceImpl implements ISysJobService {
             if (Objects.isNull(existing)) {
                 SysJob seed = def.toSeedJob();
                 jobMapper.insertJob(seed);
-                log.info("系统任务缺失，已按注册表补齐: {} ({})", def.getJobName(), def.getInvokeTarget());
+                log.info(Messages.get(
+                        "log.application_quartz.service.impl.sys_job_service_impl.1",
+                        def.getJobName(),
+                        def.getInvokeTarget()));
                 continue;
             }
             boolean changed = false;
@@ -80,15 +84,16 @@ public class SysJobServiceImpl implements ISysJobService {
                 if (Objects.equals(ScheduleConstants.Status.PAUSE.getValue(), existing.getStatus())) {
                     existing.setStatus(ScheduleConstants.Status.NORMAL.getValue());
                     changed = true;
-                    log.warn("固定任务处于暂停状态，已自动恢复: {}", existing.getJobName());
+                    log.warn(Messages.get(
+                            "log.application_quartz.service.impl.sys_job_service_impl.2", existing.getJobName()));
                 }
                 if (!CronIntervalUtils.isWithinRange(
                         existing.getCronExpression(), def.getMinIntervalSeconds(), def.getMaxIntervalSeconds())) {
-                    log.warn(
-                            "固定任务频率越界，已重置为基准频率: {} [{} -> {}]",
+                    log.warn(Messages.get(
+                            "log.application_quartz.service.impl.sys_job_service_impl.3",
                             existing.getJobName(),
                             existing.getCronExpression(),
-                            def.getDefaultCron());
+                            def.getDefaultCron()));
                     existing.setCronExpression(def.getDefaultCron());
                     changed = true;
                 }
@@ -197,8 +202,9 @@ public class SysJobServiceImpl implements ISysJobService {
     public int insertJob(SysJob job) throws SchedulerException, TaskException {
         FixedJobRegistry.JobDef def = FixedJobRegistry.find(job.getInvokeTarget());
         if (Objects.nonNull(def)) {
-            log.error("新增定时任务被拒绝：调用目标 {} 属于系统注册表任务，由启动自愈统一管理", job.getInvokeTarget());
-            throw new ServiceException("系统任务禁止手工创建");
+            log.error(
+                    Messages.get("log.application_quartz.service.impl.sys_job_service_impl.4", job.getInvokeTarget()));
+            throw new ServiceException(Messages.get("error.application_quartz.service.impl.sys_job_service_impl.1"));
         }
         job.setJobType(ScheduleConstants.JOB_TYPE_OPTIONAL);
         job.setStatus(ScheduleConstants.Status.PAUSE.getValue());
@@ -214,8 +220,9 @@ public class SysJobServiceImpl implements ISysJobService {
     public int updateJob(SysJob job) throws SchedulerException, TaskException {
         SysJob properties = selectJobById(job.getJobId());
         if (Objects.isNull(properties)) {
-            log.error("修改定时任务失败：任务不存在, jobId={}", job.getJobId());
-            throw new ServiceException("任务不存在");
+            log.error(Messages.get("log.application_quartz.service.impl.sys_job_service_impl.5", job.getJobId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         FixedJobRegistry.JobDef def = FixedJobRegistry.find(properties.getInvokeTarget());
         boolean fixed = isFixedJob(properties, def);
@@ -224,28 +231,34 @@ public class SysJobServiceImpl implements ISysJobService {
                     && !Objects.equals(
                             FixedJobRegistry.normalize(job.getInvokeTarget()),
                             FixedJobRegistry.normalize(properties.getInvokeTarget()))) {
-                log.error(
-                        "固定任务禁止修改调用目标: jobId={}, {} -> {}",
+                log.error(Messages.get(
+                        "log.application_quartz.service.impl.sys_job_service_impl.6",
                         job.getJobId(),
                         properties.getInvokeTarget(),
-                        job.getInvokeTarget());
-                throw new ServiceException("固定任务禁止改目标");
+                        job.getInvokeTarget()));
+                throw new ServiceException(
+                        Messages.get("error.application_quartz.service.impl.sys_job_service_impl.2"));
             }
             if (Objects.equals(ScheduleConstants.Status.PAUSE.getValue(), job.getStatus())) {
-                log.error("固定任务禁止暂停: jobId={}, jobName={}", job.getJobId(), properties.getJobName());
-                throw new ServiceException("固定任务禁止暂停");
+                log.error(Messages.get(
+                        "log.application_quartz.service.impl.sys_job_service_impl.7",
+                        job.getJobId(),
+                        properties.getJobName()));
+                throw new ServiceException(
+                        Messages.get("error.application_quartz.service.impl.sys_job_service_impl.3"));
             }
             if (Objects.nonNull(def)
                     && StringUtils.isNotEmpty(job.getCronExpression())
                     && !CronIntervalUtils.isWithinRange(
                             job.getCronExpression(), def.getMinIntervalSeconds(), def.getMaxIntervalSeconds())) {
-                log.error(
-                        "固定任务频率越界: jobId={}, cron={}, 安全范围=[{}s, {}s]",
+                log.error(Messages.get(
+                        "log.application_quartz.service.impl.sys_job_service_impl.8",
                         job.getJobId(),
                         job.getCronExpression(),
                         def.getMinIntervalSeconds(),
-                        def.getMaxIntervalSeconds());
-                throw new ServiceException("频率超出安全范围");
+                        def.getMaxIntervalSeconds()));
+                throw new ServiceException(
+                        Messages.get("error.application_quartz.service.impl.sys_job_service_impl.4"));
             }
         }
         job.setJobType(Objects.nonNull(def) ? def.getJobType() : properties.getJobType());
@@ -299,7 +312,7 @@ public class SysJobServiceImpl implements ISysJobService {
             pressure.setScore(Math.round(score * 100d) / 100d);
             pressure.setLevel(resolvePressureLevel(score));
         } catch (Exception e) {
-            log.warn("采集数据库压力失败，按低压力兜底: {}", e.getMessage());
+            log.warn(Messages.get("log.application_quartz.service.impl.sys_job_service_impl.9", e.getMessage()));
             pressure.setAvailable(false);
             pressure.setScore(0d);
             pressure.setLevel("LOW");
@@ -380,8 +393,12 @@ public class SysJobServiceImpl implements ISysJobService {
         }
         FixedJobRegistry.JobDef def = FixedJobRegistry.find(record.getInvokeTarget());
         if (isFixedJob(record, def)) {
-            log.error("固定任务禁止{}: jobId={}, jobName={}", action, record.getJobId(), record.getJobName());
-            throw new ServiceException("固定任务禁止" + action);
+            log.error(Messages.get(
+                    "log.application_quartz.service.impl.sys_job_service_impl.10",
+                    action,
+                    record.getJobId(),
+                    record.getJobName()));
+            throw new ServiceException(Messages.get("error.application_quartz.service.impl.sys_job_service_impl.5"));
         }
     }
 }

@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties.UploadTypeLimit;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -51,7 +52,7 @@ public class OssConfigManager {
     }
 
     public synchronized void refresh() {
-        log.info("刷新OSS配置...");
+        log.info(Messages.get("log.communal.integration.oss.config.oss_config_manager.1"));
 
         Map<String, String> allConfig = configService.getConfigValues("oss");
         configCache.clear();
@@ -62,13 +63,15 @@ public class OssConfigManager {
         currentProperties = buildOssProperties();
 
         initialized = true;
-        log.info("OSS配置刷新完成: enabled={}", currentProperties.getEnabled());
+        log.info(Messages.get(
+                "log.communal.integration.oss.config.oss_config_manager.2", currentProperties.getEnabled()));
     }
 
     public synchronized void synchronizeConfig() {
         Map<String, String> stored = configService.getConfigValues("oss");
         if (!hasResourceAddress(stored)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("请先手动填写文件存储的资源访问地址并保存，再同步配置");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.communal.integration.oss.config.oss_config_manager.1"));
         }
         refresh();
         configService.recordStorageSynchronization(fingerprint(configCache));
@@ -119,7 +122,8 @@ public class OssConfigManager {
             });
             return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("无法记录文件存储同步状态", e);
+            throw new IllegalStateException(
+                    Messages.get("error.communal.integration.oss.config.oss_config_manager.2"), e);
         }
     }
 
@@ -220,7 +224,8 @@ public class OssConfigManager {
         try {
             return Long.parseLong(value);
         } catch (NumberFormatException e) {
-            log.warn("OSS配置项{}的值{}无法转换为数字，使用默认值{}", key, value, defaultValue);
+            log.warn(
+                    Messages.get("log.communal.integration.oss.config.oss_config_manager.3", key, value, defaultValue));
             return defaultValue;
         }
     }
@@ -285,7 +290,7 @@ public class OssConfigManager {
         try {
             arr = JSON.parseArray(json);
         } catch (Exception e) {
-            log.warn("解析 oss.uploadTypeLimits 失败，回退全局上传限制: {}", e.getMessage());
+            log.warn(Messages.get("log.communal.integration.oss.config.oss_config_manager.4", e.getMessage()));
             return result;
         }
         if (CollectionUtil.isEmpty(arr)) {
@@ -313,7 +318,7 @@ public class OssConfigManager {
                 limit.setExtensions(extSet);
                 result.add(limit);
             } catch (Exception e) {
-                log.warn("解析 oss.uploadTypeLimits 第{}行失败，已跳过: {}", i, e.getMessage());
+                log.warn(Messages.get("log.communal.integration.oss.config.oss_config_manager.5", i, e.getMessage()));
             }
         }
         return result;

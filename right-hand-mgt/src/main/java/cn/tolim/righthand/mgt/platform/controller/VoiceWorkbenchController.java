@@ -26,28 +26,28 @@ public class VoiceWorkbenchController {
 
     @GetMapping("/capabilities")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:query')")
-    @Operation(summary = "查询模型音色制作能力与限制")
+    @Operation(summary = "Queries model voice creation capabilities and limits")
     public AjaxResult capabilities(@RequestParam Long modelId) {
         return AjaxResult.success(workbench.capabilities(modelId));
     }
 
     @PostMapping("/quote")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:add')")
-    @Operation(summary = "报价并签发绑定管理员与模型配置的报价引用")
+    @Operation(summary = "Quotes and issues a quote reference bound to the administrator and model configuration")
     public AjaxResult quote(@Valid @RequestBody VoiceWorkbenchRequest request) {
         return AjaxResult.success(workbench.quote(request, SecurityUtils.getUserId()));
     }
 
     @PostMapping("/create")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:add')")
-    @Operation(summary = "确认上游费用后创建统一音色任务")
+    @Operation(summary = "Creates a unified voice task after confirming upstream costs")
     public AjaxResult create(@Valid @RequestBody VoiceWorkbenchRequest request) {
         return AjaxResult.success(workbench.create(request, SecurityUtils.getUserId()));
     }
 
     @PostMapping("/samples")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:add')")
-    @Operation(summary = "验证并上传已获授权的克隆样本")
+    @Operation(summary = "Validates and uploads an authorized clone sample")
     public AjaxResult samples(
             @RequestParam Long modelId, @RequestParam boolean rightsConfirmed, @RequestParam MultipartFile file) {
         return AjaxResult.success(workbench.upload(modelId, file, rightsConfirmed, SecurityUtils.getUserId()));
@@ -55,14 +55,16 @@ public class VoiceWorkbenchController {
 
     @GetMapping("/tasks/{taskId}")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:query')")
-    @Operation(summary = "只读查询本人后台音色任务，不触发上游轮询或重建")
+    @Operation(
+            summary =
+                    "Read-only query of the caller's backend voice tasks; does not trigger upstream polling or rebuilding")
     public AjaxResult task(@PathVariable Long taskId) {
         return AjaxResult.success(workbench.task(taskId, SecurityUtils.getUserId()));
     }
 
     @PostMapping("/publish")
     @PreAuthorize("@ss.hasPermi('right-hand:voice-library:add') and @ss.hasPermi('right-hand:voice-library:edit')")
-    @Operation(summary = "将已持久化制作结果保存为草稿或发布到音色库")
+    @Operation(summary = "Saves the persisted creation result as a draft or publishes it to the voice library")
     public AjaxResult publish(@Valid @RequestBody VoiceWorkbenchPublishRequest request) {
         return AjaxResult.success(workbench.publish(request, SecurityUtils.getUserId()));
     }

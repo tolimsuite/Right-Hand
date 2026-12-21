@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.http.UserAgentUtils;
 import cn.tolim.righthand.communal.utils.ip.AddressUtils;
 import cn.tolim.righthand.communal.utils.ip.IpUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.util.IdUtils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -55,7 +56,7 @@ public class TokenService {
                 LoginUser user = redisCache.getCacheObject(userKey);
                 return user;
             } catch (Exception e) {
-                log.error("获取用户信息异常'{}'", e.getMessage());
+                log.error(Messages.get("log.communal.core.service.token_service.1", e.getMessage()));
             }
         }
         return null;

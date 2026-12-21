@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.integration.rocketmq.config.RocketMqConfigMan
 import cn.tolim.righthand.communal.integration.rocketmq.config.properties.RocketMqProperties;
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
 import cn.tolim.righthand.communal.integration.rocketmq.exception.MqException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,7 @@ public class MqTemplateFactory {
 
     public MqTemplate getTemplate() {
         if (!mqConfigManager.isEnabled()) {
-            throw new MqException("消息队列服务未启用");
+            throw new MqException(Messages.get("error.communal.integration.rocketmq.core.mq_template_factory.1"));
         }
 
         String mqType = mqConfigManager.getMqType();
@@ -33,14 +34,15 @@ public class MqTemplateFactory {
             case "rocketmq":
                 MqTemplate template = mqTemplateProvider.getIfAvailable();
                 if (Objects.isNull(template)) {
-                    log.error("RocketMQ 基础设施未装配（rocketmq.enabled=false），请改回本地模式或部署 RocketMQ");
-                    throw new MqException("消息队列未部署");
+                    log.error(Messages.get("log.communal.integration.rocketmq.core.mq_template_factory.1"));
+                    throw new MqException(
+                            Messages.get("error.communal.integration.rocketmq.core.mq_template_factory.2"));
                 }
                 return template;
             case "redis":
-                throw new MqException("Redis消息队列暂未实现，请选择 RocketMQ");
+                throw new MqException(Messages.get("error.communal.integration.rocketmq.core.mq_template_factory.3"));
             default:
-                throw new MqException("不支持的消息队列类型: " + mqType);
+                throw new MqException(Messages.get("error.communal.integration.rocketmq.core.mq_template_factory.4"));
         }
     }
 
@@ -54,7 +56,7 @@ public class MqTemplateFactory {
 
     public void refresh() {
         mqConfigManager.refresh();
-        log.info("消息队列开关配置已刷新");
+        log.info(Messages.get("log.communal.integration.rocketmq.core.mq_template_factory.2"));
     }
 
     public Map<String, String> getCurrentConfig() {

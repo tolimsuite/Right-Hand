@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.crypto.core;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.crypto.config.ApiCryptoConfig;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
@@ -46,7 +47,7 @@ public class ApiCryptoConfigProvider {
             lastLoadMs = now;
             return fresh;
         } catch (Exception e) {
-            log.error("加载接口加密配置失败(category={}), 使用兜底配置", CATEGORY, e);
+            log.error(Messages.get("log.communal.integration.crypto.core.api_crypto_config_provider.1", CATEGORY), e);
             if (cached != null) {
                 return cached;
             }
@@ -67,7 +68,7 @@ public class ApiCryptoConfigProvider {
         try {
             map = configService.getConfigValues(CATEGORY);
         } catch (Exception e) {
-            log.warn("接口加密配置分类不存在或为空(category={}), 默认关闭加密", CATEGORY);
+            log.warn(Messages.get("log.communal.integration.crypto.core.api_crypto_config_provider.2", CATEGORY));
             cfg.setEnabled(false);
             return cfg;
         }
@@ -95,7 +96,7 @@ public class ApiCryptoConfigProvider {
         try {
             return Integer.parseInt(v.trim());
         } catch (NumberFormatException e) {
-            log.warn("接口加密配置数值解析失败, value={}, 用默认值 {}", v, def);
+            log.warn(Messages.get("log.communal.integration.crypto.core.api_crypto_config_provider.3", v, def));
             return def;
         }
     }
@@ -107,7 +108,7 @@ public class ApiCryptoConfigProvider {
         try {
             return Long.parseLong(v.trim());
         } catch (NumberFormatException e) {
-            log.warn("接口加密配置数值解析失败, value={}, 用默认值 {}", v, def);
+            log.warn(Messages.get("log.communal.integration.crypto.core.api_crypto_config_provider.3", v, def));
             return def;
         }
     }

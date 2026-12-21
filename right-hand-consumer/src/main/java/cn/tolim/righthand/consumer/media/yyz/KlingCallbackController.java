@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/media/callback")
 @RequiredArgsConstructor
-@Tag(name = "可灵任务回调", description = "接收并验签可灵任务状态通知")
+@Tag(
+        name = "Kling task callback",
+        description = "Receives Kling task status notifications and verifies their signatures")
 public class KlingCallbackController {
 
     private final KlingCallbackService klingCallbackService;
@@ -28,7 +30,10 @@ public class KlingCallbackController {
     @Anonymous
     @CryptoIgnore
     @PostMapping("/kling")
-    @Operation(summary = "接收可灵回调", description = "使用原始请求体验签并幂等收口任务状态")
+    @Operation(
+            summary = "Receives Kling callbacks",
+            description =
+                    "Verifies the signature using the raw request body and idempotently finalizes the task status")
     public ResponseEntity<Void> onCallback(@RequestBody(required = false) String rawBody, HttpServletRequest request) {
         KlingCallbackContext context = new KlingCallbackContext();
         Enumeration<String> names = request.getHeaderNames();

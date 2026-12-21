@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.image;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
@@ -27,9 +28,15 @@ public class DefaultImageObjectDetectionService implements ImageObjectDetectionS
     @Override
     public DetectImageObjectsResult detect(DetectImageObjectsInput input, String callerKey) {
         ImageDetectionConfig config = configManager.current();
-        if (!config.enabled()) throw error(ImageDetectionException.Code.DISABLED, "图像检测未启用");
+        if (!config.enabled())
+            throw error(
+                    ImageDetectionException.Code.DISABLED,
+                    Messages.get("message.communal.image.default_image_object_detection_service.1"));
         validate(input, config);
-        if (StrUtil.isBlank(callerKey)) throw error(ImageDetectionException.Code.INVALID_IMAGE, "调用身份错误");
+        if (StrUtil.isBlank(callerKey))
+            throw error(
+                    ImageDetectionException.Code.INVALID_IMAGE,
+                    Messages.get("message.communal.image.default_image_object_detection_service.2"));
         long minute = System.currentTimeMillis() / 60_000;
         AtomicBoolean allowed = new AtomicBoolean();
         windows.compute(callerKey, (key, old) -> {
@@ -40,30 +47,35 @@ public class DefaultImageObjectDetectionService implements ImageObjectDetectionS
             }
             return next;
         });
-        if (!allowed.get()) throw error(ImageDetectionException.Code.RATE_LIMITED, "识别请求过频");
+        if (!allowed.get())
+            throw error(
+                    ImageDetectionException.Code.RATE_LIMITED,
+                    Messages.get("message.communal.image.default_image_object_detection_service.3"));
         if (windows.size() > 10000) windows.entrySet().removeIf(e -> e.getValue().minute < minute - 1);
         ImageObjectDetector detector = detectors.stream()
                 .filter(d -> Objects.equals(d.provider(), config.provider()))
                 .findFirst()
-                .orElseThrow(() -> error(ImageDetectionException.Code.UNCONFIGURED, "图像检测未配置"));
+                .orElseThrow(() -> error(
+                        ImageDetectionException.Code.UNCONFIGURED,
+                        Messages.get("message.communal.image.default_image_object_detection_service.4")));
         long start = System.nanoTime();
         try {
             DetectImageObjectsResult result = detector.detect(input, config);
-            log.info(
-                    "图像主体检测完成: provider={}, count={}, elapsedMs={}, requestId={}, traceId={}",
+            log.info(Messages.get(
+                    "log.communal.image.default_image_object_detection_service.1",
                     result.provider(),
                     result.objects().size(),
                     (System.nanoTime() - start) / 1_000_000,
                     result.providerRequestId(),
-                    input.requestTraceId());
+                    input.requestTraceId()));
             return result;
         } catch (ImageDetectionException e) {
-            log.warn(
-                    "图像主体检测失败: code={}, calls={}, elapsedMs={}, traceId={}",
+            log.warn(Messages.get(
+                    "log.communal.image.default_image_object_detection_service.2",
                     e.getCode(),
                     e.getProviderCalls(),
                     (System.nanoTime() - start) / 1_000_000,
-                    input.requestTraceId());
+                    input.requestTraceId()));
             throw e;
         }
     }
@@ -80,13 +92,17 @@ public class DefaultImageObjectDetectionService implements ImageObjectDetectionS
                 || !("png".equalsIgnoreCase(input.imageFormat())
                         || "jpg".equalsIgnoreCase(input.imageFormat())
                         || "jpeg".equalsIgnoreCase(input.imageFormat()))) {
-            throw error(ImageDetectionException.Code.INVALID_IMAGE, "图片规格错误");
+            throw error(
+                    ImageDetectionException.Code.INVALID_IMAGE,
+                    Messages.get("message.communal.image.default_image_object_detection_service.5"));
         }
         ImageSource source = input.source();
         if (source.kind() == ImageSource.Kind.COS_OBJECT
                 && (!config.bucketName().equals(source.bucket())
                         || !config.region().equals(source.region()))) {
-            throw error(ImageDetectionException.Code.INVALID_IMAGE, "图片来源错误");
+            throw error(
+                    ImageDetectionException.Code.INVALID_IMAGE,
+                    Messages.get("message.communal.image.default_image_object_detection_service.6"));
         }
         if (source.kind() == ImageSource.Kind.VERIFIED_URL || "PUBLIC_URL".equals(config.cosImageAccessMode())) {
             try {
@@ -99,7 +115,9 @@ public class DefaultImageObjectDetectionService implements ImageObjectDetectionS
                     throw new IllegalArgumentException();
                 }
             } catch (RuntimeException e) {
-                throw error(ImageDetectionException.Code.INVALID_IMAGE, "图片地址不可用");
+                throw error(
+                        ImageDetectionException.Code.INVALID_IMAGE,
+                        Messages.get("message.communal.image.default_image_object_detection_service.7"));
             }
         }
     }

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.integration.json.config;
 
 import cn.tolim.righthand.communal.integration.json.handler.BigNumberSerializer;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
@@ -33,7 +34,7 @@ public class JacksonConfig {
             javaTimeModule.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(formatter));
             builder.modules(javaTimeModule);
             builder.timeZone(TimeZone.getDefault());
-            log.info("初始化 jackson 配置");
+            log.info(Messages.get("log.communal.integration.json.config.jackson_config.1"));
         };
     }
 }

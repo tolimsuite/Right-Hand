@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
-@Tag(name = "用户引导进度", description = "引导进度获取、上报、同步、重置、全局开关")
+@Tag(
+        name = "User onboarding progress",
+        description = "Onboarding progress retrieval, reporting, synchronization, reset, and global switch")
 @RestController
 @RequestMapping("/api/user/onboarding")
 public class UserOnboardingController extends BaseController {
@@ -23,35 +25,48 @@ public class UserOnboardingController extends BaseController {
     @Resource
     private IUserOnboardingService onboardingService;
 
-    @Operation(summary = "获取引导进度", description = "返回当前登录用户的全量 Tour 进度和全局开关，首次访问返回空列表")
+    @Operation(
+            summary = "Gets onboarding progress",
+            description =
+                    "Returns full Tour progress and the global switch for the current signed-in user; returns an empty list on first visit")
     @PostMapping("/progress/get")
     public AjaxResult getProgress() {
         Long userId = getUserId();
         return success(onboardingService.getProgress(userId));
     }
 
-    @Operation(summary = "上报单条Tour进度", description = "同一userId+tourId重复调用视为UPSERT，按clientUpdatedAt冲突合并")
+    @Operation(
+            summary = "Reports progress for a single Tour",
+            description =
+                    "Repeated calls with the same userId+tourId are treated as an UPSERT; conflicts are merged by clientUpdatedAt")
     @PostMapping("/progress/report")
     public AjaxResult report(@Valid @RequestBody OnboardingProgressReportReq req) {
         Long userId = getUserId();
         return success(onboardingService.report(userId, req));
     }
 
-    @Operation(summary = "批量同步进度", description = "逐条冲突合并后返回全量快照")
+    @Operation(
+            summary = "Synchronizes progress in bulk",
+            description = "Merges conflicts item by item and returns the full snapshot")
     @PostMapping("/progress/sync")
     public AjaxResult sync(@Valid @RequestBody OnboardingProgressSyncReq req) {
         Long userId = getUserId();
         return success(onboardingService.sync(userId, req));
     }
 
-    @Operation(summary = "重置引导进度", description = "tourIds为空时重置全部Tour；非空时仅重置指定Tour")
+    @Operation(
+            summary = "Resets onboarding progress",
+            description = "When tourIds is empty, resets all Tours; otherwise, resets only the specified Tours")
     @PostMapping("/progress/reset")
     public AjaxResult reset(@RequestBody(required = false) OnboardingProgressResetReq req) {
         Long userId = getUserId();
         return success(onboardingService.reset(userId, req));
     }
 
-    @Operation(summary = "全局关闭/恢复引导", description = "true=不再自动弹出引导，false=恢复自动触发")
+    @Operation(
+            summary = "Globally disables or restores the onboarding guide",
+            description =
+                    "true = no longer show the onboarding guide automatically, false = restore automatic triggering")
     @PostMapping("/progress/dismiss")
     public AjaxResult dismiss(@Valid @RequestBody OnboardingProgressDismissReq req) {
         Long userId = getUserId();

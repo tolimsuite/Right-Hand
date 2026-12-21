@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.moderation.ModerationResult;
 import cn.tolim.righthand.communal.moderation.config.ImageModerationConfigManager;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
 import cn.tolim.righthand.communal.moderation.tencent.TencentImageModerationClient;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +39,8 @@ public class ImageModerationTester implements ConfigConnectivityTester {
             if (StrUtil.isBlank(fileUrl)) {
                 ImageModerationProperties tmpProps = buildTmpProps(payload);
                 if (StrUtil.hasBlank(tmpProps.getTencentSecretId(), tmpProps.getTencentSecretKey())) {
-                    return ConfigTestResult.fail("请填写完整密钥");
+                    return ConfigTestResult.fail(
+                            Messages.get("error.mgt.config.test.tester.image_moderation_tester.1"));
                 }
                 TencentImageModerationClient.ConnectivityProbeResult probe =
                         tencentImageModerationClient.probeConnectivity(tmpProps);
@@ -51,8 +53,9 @@ public class ImageModerationTester implements ConfigConnectivityTester {
             ModerationResult result = moderateForTest(payload, null, null, fileUrl);
             return buildResult(result);
         } catch (Exception e) {
-            log.error("图片审查连通性测试失败, error={}", e.getMessage(), e);
-            ConfigTestResult fail = ConfigTestResult.fail("图片审查配置测试失败");
+            log.error(Messages.get("log.mgt.config.test.tester.image_moderation_tester.1", e.getMessage()), e);
+            ConfigTestResult fail =
+                    ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.image_moderation_tester.3"));
             fail.setDetails(e.getClass().getSimpleName() + ": " + StrUtil.trimToEmpty(e.getMessage()));
             return fail;
         }
@@ -62,8 +65,8 @@ public class ImageModerationTester implements ConfigConnectivityTester {
             Map<String, Object> payload, byte[] fileBytes, String fileName, String fileUrl) {
         ImageModerationProperties tmpProps = buildTmpProps(payload);
         if (StrUtil.hasBlank(tmpProps.getTencentSecretId(), tmpProps.getTencentSecretKey())) {
-            log.error("图片审查测试缺少腾讯云密钥");
-            throw new IllegalArgumentException("请填写完整密钥");
+            log.error(Messages.get("log.mgt.config.test.tester.image_moderation_tester.2"));
+            throw new IllegalArgumentException(Messages.get("error.mgt.config.test.tester.image_moderation_tester.1"));
         }
 
         ModerationRequest req = new ModerationRequest();
@@ -74,8 +77,8 @@ public class ImageModerationTester implements ConfigConnectivityTester {
         } else if (StrUtil.isNotBlank(fileUrl)) {
             req.setFileUrl(fileUrl);
         } else {
-            log.error("图片审查测试缺少图片来源");
-            throw new IllegalArgumentException("请提供图片");
+            log.error(Messages.get("log.mgt.config.test.tester.image_moderation_tester.3"));
+            throw new IllegalArgumentException(Messages.get("error.mgt.config.test.tester.image_moderation_tester.2"));
         }
 
         return tencentImageModerationClient.moderateWith(tmpProps, req);
@@ -104,7 +107,8 @@ public class ImageModerationTester implements ConfigConnectivityTester {
 
     private ConfigTestResult buildResult(ModerationResult result) {
         if (result == null || result.isError()) {
-            ConfigTestResult fail = ConfigTestResult.fail("图片审查调用失败");
+            ConfigTestResult fail =
+                    ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.image_moderation_tester.4"));
             fail.setDetails(result == null ? null : result.getErrorMessage());
             return fail;
         }
@@ -113,7 +117,11 @@ public class ImageModerationTester implements ConfigConnectivityTester {
                 StrUtil.trimToEmpty(result.getSuggestion()),
                 StrUtil.trimToEmpty(result.getLabel()),
                 result.getScore());
-        ConfigTestResult ok = ConfigTestResult.ok("调用成功:" + StrUtil.trimToEmpty(result.getSuggestion()), "tencent");
+        ConfigTestResult ok = ConfigTestResult.ok(
+                Messages.get(
+                        "message.mgt.config.test.tester.image_moderation_tester.1",
+                        StrUtil.trimToEmpty(result.getSuggestion())),
+                "tencent");
         ok.setDetails(summary + "; raw=" + StrUtil.trimToEmpty(result.getRawJson()));
         return ok;
     }

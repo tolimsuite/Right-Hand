@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.core.service.ISysRoleService;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -100,11 +101,11 @@ public class SysUserController extends BaseController {
     public AjaxResult add(@Validated @RequestBody SysUser user) {
         roleService.checkRoleAccess(user.getRoleIds());
         if (!userService.checkUserNameUnique(user)) {
-            return error("新增用户'" + user.getUserName() + "'失败，登录账号已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.1", user.getUserName()));
         } else if (StringUtils.isNotEmpty(user.getPhonenumber()) && !userService.checkPhoneUnique(user)) {
-            return error("新增用户'" + user.getUserName() + "'失败，手机号码已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.2", user.getUserName()));
         } else if (StringUtils.isNotEmpty(user.getEmail()) && !userService.checkEmailUnique(user)) {
-            return error("新增用户'" + user.getUserName() + "'失败，邮箱账号已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.3", user.getUserName()));
         }
         user.setCreateBy(getUsername());
         user.setPassword(SecurityUtils.encryptPassword(UserAccountUtils.generateUnusablePassword()));
@@ -119,11 +120,11 @@ public class SysUserController extends BaseController {
         userService.checkUserAccess(user.getUserId());
         roleService.checkRoleAccess(user.getRoleIds());
         if (!userService.checkUserNameUnique(user)) {
-            return error("修改用户'" + user.getUserName() + "'失败，登录账号已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.4", user.getUserName()));
         } else if (StringUtils.isNotEmpty(user.getPhonenumber()) && !userService.checkPhoneUnique(user)) {
-            return error("修改用户'" + user.getUserName() + "'失败，手机号码已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.5", user.getUserName()));
         } else if (StringUtils.isNotEmpty(user.getEmail()) && !userService.checkEmailUnique(user)) {
-            return error("修改用户'" + user.getUserName() + "'失败，邮箱账号已存在");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.6", user.getUserName()));
         }
         user.setUpdateBy(getUsername());
         return toAjax(userService.updateUser(user));
@@ -134,7 +135,7 @@ public class SysUserController extends BaseController {
     @DeleteMapping("/{userIds}")
     public AjaxResult remove(@PathVariable Long[] userIds) {
         if (ArrayUtils.contains(userIds, getUserId())) {
-            return error("当前用户不能删除");
+            return error(Messages.get("message.mgt.web.controller.system.sys_user_controller.7"));
         }
         return toAjax(userService.deleteUserByIds(userIds));
     }

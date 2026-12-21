@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.utils.ExceptionUtil;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.bean.BeanUtils;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Date;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
@@ -31,7 +32,7 @@ public abstract class AbstractQuartzJob implements Job {
             }
             after(context, sysJob, null);
         } catch (Exception e) {
-            log.error("任务执行异常  - ：", e);
+            log.error(Messages.get("log.application_quartz.util.abstract_quartz_job.1"), e);
             after(context, sysJob, e);
         }
     }
@@ -52,7 +53,8 @@ public abstract class AbstractQuartzJob implements Job {
         sysJobLog.setStopTime(new Date());
         long runMs =
                 sysJobLog.getStopTime().getTime() - sysJobLog.getStartTime().getTime();
-        sysJobLog.setJobMessage(sysJobLog.getJobName() + " 总共耗时：" + runMs + "毫秒");
+        sysJobLog.setJobMessage(
+                Messages.get("error.application_quartz.util.abstract_quartz_job.1", sysJobLog.getJobName(), runMs));
         if (e != null) {
             sysJobLog.setStatus(Constants.FAIL);
             String errorMsg = StringUtils.substring(ExceptionUtil.getExceptionMessage(e), 0, 2000);

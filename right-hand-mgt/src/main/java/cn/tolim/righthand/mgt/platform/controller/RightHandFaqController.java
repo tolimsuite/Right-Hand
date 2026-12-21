@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -71,8 +72,9 @@ public class RightHandFaqController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandFaq rightHandFaq) {
         if (Objects.isNull(rightHandFaq) || Objects.isNull(rightHandFaq.getId())) {
-            log.error("修改常见问题失败：主键为空");
-            throw new ServiceException("参数不能为空");
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_faq_controller.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         validate(rightHandFaq);
         return toAjax(rightHandFaqService.updateRightHandFaq(rightHandFaq));
@@ -82,7 +84,8 @@ public class RightHandFaqController extends BaseController {
     @Log(title = "常见问题", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        log.info("删除常见问题, operator={}, ids={}", getUsername(), Arrays.toString(ids));
+        log.info(Messages.get(
+                "log.mgt.platform.controller.right_hand_faq_controller.2", getUsername(), Arrays.toString(ids)));
         return toAjax(rightHandFaqService.deleteRightHandFaqByIds(ids));
     }
 
@@ -106,13 +109,15 @@ public class RightHandFaqController extends BaseController {
 
     private void validate(RightHandFaq rightHandFaq) {
         if (Objects.isNull(rightHandFaq)) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         if (StrUtil.isBlank(rightHandFaq.getTitle())) {
-            throw new ServiceException("标题不能为空");
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_faq_controller.1"));
         }
         if (StrUtil.isBlank(rightHandFaq.getContent())) {
-            throw new ServiceException("内容不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.7"));
         }
     }
 }

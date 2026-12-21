@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.List;
@@ -60,8 +61,8 @@ public class RightHandErrorLogController extends BaseController {
     @PostMapping("/convert")
     public AjaxResult convert(@RequestBody ConvertRequest request) {
         if (Objects.isNull(request)) {
-            log.info("[ErrorRuleConvert] 请求参数缺失");
-            throw new ServiceException("请求参数缺失");
+            log.info(Messages.get("log.mgt.platform.controller.right_hand_error_log_controller.1"));
+            throw new ServiceException(Messages.get("error.mgt.platform.controller.right_hand_error_log_controller.1"));
         }
         Long ruleId = ruleConversionService.convert(request.getErrorLogId(), request.getRule(), getUsername());
         return success(ruleId);

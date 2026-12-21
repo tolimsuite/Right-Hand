@@ -14,6 +14,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -73,10 +74,11 @@ public class RightHandAiModelController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:remove')")
     @PostMapping("/references")
-    @io.swagger.v3.oas.annotations.Operation(summary = "分页查询阻止删除的模型或能力绑定")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Paginates model or capability bindings that prevent deletion")
     public AjaxResult modelReferences(@RequestBody ModelReferenceQuery request) {
         if (request.getPage() == null || request.getPageSize() == null)
-            throw new cn.tolim.righthand.support.exception.ServiceException("分页参数不能为空", 400);
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_model_controller.1"), 400);
         return success(modelReferenceGuard.page(
                 request.getModelIds(), request.getCapabilityCode(), request.getPage(), request.getPageSize()));
     }
@@ -90,8 +92,9 @@ public class RightHandAiModelController extends BaseController {
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:list')")
     @GetMapping("/heart-routes")
     @io.swagger.v3.oas.annotations.Operation(
-            summary = "查询 Heart 网关模型路由",
-            description = "读取 Heart 模型注册表中的路由，供模型 SKU 选择 heartRouteKey；不修改 Heart 配置。")
+            summary = "Query Heart gateway model routes",
+            description =
+                    "Reads routes from the Heart model registry so model SKUs can select a heartRouteKey; does not modify Heart configuration.")
     public AjaxResult heartRoutes(
             @RequestParam(required = false) String routeKey, @RequestParam(required = false) String status) {
         return success(heartModelRoutes.listRoutes(routeKey, status));
@@ -103,13 +106,16 @@ public class RightHandAiModelController extends BaseController {
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit')")
     @PostMapping("/sku-coverage")
     @io.swagger.v3.oas.annotations.Operation(
-            summary = "检查模型能力与SKU覆盖",
-            description = "只读检查当前草稿的有限计费组合，返回缺价组合、条件冲突与待核验项；不创建价格或任务。")
+            summary = "Checks model capabilities and SKU coverage",
+            description =
+                    "Read-only check of bounded billing combinations for the current draft, returning unpriced combinations, condition conflicts, and items pending verification; does not create prices or tasks.")
     public AjaxResult skuCoverage(@RequestBody RightHandAiModel draft) {
         RightHandAiModel effective = new RightHandAiModel();
         if (draft.getId() != null) {
             RightHandAiModel current = rightHandAiModelService.selectRightHandAiModelById(draft.getId());
-            if (current == null) throw new cn.tolim.righthand.support.exception.ServiceException("模型不存在");
+            if (current == null)
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             cn.hutool.core.bean.BeanUtil.copyProperties(current, effective);
         }
         String priorBilling = effective.getBillingRuleJson();
@@ -151,7 +157,10 @@ public class RightHandAiModelController extends BaseController {
     @PreAuthorize(
             "@ss.hasAnyPermi('right-hand:funcconfig:query,right-hand:funcconfig:list,right-hand:funcconfig:edit,right-hand:right-hand-model:list')")
     @PostMapping("/pool-bindings/query")
-    @io.swagger.v3.oas.annotations.Operation(summary = "查询模型池绑定关系", description = "返回有效模型、模型池及当前有序绑定关系；模型列表为空时查询全部模型。")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Queries model pool binding relationships",
+            description =
+                    "Returns active models, model pools, and current ordered bindings; queries all models when the model list is empty.")
     public AjaxResult getModelPoolBindings(@RequestBody(required = false) ModelPoolBindingQueryRequest request) {
         return success(orchestrationService.getModelPoolBindings(request));
     }
@@ -160,8 +169,9 @@ public class RightHandAiModelController extends BaseController {
     @Log(title = "模型批量绑定模型池", businessType = BusinessType.UPDATE)
     @PostMapping("/pool-bindings/bind")
     @io.swagger.v3.oas.annotations.Operation(
-            summary = "批量绑定模型池",
-            description = "按模型池事务更新有序模型关系；重复绑定保持幂等，不修改模型能力、SKU、价格或状态。")
+            summary = "Batch bind model pools",
+            description =
+                    "Updates ordered model relationships transactionally per model pool; duplicate bindings remain idempotent and do not modify model capabilities, SKU, pricing, or status.")
     public AjaxResult bindModelsToPools(@RequestBody ModelPoolBindingChangeRequest request) {
         return success(orchestrationService.bindModelsToPools(request, SecurityUtils.getUsername()));
     }
@@ -170,8 +180,9 @@ public class RightHandAiModelController extends BaseController {
     @Log(title = "模型批量移出模型池", businessType = BusinessType.UPDATE)
     @PostMapping("/pool-bindings/unbind")
     @io.swagger.v3.oas.annotations.Operation(
-            summary = "批量移出模型池",
-            description = "按模型池事务移除关系；重复移除保持幂等，启用模型池不得被清空，活动引用仍受统一编排校验保护。")
+            summary = "Removes models from a model pool in bulk",
+            description =
+                    "Removes relations per model pool in a transaction; repeated removals are idempotent, enabled model pools cannot be emptied, and active references remain protected by unified orchestration validation.")
     public AjaxResult unbindModelsFromPools(@RequestBody ModelPoolBindingChangeRequest request) {
         return success(orchestrationService.unbindModelsFromPools(request, SecurityUtils.getUsername()));
     }
@@ -182,8 +193,9 @@ public class RightHandAiModelController extends BaseController {
     @PreAuthorize("@ss.hasPermi('right-hand:funcconfig:edit')")
     @PostMapping("/pool-bindings/removal-preview")
     @io.swagger.v3.oas.annotations.Operation(
-            summary = "预览移出模型的业务引用",
-            description = "只读返回各业务池的智能体、矩阵和项目引用数量，以及保留在池中的可用替代文本模型；不调用模型，不修改配置。")
+            summary = "Previews business references to the model being removed",
+            description =
+                    "Returns agent, matrix, and project reference counts for each business pool in read-only mode, along with available fallback text models retained in the pool; does not invoke models or modify configuration.")
     public AjaxResult previewModelPoolRemoval(@RequestBody ModelPoolBindingChangeRequest request) {
         return success(removalPreviewService.preview(request));
     }
@@ -227,17 +239,21 @@ public class RightHandAiModelController extends BaseController {
     public AjaxResult edit(@RequestBody RightHandAiModel rightHandAiModel) {
         checkBusinessBindingPermission(rightHandAiModel);
         if (rightHandAiModel.getConfigVersion() == null) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("请刷新后保存配置");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_model_controller.2"));
         }
         RightHandAiModel current = rightHandAiModelService.selectRightHandAiModelById(rightHandAiModel.getId());
         if (current == null) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("模型不存在");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (!java.util.Objects.equals(current.getConfigVersion(), rightHandAiModel.getConfigVersion())) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("配置已更新请刷新");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.2"));
         }
         if (modelDefinitions.isUnchanged(rightHandAiModel)) {
-            return cn.tolim.righthand.support.result.AjaxResult.success("配置未变化");
+            return cn.tolim.righthand.support.result.AjaxResult.success(
+                    Messages.get("message.mgt.platform.controller.right_hand_ai_model_controller.1"));
         }
         RightHandAiModel effective = new RightHandAiModel();
         cn.hutool.core.bean.BeanUtil.copyProperties(current, effective);
@@ -255,7 +271,8 @@ public class RightHandAiModelController extends BaseController {
 
     private void checkBusinessBindingPermission(RightHandAiModel model) {
         if (model.getBusinessBindings() != null && !SecurityUtils.hasPermi("right-hand:funcconfig:edit")) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("没有修改业务绑定的权限");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.mgt.platform.controller.right_hand_ai_model_controller.3"));
         }
     }
 

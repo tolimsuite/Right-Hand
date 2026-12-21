@@ -655,14 +655,14 @@ public final class OpenApiDocumentGenerator {
 
     private static Schema ajaxResultSchema() {
         ObjectSchema schema = new ObjectSchema();
-        schema.setDescription("统一响应（AjaxResult）");
+        schema.setDescription("Unified response (AjaxResult)");
         Map<String, Schema> properties = new LinkedHashMap<>();
-        properties.put("code", new IntegerSchema().format("int32").description("状态码"));
-        properties.put("msg", new StringSchema().description("返回消息"));
-        properties.put("data", new ObjectSchema().description("业务数据"));
+        properties.put("code", new IntegerSchema().format("int32").description("Status code"));
+        properties.put("msg", new StringSchema().description("Response message"));
+        properties.put("data", new ObjectSchema().description("Business data"));
         schema.setProperties(properties);
         schema.setRequired(List.of("code", "msg"));
-        schema.setAdditionalProperties(new ObjectSchema().description("附加字段"));
+        schema.setAdditionalProperties(new ObjectSchema().description("Additional fields"));
         return schema;
     }
 

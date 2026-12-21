@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.moderation.config.ImageModerationConfigManage
 import cn.tolim.righthand.communal.moderation.exception.ImageModerationException;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
 import cn.tolim.righthand.communal.moderation.util.ImageNormalizer;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Base64;
@@ -81,8 +82,9 @@ public class TencentImageModerationClient implements ImageModerationClient {
 
     public ModerationResult moderateWith(ImageModerationProperties tmpProps, ModerationRequest req) {
         if (Objects.isNull(tmpProps)) {
-            log.error("图片审查临时配置为空");
-            throw new ImageModerationException("配置为空");
+            log.error(Messages.get("log.communal.moderation.tencent.tencent_image_moderation_client.1"));
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.1"));
         }
         return doModerate(tmpProps, req);
     }
@@ -92,8 +94,12 @@ public class TencentImageModerationClient implements ImageModerationClient {
         boolean hasUrl = StrUtil.isNotBlank(req.getFileUrl()) && isHttpUrl(req.getFileUrl());
 
         if (!hasBytes && !hasUrl) {
-            log.error("图片审查缺少图片来源, bizSource={}, userId={}", req.getBizSource(), req.getUserId());
-            throw new ImageModerationException("缺少图片来源");
+            log.error(Messages.get(
+                    "log.communal.moderation.tencent.tencent_image_moderation_client.2",
+                    req.getBizSource(),
+                    req.getUserId()));
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.2"));
         }
 
         if (!hasUrl) {
@@ -116,31 +122,38 @@ public class TencentImageModerationClient implements ImageModerationClient {
             logAndThrow(r1, "url");
         }
 
-        log.warn(
-                "IMS FileUrl 模式返回图片问题码({})，回退下载+JPEG归一化+FileContent 重试, url={}, bizSource={}",
+        log.warn(Messages.get(
+                "log.communal.moderation.tencent.tencent_image_moderation_client.3",
                 r1.getErrorCode(),
                 req.getFileUrl(),
-                req.getBizSource());
+                req.getBizSource()));
         byte[] raw;
         try {
             raw = downloadBytes(req.getFileUrl());
         } catch (ImageModerationException e) {
             throw e;
         } catch (Exception e) {
-            log.error("送审图片下载失败, url={}, error={}", req.getFileUrl(), e.getMessage(), e);
-            throw new ImageModerationException("图片下载失败", e);
+            log.error(
+                    Messages.get(
+                            "log.communal.moderation.tencent.tencent_image_moderation_client.4",
+                            req.getFileUrl(),
+                            e.getMessage()),
+                    e);
+            throw new ImageModerationException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.3"), e);
         }
         byte[] normalized = ImageNormalizer.normalizeToJpeg(raw);
 
         ModerationResult r2 = callImsAndParse(props, buildBase64Payload(normalized, req));
         if (r2.isError()) {
             if (isImageFault(r2.getErrorCode())) {
-                log.error(
-                        "IMS 回退 FileContent 模式仍判图片问题码({}), 源图无法救活, url={}, bizSource={}",
+                log.error(Messages.get(
+                        "log.communal.moderation.tencent.tencent_image_moderation_client.5",
                         r2.getErrorCode(),
                         req.getFileUrl(),
-                        req.getBizSource());
-                throw new ImageModerationException("图片格式异常");
+                        req.getBizSource()));
+                throw new ImageModerationException(
+                        Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.3"));
             }
             logAndThrow(r2, "base64-retry");
         }
@@ -148,14 +161,21 @@ public class TencentImageModerationClient implements ImageModerationClient {
     }
 
     private void logAndThrow(ModerationResult r, String stage) {
-        log.error("图片审查接口返回错误, stage={}, code={}, message={}", stage, r.getErrorCode(), r.getErrorMessage());
+        log.error(Messages.get(
+                "log.communal.moderation.tencent.tencent_image_moderation_client.6",
+                stage,
+                r.getErrorCode(),
+                r.getErrorMessage()));
         if (isAuthError(r.getErrorCode())) {
-            throw new ImageModerationException("审查鉴权失败");
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.4"));
         }
         if (isImageFault(r.getErrorCode())) {
-            throw new ImageModerationException("图片格式异常");
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.3"));
         }
-        throw new ImageModerationException("审查接口错误");
+        throw new ImageModerationException(
+                Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.5"));
     }
 
     private boolean isImageFault(String code) {
@@ -205,17 +225,24 @@ public class TencentImageModerationClient implements ImageModerationClient {
                 .setReadTimeout(DOWNLOAD_READ_TIMEOUT_MS)
                 .execute()) {
             if (!response.isOk()) {
-                log.error("下载送审图片状态非 200, url={}, status={}", url, response.getStatus());
-                throw new ImageModerationException("图片下载失败");
+                log.error(Messages.get(
+                        "log.communal.moderation.tencent.tencent_image_moderation_client.7",
+                        url,
+                        response.getStatus()));
+                throw new ImageModerationException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.3"));
             }
             byte[] bytes = response.bodyBytes();
             if (Objects.isNull(bytes) || bytes.length == 0) {
-                log.error("下载送审图片字节为空, url={}", url);
-                throw new ImageModerationException("图片内容为空");
+                log.error(Messages.get("log.communal.moderation.tencent.tencent_image_moderation_client.8", url));
+                throw new ImageModerationException(
+                        Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.3"));
             }
             if (bytes.length > MAX_DOWNLOAD_BYTES) {
-                log.error("下载送审图片超出 10MB 上限, url={}, size={}B", url, bytes.length);
-                throw new ImageModerationException("图片过大");
+                log.error(Messages.get(
+                        "log.communal.moderation.tencent.tencent_image_moderation_client.9", url, bytes.length));
+                throw new ImageModerationException(
+                        Messages.get("error.communal.moderation.fetch.image_bytes_fetcher.4"));
             }
             return bytes;
         }
@@ -242,8 +269,11 @@ public class TencentImageModerationClient implements ImageModerationClient {
                 .execute()) {
             body = response.body();
         } catch (Exception e) {
-            log.error("图片审查请求失败, error={}", e.getMessage(), e);
-            throw new ImageModerationException("审查请求失败", e);
+            log.error(
+                    Messages.get("log.communal.moderation.tencent.tencent_image_moderation_client.10", e.getMessage()),
+                    e);
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.6"), e);
         }
         return parseResponse(body);
     }
@@ -252,7 +282,8 @@ public class TencentImageModerationClient implements ImageModerationClient {
         if (Objects.isNull(props)
                 || StrUtil.isBlank(props.getTencentSecretId())
                 || StrUtil.isBlank(props.getTencentSecretKey())) {
-            return ConnectivityProbeResult.fail("请填写完整密钥", null);
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.mgt.config.test.tester.image_moderation_tester.1"), null);
         }
         JSONObject payload = new JSONObject();
         payload.put("Type", "IMAGE");
@@ -279,54 +310,74 @@ public class TencentImageModerationClient implements ImageModerationClient {
                 body = response.body();
             }
         } catch (Exception e) {
-            return ConnectivityProbeResult.fail("网关连接失败", e.getClass().getSimpleName() + ":" + e.getMessage());
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.4"),
+                    e.getClass().getSimpleName() + ":" + e.getMessage());
         }
         return interpretProbe(body);
     }
 
     private ConnectivityProbeResult interpretProbe(String body) {
         if (StrUtil.isBlank(body)) {
-            return ConnectivityProbeResult.fail("审查响应为空", null);
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.7"), null);
         }
         JSONObject response;
         try {
             JSONObject root = JSON.parseObject(body);
             response = Objects.isNull(root) ? null : root.getJSONObject("Response");
         } catch (Exception e) {
-            return ConnectivityProbeResult.fail("审查响应解析失败", StrUtil.brief(body, 200));
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.8"),
+                    StrUtil.brief(body, 200));
         }
         if (Objects.isNull(response)) {
-            return ConnectivityProbeResult.fail("审查响应异常", StrUtil.brief(body, 200));
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.9"),
+                    StrUtil.brief(body, 200));
         }
         JSONObject error = response.getJSONObject("Error");
         if (Objects.isNull(error)) {
-            return ConnectivityProbeResult.ok("连接成功", "RequestId=" + response.getString("RequestId"));
+            return ConnectivityProbeResult.ok(
+                    Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.1"),
+                    "RequestId=" + response.getString("RequestId"));
         }
         String code = StrUtil.trimToEmpty(error.getString("Code"));
         String message = StrUtil.trimToEmpty(error.getString("Message"));
         String detail = code + ":" + message;
         if (isAuthError(code)) {
-            return ConnectivityProbeResult.fail("密钥无效或未开通", detail);
+            return ConnectivityProbeResult.fail(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.10"), detail);
         }
-        return ConnectivityProbeResult.ok("连接成功(凭证有效)", detail);
+        return ConnectivityProbeResult.ok(
+                Messages.get("message.communal.moderation.tencent.tencent_image_moderation_client.2"), detail);
     }
 
     private ModerationResult parseResponse(String body) {
         if (StrUtil.isBlank(body)) {
-            log.error("图片审查响应为空");
-            throw new ImageModerationException("审查响应为空");
+            log.error(Messages.get("log.communal.moderation.tencent.tencent_image_moderation_client.11"));
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.7"));
         }
         JSONObject response;
         try {
             JSONObject root = JSON.parseObject(body);
             response = Objects.isNull(root) ? null : root.getJSONObject("Response");
         } catch (Exception e) {
-            log.error("图片审查响应解析失败, bodyLen={}, error={}", StrUtil.length(body), e.getMessage(), e);
-            throw new ImageModerationException("审查响应解析失败", e);
+            log.error(
+                    Messages.get(
+                            "log.communal.moderation.tencent.tencent_image_moderation_client.12",
+                            StrUtil.length(body),
+                            e.getMessage()),
+                    e);
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.8"), e);
         }
         if (Objects.isNull(response)) {
-            log.error("图片审查响应缺少 Response 字段, bodyLen={}", StrUtil.length(body));
-            throw new ImageModerationException("审查响应异常");
+            log.error(Messages.get(
+                    "log.communal.moderation.tencent.tencent_image_moderation_client.13", StrUtil.length(body)));
+            throw new ImageModerationException(
+                    Messages.get("error.communal.moderation.tencent.tencent_image_moderation_client.9"));
         }
         JSONObject error = response.getJSONObject("Error");
         if (Objects.nonNull(error)) {

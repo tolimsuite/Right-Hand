@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.moderation.ModerationResult;
 import cn.tolim.righthand.mgt.config.test.tester.ImageModerationTester;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -40,11 +41,15 @@ public class ImageModerationTestController extends BaseController {
             ModerationResult result = imageModerationTester.moderateForTest(payload, bytes, fileName, fileUrl);
             return AjaxResult.success(result);
         } catch (IllegalArgumentException e) {
-            log.error("图片审查测试入参异常, error={}", e.getMessage());
+            log.error(
+                    Messages.get("log.mgt.config.test.controller.image_moderation_test_controller.1", e.getMessage()));
             return AjaxResult.error(e.getMessage());
         } catch (Exception e) {
-            log.error("图片审查测试执行异常, error={}", e.getMessage(), e);
-            return AjaxResult.error("图片审查测试失败");
+            log.error(
+                    Messages.get("log.mgt.config.test.controller.image_moderation_test_controller.2", e.getMessage()),
+                    e);
+            return AjaxResult.error(
+                    Messages.get("message.mgt.config.test.controller.image_moderation_test_controller.1"));
         }
     }
 
@@ -56,7 +61,8 @@ public class ImageModerationTestController extends BaseController {
             JSONObject json = JSON.parseObject(payloadJson);
             return json == null ? new HashMap<>() : json;
         } catch (Exception e) {
-            log.error("图片审查测试配置解析失败, error={}", e.getMessage());
+            log.error(
+                    Messages.get("log.mgt.config.test.controller.image_moderation_test_controller.3", e.getMessage()));
             return new HashMap<>();
         }
     }

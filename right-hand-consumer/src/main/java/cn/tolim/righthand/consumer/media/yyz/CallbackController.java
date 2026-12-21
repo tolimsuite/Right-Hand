@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.security.MessageDigest;
@@ -48,23 +49,24 @@ public class CallbackController {
             @PathVariable String providerCode,
             @RequestParam(required = false) String token,
             @RequestBody CallbackRequest request) {
-        log.info(
-                "收到回调通知, providerCode={}, providerTaskId={}, status={}",
+        log.info(Messages.get(
+                "log.consumer.media.yyz.callback_controller.1",
                 providerCode,
                 request.getProviderTaskId(),
-                request.getStatus());
+                request.getStatus()));
 
         if (!genericCallbackEnabled) {
-            log.warn("通用媒体回调端点未启用，已拒绝, providerCode={}", providerCode);
+            log.warn(Messages.get("log.consumer.media.yyz.callback_controller.2", providerCode));
             return AjaxResult.success();
         }
         if (StrUtil.isBlank(genericCallbackToken) || !constantTimeEquals(genericCallbackToken, token)) {
-            log.warn("通用媒体回调令牌校验失败, providerCode={}, providerTaskId={}", providerCode, request.getProviderTaskId());
+            log.warn(Messages.get(
+                    "log.consumer.media.yyz.callback_controller.3", providerCode, request.getProviderTaskId()));
             return AjaxResult.success();
         }
 
         if (StrUtil.isBlank(request.getProviderTaskId())) {
-            log.warn("回调缺少 providerTaskId, providerCode={}", providerCode);
+            log.warn(Messages.get("log.consumer.media.yyz.callback_controller.4", providerCode));
             return AjaxResult.success();
         }
 
@@ -79,18 +81,18 @@ public class CallbackController {
 
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(wrapper);
         if (task == null) {
-            log.info("回调未找到待处理任务, providerTaskId={}", request.getProviderTaskId());
+            log.info(Messages.get("log.consumer.media.yyz.callback_controller.5", request.getProviderTaskId()));
             return AjaxResult.success();
         }
 
         String actualProviderCode = resolveProviderCodeByModelName(task.getModelName());
         if (!StrUtil.equals(providerCode, actualProviderCode)) {
-            log.warn(
-                    "回调供应商校验拒绝, pathProviderCode={}, actualProviderCode={}, taskId={}, providerTaskId={}",
+            log.warn(Messages.get(
+                    "log.consumer.media.yyz.callback_controller.6",
                     providerCode,
                     actualProviderCode,
                     task.getId(),
-                    request.getProviderTaskId());
+                    request.getProviderTaskId()));
             return AjaxResult.success();
         }
 
@@ -122,7 +124,7 @@ public class CallbackController {
             RightHandAiProvider provider = rightHandAiProviderService.getById(model.getProviderId());
             return provider != null ? provider.getProviderCode() : null;
         } catch (Exception ex) {
-            log.warn("resolveProviderCodeByModelName 异常, modelName={}", modelName, ex);
+            log.warn(Messages.get("log.consumer.media.yyz.callback_controller.7", modelName), ex);
             return null;
         }
     }

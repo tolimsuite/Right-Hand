@@ -3,6 +3,7 @@ package cn.tolim.righthand.mgt.config.test;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.mgt.config.ConfigSecretMask;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -61,10 +62,10 @@ public class TestPayloadSecretResolver {
             try {
                 stored = rightHandConfigService.getConfigValue(category, configName);
             } catch (Exception e) {
-                log.warn(
-                        "读取测试密钥配置失败, category={}, exception={}",
+                log.warn(Messages.get(
+                        "log.mgt.config.test.test_payload_secret_resolver.1",
                         category,
-                        e.getClass().getSimpleName());
+                        e.getClass().getSimpleName()));
                 continue;
             }
             if (StrUtil.isBlank(stored)) {
@@ -116,7 +117,10 @@ public class TestPayloadSecretResolver {
                 payload.put(field, stored);
             }
         } catch (Exception e) {
-            log.warn("读取对象存储测试凭证失败, field={}, exception={}", field, e.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.mgt.config.test.test_payload_secret_resolver.2",
+                    field,
+                    e.getClass().getSimpleName()));
         }
     }
 

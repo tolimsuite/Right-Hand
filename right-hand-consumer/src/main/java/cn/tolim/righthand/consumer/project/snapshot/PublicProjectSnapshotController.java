@@ -16,13 +16,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/public/project")
 @RequiredArgsConstructor
-@Tag(name = "项目发布流程", description = "读取审核通过且作者已开放的不可变流程快照")
+@Tag(
+        name = "Project publishing workflow",
+        description = "Reads an immutable workflow snapshot that has been approved and made public by its author")
 public class PublicProjectSnapshotController {
     private final IProjectSnapshotService projectSnapshotService;
 
     @Anonymous
     @PostMapping("/preview")
-    @Operation(summary = "预览项目发布流程", description = "返回当前审核通过版本的可读节点和连线；作者后续编辑草稿不会改变本响应")
+    @Operation(
+            summary = "Preview the project publishing flow",
+            description =
+                    "Returns readable nodes and connections from the currently approved version; subsequent author edits to the draft do not change this response")
     public AjaxResult preview(@Valid @RequestBody ProjectSnapshotPreviewRequest request) {
         return AjaxResult.success(projectSnapshotService.preview(request.getId()));
     }

@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.generation.service.IGenericGeneration
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,14 +31,17 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 @RequestMapping("/api/user/generation")
 @RequiredArgsConstructor
-@Tag(name = "通用生成")
+@Tag(name = "General generation")
 public class UserGenerationController {
     private static final long SSE_TIMEOUT_MILLIS = 15L * 60L * 1000L;
     private final IGenericGenerationFacade generationFacade;
     private final cn.tolim.righthand.application.core.media.service.IMediaGenerationService mediaGenerationService;
 
     @PostMapping(value = "/text", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "通用文本生成", description = "非流式创建统一文本媒体任务并返回任务状态；可选关联画布节点，多模态内容仅接受已鉴权资源编号。")
+    @Operation(
+            summary = "General text generation",
+            description =
+                    "Non-streaming creation of a unified text media task that returns task status; optionally links a canvas node; multimodal content accepts only authorized resource IDs.")
     public AjaxResult text(@Valid @RequestBody GenerationRequests.Text request) {
         request.setStream(Boolean.FALSE);
         return AjaxResult.success(
@@ -45,7 +49,10 @@ public class UserGenerationController {
     }
 
     @PostMapping("/text/quote")
-    @Operation(summary = "通用文本生成报价", description = "按正式文本请求只读解析已有会话、画布文本引用和已登记素材；不创建会话、任务或画布租约。")
+    @Operation(
+            summary = "General text generation quote",
+            description =
+                    "Performs read-only resolution of existing sessions, canvas text references, and registered assets from the formal text request; does not create sessions, tasks, or canvas leases.")
     public AjaxResult textQuote(@Valid @RequestBody GenerationRequests.Text request) {
         request.setStream(Boolean.FALSE);
         return AjaxResult.success(
@@ -55,8 +62,9 @@ public class UserGenerationController {
     @PostMapping(value = "/text", params = "stream=true", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @CryptoIgnore
     @Operation(
-            summary = "通用文本流式生成",
-            description = "可选关联画布节点；SSE 返回 prepared、delta、reasoning_delta、done、detached 或 failed 事件。")
+            summary = "General text streaming generation",
+            description =
+                    "Optionally associates with a canvas node; SSE returns prepared, delta, reasoning_delta, done, detached, or failed events.")
     public ResponseEntity<SseEmitter> textStream(@Valid @RequestBody GenerationRequests.Text request) {
         request.setStream(Boolean.TRUE);
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
@@ -70,7 +78,7 @@ public class UserGenerationController {
                     GenerationInvocationContext.user(SecurityUtils.getUserId()),
                     new EmitterSink(emitter, closed));
         } catch (RuntimeException error) {
-            log.error("通用文本流准备失败", error);
+            log.error(Messages.get("log.consumer.generation.user_generation_controller.1"), error);
             send(emitter, closed, "failed", Map.of("message", "请求失败"), true);
         }
         HttpHeaders headers = new HttpHeaders();
@@ -82,35 +90,50 @@ public class UserGenerationController {
     }
 
     @PostMapping("/image")
-    @Operation(summary = "通用图片生成", description = "创建统一图片媒体任务并可选关联画布节点；参考素材按工作区资源编号批量鉴权并保持请求顺序。")
+    @Operation(
+            summary = "General image generation",
+            description =
+                    "Creates a unified image media task and optionally associates it with a canvas node; reference assets are authorized in bulk by workspace resource ID while preserving request order.")
     public AjaxResult image(@Valid @RequestBody GenerationRequests.Image request) {
         return AjaxResult.success(
                 generationFacade.submitImage(request, GenerationInvocationContext.user(SecurityUtils.getUserId())));
     }
 
     @PostMapping("/image/quote")
-    @Operation(summary = "通用图片生成报价", description = "按与正式提交相同的模型、能力、业务绑定和图片编辑参数进行只读报价，不创建任务或占用画布节点。")
+    @Operation(
+            summary = "General image generation quote",
+            description =
+                    "Returns a read-only quote using the same model, capabilities, business bindings, and image editing parameters as a formal submission, without creating a task or occupying canvas nodes.")
     public AjaxResult imageQuote(@Valid @RequestBody GenerationRequests.Image request) {
         return AjaxResult.success(
                 generationFacade.quoteImage(request, GenerationInvocationContext.user(SecurityUtils.getUserId())));
     }
 
     @PostMapping("/video")
-    @Operation(summary = "通用视频生成", description = "创建统一视频媒体任务并可选关联画布节点；首帧、尾帧和参考素材最终由模型能力契约校验。")
+    @Operation(
+            summary = "General video generation",
+            description =
+                    "Creates a unified video media task and optionally links a canvas node; the first frame, last frame, and reference assets are ultimately validated by the model capability contract.")
     public AjaxResult video(@Valid @RequestBody GenerationRequests.Video request) {
         return AjaxResult.success(
                 generationFacade.submitVideo(request, GenerationInvocationContext.user(SecurityUtils.getUserId())));
     }
 
     @PostMapping("/video/quote")
-    @Operation(summary = "通用视频生成报价", description = "按正式视频请求只读解析模型能力与已登记素材；不创建会话、任务或画布租约。")
+    @Operation(
+            summary = "General video generation quote",
+            description =
+                    "Performs read-only resolution of model capabilities and registered assets from the formal video request; does not create sessions, tasks, or canvas leases.")
     public AjaxResult videoQuote(@Valid @RequestBody GenerationRequests.Video request) {
         return AjaxResult.success(
                 generationFacade.quoteVideo(request, GenerationInvocationContext.user(SecurityUtils.getUserId())));
     }
 
     @PostMapping("/sessions/messages")
-    @Operation(summary = "通用生成会话历史", description = "按消息序号游标读取本人通用生成会话，内容块批量加载并保持顺序。")
+    @Operation(
+            summary = "General generation session history",
+            description =
+                    "Reads the current user's general generation session by message sequence cursor; content blocks are loaded in batches and kept in order.")
     public AjaxResult history(@Valid @RequestBody GenerationRequests.HistoryQuery request) {
         return AjaxResult.success(generationFacade.history(
                 request.getSessionId(),
@@ -120,7 +143,7 @@ public class UserGenerationController {
     }
 
     @PostMapping("/sessions/list")
-    @Operation(summary = "本人通用生成会话列表")
+    @Operation(summary = "List the caller's general generation sessions")
     public AjaxResult sessions(@Valid @RequestBody GenerationRequests.SessionListQuery request) {
         return AjaxResult.success(generationFacade.sessions(
                 request.getPageNum(),
@@ -129,14 +152,19 @@ public class UserGenerationController {
     }
 
     @PostMapping("/task/status")
-    @Operation(summary = "通用生成任务状态", description = "仅返回当前登录用户自己的统一媒体任务。")
+    @Operation(
+            summary = "General generation task status",
+            description = "Returns only the current signed-in user's own unified media tasks.")
     public AjaxResult task(@Valid @RequestBody GenerationRequests.TaskStatusQuery request) {
         return AjaxResult.success(generationFacade.task(
                 request.getTaskId(), GenerationInvocationContext.user(SecurityUtils.getUserId())));
     }
 
     @PostMapping("/text/cancel")
-    @Operation(summary = "取消本人文本生成任务", description = "已受理的 OpenAI 异步任务由供应商确认终态，计费沿用媒体任务收口。")
+    @Operation(
+            summary = "Cancels the current user's text generation task",
+            description =
+                    "Accepted OpenAI asynchronous tasks have their terminal state confirmed by the provider; billing settles through the media task.")
     public AjaxResult cancelText(@Valid @RequestBody GenerationRequests.TaskStatusQuery request) {
         Long userId = SecurityUtils.getUserId();
         mediaGenerationService.cancelTextTask(request.getTaskId(), userId);

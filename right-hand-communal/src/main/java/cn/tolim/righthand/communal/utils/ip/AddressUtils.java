@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.communal.utils.http.HttpUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.slf4j.Logger;
@@ -24,7 +25,7 @@ public class AddressUtils {
             try {
                 String rspStr = HttpUtils.sendGet(IP_URL, "ip=" + ip + "&json=true", Constants.GBK);
                 if (StringUtils.isEmpty(rspStr)) {
-                    log.error("获取地理位置异常 {}", ip);
+                    log.error(Messages.get("log.communal.utils.ip.address_utils.1", ip));
                     return UNKNOWN;
                 }
                 JSONObject obj = JSON.parseObject(rspStr);
@@ -32,7 +33,7 @@ public class AddressUtils {
                 String city = obj.getString("city");
                 return String.format("%s %s", region, city);
             } catch (Exception e) {
-                log.error("获取地理位置异常 {}", ip);
+                log.error(Messages.get("log.communal.utils.ip.address_utils.1", ip));
             }
         }
         return UNKNOWN;

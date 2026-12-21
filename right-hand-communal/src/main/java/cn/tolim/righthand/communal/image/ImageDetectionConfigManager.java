@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.image;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -81,7 +82,10 @@ public class ImageDetectionConfigManager {
                         || config.readTimeoutMs() > 120000
                         || config.maxCallsPerUserMinute() < 1
                         || config.maxCallsPerUserMinute() > 120)) {
-            throw new ImageDetectionException(ImageDetectionException.Code.UNCONFIGURED, "图像检测未配置", 0);
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.UNCONFIGURED,
+                    Messages.get("error.communal.image.image_detection_config_manager.1"),
+                    0);
         }
         return config;
     }
@@ -100,7 +104,10 @@ public class ImageDetectionConfigManager {
             return values == null ? Map.of() : values;
         } catch (RuntimeException e) {
             if (CATEGORY.equals(name)) return Map.of();
-            throw new ImageDetectionException(ImageDetectionException.Code.UNCONFIGURED, "图像检测未配置", 0);
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.UNCONFIGURED,
+                    Messages.get("error.communal.image.image_detection_config_manager.1"),
+                    0);
         }
     }
 

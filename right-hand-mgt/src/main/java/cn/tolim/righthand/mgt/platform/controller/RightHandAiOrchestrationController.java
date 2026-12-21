@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +35,7 @@ public class RightHandAiOrchestrationController extends BaseController {
     @PostMapping("/models/{id}/retire")
     public AjaxResult retireModel(@PathVariable("id") Long id, @Valid @RequestBody RetireResourceRequest request) {
         orchestrationService.retireModel(id, request, SecurityUtils.getUsername());
-        return success("模型已下线，活动引用已处理，历史记录保持不变");
+        return success(Messages.get("message.mgt.platform.controller.right_hand_ai_orchestration_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:agent:remove')")
@@ -48,6 +49,6 @@ public class RightHandAiOrchestrationController extends BaseController {
     @PostMapping("/agents/{id}/retire")
     public AjaxResult retireAgent(@PathVariable("id") Long id, @Valid @RequestBody RetireResourceRequest request) {
         orchestrationService.retireAgent(id, request, SecurityUtils.getUsername());
-        return success("智能体已下线，活动引用已处理，历史记录保持不变");
+        return success(Messages.get("message.mgt.platform.controller.right_hand_ai_orchestration_controller.2"));
     }
 }

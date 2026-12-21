@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.quartz.task;
 
 import cn.tolim.righthand.application.core.system.service.ILogArchiveService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,7 @@ public class LogArchiveTask {
 
     public void archive(Integer keepDays) {
         if (!running.compareAndSet(false, true)) {
-            log.debug("日志归档上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.log_archive_task.1"));
             return;
         }
         try {
@@ -31,7 +32,7 @@ public class LogArchiveTask {
             int oper = logArchiveService.archiveOperLog(days);
             int login = logArchiveService.archiveLogininfor(days);
             if (oper > 0 || login > 0) {
-                log.info("日志归档完成, keepDays={}, operLog={}, loginLog={}", days, oper, login);
+                log.info(Messages.get("log.application_quartz.task.log_archive_task.2", days, oper, login));
             }
         } finally {
             running.set(false);

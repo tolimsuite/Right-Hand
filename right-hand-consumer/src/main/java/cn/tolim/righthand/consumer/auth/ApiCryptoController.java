@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
-@Tag(name = "接口加密", description = "RSA 公钥下发")
+@Tag(name = "API encryption", description = "RSA public key distribution")
 @RestController
 @RequestMapping("/auth/crypto")
 public class ApiCryptoController {
@@ -21,7 +21,9 @@ public class ApiCryptoController {
     @Resource
     private ApiCryptoService apiCryptoService;
 
-    @Operation(summary = "获取加密公钥", description = "下发 RSA 公钥，前端用于加密一次性 AES 密钥")
+    @Operation(
+            summary = "Gets the encryption public key",
+            description = "Returns the RSA public key for the frontend to encrypt a one-time AES key")
     @Anonymous
     @CryptoIgnore
     @PostMapping("/public-key")

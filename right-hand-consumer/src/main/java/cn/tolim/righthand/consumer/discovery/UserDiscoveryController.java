@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.discovery.service.IDiscoveryMediaBusi
 import cn.tolim.righthand.application.core.discovery.vo.DiscoveryManageVO;
 import cn.tolim.righthand.application.core.discovery.vo.DiscoveryPageResult;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,20 +23,28 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/user/discovery")
 @RequiredArgsConstructor
-@Tag(name = "C端发现投稿", description = "用户视频投稿、状态查询、重新提交和删除接口")
+@Tag(
+        name = "End-user discovery submissions",
+        description = "Endpoints for user video submissions, status queries, resubmission, and deletion")
 public class UserDiscoveryController {
     private final IDiscoveryMediaBusinessService discoveryMediaBusinessService;
 
     @PostMapping("/submit")
-    @Operation(summary = "提交发现视频", description = "仅支持视频且必须提供封面，提交后进入独立待审核状态")
+    @Operation(
+            summary = "Submits a Discover video",
+            description =
+                    "Video only, and a cover is required; after submission, enters a separate pending review state")
     public AjaxResult submit(@Valid @RequestBody UserDiscoverySubmitRequest request) {
         Long id = discoveryMediaBusinessService.submitUser(
                 request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("投稿已提交，等待审核", Map.of("id", id));
+        return AjaxResult.success(
+                Messages.get("message.consumer.discovery.user_discovery_controller.1"), Map.of("id", id));
     }
 
     @PostMapping("/my/page")
-    @Operation(summary = "分页查询我的发现投稿", description = "只返回当前用户投稿，不暴露后台审核人员账号")
+    @Operation(
+            summary = "Retrieves my Discover submissions with pagination",
+            description = "Returns only the current user's submissions; does not expose backend reviewer accounts")
     public AjaxResult myPage(@Valid @RequestBody(required = false) UserDiscoveryPageRequest request) {
         DiscoveryPageResult<DiscoveryManageVO> page =
                 discoveryMediaBusinessService.pageUser(request, SecurityUtils.getUserId());
@@ -46,23 +55,31 @@ public class UserDiscoveryController {
     }
 
     @PostMapping("/my/detail")
-    @Operation(summary = "查询我的发现投稿详情", description = "返回审核状态、最近原因与时间，不返回管理预留提示词")
+    @Operation(
+            summary = "Queries details of my Discover submission",
+            description =
+                    "Returns the moderation status, latest reason, and time; does not return management-reserved prompts")
     public AjaxResult myDetail(@Valid @RequestBody DiscoveryDetailRequest request) {
         return AjaxResult.success(discoveryMediaBusinessService.getUser(request.getId(), SecurityUtils.getUserId()));
     }
 
     @PostMapping("/resubmit")
-    @Operation(summary = "重新提交发现视频", description = "仅被拒绝或撤销的本人视频可重新提交并回到待审核状态")
+    @Operation(
+            summary = "Resubmits a Discover video",
+            description =
+                    "Only the user's own videos that were rejected or revoked can be resubmitted and returned to pending review")
     public AjaxResult resubmit(@Valid @RequestBody UserDiscoveryResubmitRequest request) {
         discoveryMediaBusinessService.resubmitUser(request, SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("投稿已重新提交，等待审核");
+        return AjaxResult.success(Messages.get("message.consumer.discovery.user_discovery_controller.2"));
     }
 
     @PostMapping("/delete")
-    @Operation(summary = "删除我的发现投稿", description = "删除本人投稿；已公开内容会立即停止展示")
+    @Operation(
+            summary = "Deletes my Discover submission",
+            description = "Deletes the caller's submission; public content immediately stops being displayed")
     public AjaxResult delete(@Valid @RequestBody DiscoveryDetailRequest request) {
         discoveryMediaBusinessService.deleteUser(
                 request.getId(), SecurityUtils.getUserId(), SecurityUtils.getUsername());
-        return AjaxResult.success("投稿已删除");
+        return AjaxResult.success(Messages.get("message.consumer.discovery.user_discovery_controller.3"));
     }
 }

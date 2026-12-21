@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.integration.crypto.core.CryptoKeyHolder;
 import cn.tolim.righthand.communal.integration.crypto.core.EncryptedResponse;
 import cn.tolim.righthand.communal.integration.crypto.core.EnvelopeCryptoTemplate;
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -63,8 +64,10 @@ public class ApiEncryptResponseBodyAdvice implements ResponseBodyAdvice<Object> 
         } catch (ApiCryptoException e) {
             throw e;
         } catch (Exception e) {
-            log.error("响应加密失败: uri={}", servletRequest.getRequestURI(), e);
-            throw new ApiCryptoException("加密失败", e);
+            log.error(
+                    Messages.get("log.core.crypto.api_encrypt_response_body_advice.1", servletRequest.getRequestURI()),
+                    e);
+            throw new ApiCryptoException(Messages.get("error.core.crypto.api_encrypt_response_body_advice.1"), e);
         }
     }
 

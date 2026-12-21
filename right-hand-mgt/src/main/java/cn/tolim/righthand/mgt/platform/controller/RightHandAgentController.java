@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
@@ -65,7 +66,7 @@ public class RightHandAgentController extends BaseController {
         try {
             return toAjax(rightHandAgentService.insertAgent(agent));
         } catch (RuntimeException e) {
-            log.error("新增智能体失败: {}", e.getMessage(), e);
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_agent_controller.1", e.getMessage()), e);
             return error(e.getMessage());
         }
     }
@@ -77,7 +78,7 @@ public class RightHandAgentController extends BaseController {
         try {
             return toAjax(rightHandAgentService.updateAgent(agent));
         } catch (RuntimeException e) {
-            log.error("修改智能体失败: {}", e.getMessage(), e);
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_agent_controller.2", e.getMessage()), e);
             return error(e.getMessage());
         }
     }
@@ -89,7 +90,7 @@ public class RightHandAgentController extends BaseController {
         try {
             return toAjax(orchestrationService.deleteAgentIfUnreferenced(id, SecurityUtils.getUsername()));
         } catch (RuntimeException e) {
-            log.error("删除智能体失败: {}", e.getMessage(), e);
+            log.error(Messages.get("log.mgt.platform.controller.right_hand_agent_controller.3", e.getMessage()), e);
             return error(e.getMessage());
         }
     }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.integration.rocketmq.core;
 
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
 import cn.tolim.righthand.communal.integration.rocketmq.exception.MqException;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.SendResult;
@@ -32,8 +33,15 @@ public class RocketMqTemplate implements MqTemplate {
         try {
             sendResult = rocketMQTemplate.syncSend(destination, message, SEND_TIMEOUT_MS);
         } catch (Exception e) {
-            log.error("消息发送失败: topic={}, tag={}, key={}, error={}", topic, tag, key, e.getMessage(), e);
-            throw new MqException("消息发送失败: " + e.getMessage());
+            log.error(
+                    Messages.get(
+                            "log.communal.integration.rocketmq.core.rocket_mq_template.1",
+                            topic,
+                            tag,
+                            key,
+                            e.getMessage()),
+                    e);
+            throw new MqException(Messages.get("error.communal.integration.rocketmq.core.rocket_mq_template.1"));
         }
 
         return evaluateSendResult(sendResult, topic, tag, key, false);
@@ -49,8 +57,15 @@ public class RocketMqTemplate implements MqTemplate {
         try {
             sendResult = rocketMQTemplate.syncSend(destination, message, SEND_TIMEOUT_MS, (int) delayLevel);
         } catch (Exception e) {
-            log.error("延迟消息发送失败: topic={}, tag={}, key={}, error={}", topic, tag, key, e.getMessage(), e);
-            throw new MqException("延迟消息发送失败: " + e.getMessage());
+            log.error(
+                    Messages.get(
+                            "log.communal.integration.rocketmq.core.rocket_mq_template.2",
+                            topic,
+                            tag,
+                            key,
+                            e.getMessage()),
+                    e);
+            throw new MqException(Messages.get("error.communal.integration.rocketmq.core.rocket_mq_template.2"));
         }
 
         return evaluateSendResult(sendResult, topic, tag, key, true);
@@ -62,7 +77,12 @@ public class RocketMqTemplate implements MqTemplate {
 
         switch (status) {
             case SEND_OK:
-                log.info("{}发送成功: msgId={}, topic={}, tag={}", prefix, sendResult.getMsgId(), topic, tag);
+                log.info(Messages.get(
+                        "log.communal.integration.rocketmq.core.rocket_mq_template.3",
+                        prefix,
+                        sendResult.getMsgId(),
+                        topic,
+                        tag));
                 return MqResult.builder()
                         .success(true)
                         .messageId(sendResult.getMsgId())
@@ -71,14 +91,14 @@ public class RocketMqTemplate implements MqTemplate {
 
             case FLUSH_SLAVE_TIMEOUT:
             case SLAVE_NOT_AVAILABLE:
-                log.warn(
-                        "{}发送状态可接受但需告警: status={}, msgId={}, topic={}, tag={}, key={}",
+                log.warn(Messages.get(
+                        "log.communal.integration.rocketmq.core.rocket_mq_template.4",
                         prefix,
                         status,
                         sendResult.getMsgId(),
                         topic,
                         tag,
-                        key);
+                        key));
                 return MqResult.builder()
                         .success(true)
                         .messageId(sendResult.getMsgId())
@@ -87,15 +107,15 @@ public class RocketMqTemplate implements MqTemplate {
 
             case FLUSH_DISK_TIMEOUT:
             default:
-                log.error(
-                        "{}发送状态异常，视为失败: status={}, msgId={}, topic={}, tag={}, key={}",
+                log.error(Messages.get(
+                        "log.communal.integration.rocketmq.core.rocket_mq_template.5",
                         prefix,
                         status,
                         sendResult.getMsgId(),
                         topic,
                         tag,
-                        key);
-                throw new MqException(prefix + "发送状态异常: " + status);
+                        key));
+                throw new MqException(Messages.get("error.communal.integration.rocketmq.core.rocket_mq_template.3"));
         }
     }
 }

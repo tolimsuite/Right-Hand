@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.relay.OfficialRelayService;
 import cn.tolim.righthand.mgt.platform.monitor.vo.ModelQueueSnapshotVo;
 import cn.tolim.righthand.mgt.platform.monitor.vo.ModelQueueStatVo;
 import cn.tolim.righthand.mgt.platform.monitor.vo.ProviderQueueStatVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ public class ModelQueueMonitorService {
                 snapshotCacheTime = System.currentTimeMillis();
                 return fresh;
             } catch (Exception e) {
-                log.error("构建模型排队监控快照失败", e);
+                log.error(Messages.get("log.mgt.platform.monitor.model_queue_monitor_service.1"), e);
                 return snapshot != null ? snapshot : emptySnapshot();
             } finally {
                 refreshing.set(false);
@@ -291,7 +292,7 @@ public class ModelQueueMonitorService {
                 }
             }
         } catch (Exception e) {
-            log.warn("统计媒体任务排队数失败(监控降级，按空处理): {}", e.getMessage());
+            log.warn(Messages.get("log.mgt.platform.monitor.model_queue_monitor_service.2", e.getMessage()));
         }
         return new QueuedModelCounts(result, relay);
     }
@@ -329,7 +330,7 @@ public class ModelQueueMonitorService {
             cachedUsage = usage;
             usageCacheTime = System.currentTimeMillis();
         } catch (Exception e) {
-            log.warn("聚合模型使用频繁度失败(监控降级，本次沿用旧值): {}", e.getMessage());
+            log.warn(Messages.get("log.mgt.platform.monitor.model_queue_monitor_service.3", e.getMessage()));
             usageCacheTime = System.currentTimeMillis();
         } finally {
             usageRefreshing.set(false);

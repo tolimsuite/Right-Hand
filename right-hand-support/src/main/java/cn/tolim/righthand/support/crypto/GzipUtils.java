@@ -1,6 +1,7 @@
 package cn.tolim.righthand.support.crypto;
 
 import cn.tolim.righthand.support.exception.ApiCryptoException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.zip.GZIPInputStream;
@@ -20,7 +21,7 @@ public final class GzipUtils {
             gzip.finish();
             return bos.toByteArray();
         } catch (Exception e) {
-            throw new ApiCryptoException("GZIP压缩失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.gzip_utils.1"), e);
         }
     }
 
@@ -38,7 +39,7 @@ public final class GzipUtils {
             }
             return bos.toByteArray();
         } catch (Exception e) {
-            throw new ApiCryptoException("GZIP解压失败", e);
+            throw new ApiCryptoException(Messages.get("error.support.crypto.gzip_utils.2"), e);
         }
     }
 }

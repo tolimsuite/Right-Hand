@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -56,20 +57,23 @@ public class RightHandAudioRecordController extends BaseController {
     @Log(title = "分镜配音业务记录", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody RightHandAudioRecord rightHandAudioRecord) {
-        return AjaxResult.error(403, "该表由系统流水线写入，禁止手动新增");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_audio_record_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:audiorecord:edit')")
     @Log(title = "分镜配音业务记录", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody RightHandAudioRecord rightHandAudioRecord) {
-        return AjaxResult.error(403, "该表由系统流水线写入，禁止手动修改");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_audio_record_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:audiorecord:remove')")
     @Log(title = "分镜配音业务记录", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
-        return AjaxResult.error(403, "该表由系统流水线写入，禁止手动删除");
+        return AjaxResult.error(
+                403, Messages.get("message.mgt.platform.controller.right_hand_audio_record_controller.3"));
     }
 }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.service.TokenService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.core.security.sso.BrainIdSsoService;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "BrainID 登录", description = "通过 BrainID OIDC 统一登录")
+@Tag(name = "BrainID sign-in", description = "Unified sign-in via BrainID OIDC")
 @RestController
 @RequestMapping("/auth")
 public class BrainIdSsoController {
@@ -31,14 +32,14 @@ public class BrainIdSsoController {
     }
 
     @Anonymous
-    @Operation(summary = "跳转到 BrainID 登录")
+    @Operation(summary = "Redirects to BrainID sign-in")
     @GetMapping("/brainid/login")
     public void login(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.sendRedirect(ssoService.buildAuthorizationUrl(request));
     }
 
     @Anonymous
-    @Operation(summary = "BrainID 登录回调")
+    @Operation(summary = "BrainID sign-in callback")
     @GetMapping("/brainid/callback")
     public void callback(
             @RequestParam(required = false) String code,
@@ -49,13 +50,13 @@ public class BrainIdSsoController {
         response.sendRedirect(ssoService.completeLogin(code, state, request));
     }
 
-    @Operation(summary = "退出登录")
+    @Operation(summary = "Log out")
     @PostMapping("/logout")
     public AjaxResult logout() {
         LoginUser loginUser = SecurityUtils.getLoginUser();
         if (loginUser != null) {
             tokenService.delLoginUser(loginUser.getToken());
         }
-        return AjaxResult.success("退出成功");
+        return AjaxResult.success(Messages.get("message.consumer.auth.brain_id_sso_controller.1"));
     }
 }

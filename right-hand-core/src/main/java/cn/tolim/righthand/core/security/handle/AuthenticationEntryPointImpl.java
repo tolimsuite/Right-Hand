@@ -2,6 +2,7 @@ package cn.tolim.righthand.core.security.handle;
 
 import cn.tolim.righthand.communal.utils.ServletUtils;
 import cn.tolim.righthand.support.constant.HttpStatus;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.alibaba.fastjson2.JSON;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,7 +25,8 @@ public class AuthenticationEntryPointImpl implements AuthenticationEntryPoint, S
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
             throws IOException {
         int code = HttpStatus.UNAUTHORIZED;
-        log.error("请求访问：{}，认证失败，无法访问系统资源，错误信息：{}", request.getRequestURI(), e.getMessage());
+        log.error(Messages.get(
+                "log.core.security.handle.authentication_entry_point_impl.1", request.getRequestURI(), e.getMessage()));
         String msg = "请重新登录";
         ServletUtils.renderString(response, JSON.toJSONString(AjaxResult.error(code, msg)));
     }

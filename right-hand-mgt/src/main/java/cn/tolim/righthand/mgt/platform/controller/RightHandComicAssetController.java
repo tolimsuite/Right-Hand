@@ -25,14 +25,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/right-hand/right-hand-comicasset")
-@Tag(name = "后台官方素材管理")
+@Tag(name = "Admin official asset management")
 public class RightHandComicAssetController extends BaseController {
     @Autowired
     private IRightHandComicAssetService rightHandComicAssetService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-comicasset:list')")
     @GetMapping("/list")
-    @Operation(summary = "查询官方素材列表", description = "风格素材支持分类筛选，推荐优先、排序号升序、ID升序")
+    @Operation(
+            summary = "Queries the official asset list",
+            description =
+                    "Style assets support category filtering, with recommended items first, then sort number ascending, then ID ascending")
     public TableDataInfo list(RightHandComicAsset rightHandComicAsset) {
         startPage();
         List<RightHandComicAsset> list = rightHandComicAssetService.selectRightHandComicAssetList(rightHandComicAsset);
@@ -56,7 +59,7 @@ public class RightHandComicAssetController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-comicasset:list')")
     @GetMapping("/style/categories")
-    @Operation(summary = "查询风格分类选项")
+    @Operation(summary = "Queries style category options")
     public AjaxResult styleCategories() {
         return success(rightHandComicAssetService.listStyleCategoryOptions(false));
     }

@@ -15,6 +15,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -46,7 +47,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/online")
     public AjaxResult online(@Valid @RequestBody AdminPublishActionRequest request) {
         adminPublishBusinessService.forceOnline(request, SecurityUtils.getUsername());
-        return AjaxResult.success("上架成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:edit')")
@@ -54,7 +55,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/offline")
     public AjaxResult offline(@Valid @RequestBody AdminPublishActionRequest request) {
         adminPublishBusinessService.forceOffline(request, SecurityUtils.getUsername());
-        return AjaxResult.success("下架成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.2"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:edit')")
@@ -62,7 +63,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/revoke")
     public AjaxResult revoke(@Valid @RequestBody AdminPublishActionRequest request) {
         adminPublishBusinessService.revokeAudit(request, SecurityUtils.getUsername());
-        return AjaxResult.success("回撤成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.3"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:whitelist')")
@@ -78,7 +79,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/whitelist/add")
     public AjaxResult whitelistAdd(@Valid @RequestBody AdminWhitelistAddRequest request) {
         adminPublishBusinessService.addWhitelist(request, SecurityUtils.getUsername());
-        return AjaxResult.success("添加成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.4"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:whitelist')")
@@ -86,7 +87,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/whitelist/remove")
     public AjaxResult whitelistRemove(@Valid @RequestBody AdminWhitelistRemoveRequest request) {
         adminPublishBusinessService.removeWhitelist(request, SecurityUtils.getUsername());
-        return AjaxResult.success("移除成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.5"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:publish:query')")
@@ -101,7 +102,7 @@ public class RightHandPublishController extends BaseController {
     @PostMapping("/user/permission")
     public AjaxResult userPermission(@Valid @RequestBody AdminPublishPermissionRequest request) {
         adminPublishBusinessService.setUserPublishPermission(request, SecurityUtils.getUsername());
-        return AjaxResult.success("设置成功");
+        return AjaxResult.success(Messages.get("message.mgt.platform.controller.right_hand_publish_controller.6"));
     }
 
     private AjaxResult buildPageResult(List<?> list) {

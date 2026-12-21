@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,7 +52,7 @@ public class RightHandGenAgentPoolController extends BaseController {
     @PostMapping("/matrix/save")
     public AjaxResult saveCell(@Valid @RequestBody GenPoolSaveCellRequest request) {
         genAgentPoolAdminService.saveCell(request, SecurityUtils.getUsername());
-        return AjaxResult.success("保存成功");
+        return AjaxResult.success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:genagentpool:remove')")
@@ -64,7 +65,7 @@ public class RightHandGenAgentPoolController extends BaseController {
                 request.getCreationMode(),
                 request.getScriptType(),
                 SecurityUtils.getUsername());
-        return AjaxResult.success("删除成功");
+        return AjaxResult.success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:genagentpool:list')")

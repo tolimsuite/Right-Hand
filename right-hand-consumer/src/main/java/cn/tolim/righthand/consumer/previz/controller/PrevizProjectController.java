@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.previz.service.PrevizProjectService;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/user/previz")
-@Tag(name = "独立三维工程")
+@Tag(name = "Standalone 3D project")
 @ConditionalOnProperty(prefix = "right-hand.previz", name = "enabled", havingValue = "true")
 public class PrevizProjectController {
     private final PrevizProjectService projects;
@@ -60,7 +61,8 @@ public class PrevizProjectController {
     @PostMapping("/build/preview")
     public AjaxResult preview(@Valid @RequestBody PreviewRequest request) throws IOException, InterruptedException {
         var service = previews.getIfAvailable();
-        if (service == null) throw new ServiceException("预览计算节点尚未配置");
+        if (service == null)
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.1"));
         return AjaxResult.success(service.preview(
                 SecurityUtils.getUserId(), request.getProjectId(), request.getStepId(), request.getOptions()));
     }
@@ -121,7 +123,8 @@ public class PrevizProjectController {
                             request.getState())));
         } catch (IOException conflict) {
             if (conflict.getMessage() != null && conflict.getMessage().startsWith("SOURCE_VERSION_CONFLICT:"))
-                throw new ServiceException("工程编辑状态已变化，请重新核对后提交", 409);
+                throw new ServiceException(
+                        Messages.get("error.consumer.previz.controller.previz_project_controller.2"), 409);
             throw conflict;
         }
     }
@@ -138,7 +141,10 @@ public class PrevizProjectController {
     }
 
     @PostMapping("/reference-image/save")
-    @Operation(summary = "保存独立工程参考图", description = "校验项目权限及图片内容后保存不可变图片，返回内容指纹，不返回磁盘路径")
+    @Operation(
+            summary = "Saves a standalone project reference image",
+            description =
+                    "Saves an immutable image after validating project permissions and image content; returns the content fingerprint, not the disk path")
     public AjaxResult saveReferenceImage(@Valid @RequestBody ImageSaveRequest request) {
         try {
             var image =
@@ -157,7 +163,7 @@ public class PrevizProjectController {
                     "sizeBytes",
                     image.bytes().length));
         } catch (IOException invalid) {
-            throw new ServiceException("参考图无法保存，请检查格式、尺寸或存储状态");
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.3"));
         }
     }
 
@@ -173,18 +179,24 @@ public class PrevizProjectController {
     }
 
     @PostMapping("/build/artifact")
-    @Operation(summary = "读取已确认构建产物", description = "核对项目权限、原任务回执及文件指纹，不接受模型提供的服务器路径")
+    @Operation(
+            summary = "Read confirmed build artifacts",
+            description =
+                    "Verifies project permissions, the original task receipt, and the file fingerprint; does not accept server paths supplied by the model")
     public AjaxResult artifact(@Valid @RequestBody ArtifactRequest request) {
         try {
             return AjaxResult.success(
                     artifacts.read(SecurityUtils.getUserId(), request.getProjectId(), request.getStepId()));
         } catch (IOException unavailable) {
-            throw new ServiceException("产物暂不可读取，请稍后重试");
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.4"));
         }
     }
 
     @PostMapping("/build/native-file")
-    @Operation(summary = "下载已归档Blender工程", description = "核对项目权限、成功步骤、文件大小及原归档指纹，流式返回原生工程")
+    @Operation(
+            summary = "Downloads an archived Blender project",
+            description =
+                    "Verifies project permission, successful steps, file size, and original archive fingerprint, then streams the native project")
     public org.springframework.http.ResponseEntity<org.springframework.core.io.InputStreamResource> nativeFile(
             @Valid @RequestBody ArtifactRequest request) throws IOException {
         var file = artifacts.nativeFile(SecurityUtils.getUserId(), request.getProjectId(), request.getStepId());
@@ -199,7 +211,10 @@ public class PrevizProjectController {
     }
 
     @PostMapping("/build/manifest")
-    @Operation(summary = "读取已归档构建清单", description = "只返回当前项目可访问的已成功步骤元数据，不读取大文件正文")
+    @Operation(
+            summary = "Reads the archived build manifest",
+            description =
+                    "Returns only metadata for successful steps accessible to the current project, without reading large file contents")
     public AjaxResult buildManifest(@Valid @RequestBody ArtifactRequest request) {
         return AjaxResult.success(
                 artifacts.manifest(SecurityUtils.getUserId(), request.getProjectId(), request.getStepId()));
@@ -248,36 +263,51 @@ public class PrevizProjectController {
     }
 
     @PostMapping("/project/create")
-    @Operation(summary = "创建独立三维工程", description = "当前登录用户为所有者，不创建自由画布工作区")
+    @Operation(
+            summary = "Creates an independent 3D project",
+            description = "The current signed-in user is the owner; does not create a free-form canvas workspace")
     public AjaxResult create(@Valid @RequestBody CreateRequest request) {
         return AjaxResult.success(
                 projects.create(SecurityUtils.getUserId(), request.getTitle(), request.getClientRequestId()));
     }
 
     @PostMapping("/project/detail")
-    @Operation(summary = "读取独立三维工程", description = "校验当前项目成员权限后返回工程元数据")
+    @Operation(
+            summary = "Reads a standalone 3D project",
+            description = "Validates current project member permission, then returns project metadata")
     public AjaxResult detail(@Valid @RequestBody ProjectRequest request) {
         return AjaxResult.success(projects.detail(SecurityUtils.getUserId(), request.getProjectId()));
     }
 
     @PostMapping("/model/catalog")
-    @Operation(summary = "读取新建三维项目可用文本模型", description = "复用固定Agent版本的模型就绪校验；只读，不创建项目或调用模型")
+    @Operation(
+            summary = "Read available text models for creating a 3D project",
+            description =
+                    "Reuses model readiness validation for the fixed Agent version; read-only, does not create projects or invoke models")
     public AjaxResult modelCatalog() {
         return AjaxResult.success(models.catalog(SecurityUtils.getUserId()));
     }
 
     @PostMapping("/model/options")
-    @Operation(summary = "读取工程文本模型选项", description = "复用当前空间Agent固定版本及模型协议校验，不返回供应商凭证")
+    @Operation(
+            summary = "Reads project text model options",
+            description =
+                    "Reuses validation of the current space's fixed Agent version and model protocol; does not return provider credentials")
     public AjaxResult models(@Valid @RequestBody ProjectRequest request) {
         return AjaxResult.success(models.options(SecurityUtils.getUserId(), request.getProjectId()));
     }
 
     @PostMapping("/source/save")
-    @Operation(summary = "保存源码版本", description = "以预期版本作并发校验，UTF-8源码写入私有磁盘，不将文件正文写入数据库")
+    @Operation(
+            summary = "Save source code version",
+            description =
+                    "Uses the expected version for concurrency validation; writes UTF-8 source code to private disk storage without storing file contents in the database")
     public AjaxResult save(@Valid @RequestBody SourceSaveRequest request) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         request.getFiles().forEach((name, content) -> {
-            if (content == null) throw new ServiceException("源码内容不能为空值");
+            if (content == null)
+                throw new ServiceException(
+                        Messages.get("error.consumer.previz.controller.previz_project_controller.5"));
             files.put(name, content.getBytes(StandardCharsets.UTF_8));
         });
         try {
@@ -285,17 +315,24 @@ public class PrevizProjectController {
                     SecurityUtils.getUserId(), request.getProjectId(), request.getExpectedVersion(), files);
             return AjaxResult.success(Map.of("sourceVersionId", version));
         } catch (IOException | IllegalArgumentException exception) {
-            log.error("保存三维源码失败，projectId={}", request.getProjectId(), exception);
+            log.error(
+                    Messages.get("log.consumer.previz.controller.previz_project_controller.1", request.getProjectId()),
+                    exception);
             if (exception instanceof PrevizSourceStore.SourceQuotaExceededException)
-                throw new ServiceException("工程源码容量已达上限，请联系管理员调整；原版本已保留", 429);
+                throw new ServiceException(
+                        Messages.get("error.consumer.previz.controller.previz_project_controller.6"), 429);
             if (exception.getMessage() != null && exception.getMessage().startsWith("SOURCE_VERSION_CONFLICT:"))
-                throw new ServiceException("工程已更新，请读取最新版本后再保存", 409);
-            throw new ServiceException("源码保存失败，请检查路径、文件限额和存储状态");
+                throw new ServiceException(
+                        Messages.get("error.consumer.previz.controller.previz_project_controller.7"), 409);
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.8"));
         }
     }
 
     @PostMapping("/source/read")
-    @Operation(summary = "读取固定源码版本", description = "校验项目权限和内容指纹后返回文本文件，不返回服务器路径")
+    @Operation(
+            summary = "Reads the pinned source code version",
+            description =
+                    "Validates project permission and content fingerprint, then returns the text file without returning the server path")
     public AjaxResult read(@Valid @RequestBody SourceReadRequest request) {
         try {
             Map<String, String> files = new LinkedHashMap<>();
@@ -303,21 +340,28 @@ public class PrevizProjectController {
                     .forEach((name, content) -> files.put(name, new String(content, StandardCharsets.UTF_8)));
             return AjaxResult.success(Map.of("sourceVersionId", request.getVersion(), "files", files));
         } catch (IOException | IllegalArgumentException exception) {
-            log.error("读取三维源码失败，projectId={}", request.getProjectId(), exception);
-            throw new ServiceException("源码版本不可读取，请检查版本或存储状态");
+            log.error(
+                    Messages.get("log.consumer.previz.controller.previz_project_controller.2", request.getProjectId()),
+                    exception);
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.9"));
         }
     }
 
     @PostMapping("/source/current")
-    @Operation(summary = "读取当前源码版本", description = "校验项目权限；尚未保存源码时sourceVersionId为null")
+    @Operation(
+            summary = "Read the current source code version",
+            description =
+                    "Validates project permission; sourceVersionId is null when source code has not been saved yet")
     public AjaxResult current(@Valid @RequestBody ProjectRequest request) {
         try {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("sourceVersionId", sources.currentVersion(SecurityUtils.getUserId(), request.getProjectId()));
             return AjaxResult.success(result);
         } catch (IOException | IllegalArgumentException exception) {
-            log.error("读取三维源码指针失败，projectId={}", request.getProjectId(), exception);
-            throw new ServiceException("当前源码版本不可读取，请检查存储状态");
+            log.error(
+                    Messages.get("log.consumer.previz.controller.previz_project_controller.3", request.getProjectId()),
+                    exception);
+            throw new ServiceException(Messages.get("error.consumer.previz.controller.previz_project_controller.10"));
         }
     }
 }

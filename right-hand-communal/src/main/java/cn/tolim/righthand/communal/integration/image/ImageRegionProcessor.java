@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.integration.image;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -35,7 +36,8 @@ public final class ImageRegionProcessor {
                 || column >= columns
                 || width < columns
                 || height < rows) {
-            throw new IllegalArgumentException("宫格参数无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.8"));
         }
         int x = (int) ((long) width * column / columns);
         int y = (int) ((long) height * row / rows);
@@ -46,15 +48,19 @@ public final class ImageRegionProcessor {
 
     public static Result cropGrid(byte[] sourceBytes, int rows, int columns, List<Cell> cells) throws IOException {
         if (rows < 1 || rows > 5 || columns < 1 || columns > 5 || rows * columns < 2) {
-            throw new IllegalArgumentException("宫格总数须为 2 到 25");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_region_processor.1"));
         }
         if (cells == null || cells.isEmpty() || cells.size() > rows * columns) {
-            throw new IllegalArgumentException("宫格选区无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.10"));
         }
         BufferedImage source = decode(sourceBytes);
         List<Region> regions = new ArrayList<>(cells.size());
         for (Cell cell : cells) {
-            if (cell == null) throw new IllegalArgumentException("宫格选区无效");
+            if (cell == null)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.10"));
             regions.add(gridRegion(source.getWidth(), source.getHeight(), rows, columns, cell.row(), cell.column()));
         }
         return crop(source, regions);
@@ -65,19 +71,26 @@ public final class ImageRegionProcessor {
     }
 
     private static BufferedImage decode(byte[] sourceBytes) throws IOException {
-        if (sourceBytes == null || sourceBytes.length == 0) throw new IllegalArgumentException("原图为空");
+        if (sourceBytes == null || sourceBytes.length == 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_region_processor.2"));
         ImageIO.setUseCache(false);
         try (ImageInputStream stream = ManagedImageIO.createImageInputStream(new ByteArrayInputStream(sourceBytes))) {
-            if (stream == null) throw new IllegalArgumentException("原图格式无效");
+            if (stream == null)
+                throw new IllegalArgumentException(
+                        Messages.get("error.communal.integration.image.image_region_processor.3"));
             Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
-            if (!readers.hasNext()) throw new IllegalArgumentException("原图格式无效");
+            if (!readers.hasNext())
+                throw new IllegalArgumentException(
+                        Messages.get("error.communal.integration.image.image_region_processor.3"));
             ImageReader reader = readers.next();
             try {
                 reader.setInput(stream);
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width <= 0 || height <= 0 || (long) width * height > MAX_PIXELS) {
-                    throw new IllegalArgumentException("原图尺寸无效");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.media.provider.image_edit_asset_support.11"));
                 }
                 return reader.read(0);
             } finally {
@@ -88,7 +101,8 @@ public final class ImageRegionProcessor {
 
     private static Result crop(BufferedImage source, List<Region> regions) throws IOException {
         if (regions == null || regions.isEmpty() || regions.size() > MAX_OUTPUTS) {
-            throw new IllegalArgumentException("切图参数无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.image.image_region_processor.4"));
         }
         List<Output> outputs = new ArrayList<>(regions.size());
         for (Region region : regions) {
@@ -99,7 +113,8 @@ public final class ImageRegionProcessor {
                     || region.height() <= 0
                     || (long) region.x() + region.width() > source.getWidth()
                     || (long) region.y() + region.height() > source.getHeight()) {
-                throw new IllegalArgumentException("裁切区域越界");
+                throw new IllegalArgumentException(
+                        Messages.get("error.communal.integration.image.image_region_processor.5"));
             }
             BufferedImage output = new BufferedImage(
                     region.width(),
@@ -122,7 +137,8 @@ public final class ImageRegionProcessor {
                 graphics.dispose();
             }
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            if (!ManagedImageIO.write(output, "png", bytes)) throw new IOException("PNG 编码器不可用");
+            if (!ManagedImageIO.write(output, "png", bytes))
+                throw new IOException(Messages.get("error.communal.integration.image.image_layer_compositor.3"));
             outputs.add(new Output(region, bytes.toByteArray()));
         }
         return new Result(source.getWidth(), source.getHeight(), List.copyOf(outputs));

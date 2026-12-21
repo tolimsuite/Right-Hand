@@ -20,6 +20,7 @@ import cn.tolim.righthand.application.core.media.service.IMediaGenerationService
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
 import cn.tolim.righthand.consumer.canvas.controller.CanvasConversationController;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.math.BigDecimal;
@@ -77,7 +78,7 @@ public class CanvasConversationService {
 
     public void requireScope(Long sessionId, Long workspaceId, Long userId) {
         if (!Objects.equals(number(session(sessionId, userId).get("workspace_id")), workspaceId))
-            throw new ServiceException("会话与工作区不一致");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.1"));
     }
 
     public Map<String, Object> list(Long workspaceId, Long userId) {
@@ -127,15 +128,19 @@ public class CanvasConversationService {
                         || !Objects.equals(existing.get("model_code"), input.getModelCode())
                         || !Objects.equals(existing.get("refs_json"), refs)
                         || money(existing.get("chat_authorized")).compareTo(nonnegative(input.getAuthorizedCredits()))
-                                != 0) throw new ServiceException("请求标识已用于不同内容");
+                                != 0)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.23"));
                 return view(input.getSessionId(), userId);
             }
-            if (active(input.getSessionId())) throw new ServiceException("请先完成当前计划");
+            if (active(input.getSessionId()))
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.2"));
             String prompt = chatPrompt(input.getPrompt(), input.getReferences(), session, userId);
             BillingQuoteVO quoted =
                     textQuote(session, userId, input.getModelCode(), prompt, history(input.getSessionId()));
             BigDecimal cap = nonnegative(input.getAuthorizedCredits());
-            if (amount(quoted).compareTo(cap) > 0) throw new ServiceException("对话报价已变化，请重新授权");
+            if (amount(quoted).compareTo(cap) > 0)
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.3"));
             GeneratedKeyHolder key = new GeneratedKeyHolder();
             jdbc.update(
                     connection -> {
@@ -188,7 +193,7 @@ public class CanvasConversationService {
                     string(turn.get("chat_input")),
                     history(input.getSessionId())));
             if (quote.compareTo(nonnegative(input.getAuthorizedCredits())) > 0)
-                throw new ServiceException("对话报价已变化，请重新授权");
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.3"));
             jdbc.update(
                     "UPDATE right_hand_canvas_agent_turn SET chat_quote=?,chat_authorized=?,status='CHAT_SUBMITTING',error_message=NULL WHERE id=?",
                     quote,
@@ -205,7 +210,8 @@ public class CanvasConversationService {
             requireEditable(session, userId);
             Map<String, Object> turn = latest(input.getSessionId());
             requireStatus(turn, "PLAN_READY");
-            if (number(turn.get("plan_version")) != input.getPlanVersion()) throw new ServiceException("方案版本已变化");
+            if (number(turn.get("plan_version")) != input.getPlanVersion())
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.4"));
             BillingQuoteVO quote = textQuote(session, userId, input.getModelCode(), input.getPrompt(), List.of());
             jdbc.update(
                     "UPDATE right_hand_canvas_agent_turn SET plan_prompt=?,plan_model=?,plan_quote=?,plan_version=plan_version+1 WHERE id=?",
@@ -222,7 +228,7 @@ public class CanvasConversationService {
         requireEditable(session, userId);
         Map<String, Object> turn = latest(sessionId);
         if (!List.of("PLAN_READY", "PAUSED", "AWAITING_STEP").contains(turn.get("status")))
-            throw new ServiceException("当前没有待确认的计划");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.5"));
         validateReferences(turn, session, userId);
         return quoteView(
                 textQuote(session, userId, string(turn.get("plan_model")), string(turn.get("plan_prompt")), List.of()));
@@ -241,14 +247,16 @@ public class CanvasConversationService {
                     && money(turn.get("budget_cap")).compareTo(nonnegative(input.getBudgetCap())) == 0)
                 return view(input.getSessionId(), userId);
             if (!List.of("PLAN_READY", "PAUSED").contains(turn.get("status")))
-                throw new ServiceException("当前计划状态已变化，请刷新");
-            if (number(turn.get("plan_version")) != input.getPlanVersion()) throw new ServiceException("方案版本已变化");
-            if (!List.of("MANUAL", "AUTO").contains(input.getMode())) throw new ServiceException("执行模式无效");
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.6"));
+            if (number(turn.get("plan_version")) != input.getPlanVersion())
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.4"));
+            if (!List.of("MANUAL", "AUTO").contains(input.getMode()))
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.7"));
             BigDecimal quote = amount(textQuote(
                     session, userId, string(turn.get("plan_model")), string(turn.get("plan_prompt")), List.of()));
             if (quote.compareTo(nonnegative(input.getQuotedCredits())) != 0
                     || quote.compareTo(nonnegative(input.getBudgetCap())) > 0)
-                throw new ServiceException("任务报价已变化，请重新确认");
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.8"));
             validateReferences(turn, session, userId);
             jdbc.update(
                     "UPDATE right_hand_canvas_agent_turn SET mode=?,budget_cap=?,plan_quote=?,error_message=NULL,status='AWAITING_STEP' WHERE id=?",
@@ -272,10 +280,12 @@ public class CanvasConversationService {
                     && money(turn.get("plan_quote")).compareTo(nonnegative(input.getQuotedCredits())) == 0)
                 return view(input.getSessionId(), userId);
             requireStatus(turn, "AWAITING_STEP");
-            if (number(turn.get("plan_version")) != input.getPlanVersion()) throw new ServiceException("方案版本已变化");
-            if (!"MANUAL".equals(turn.get("mode"))) throw new ServiceException("当前不是手动生成模式");
+            if (number(turn.get("plan_version")) != input.getPlanVersion())
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.4"));
+            if (!"MANUAL".equals(turn.get("mode")))
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.9"));
             if (money(turn.get("plan_quote")).compareTo(nonnegative(input.getQuotedCredits())) != 0)
-                throw new ServiceException("任务报价已变化，请重新确认");
+                throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.8"));
             startAction(session, turn, userId);
             return view(input.getSessionId(), userId);
         });
@@ -287,12 +297,14 @@ public class CanvasConversationService {
             try {
                 refresh(sessionId, userId);
             } catch (RuntimeException error) {
-                log.debug("取消前任务状态检查失败 sessionId={}", sessionId, error);
+                log.debug(Messages.get("log.consumer.canvas.service.canvas_conversation_service.1", sessionId), error);
             }
             Map<String, Object> turn = latest(sessionId);
             if (turn.isEmpty() || "DONE".equals(turn.get("status")) || "CANCELLED".equals(turn.get("status")))
                 return view(sessionId, userId);
-            if ("PAUSED_RESULT".equals(turn.get("status"))) throw new ServiceException("生成已完成，结果写回待恢复，不能取消已结算任务");
+            if ("PAUSED_RESULT".equals(turn.get("status")))
+                throw new ServiceException(
+                        Messages.get("error.consumer.canvas.service.canvas_conversation_service.10"));
             Object taskId = List.of("CHAT_RUNNING", "ACTION_RUNNING", "CHAT_SUBMITTING", "ACTION_SUBMITTING")
                             .contains(turn.get("status"))
                     ? turn.get("action_task_id") == null ? turn.get("chat_task_id") : turn.get("action_task_id")
@@ -318,7 +330,10 @@ public class CanvasConversationService {
             try {
                 refresh(number(row.get("session_id")), number(row.get("user_id")));
             } catch (RuntimeException error) {
-                log.warn("画布对话恢复失败 sessionId={}", row.get("session_id"), error);
+                log.warn(
+                        Messages.get(
+                                "log.consumer.canvas.service.canvas_conversation_service.2", row.get("session_id")),
+                        error);
             }
         }
     }
@@ -422,7 +437,7 @@ public class CanvasConversationService {
             jdbc.update(
                     "UPDATE right_hand_canvas_agent_turn SET status='PAUSED',error_message='报价或预算已变化' WHERE id=?",
                     turn.get("id"));
-            throw new ServiceException("报价或预算已变化，请重新确认");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.11"));
         }
         jdbc.update(
                 "UPDATE right_hand_canvas_agent_turn SET status='ACTION_SUBMITTING' WHERE id=? AND status='AWAITING_STEP'",
@@ -495,7 +510,7 @@ public class CanvasConversationService {
             String prompt,
             List<GenerationRequests.Message> history) {
         if (model == null || model.isBlank() || prompt == null || prompt.isBlank())
-            throw new ServiceException("模型与内容不能为空");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.12"));
         MediaTextGenerateRequest mediaRequest = new MediaTextGenerateRequest();
         mediaRequest.setModelName(model);
         mediaRequest.setProjectId(number(session.get("project_id")));
@@ -512,7 +527,10 @@ public class CanvasConversationService {
         PreparedMediaBillingInput prepared = quotePreparer.prepareTextBilling(mediaRequest);
         BillingCalcResult calculated = quoteCalculator.calculate(prepared.modelConfig(), prepared.billingInput());
         if (calculated == null || !calculated.isMatched())
-            throw new ServiceException(calculated == null ? "计费规则缺失" : calculated.getErrorMessage());
+            throw new ServiceException(
+                    calculated == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : calculated.getErrorMessage());
         return quoteAssembler.single("MEDIA_TEXT", prepared.modelConfig(), calculated, 1);
     }
 
@@ -555,10 +573,13 @@ public class CanvasConversationService {
             List<CanvasConversationController.Reference> refs,
             Map<String, Object> session,
             Long userId) {
-        if (prompt == null || prompt.isBlank()) throw new ServiceException("消息不能为空");
+        if (prompt == null || prompt.isBlank())
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.13"));
         StringBuilder text = new StringBuilder(CHAT_PREFIX).append(prompt.trim());
         if (refs != null && !refs.isEmpty()) {
-            if (refs.size() > 10) throw new ServiceException("引用节点过多");
+            if (refs.size() > 10)
+                throw new ServiceException(
+                        Messages.get("error.consumer.canvas.service.canvas_conversation_service.14"));
             for (CanvasConversationController.Reference ref : refs) {
                 CanvasObject object = reference(ref.getObjectId(), ref.getExpectedVersion(), session, userId);
                 JSONObject data = JSON.parseObject(object.getContentJson());
@@ -568,7 +589,9 @@ public class CanvasConversationService {
                     JSONObject studioData = data.getJSONObject("metadata").getJSONObject("studioData");
                     if (studioData != null) content = studioData.getString("documentContent");
                 }
-                if (content == null || content.isBlank()) throw new ServiceException("首期对话仅支持引用有内容的文本节点");
+                if (content == null || content.isBlank())
+                    throw new ServiceException(
+                            Messages.get("error.consumer.canvas.service.canvas_conversation_service.15"));
                 text.append("\n参考节点 ")
                         .append(ref.getObjectId())
                         .append("：")
@@ -588,7 +611,7 @@ public class CanvasConversationService {
         requireEditable(session, userId);
         CanvasObject object = canvasMapper.selectCanvasObject(number(session.get("workspace_id")), id);
         if (object == null || object.getDeleted() != 0 || !Objects.equals(object.getObjectVersion(), version))
-            throw new ServiceException("来源节点版本已变化，请重新引用");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.16"));
         return object;
     }
 
@@ -657,7 +680,8 @@ public class CanvasConversationService {
                 "SELECT s.*,w.project_id FROM right_hand_canvas_agent_session s JOIN right_hand_canvas_workspace w ON w.id=s.workspace_id WHERE s.id=? AND s.user_id=?",
                 sessionId,
                 userId);
-        if (rows.isEmpty()) throw new ServiceException("对话不存在或无权访问");
+        if (rows.isEmpty())
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.17"));
         access.requireWorkspace(number(rows.get(0).get("workspace_id")), userId, "OWNER", "EDITOR", "VIEWER");
         return rows.get(0);
     }
@@ -689,11 +713,13 @@ public class CanvasConversationService {
     }
 
     private static void requireStatus(Map<String, Object> turn, String expected) {
-        if (turn.isEmpty() || !expected.equals(turn.get("status"))) throw new ServiceException("当前计划状态已变化，请刷新");
+        if (turn.isEmpty() || !expected.equals(turn.get("status")))
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.6"));
     }
 
     private static BigDecimal amount(BillingQuoteVO quote) {
-        if (quote == null || quote.getPreHoldAmount() == null) throw new ServiceException("模型当前无法提供权威报价");
+        if (quote == null || quote.getPreHoldAmount() == null)
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.18"));
         return quote.getPreHoldAmount();
     }
 
@@ -702,7 +728,8 @@ public class CanvasConversationService {
     }
 
     private static BigDecimal nonnegative(BigDecimal value) {
-        if (value == null || value.signum() < 0) throw new ServiceException("积分授权无效");
+        if (value == null || value.signum() < 0)
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.19"));
         return value;
     }
 
@@ -727,7 +754,9 @@ public class CanvasConversationService {
     private <T> T locked(Long sessionId, Supplier<T> action) {
         RLock lock = redisson.getLock("canvas:conversation:" + sessionId);
         try {
-            if (!lock.tryLock(3, 60, TimeUnit.SECONDS)) throw new ServiceException("对话正在处理上一项操作");
+            if (!lock.tryLock(3, 60, TimeUnit.SECONDS))
+                throw new ServiceException(
+                        Messages.get("error.consumer.canvas.service.canvas_conversation_service.20"));
             try {
                 return action.get();
             } finally {
@@ -735,7 +764,7 @@ public class CanvasConversationService {
             }
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("对话操作已中断");
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.21"));
         }
     }
 }

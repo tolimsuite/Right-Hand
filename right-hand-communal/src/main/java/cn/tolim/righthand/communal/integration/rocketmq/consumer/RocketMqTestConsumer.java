@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.rocketmq.consumer;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.rocketmq.config.properties.RocketMqProperties;
 import cn.tolim.righthand.communal.integration.rocketmq.exception.MqException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -48,7 +49,8 @@ public class RocketMqTestConsumer {
                 if (!msgs.isEmpty()) {
                     MessageExt msg = msgs.get(0);
                     String body = new String(msg.getBody(), StandardCharsets.UTF_8);
-                    log.info("测试消费成功: msgId={}", msg.getMsgId());
+                    log.info(Messages.get(
+                            "log.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.1", msg.getMsgId()));
                     result.set(body);
                     latch.countDown();
                 }
@@ -56,24 +58,28 @@ public class RocketMqTestConsumer {
             });
 
             consumer.start();
-            log.info("测试消费者已启动: topic={}", topic);
+            log.info(Messages.get("log.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.2", topic));
 
             latch.await(10, TimeUnit.SECONDS);
 
             if (result.get() == null) {
-                log.warn("测试消费超时: topic={}", topic);
+                log.warn(Messages.get("log.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.3", topic));
             }
             return result.get();
         } catch (Exception e) {
-            log.error("测试消费失败: {}", e.getMessage(), e);
-            throw new MqException("消费测试失败: " + e.getMessage());
+            log.error(
+                    Messages.get(
+                            "log.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.4", e.getMessage()),
+                    e);
+            throw new MqException(
+                    Messages.get("error.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.1"));
         }
     }
 
     public void close() {
         if (consumer != null) {
             consumer.shutdown();
-            log.info("测试消费者已关闭");
+            log.info(Messages.get("log.communal.integration.rocketmq.consumer.rocket_mq_test_consumer.5"));
         }
     }
 }

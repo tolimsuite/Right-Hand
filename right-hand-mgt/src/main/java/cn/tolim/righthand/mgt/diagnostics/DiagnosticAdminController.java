@@ -19,84 +19,85 @@ public class DiagnosticAdminController {
 
     @GetMapping("/settings")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:view')")
-    @Operation(summary = "读取采集配置与经过签名验证的官方配置")
+    @Operation(summary = "Reads collection configuration and signature-verified official configuration")
     public AjaxResult settings() {
         return AjaxResult.success(service.view());
     }
 
     @PutMapping("/settings")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:manage')")
-    @Operation(summary = "修改采集开关与 AES 密钥")
+    @Operation(summary = "Modifies the collection switch and AES key")
     public AjaxResult settings(@RequestBody JSONObject body) {
         return AjaxResult.success(service.save(body));
     }
 
     @PostMapping("/key")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:manage')")
-    @Operation(summary = "安全生成并保存 AES 密钥")
+    @Operation(summary = "Securely generates and saves an AES key")
     public AjaxResult key() {
         return AjaxResult.success(service.generateKey());
     }
 
     @GetMapping("/events")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:view')")
-    @Operation(summary = "分页读取错误索引，不返回诊断正文")
+    @Operation(summary = "Reads the error index with pagination without returning diagnostic details")
     public AjaxResult events(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) {
         return AjaxResult.success(service.page(page, size));
     }
 
     @GetMapping("/events/{id}")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:view')")
-    @Operation(summary = "读取指定错误完整诊断 JSON")
+    @Operation(summary = "Reads the full diagnostic JSON for the specified error")
     public AjaxResult event(@PathVariable String id) {
         return AjaxResult.success(service.detail(id));
     }
 
     @PostMapping("/applications")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:manage')")
-    @Operation(summary = "以服务端实际出口 IP 提交人工白名单申请")
+    @Operation(summary = "Submits a manual whitelist request using the server's actual outbound IP")
     public AjaxResult apply(@RequestBody JSONObject body) {
         return AjaxResult.success(service.apply(body));
     }
 
     @GetMapping("/applications/status")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:view')")
-    @Operation(summary = "查询本实例白名单申请状态")
+    @Operation(summary = "Query the whitelist request status for this instance")
     public AjaxResult application(@RequestParam(defaultValue = "true") boolean force) {
         return AjaxResult.success(service.access(force));
     }
 
     @GetMapping("/access")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:view')")
-    @Operation(summary = "核对当前服务端实际出口授权")
+    @Operation(summary = "Verifies the current server's actual egress authorization")
     public AjaxResult access(@RequestParam(defaultValue = "true") boolean force) {
         return AjaxResult.success(service.access(force));
     }
 
     @PostMapping("/support-verifications")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:manage')")
-    @Operation(summary = "加密提交可选服务器资料进行连接验证")
+    @Operation(summary = "Encrypts and submits optional server details for connection validation")
     public AjaxResult verify(@RequestBody JSONObject body) {
         return AjaxResult.success(service.verify(body));
     }
 
     @GetMapping("/support-verifications/status")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:manage')")
-    @Operation(summary = "查询当前连接验证结果")
+    @Operation(summary = "Queries the verification result of the current connection")
     public AjaxResult verification() {
         return AjaxResult.success(service.verification());
     }
 
     @PostMapping("/reports")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:send')")
-    @Operation(summary = "原子提交异步发送任务，同一错误不重复发送")
+    @Operation(summary = "Atomically submits the asynchronous send task; the same error is not sent repeatedly")
     public AjaxResult send(@RequestBody JSONObject body) {
         return AjaxResult.success(service.send(body));
     }
 
     @PostMapping("/reports/{id}/retry")
     @PreAuthorize("@ss.hasPermi('right-hand:diagnostics:send')")
-    @Operation(summary = "手动查询未知报告，或以首次保存密文重试未确认发送")
+    @Operation(
+            summary = "Manually query an unknown report, or retry an unconfirmed send using the first saved ciphertext")
     public AjaxResult retry(@PathVariable String id) {
         service.retry(id);
         return AjaxResult.success();

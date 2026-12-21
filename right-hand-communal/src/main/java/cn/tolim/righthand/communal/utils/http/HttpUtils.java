@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.utils.http;
 
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.utils.StringUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,20 +52,20 @@ public class HttpUtils {
                 result.append(line);
             }
         } catch (ConnectException e) {
-            log.error("调用HttpUtils.sendGet ConnectException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.1", url), e);
         } catch (SocketTimeoutException e) {
-            log.error("调用HttpUtils.sendGet SocketTimeoutException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.2", url), e);
         } catch (IOException e) {
-            log.error("调用HttpUtils.sendGet IOException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.3", url), e);
         } catch (Exception e) {
-            log.error("调用HttpsUtil.sendGet Exception, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.4", url), e);
         } finally {
             try {
                 if (in != null) {
                     in.close();
                 }
             } catch (Exception ex) {
-                log.error("调用in.close Exception, url={}", url, ex);
+                log.error(Messages.get("log.communal.utils.http.http_utils.5", url), ex);
             }
         }
         return result.toString();
@@ -97,13 +98,13 @@ public class HttpUtils {
                 result.append(line);
             }
         } catch (ConnectException e) {
-            log.error("调用HttpUtils.sendPost ConnectException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.6", url), e);
         } catch (SocketTimeoutException e) {
-            log.error("调用HttpUtils.sendPost SocketTimeoutException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.7", url), e);
         } catch (IOException e) {
-            log.error("调用HttpUtils.sendPost IOException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.8", url), e);
         } catch (Exception e) {
-            log.error("调用HttpsUtil.sendPost Exception, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.9", url), e);
         } finally {
             try {
                 if (out != null) {
@@ -113,7 +114,7 @@ public class HttpUtils {
                     in.close();
                 }
             } catch (IOException ex) {
-                log.error("调用in.close Exception, url={}", url, ex);
+                log.error(Messages.get("log.communal.utils.http.http_utils.5", url), ex);
             }
         }
         return result.toString();
@@ -153,13 +154,13 @@ public class HttpUtils {
             conn.disconnect();
             br.close();
         } catch (ConnectException e) {
-            log.error("调用HttpUtils.sendSSLPost ConnectException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.10", url), e);
         } catch (SocketTimeoutException e) {
-            log.error("调用HttpUtils.sendSSLPost SocketTimeoutException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.11", url), e);
         } catch (IOException e) {
-            log.error("调用HttpUtils.sendSSLPost IOException, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.12", url), e);
         } catch (Exception e) {
-            log.error("调用HttpsUtil.sendSSLPost Exception, url={}", url, e);
+            log.error(Messages.get("log.communal.utils.http.http_utils.13", url), e);
         }
         return result.toString();
     }

@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.config.test.ConfigConnectivityTester;
 import cn.tolim.righthand.communal.config.test.ConfigTestRequest;
 import cn.tolim.righthand.communal.config.test.ConfigTestResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,21 +83,22 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
         try {
             Long modelId = extractModelId(request);
             if (modelId == null) {
-                return ConfigTestResult.fail("缺少模型参数");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.1"));
             }
             RightHandAiModel model = modelService.selectRightHandAiModelById(modelId);
             if (model == null) {
-                log.error("AI 模型探活失败: 模型不存在, modelId={}", modelId);
-                return ConfigTestResult.fail("模型不存在");
+                log.error(Messages.get("log.mgt.config.test.ai_model_connectivity_tester.1", modelId));
+                return ConfigTestResult.fail(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             if (model.getProviderId() == null) {
-                log.error("AI 模型探活失败: 模型未绑定服务商, modelId={}", modelId);
-                return ConfigTestResult.fail("模型未绑定服务商");
+                log.error(Messages.get("log.mgt.config.test.ai_model_connectivity_tester.2", modelId));
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.2"));
             }
             RightHandAiProvider provider = providerService.selectRightHandAiProviderById(model.getProviderId());
             if (provider == null) {
-                log.error("AI 模型探活失败: 服务商不存在, providerId={}", model.getProviderId());
-                return ConfigTestResult.fail("服务商不存在");
+                log.error(Messages.get("log.mgt.config.test.ai_model_connectivity_tester.3", model.getProviderId()));
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.3"));
             }
             if ("image".equals(model.getModelType()) || "video".equals(model.getModelType())) {
                 return adminMediaModelTest.execute(modelId, model.getModelType(), request.getPayload());
@@ -104,13 +106,13 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
             String capability = request.getPayload().get("capabilityCode") instanceof String value ? value : null;
             AiModelConfigVo config = modelConfigurations.selectForAdminTest(modelId, capability);
             if (config == null || StrUtil.isBlank(config.getBaseUrl()) || StrUtil.isBlank(config.getApiKey())) {
-                return ConfigTestResult.fail("模型调用地址或密钥未配置");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.admin_media_model_test.1"));
             }
             if ("text".equals(model.getModelType())) {
                 return testTextGeneration(config);
             }
             if (config.getOfficialRelayCredentialId() != null) {
-                return ConfigTestResult.fail("当前中转模型没有可用的测试方式");
+                return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.4"));
             }
             provider = BeanUtil.copyProperties(provider, RightHandAiProvider.class);
             provider.setBaseUrl(config.getBaseUrl());
@@ -132,7 +134,9 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
             }
             return toTestResult(probeResult, providerCode);
         } catch (Exception e) {
-            log.warn("AI 模型测试失败, failureType={}", e.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.mgt.config.test.ai_model_connectivity_tester.4",
+                    e.getClass().getSimpleName()));
             return buildFail("测试执行失败", e);
         }
     }
@@ -141,7 +145,8 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
         var candidates = textClients.stream()
                 .filter(client -> client.supportsProtocol(config.getProtocol()))
                 .toList();
-        if (candidates.size() != 1) return ConfigTestResult.fail("模型调用协议缺失或不唯一");
+        if (candidates.size() != 1)
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.5"));
         var client = cn.tolim.righthand.application.core.media.security.ConfidentialTextProviderClient.wrap(
                 candidates.get(0));
         MediaTextGenerateRequest request = new MediaTextGenerateRequest();
@@ -166,14 +171,24 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
             result = client.chatSync(config, request);
         } catch (RuntimeException failure) {
             if (config.getOfficialRelayCredentialId() == null) throw failure;
-            return relayTextFailure(config, safeTextFailure(config, failure.getMessage(), "上游文本测试失败"));
+            return relayTextFailure(
+                    config,
+                    safeTextFailure(
+                            config,
+                            failure.getMessage(),
+                            Messages.get("error.mgt.config.test.ai_model_connectivity_tester.6")));
         }
         if (result == null || StrUtil.isBlank(result.getDirectText())) {
             String reason = result == null ? null : result.getSubmissionErrorMessage();
-            return relayTextFailure(config, safeTextFailure(config, reason, "上游未返回有效文本"));
+            return relayTextFailure(
+                    config,
+                    safeTextFailure(
+                            config, reason, Messages.get("error.mgt.config.test.ai_model_connectivity_tester.7")));
         }
         if (relay != null) relay.recordCapabilityTest(config, null);
-        ConfigTestResult success = ConfigTestResult.ok("实际生成成功", OfficialRelayService.effectiveProviderCode(config));
+        ConfigTestResult success = ConfigTestResult.ok(
+                Messages.get("message.mgt.config.test.ai_model_connectivity_tester.1"),
+                OfficialRelayService.effectiveProviderCode(config));
         if (config.getOfficialRelayCredentialId() != null) success.setDetails(relayTextRoute(config));
         String output = result.getDirectText().replace(config.getApiKey(), "[凭据已隐藏]");
         success.setOutputText(output.substring(0, Math.min(4000, output.length())));
@@ -182,7 +197,11 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
 
     private static String safeTextFailure(AiModelConfigVo config, String reason, String fallback) {
         return cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                StrUtil.nullToEmpty(reason).replace(config.getApiKey(), "[凭据已隐藏]"), fallback);
+                StrUtil.nullToEmpty(reason)
+                        .replace(
+                                config.getApiKey(),
+                                Messages.get("error.mgt.config.test.ai_model_connectivity_tester.8")),
+                fallback);
     }
 
     private ConfigTestResult relayTextFailure(AiModelConfigVo config, String reason) {
@@ -213,7 +232,10 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
             result.setDetails(probeResult.getDetail());
             return result;
         }
-        ConfigTestResult result = ConfigTestResult.fail(probeResult == null ? "测试失败" : probeResult.getMessage());
+        ConfigTestResult result = ConfigTestResult.fail(
+                probeResult == null
+                        ? Messages.get("error.mgt.config.test.ai_model_connectivity_tester.9")
+                        : probeResult.getMessage());
         if (probeResult != null) {
             result.setDetails(probeResult.getDetail());
         }

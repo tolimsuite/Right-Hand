@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.integration.rocketmq.config.properties.Rocket
 import cn.tolim.righthand.communal.integration.rocketmq.consumer.RocketMqTestConsumer;
 import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.Map;
 import java.util.UUID;
@@ -55,7 +56,8 @@ public class RocketMqConfigController {
         try {
             sendResult = mqTemplateFactory.send(TEST_TOPIC, "test", testKey, testBody);
         } catch (Exception e) {
-            return AjaxResult.error("发送失败: " + e.getMessage());
+            return AjaxResult.error(Messages.get(
+                    "message.communal.integration.rocketmq.controller.rocket_mq_config_controller.4", e.getMessage()));
         }
 
         RocketMqTestConsumer testConsumer = new RocketMqTestConsumer(mqProperties);
@@ -63,14 +65,19 @@ public class RocketMqConfigController {
             String consumedBody = testConsumer.consumeOne(TEST_TOPIC);
 
             if (consumedBody != null && consumedBody.contains(testKey)) {
-                return AjaxResult.success("连接正常 - 发送并消费成功，messageId: " + sendResult.getMessageId());
+                return AjaxResult.success(Messages.get(
+                        "message.communal.integration.rocketmq.controller.rocket_mq_config_controller.1",
+                        sendResult.getMessageId()));
             }
             if (consumedBody != null) {
-                return AjaxResult.success(
-                        "发送成功(messageId: " + sendResult.getMessageId() + ")，消费到其他消息: " + consumedBody);
+                return AjaxResult.success(Messages.get(
+                        "message.communal.integration.rocketmq.controller.rocket_mq_config_controller.2",
+                        sendResult.getMessageId(),
+                        consumedBody));
             }
-            return AjaxResult.success(
-                    "发送成功(messageId: " + sendResult.getMessageId() + ")，但消费超时未收到消息（可能Topic不存在或消费者Group尚未初始化）");
+            return AjaxResult.success(Messages.get(
+                    "message.communal.integration.rocketmq.controller.rocket_mq_config_controller.3",
+                    sendResult.getMessageId()));
         } finally {
             testConsumer.close();
         }

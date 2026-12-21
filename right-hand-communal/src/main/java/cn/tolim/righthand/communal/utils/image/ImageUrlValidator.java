@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.utils.image;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
@@ -87,7 +88,7 @@ public final class ImageUrlValidator {
             }
             return false;
         } catch (UnknownHostException e) {
-            log.info("图片URL host DNS 解析失败: {}", host);
+            log.info(Messages.get("log.communal.utils.image.image_url_validator.1", host));
             return true;
         }
     }
@@ -146,7 +147,7 @@ public final class ImageUrlValidator {
         try {
             URL realUrl = new URL(url.trim());
             if (isPrivateOrMetadataHost(realUrl.getHost())) {
-                probe.ioError = new IOException("DNS 解析到私有地址");
+                probe.ioError = new IOException(Messages.get("error.communal.utils.image.image_url_validator.1"));
                 return probe;
             }
             conn = (HttpURLConnection) realUrl.openConnection();
@@ -201,18 +202,19 @@ public final class ImageUrlValidator {
 
     private static ImageUrlValidationResult classifyIoError(Throwable e) {
         if (e instanceof SocketTimeoutException) {
-            log.info("图片URL校验超时: {}", e.getMessage());
+            log.info(Messages.get("log.communal.utils.image.image_url_validator.2", e.getMessage()));
             return ImageUrlValidationResult.fail(ImageUrlValidationCode.TIMEOUT);
         }
         if (e instanceof MalformedURLException) {
-            log.info("图片URL校验URL非法: {}", e.getMessage());
+            log.info(Messages.get("log.communal.utils.image.image_url_validator.3", e.getMessage()));
             return ImageUrlValidationResult.fail(ImageUrlValidationCode.INVALID_URL);
         }
         if (e instanceof IOException) {
-            log.info("图片URL校验连接失败: {}", e.getMessage());
+            log.info(Messages.get("log.communal.utils.image.image_url_validator.4", e.getMessage()));
             return ImageUrlValidationResult.fail(ImageUrlValidationCode.CONNECT_FAILED);
         }
-        log.info("图片URL校验未知异常: type={}, msg={}", e.getClass().getSimpleName(), e.getMessage());
+        log.info(Messages.get(
+                "log.communal.utils.image.image_url_validator.5", e.getClass().getSimpleName(), e.getMessage()));
         return ImageUrlValidationResult.fail(ImageUrlValidationCode.UNKNOWN);
     }
 
@@ -255,7 +257,7 @@ public final class ImageUrlValidator {
                 Thread.currentThread().interrupt();
                 results.add(ImageUrlValidationResult.fail(ImageUrlValidationCode.UNKNOWN));
             } catch (java.util.concurrent.ExecutionException ee) {
-                log.info("批量图片URL校验异常: {}", ee.getMessage());
+                log.info(Messages.get("log.communal.utils.image.image_url_validator.6", ee.getMessage()));
                 results.add(ImageUrlValidationResult.fail(ImageUrlValidationCode.UNKNOWN));
             }
         }

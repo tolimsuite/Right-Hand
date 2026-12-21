@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.integration.core.utils.StringUtils;
 import cn.tolim.righthand.communal.integration.encrypt.core.EncryptContext;
 import cn.tolim.righthand.communal.integration.encrypt.enumd.AlgorithmType;
 import cn.tolim.righthand.communal.integration.encrypt.enumd.EncodeType;
+import cn.tolim.righthand.support.i18n.Messages;
 
 public class Sm2Encryptor extends AbstractEncryptor {
 
@@ -18,7 +19,8 @@ public class Sm2Encryptor extends AbstractEncryptor {
         String privateKey = context.getPrivateKey();
         String publicKey = context.getPublicKey();
         if (StringUtils.isAnyEmpty(privateKey, publicKey)) {
-            throw new IllegalArgumentException("SM2公私钥均需要提供，公钥加密，私钥解密。");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.encrypt.core.encryptor.sm2_encryptor.1"));
         }
         this.sm2 = SmUtil.sm2(Base64.decode(privateKey), Base64.decode(publicKey));
     }

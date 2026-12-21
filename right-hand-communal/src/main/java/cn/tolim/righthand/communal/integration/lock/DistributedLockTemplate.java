@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.integration.lock;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -24,7 +25,8 @@ public class DistributedLockTemplate {
 
     public <T> T tryExecute(String bizKey, long ttl, TimeUnit unit, Supplier<T> action) {
         if (bizKey == null || bizKey.isEmpty()) {
-            throw new IllegalArgumentException("bizKey 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.communal.integration.lock.distributed_lock_template.1"));
         }
         String lockKey = KEY_PREFIX + bizKey;
         String token = UUID.randomUUID().toString();
@@ -38,10 +40,10 @@ public class DistributedLockTemplate {
             try {
                 Long released = stringRedisTemplate.execute(UNLOCK_SCRIPT, Collections.singletonList(lockKey), token);
                 if (released == null || released == 0L) {
-                    log.warn("分布式锁释放时已非当前持有者, lockKey={}, token={}", lockKey, token);
+                    log.warn(Messages.get("log.communal.integration.lock.distributed_lock_template.1", lockKey, token));
                 }
             } catch (Exception e) {
-                log.error("分布式锁释放异常, lockKey={}", lockKey, e);
+                log.error(Messages.get("log.communal.integration.lock.distributed_lock_template.2", lockKey), e);
             }
         }
     }
@@ -51,7 +53,11 @@ public class DistributedLockTemplate {
         String token = UUID.randomUUID().toString();
         Boolean acquired = stringRedisTemplate.opsForValue().setIfAbsent(lockKey, token, ttl, unit);
         if (acquired == null || !acquired) {
-            throw new RuntimeException(failMessage != null ? failMessage : "系统繁忙");
+            throw new RuntimeException(
+                    failMessage != null
+                            ? failMessage
+                            : Messages.get(
+                                    "error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
         try {
             return action.get();
@@ -59,7 +65,7 @@ public class DistributedLockTemplate {
             try {
                 stringRedisTemplate.execute(UNLOCK_SCRIPT, Collections.singletonList(lockKey), token);
             } catch (Exception ignore) {
-                log.warn("分布式锁释放异常, lockKey={}", lockKey);
+                log.warn(Messages.get("log.communal.integration.lock.distributed_lock_template.2", lockKey));
             }
         }
     }

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.consumer.director.controller;
 
 import cn.tolim.righthand.application.core.director.DirectorException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class DirectorErrorAdvice {
     @ExceptionHandler(DirectorException.class)
     public ResponseEntity<AjaxResult> business(DirectorException error) {
-        log.info("虚拟相机请求拒绝 code={} status={}", error.getErrorCode(), error.getStatus());
+        log.info(Messages.get(
+                "log.consumer.director.controller.director_error_advice.1", error.getErrorCode(), error.getStatus()));
         AjaxResult result = new AjaxResult(
                 error.getStatus(),
                 error.getMessage(),
@@ -56,7 +58,12 @@ public class DirectorErrorAdvice {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<AjaxResult> unavailable(Exception error) {
-        log.error("虚拟相机依赖异常 type={}", error.getClass().getSimpleName());
-        return business(new DirectorException("DEPENDENCY_UNAVAILABLE", 503, "服务暂不可用"));
+        log.error(Messages.get(
+                "log.consumer.director.controller.director_error_advice.2",
+                error.getClass().getSimpleName()));
+        return business(new DirectorException(
+                "DEPENDENCY_UNAVAILABLE",
+                503,
+                Messages.get("error.consumer.director.controller.director_error_advice.1")));
     }
 }

@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.integration.encrypt.core.EncryptorManager;
 import cn.tolim.righthand.communal.integration.encrypt.enumd.AlgorithmType;
 import cn.tolim.righthand.communal.integration.encrypt.enumd.EncodeType;
 import cn.tolim.righthand.communal.integration.encrypt.properties.EncryptorProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.lang.reflect.Field;
 import java.sql.Statement;
 import java.util.*;
@@ -66,7 +67,7 @@ public class MybatisDecryptInterceptor implements Interceptor {
                 field.set(sourceObject, this.decryptField(String.valueOf(field.get(sourceObject)), field));
             }
         } catch (Exception e) {
-            log.error("处理解密字段时出错", e);
+            log.error(Messages.get("log.communal.integration.encrypt.interceptor.mybatis_decrypt_interceptor.1"), e);
         }
     }
 

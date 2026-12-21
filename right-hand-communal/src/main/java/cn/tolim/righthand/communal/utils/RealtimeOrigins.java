@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.utils;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -11,11 +12,13 @@ public final class RealtimeOrigins {
     public static Set<String> parse(String value) {
         Set<String> origins = new LinkedHashSet<>();
         if (value == null || value.isBlank()) return origins;
-        if (value.length() > 16384) throw new IllegalArgumentException("允许连接的网站地址过长");
+        if (value.length() > 16384)
+            throw new IllegalArgumentException(Messages.get("error.communal.utils.realtime_origins.1"));
         for (String entry : value.split("[,\\r\\n]+")) {
             if (entry.isBlank()) continue;
             origins.add(normalize(entry.trim()));
-            if (origins.size() > 100) throw new IllegalArgumentException("允许连接的网站最多配置100个");
+            if (origins.size() > 100)
+                throw new IllegalArgumentException(Messages.get("error.communal.utils.realtime_origins.2"));
         }
         return origins;
     }
@@ -38,7 +41,7 @@ public final class RealtimeOrigins {
             if (port == (scheme.equals("https") ? 443 : 80)) port = -1;
             return scheme + "://" + uri.getHost().toLowerCase(Locale.ROOT) + (port < 0 ? "" : ":" + port);
         } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("请填写完整的网站来源（协议、域名及可选端口），不要包含路径、账号、通配符或查询参数");
+            throw new IllegalArgumentException(Messages.get("error.communal.utils.realtime_origins.3"));
         }
     }
 }

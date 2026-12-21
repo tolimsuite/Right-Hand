@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.skill.service.ISkillAdminService;
 import cn.tolim.righthand.application.core.skill.service.ISkillPackageAdminService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -45,8 +46,9 @@ public class RuntimeCreatorController {
     public AjaxResult ownSkills(@Valid @RequestBody(required = false) SkillAdminRequests.PageRequest request) {
         SkillAdminRequests.PageRequest source = request == null ? new SkillAdminRequests.PageRequest() : request;
         if (source.getStatus() != null && !Set.of("0", "1").contains(source.getStatus()))
-            throw new ServiceException("Skill 状态无效");
-        if (source.getKeyword() != null && source.getKeyword().length() > 100) throw new ServiceException("搜索词过长");
+            throw new ServiceException(Messages.get("error.consumer.runtime.runtime_creator_controller.1"));
+        if (source.getKeyword() != null && source.getKeyword().length() > 100)
+            throw new ServiceException(Messages.get("error.consumer.runtime.runtime_creator_controller.2"));
         int pageNum = source.getPageNum() == null ? 1 : source.getPageNum();
         int pageSize = source.getPageSize() == null ? 20 : source.getPageSize();
         Page<RightHandSkill> page = skills.selectPage(
@@ -171,7 +173,8 @@ public class RuntimeCreatorController {
     @PostMapping("/skill/draft/publish")
     public AjaxResult publishSkill(@Valid @RequestBody SkillPackageAdminRequests.DraftPublishRequest request) {
         RightHandSkillDraft draft = skillDrafts.selectById(request.getDraftId());
-        if (draft == null) throw new ServiceException("Skill 草稿不存在");
+        if (draft == null)
+            throw new ServiceException(Messages.get("error.consumer.runtime.runtime_creator_controller.3"));
         requireOwnedSkill(draft.getSkillId());
         return AjaxResult.success(
                 skillPackages.publish(request, SecurityUtils.getUserId(), SecurityUtils.getUsername()));
@@ -225,7 +228,9 @@ public class RuntimeCreatorController {
     @PostMapping("/agent/draft/publish")
     public AjaxResult publishAgent(@Valid @RequestBody LegacyRuntimeAgentRequests.Publish request) {
         RightHandRuntimeAgentDraft draft = agentDrafts.selectById(request.getDraftId());
-        if (draft == null) throw new ServiceException("Agent 草稿不存在");
+        if (draft == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.6"));
         requireOwnedAgent(draft.getAgentId());
         return AjaxResult.success(agents.publish(request, SecurityUtils.getUserId(), SecurityUtils.getUsername()));
     }
@@ -253,13 +258,13 @@ public class RuntimeCreatorController {
         if (skill == null
                 || !"USER".equals(skill.getOwnerType())
                 || !Objects.equals(skill.getOwnerUserId(), SecurityUtils.getUserId()))
-            throw new ServiceException("Skill 不存在或无权编辑");
+            throw new ServiceException(Messages.get("error.consumer.runtime.runtime_creator_controller.4"));
     }
 
     private RightHandRuntimeAgent requireOwnedAgent(Long id) {
         RightHandRuntimeAgent agent = agents.requireAgent(id);
         if (!"USER".equals(agent.getOwnerType()) || !Objects.equals(agent.getOwnerUserId(), SecurityUtils.getUserId()))
-            throw new ServiceException("Agent 不存在或无权编辑");
+            throw new ServiceException(Messages.get("error.consumer.runtime.runtime_creator_controller.5"));
         return agent;
     }
 }

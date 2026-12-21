@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.config.test.ConfigConnectivityTester;
 import cn.tolim.righthand.communal.config.test.ConfigTestRequest;
 import cn.tolim.righthand.communal.config.test.ConfigTestResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.aliyun.oss.ClientBuilderConfiguration;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
@@ -67,14 +68,17 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
                 case "qiniu" -> testQiniu(payload);
                 case "local" -> testLocal(payload);
                 case "oss" -> testOss(payload);
-                default -> ConfigTestResult.fail("存储模式不支持");
+                default ->
+                    ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.1"));
             };
         } catch (Exception e) {
-            log.error(
-                    "对象存储测试异常: uploadMode={}, exception={}",
+            log.error(Messages.get(
+                    "log.mgt.config.test.tester.oss_connectivity_tester.1",
                     uploadMode,
+                    e.getClass().getSimpleName()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.2"),
                     e.getClass().getSimpleName());
-            return failWithDetails("对象存储测试失败", e.getClass().getSimpleName());
         }
     }
 
@@ -86,16 +90,16 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         String resourceDomain = resourceDomain(payload);
 
         if (StrUtil.hasBlank(accessKeyId, accessKeySecret)) {
-            return ConfigTestResult.fail("OSS 凭证不可用，请检查 AccessKey ID 和 AccessKey Secret");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.3"));
         }
         if (StrUtil.isBlank(bucketName)) {
-            return ConfigTestResult.fail("请填写 OSS 存储桶名称");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.4"));
         }
         if (!isOfficialOssEndpoint(endpoint)) {
-            return ConfigTestResult.fail("OSS Endpoint 无效，请填写存储桶所在地域的官方 Endpoint");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.5"));
         }
         if (!isHttpDomain(resourceDomain)) {
-            return ConfigTestResult.fail("资源访问地址格式错误，请填写协议和域名");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.6"));
         }
 
         String objectKey = buildProbeKey(TesterPayloads.str(payload, "prefix"));
@@ -124,13 +128,13 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         String resourceDomain = resourceDomain(payload);
 
         if (StrUtil.hasBlank(secretId, secretKey)) {
-            return ConfigTestResult.fail("COS 凭证不可用，请检查 SecretId 和 SecretKey");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.7"));
         }
         if (StrUtil.hasBlank(region, bucketName)) {
-            return ConfigTestResult.fail("请填写 COS 地域和存储桶名称");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.8"));
         }
         if (!isHttpDomain(resourceDomain)) {
-            return ConfigTestResult.fail("资源访问地址格式错误，请填写协议和域名");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.6"));
         }
 
         String objectKey = buildProbeKey(TesterPayloads.str(payload, "cosPrefix"));
@@ -162,7 +166,12 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try {
             upload.run();
         } catch (RuntimeException e) {
-            ConfigTestResult result = cloudFailure(provider, "upload", "上传", probeId, e);
+            ConfigTestResult result = cloudFailure(
+                    provider,
+                    "upload",
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.9"),
+                    probeId,
+                    e);
             if (!(e instanceof OSSException) && !(e instanceof CosServiceException)) {
                 return appendCleanupFailure(result, cleanupProbe(provider, probeId, delete));
             }
@@ -173,11 +182,16 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try (InputStream input = download.get()) {
             if (!Arrays.equals(PROBE_BYTES, input.readNBytes(PROBE_FILE_SIZE + 1))) {
                 readFailure = failWithDetails(
-                        provider + " 读取失败，探测文件内容校验不一致",
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.10", provider),
                         "stage=download; probe=" + probeId + "; error=content_mismatch");
             }
         } catch (IOException | RuntimeException e) {
-            readFailure = cloudFailure(provider, "download", "读取", probeId, e);
+            readFailure = cloudFailure(
+                    provider,
+                    "download",
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.11"),
+                    probeId,
+                    e);
         }
 
         ConfigTestResult cleanupFailure = cleanupProbe(provider, probeId, delete);
@@ -185,10 +199,13 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
             return appendCleanupFailure(readFailure, cleanupFailure);
         }
         if (cleanupFailure != null) {
-            cleanupFailure.setMessage(provider + " 上传与读取通过，探测文件清理失败，请检查删除权限");
+            cleanupFailure.setMessage(
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.12", provider));
             return cleanupFailure;
         }
-        ConfigTestResult result = ConfigTestResult.ok(provider + " 上传、读取和清理通过", provider.toLowerCase(Locale.ROOT));
+        ConfigTestResult result = ConfigTestResult.ok(
+                Messages.get("message.mgt.config.test.tester.oss_connectivity_tester.1", provider),
+                provider.toLowerCase(Locale.ROOT));
         result.setDetails("write=ok; read=ok; delete=ok");
         return result;
     }
@@ -198,13 +215,19 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
             delete.run();
             return null;
         } catch (RuntimeException e) {
-            return cloudFailure(provider, "cleanup", "清理", probeId, e);
+            return cloudFailure(
+                    provider,
+                    "cleanup",
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.13"),
+                    probeId,
+                    e);
         }
     }
 
     private ConfigTestResult appendCleanupFailure(ConfigTestResult failure, ConfigTestResult cleanupFailure) {
         if (cleanupFailure != null) {
-            failure.setMessage(failure.getMessage() + "；探测文件清理也失败");
+            failure.setMessage(
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.14", failure.getMessage()));
             failure.setDetails(failure.getDetails() + "\n" + cleanupFailure.getDetails());
         }
         return failure;
@@ -231,17 +254,14 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
             case "AccessDenied", "Forbidden" -> "请检查当前存储路径的" + action + "权限";
             default -> "请检查存储配置、" + action + "权限或网络";
         };
-        log.warn(
-                "对象存储探测失败, provider={}, stage={}, probe={}, code={}, requestId={}",
-                provider,
-                stage,
-                probeId,
-                code,
-                requestId);
+        log.warn(Messages.get(
+                "log.mgt.config.test.tester.oss_connectivity_tester.2", provider, stage, probeId, code, requestId));
         String details = "stage=" + stage + "; probe=" + probeId + "; code=" + code + "; requestId=" + requestId
                 + (status == null ? "" : "; status=" + status)
                 + "; exception=" + error.getClass().getSimpleName();
-        return failWithDetails(provider + " " + action + "失败，" + hint, details);
+        return failWithDetails(
+                Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.15", provider, action, hint),
+                details);
     }
 
     private String safeDiagnostic(String value) {
@@ -256,10 +276,10 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         String resourceDomain = resourceDomain(payload);
 
         if (StrUtil.hasBlank(accessKey, secretKey, bucketName, resourceDomain)) {
-            return ConfigTestResult.fail("请填写完整七牛配置");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.16"));
         }
         if (!isHttpDomain(resourceDomain)) {
-            return ConfigTestResult.fail("访问域名格式错误");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.17"));
         }
 
         String objectKey = buildProbeKey(prefix);
@@ -275,22 +295,28 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try {
             uploadResponse = uploadManager.put(PROBE_BYTES, objectKey, auth.uploadToken(bucketName));
             if (!uploadResponse.isOK()) {
-                return failWithDetails("七牛写入测试失败", details + "; status=" + uploadResponse.statusCode);
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.18"),
+                        details + "; status=" + uploadResponse.statusCode);
             }
             uploaded = true;
             bucketManager.stat(bucketName, objectKey);
             deleteResponse = bucketManager.delete(bucketName, objectKey);
             if (!deleteResponse.isOK()) {
-                return failWithDetails("七牛删除测试失败", details + "; status=" + deleteResponse.statusCode);
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.19"),
+                        details + "; status=" + deleteResponse.statusCode);
             }
             uploaded = false;
             return success("qiniu", details);
         } catch (Exception e) {
-            log.error(
-                    "七牛云读写测试失败: bucketName={}, exception={}",
+            log.error(Messages.get(
+                    "log.mgt.config.test.tester.oss_connectivity_tester.3",
                     bucketName,
-                    e.getClass().getSimpleName());
-            return failWithDetails("七牛读写测试失败", details + "; " + e.getClass().getSimpleName());
+                    e.getClass().getSimpleName()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.20"),
+                    details + "; " + e.getClass().getSimpleName());
         } finally {
             closeQiniuResponse(uploadResponse);
             closeQiniuResponse(deleteResponse);
@@ -303,17 +329,17 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
     private ConfigTestResult testLocal(Map<String, Object> payload) {
         String resourceDomain = resourceDomain(payload);
         if (StrUtil.isBlank(resourceDomain)) {
-            return ConfigTestResult.fail("请填写资源访问地址");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.21"));
         }
         if (!isHttpDomain(resourceDomain)) {
-            return ConfigTestResult.fail("访问域名格式错误");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.17"));
         }
         if (StrUtil.isNotBlank(resourceDomain) && domainPathEndsWith(resourceDomain, LOCAL_PROFILE_PATH)) {
-            return ConfigTestResult.fail("本地域名不要加/profile");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.22"));
         }
 
         if (StrUtil.isBlank(RightHandAppConfig.getProfile())) {
-            return ConfigTestResult.fail("本地目录未配置");
+            return ConfigTestResult.fail(Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.23"));
         }
         String uploadPath = RightHandAppConfig.getUploadPath();
         String publicPrefix = StrUtil.isBlank(resourceDomain)
@@ -326,26 +352,36 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try {
             File folder = new File(uploadPath, PROBE_DIRECTORY);
             if (!folder.exists() && !folder.mkdirs()) {
-                return failWithDetails("本地目录不可写", details + "; mkdirs=false");
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.24"),
+                        details + "; mkdirs=false");
             }
             probeFile = new File(folder, IdUtil.fastSimpleUUID() + ".tmp");
             try (FileOutputStream outputStream = new FileOutputStream(probeFile)) {
                 outputStream.write(PROBE_BYTES);
             }
             if (Files.size(probeFile.toPath()) != PROBE_FILE_SIZE) {
-                return failWithDetails("本地写入校验失败", details + "; size=false");
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.25"),
+                        details + "; size=false");
             }
             String probeUrl = publicPrefix + "/upload/" + PROBE_DIRECTORY + "/" + probeFile.getName();
             if (!canReadLocalProbe(probeUrl)) {
-                return failWithDetails("资源访问地址无法读取上传文件，请检查协议、端口和转发配置", details + "; publicRead=failed");
+                return failWithDetails(
+                        Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.26"),
+                        details + "; publicRead=failed");
             }
             Files.delete(probeFile.toPath());
             probeFile = null;
             return success("local", details);
         } catch (Exception e) {
-            log.error(
-                    "本地存储测试失败: path={}, exception={}", uploadPath, e.getClass().getSimpleName());
-            return failWithDetails("本地目录不可写", details + "; " + e.getClass().getSimpleName());
+            log.error(Messages.get(
+                    "log.mgt.config.test.tester.oss_connectivity_tester.4",
+                    uploadPath,
+                    e.getClass().getSimpleName()));
+            return failWithDetails(
+                    Messages.get("error.mgt.config.test.tester.oss_connectivity_tester.24"),
+                    details + "; " + e.getClass().getSimpleName());
         } finally {
             deleteLocalProbe(probeFile);
         }
@@ -363,7 +399,9 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
                 return Arrays.equals(PROBE_BYTES, input.readNBytes(PROBE_FILE_SIZE + 1));
             }
         } catch (Exception e) {
-            log.info("本地资源访问探测失败: exception={}", e.getClass().getSimpleName());
+            log.info(Messages.get(
+                    "log.mgt.config.test.tester.oss_connectivity_tester.5",
+                    e.getClass().getSimpleName()));
             return false;
         } finally {
             if (connection != null) connection.disconnect();
@@ -426,7 +464,8 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
     }
 
     private ConfigTestResult success(String provider, String details) {
-        ConfigTestResult result = ConfigTestResult.ok("读写删除测试通过", provider);
+        ConfigTestResult result =
+                ConfigTestResult.ok(Messages.get("message.mgt.config.test.tester.oss_connectivity_tester.2"), provider);
         result.setDetails(details + "; write=ok; stat=ok; delete=ok");
         return result;
     }
@@ -436,7 +475,7 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try {
             response = bucketManager.delete(bucketName, objectKey);
         } catch (Exception e) {
-            log.warn("七牛探测文件清理失败: bucketName={}, objectKey={}", bucketName, objectKey);
+            log.warn(Messages.get("log.mgt.config.test.tester.oss_connectivity_tester.6", bucketName, objectKey));
         } finally {
             closeQiniuResponse(response);
         }
@@ -455,7 +494,7 @@ public class OssConnectivityTester implements ConfigConnectivityTester {
         try {
             Files.deleteIfExists(file.toPath());
         } catch (Exception e) {
-            log.warn("本地探测文件清理失败: path={}", file.getAbsolutePath());
+            log.warn(Messages.get("log.mgt.config.test.tester.oss_connectivity_tester.7", file.getAbsolutePath()));
         }
     }
 

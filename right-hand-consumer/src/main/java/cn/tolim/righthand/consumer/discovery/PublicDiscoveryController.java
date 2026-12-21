@@ -19,13 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/public/discovery")
 @RequiredArgsConstructor
-@Tag(name = "公开发现内容", description = "无需登录的发现瀑布流和详情接口")
+@Tag(
+        name = "Public Discover content",
+        description = "Discover masonry feed and detail endpoints that do not require login")
 public class PublicDiscoveryController {
     private final IDiscoveryMediaBusinessService discoveryMediaBusinessService;
 
     @Anonymous
     @PostMapping("/page")
-    @Operation(summary = "分页查询公开发现内容", description = "无需登录，返回已审核通过且已启用的公开内容，不区分发布来源；分页字段位于响应顶层")
+    @Operation(
+            summary = "Paginates publicly discoverable content",
+            description =
+                    "No login required; returns approved and enabled public content regardless of publication source; pagination fields are at the top level of the response")
     public AjaxResult page(@Valid @RequestBody(required = false) DiscoveryPageRequest request) {
         DiscoveryPageResult<DiscoveryPublicVO> page = discoveryMediaBusinessService.pagePublic(request);
         AjaxResult result = AjaxResult.success();
@@ -36,7 +41,9 @@ public class PublicDiscoveryController {
 
     @Anonymous
     @PostMapping("/detail")
-    @Operation(summary = "查询公开发现内容详情", description = "不返回用户编号、审核原因、审核人员或预留提示词")
+    @Operation(
+            summary = "Queries public discovery content details",
+            description = "Does not return user IDs, moderation reasons, reviewers, or reserved prompts")
     public AjaxResult detail(@Valid @RequestBody DiscoveryDetailRequest request) {
         return AjaxResult.success(discoveryMediaBusinessService.getPublic(request.getId()));
     }

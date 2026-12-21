@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.rps.vo.RpsFormVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -55,11 +56,11 @@ public class RpsController extends BaseController {
             RpsAssetVO vo = rpsBusinessService.createAsset(request, userId);
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -75,11 +76,11 @@ public class RpsController extends BaseController {
             }
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -90,11 +91,11 @@ public class RpsController extends BaseController {
             List<RpsAssetVO> list = rpsBusinessService.queryAssetList(request, userId);
             return success(list);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -105,11 +106,11 @@ public class RpsController extends BaseController {
             RpsAssetVO vo = rpsBusinessService.updateMainAsset(request, userId);
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -120,31 +121,31 @@ public class RpsController extends BaseController {
             RpsFormVO vo = rpsBusinessService.updateFormAsset(request, userId);
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
     @PostMapping("/delete")
     public AjaxResult delete(@Valid @RequestBody(required = false) RpsDeleteRequest request) {
         if (Objects.isNull(request) || !request.hasAnyId()) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         if (Objects.nonNull(request.getFormId()) && request.isBatchMode()) {
-            return error("参数冲突");
+            return error(Messages.get("message.consumer.rps.rps_controller.2"));
         }
         int rawCount = request.rawIdCount();
         if (rawCount > MAX_ASSET_DELETE_BATCH) {
-            return error("批量过多");
+            return error(Messages.get("message.consumer.rps.rps_controller.3"));
         }
         Long userId = SecurityUtils.getUserId();
         try {
             if (!request.isBatchMode()) {
                 rpsBusinessService.deleteAsset(request, userId);
-                return success("删除成功");
+                return success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"));
             }
             List<Long> effective = request.effectiveIds();
             int dropped = rawCount - effective.size();
@@ -152,22 +153,22 @@ public class RpsController extends BaseController {
             appendDroppedFailures(result, dropped);
             return success(result);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
     @PostMapping("/form/use")
     public AjaxResult useForm(@Valid @RequestBody(required = false) RpsFormImageUseRequest request) {
         if (Objects.isNull(request) || !request.hasAnyId()) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         int rawCount = request.rawIdCount();
         if (rawCount > MAX_FORM_USE_BATCH) {
-            return error("批量过多");
+            return error(Messages.get("message.consumer.rps.rps_controller.3"));
         }
         Long userId = SecurityUtils.getUserId();
         try {
@@ -177,22 +178,22 @@ public class RpsController extends BaseController {
             appendDroppedFailures(result, dropped);
             return success(result);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
     @PostMapping("/form/unuse")
     public AjaxResult unuseForm(@Valid @RequestBody(required = false) RpsFormImageUseRequest request) {
         if (Objects.isNull(request) || !request.hasAnyId()) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         int rawCount = request.rawIdCount();
         if (rawCount > MAX_FORM_USE_BATCH) {
-            return error("批量过多");
+            return error(Messages.get("message.consumer.rps.rps_controller.3"));
         }
         Long userId = SecurityUtils.getUserId();
         try {
@@ -203,17 +204,17 @@ public class RpsController extends BaseController {
             appendDroppedFailures(result, dropped);
             return success(result);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
     private void appendDroppedFailures(BatchOperationResultVO result, int dropped) {
         for (int i = 0; i < dropped; i++) {
-            result.addFailure(null, "参数缺失");
+            result.addFailure(null, Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         result.summarize();
     }
@@ -224,11 +225,11 @@ public class RpsController extends BaseController {
         try {
             return success(rpsFormImageBusinessService.createImage(request, userId));
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -237,13 +238,13 @@ public class RpsController extends BaseController {
         Long userId = SecurityUtils.getUserId();
         try {
             rpsFormImageBusinessService.deleteImage(request.getImageId(), userId);
-            return success("删除成功");
+            return success(Messages.get("message.consumer.asset.controller.user_comic_asset_controller.3"));
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -254,11 +255,11 @@ public class RpsController extends BaseController {
             List<RpsFormVO> list = rpsBusinessService.queryFormList(request, userId);
             return success(list);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -269,11 +270,11 @@ public class RpsController extends BaseController {
             RpsFormImageDetailVO vo = rpsFormImageBusinessService.updateImage(request, userId);
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -284,11 +285,11 @@ public class RpsController extends BaseController {
             List<RpsFormImageDetailVO> list = rpsFormImageBusinessService.queryImageList(request, userId);
             return success(list);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
@@ -298,22 +299,22 @@ public class RpsController extends BaseController {
         try {
             return success(rpsFormImageBusinessService.upscaleImage(request, userId));
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 
     @PostMapping("/form-image/scene/split")
     public AjaxResult sceneSplit(@Valid @RequestBody(required = false) RpsSceneFormImageSplitRequest request) {
         if (Objects.isNull(request) || request.effectiveSourceIds().isEmpty()) {
-            return error("参数缺失");
+            return error(Messages.get("message.consumer.rps.rps_controller.1"));
         }
         int rawCount = request.rawIdCount();
         if (rawCount > MAX_SCENE_SPLIT_BATCH) {
-            return error("批量过多");
+            return error(Messages.get("message.consumer.rps.rps_controller.3"));
         }
         Long userId = SecurityUtils.getUserId();
         try {
@@ -323,17 +324,20 @@ public class RpsController extends BaseController {
                     rpsFormImageBusinessService.splitSceneImageBatch(request.getProjectId(), effective, userId);
             if (dropped > 0 && Objects.nonNull(vo.getSummary())) {
                 for (int i = 0; i < dropped; i++) {
-                    vo.getSummary().addFailure(null, "参数缺失");
+                    vo.getSummary()
+                            .addFailure(
+                                    null,
+                                    Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
                 }
                 vo.getSummary().summarize();
             }
             return success(vo);
         } catch (ServiceException e) {
-            logger.error("RPS接口业务拒绝: {}", e.getMessage());
+            logger.error(Messages.get("log.consumer.rps.rps_controller.1", e.getMessage()));
             return error(e.getMessage());
         } catch (RuntimeException e) {
-            logger.error("RPS接口处理异常", e);
-            return error("操作失败");
+            logger.error(Messages.get("log.consumer.rps.rps_controller.2"), e);
+            return error(Messages.get("message.consumer.rps.asset_extract_controller.1"));
         }
     }
 }

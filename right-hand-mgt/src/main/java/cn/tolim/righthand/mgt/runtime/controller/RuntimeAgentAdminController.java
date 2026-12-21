@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.enums.BusinessType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.validation.Valid;
@@ -29,7 +30,9 @@ public class RuntimeAgentAdminController {
     @ModelAttribute
     public void requireAssistantFamily(
             @RequestHeader(value = RuntimeAgentRequests.ADMIN_FAMILY_HEADER, required = false) String family) {
-        if (!RuntimeAgentRequests.ASSISTANT_LOOP.equals(family)) throw new ServiceException("Agent协议不匹配", 409);
+        if (!RuntimeAgentRequests.ASSISTANT_LOOP.equals(family))
+            throw new ServiceException(
+                    Messages.get("error.mgt.runtime.controller.runtime_agent_admin_controller.1"), 409);
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:assistant:agent:query')")

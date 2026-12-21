@@ -1,6 +1,7 @@
 package cn.tolim.righthand.consumer.previz.controller;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.io.IOException;
 import org.springframework.http.ResponseEntity;
@@ -57,7 +58,8 @@ public class PrevizAssetErrors {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<AjaxResult> parameters(IllegalArgumentException failure) {
-        return ResponseEntity.badRequest().body(AjaxResult.error(400, "资产上传或读取参数无效"));
+        return ResponseEntity.badRequest()
+                .body(AjaxResult.error(400, Messages.get("message.consumer.previz.controller.previz_asset_errors.1")));
     }
 
     @ExceptionHandler({
@@ -65,12 +67,15 @@ public class PrevizAssetErrors {
         org.springframework.http.converter.HttpMessageNotReadableException.class
     })
     public ResponseEntity<AjaxResult> malformed(Exception failure) {
-        return ResponseEntity.badRequest().body(AjaxResult.error(400, "资产请求格式或字段范围无效"));
+        return ResponseEntity.badRequest()
+                .body(AjaxResult.error(400, Messages.get("message.consumer.previz.controller.previz_asset_errors.2")));
     }
 
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<AjaxResult> permission(ServiceException failure) {
         int status = Integer.valueOf(401).equals(failure.getCode()) ? 401 : 403;
-        return ResponseEntity.status(status).body(AjaxResult.error(status, "未登录或没有该项目的资产访问权限"));
+        return ResponseEntity.status(status)
+                .body(AjaxResult.error(
+                        status, Messages.get("message.consumer.previz.controller.previz_asset_errors.3")));
     }
 }

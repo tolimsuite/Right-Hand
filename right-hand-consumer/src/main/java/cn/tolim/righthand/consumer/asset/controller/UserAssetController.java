@@ -20,13 +20,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequestMapping("/api/user/asset")
-@Tag(name = "C端官方素材")
+@Tag(name = "Consumer-facing official assets")
 public class UserAssetController extends BaseController {
     @Resource
     private IUserAssetBusinessService userAssetBusinessService;
 
     @PostMapping("/official/query")
-    @Operation(summary = "查询官方素材", description = "支持类型、名称与风格分类筛选；推荐风格优先并稳定排序")
+    @Operation(
+            summary = "Queries official assets",
+            description =
+                    "Supports filtering by type, name, and style category; recommended styles come first with stable sorting")
     public AjaxResult officialQuery(@RequestBody(required = false) OfficialAssetQueryRequest request) {
         List<RightHandComicAsset> list = userAssetBusinessService.queryOfficialAssetList(request);
         return success(list.stream().map(this::convertToOfficialVO).toList());
@@ -47,7 +50,10 @@ public class UserAssetController extends BaseController {
 
     @PostMapping("/style/category/list")
     @Anonymous
-    @Operation(summary = "查询风格分类", description = "返回稳定code与中文label，首项all为虚拟全部分类")
+    @Operation(
+            summary = "Query style categories",
+            description =
+                    "Returns a stable code and Chinese label; the first entry, all, is a virtual category representing all categories")
     public AjaxResult styleCategoryList() {
         return success(userAssetBusinessService.listStyleCategoryOptions());
     }

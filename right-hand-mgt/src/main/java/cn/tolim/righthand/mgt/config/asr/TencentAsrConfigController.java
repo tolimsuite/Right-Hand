@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.compose.service.TencentAsrAdminConfig
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.enums.BusinessType;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class TencentAsrConfigController extends BaseController {
     @PostMapping("/config")
     public AjaxResult saveConfig(@RequestBody TencentAsrConfigUpdateCommand request) {
         configService.save(request);
-        return AjaxResult.success("保存成功");
+        return AjaxResult.success(Messages.get("message.consumer.projectgenconfig.project_gen_config_controller.1"));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand-config:right-hand-config:edit')")

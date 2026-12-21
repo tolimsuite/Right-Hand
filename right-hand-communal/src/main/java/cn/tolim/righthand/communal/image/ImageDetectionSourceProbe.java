@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.image;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.ClientConfig;
 import com.qcloud.cos.auth.BasicCOSCredentials;
@@ -57,7 +58,10 @@ public class ImageDetectionSourceProbe {
         } catch (ImageDetectionException e) {
             throw e;
         } catch (Exception e) {
-            throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "原图读取失败", 0);
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.INVALID_IMAGE,
+                    Messages.get("error.communal.image.image_detection_source_probe.1"),
+                    0);
         } finally {
             client.shutdown();
         }
@@ -91,7 +95,10 @@ public class ImageDetectionSourceProbe {
         } catch (ImageDetectionException e) {
             throw e;
         } catch (Exception e) {
-            throw new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "原图读取失败", 0);
+            throw new ImageDetectionException(
+                    ImageDetectionException.Code.INVALID_IMAGE,
+                    Messages.get("error.communal.image.image_detection_source_probe.1"),
+                    0);
         } finally {
             if (connection != null) connection.disconnect();
         }
@@ -168,7 +175,10 @@ public class ImageDetectionSourceProbe {
     }
 
     private ImageDetectionException invalid() {
-        return new ImageDetectionException(ImageDetectionException.Code.INVALID_IMAGE, "图片地址不可用", 0);
+        return new ImageDetectionException(
+                ImageDetectionException.Code.INVALID_IMAGE,
+                Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.4"),
+                0);
     }
 
     private record ImageMeta(int width, int height, int bytes, String format) {}

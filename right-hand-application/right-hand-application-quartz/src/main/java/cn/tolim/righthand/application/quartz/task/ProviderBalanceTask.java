@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.quartz.task;
 
 import cn.tolim.righthand.application.core.providerbalance.service.ProviderBalanceService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -24,7 +25,7 @@ public class ProviderBalanceTask {
             if (!acquired) return;
             providerBalanceService.tick();
         } catch (Exception ex) {
-            log.error("供应商余额监控任务执行失败", ex);
+            log.error(Messages.get("log.application_quartz.task.provider_balance_task.1"), ex);
         } finally {
             if (acquired && lock.isHeldByCurrentThread()) lock.unlock();
         }

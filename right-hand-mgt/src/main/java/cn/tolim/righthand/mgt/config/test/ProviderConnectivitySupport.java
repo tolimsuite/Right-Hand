@@ -6,6 +6,7 @@ import cn.hutool.http.HttpResponse;
 import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.model.probe.impl.ProbeHttpResponse;
 import cn.tolim.righthand.application.core.model.probe.impl.ProbeHttpSupport;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
@@ -16,8 +17,10 @@ final class ProviderConnectivitySupport {
 
     static ProbeResult checkBaseUrl(String baseUrl, String providerTag) {
         if (StrUtil.isBlank(baseUrl)) {
-            log.error("退化探活失败: baseUrl 为空, provider={}", providerTag);
-            return ProbeResult.fail("未配置网关地址", "baseUrl 为空");
+            log.error(Messages.get("log.mgt.config.test.provider_connectivity_support.1", providerTag));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.1"),
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.2"));
         }
         try (HttpResponse response = HttpRequest.get(baseUrl.trim())
                 .setConnectionTimeout(ProbeHttpSupport.CONNECT_TIMEOUT_MS)
@@ -26,8 +29,10 @@ final class ProviderConnectivitySupport {
             ProbeHttpResponse snapshot =
                     new ProbeHttpResponse(response.getStatus(), response.body(), response.header("Content-Type"));
             if (ProbeHttpSupport.isHttpSuccess(snapshot)) {
-                ProbeResult result = ProbeResult.ok("仅网关可达");
-                result.setDetail("未验证密钥或模型");
+                ProbeResult result = ProbeResult.ok(Messages.get(
+                        "message.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
+                result.setDetail(
+                        Messages.get("error.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
                 return result;
             }
             if (ProbeHttpSupport.isHttpRedirect(snapshot)) {
@@ -35,18 +40,23 @@ final class ProviderConnectivitySupport {
             }
             ProbeResult commonFailure = ProbeHttpSupport.classifyCommonFailure(snapshot);
             if (Objects.nonNull(commonFailure)) {
-                log.error("退化探活响应异常, provider={}, status={}", providerTag, response.getStatus());
+                log.error(Messages.get(
+                        "log.mgt.config.test.provider_connectivity_support.2", providerTag, response.getStatus()));
                 return commonFailure;
             }
             if (ProbeHttpSupport.isReadOnlyRouteUnavailable(snapshot)) {
-                log.info("网关根路径未开放探测接口, provider={}, status={}", providerTag, response.getStatus());
+                log.info(Messages.get(
+                        "log.mgt.config.test.provider_connectivity_support.3", providerTag, response.getStatus()));
                 return ProbeHttpSupport.gatewayOnlyForUnavailableReadOnlyRoute();
             }
-            log.error("退化探活响应异常, provider={}, status={}", providerTag, response.getStatus());
+            log.error(Messages.get(
+                    "log.mgt.config.test.provider_connectivity_support.2", providerTag, response.getStatus()));
             return ProbeHttpSupport.unexpected(snapshot);
         } catch (Exception e) {
-            log.error("退化探活网关不可达, provider={}, err={}", providerTag, e.getMessage());
-            return ProbeResult.fail("网关连接失败", e.getClass().getSimpleName() + ": " + e.getMessage());
+            log.error(Messages.get("log.mgt.config.test.provider_connectivity_support.4", providerTag, e.getMessage()));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.4"),
+                    e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 }

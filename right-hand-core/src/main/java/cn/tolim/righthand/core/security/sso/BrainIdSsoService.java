@@ -8,6 +8,7 @@ import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.core.web.service.LoginUserFactory;
 import cn.tolim.righthand.support.enums.UserStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -76,10 +77,10 @@ public class BrainIdSsoService {
 
     public String completeLogin(String code, String state, HttpServletRequest request) {
         if (state == null || state.isBlank() || !redisCache.deleteObject(STATE_KEY_PREFIX + state)) {
-            throw new ServiceException("BrainID 登录状态已失效，请重新登录");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.1"));
         }
         if (code == null || code.isBlank()) {
-            throw new ServiceException("缺少 BrainID 授权码，请重新登录");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.2"));
         }
 
         OidcEndpoints endpoints = resolveEndpoints();
@@ -87,7 +88,7 @@ public class BrainIdSsoService {
         JsonNode tokenResponse = exchangeCode(endpoints.tokenEndpoint(), code, redirectUri);
         String accessToken = text(tokenResponse, "access_token");
         if (accessToken.isBlank()) {
-            throw new ServiceException("BrainID 未返回有效登录凭证");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.3"));
         }
 
         JsonNode userInfo = fetchUserInfo(endpoints.userinfoEndpoint(), accessToken);
@@ -97,7 +98,7 @@ public class BrainIdSsoService {
             username = firstText(fallbackClaims, "preferred_username", "username");
         }
         if (username.isBlank()) {
-            throw new ServiceException("BrainID 用户信息缺少用户名");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.4"));
         }
 
         String userType = firstText(userInfo, "user_type", "usertype");
@@ -107,13 +108,13 @@ public class BrainIdSsoService {
 
         SysUser user = userService.selectUserByUserName(username);
         if (user == null) {
-            throw new ServiceException("BrainID 用户 " + username + " 尚未在 Right-Hand 分配账号");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.5"));
         }
         if (UserStatus.DELETED.getCode().equals(user.getDelFlag())) {
-            throw new ServiceException("该账号已被删除");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.6"));
         }
         if (UserStatus.DISABLE.getCode().equals(user.getStatus())) {
-            throw new ServiceException("该账号已停用");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.7"));
         }
         user.setUserType(normalizeUserType(userType));
         LoginUser loginUser = (LoginUser) userDetailsService.createLoginUser(user);
@@ -130,7 +131,7 @@ public class BrainIdSsoService {
         if (issuer.isBlank()
                 || properties.getClientId().isBlank()
                 || properties.getClientSecret().isBlank()) {
-            throw new ServiceException("BrainID OIDC 未配置");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.8"));
         }
         String discoveryUri = issuer + "/.well-known/openid-configuration";
         HttpRequest request = HttpRequest.newBuilder(URI.create(discoveryUri))
@@ -142,21 +143,21 @@ public class BrainIdSsoService {
             HttpResponse<String> response =
                     httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new ServiceException("BrainID OIDC 发现失败");
+                throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.9"));
             }
             JsonNode discovery = objectMapper.readTree(response.body());
             String authorizationEndpoint = text(discovery, "authorization_endpoint");
             String tokenEndpoint = text(discovery, "token_endpoint");
             String userinfoEndpoint = text(discovery, "userinfo_endpoint");
             if (authorizationEndpoint.isBlank() || tokenEndpoint.isBlank() || userinfoEndpoint.isBlank()) {
-                throw new ServiceException("BrainID OIDC 发现信息不完整");
+                throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.10"));
             }
             return new OidcEndpoints(authorizationEndpoint, tokenEndpoint, userinfoEndpoint);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("BrainID OIDC 发现被中断");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.11"));
         } catch (IOException e) {
-            throw new ServiceException("BrainID OIDC 发现失败");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.9"));
         }
     }
 
@@ -176,14 +177,14 @@ public class BrainIdSsoService {
             HttpResponse<String> response =
                     httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new ServiceException("BrainID 登录凭证兑换失败");
+                throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.12"));
             }
             return objectMapper.readTree(response.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("BrainID 登录凭证兑换被中断");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.13"));
         } catch (IOException e) {
-            throw new ServiceException("BrainID 登录凭证兑换失败");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.12"));
         }
     }
 
@@ -198,14 +199,14 @@ public class BrainIdSsoService {
             HttpResponse<String> response =
                     httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new ServiceException("BrainID 用户信息获取失败");
+                throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.14"));
             }
             return objectMapper.readTree(response.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("BrainID 用户信息获取被中断");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.15"));
         } catch (IOException e) {
-            throw new ServiceException("BrainID 用户信息获取失败");
+            throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.14"));
         }
     }
 

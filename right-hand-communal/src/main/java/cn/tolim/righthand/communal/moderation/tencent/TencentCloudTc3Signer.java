@@ -1,6 +1,7 @@
 package cn.tolim.righthand.communal.moderation.tencent;
 
 import cn.hutool.core.util.HexUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
@@ -70,7 +71,7 @@ public final class TencentCloudTc3Signer {
             headers.put("X-TC-Region", region);
             return headers;
         } catch (Exception e) {
-            throw new RuntimeException("腾讯云签名计算失败", e);
+            throw new RuntimeException(Messages.get("error.communal.moderation.tencent.tencent_cloud_tc3_signer.1"), e);
         }
     }
 

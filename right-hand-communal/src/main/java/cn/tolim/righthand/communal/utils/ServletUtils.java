@@ -2,6 +2,7 @@ package cn.tolim.righthand.communal.utils;
 
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.core.text.Convert;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -81,7 +82,7 @@ public class ServletUtils {
             response.setCharacterEncoding("utf-8");
             response.getWriter().print(string);
         } catch (IOException e) {
-            log.error("响应内容写入失败", e);
+            log.error(Messages.get("log.communal.utils.servlet_utils.1"), e);
         }
     }
 

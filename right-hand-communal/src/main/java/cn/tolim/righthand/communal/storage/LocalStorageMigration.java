@@ -1,5 +1,6 @@
 package cn.tolim.righthand.communal.storage;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.*;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
@@ -11,22 +12,26 @@ public final class LocalStorageMigration {
     private LocalStorageMigration() {}
 
     public static Path validateRoot(String value) throws IOException {
-        if (value == null || value.isBlank()) throw new IOException("本地数据目录不能为空");
+        if (value == null || value.isBlank())
+            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.1"));
         Path path = Path.of(value).normalize();
-        if (!path.isAbsolute() || path.getParent() == null) throw new IOException("本地数据目录必须是独立的绝对路径");
+        if (!path.isAbsolute() || path.getParent() == null)
+            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.2"));
         for (Path at = path; at != null; at = at.getParent()) {
             if (Files.exists(at, LinkOption.NOFOLLOW_LINKS)) {
                 BasicFileAttributes attributes =
                         Files.readAttributes(at, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-                if (attributes.isSymbolicLink() || attributes.isOther()) throw new IOException("本地数据目录不能经过链接或特殊目录");
+                if (attributes.isSymbolicLink() || attributes.isOther())
+                    throw new IOException(Messages.get("error.communal.storage.local_storage_migration.3"));
             }
         }
         for (String forbidden : List.of("/etc", "/proc", "/sys", "/dev", "/bin", "/sbin", "/usr"))
-            if (path.startsWith(Path.of(forbidden))) throw new IOException("不能使用系统目录保存业务文件");
+            if (path.startsWith(Path.of(forbidden)))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.4"));
         String systemRoot = System.getenv("SystemRoot");
         if (systemRoot != null
                 && path.startsWith(Path.of(systemRoot).toAbsolutePath().normalize()))
-            throw new IOException("不能使用系统目录保存业务文件");
+            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.4"));
         return path;
     }
 
@@ -34,11 +39,13 @@ public final class LocalStorageMigration {
         validateRoot(target.toString());
         for (Path source : sources) {
             Path old = source.toAbsolutePath().normalize();
-            if (target.startsWith(old) || old.startsWith(target)) throw new IOException("新目录不能与现有存储目录重叠");
+            if (target.startsWith(old) || old.startsWith(target))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.5"));
         }
         Files.createDirectories(target);
         try (var entries = Files.list(target)) {
-            if (entries.findAny().isPresent()) throw new IOException("请选择空目录，避免覆盖已有文件");
+            if (entries.findAny().isPresent())
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.6"));
         }
         long[] required = {0};
         for (Path source : sources)
@@ -46,12 +53,14 @@ public final class LocalStorageMigration {
                 Files.walkFileTree(source, new SimpleFileVisitor<>() {
                     @Override
                     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                        if (!attrs.isRegularFile() || Files.isSymbolicLink(file)) throw new IOException("来源含不受支持的文件类型");
+                        if (!attrs.isRegularFile() || Files.isSymbolicLink(file))
+                            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.7"));
                         required[0] = Math.addExact(required[0], attrs.size());
                         return FileVisitResult.CONTINUE;
                     }
                 });
-        if (required[0] > Files.getFileStore(target).getUsableSpace()) throw new IOException("目标目录可用空间不足");
+        if (required[0] > Files.getFileStore(target).getUsableSpace())
+            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.8"));
         Path probe = Files.createTempFile(target, ".right-hand-write-check-", ".tmp");
         try (FileChannel channel = FileChannel.open(probe, StandardOpenOption.WRITE)) {
             channel.write(java.nio.ByteBuffer.wrap(new byte[] {65, 73, 68}));
@@ -65,16 +74,19 @@ public final class LocalStorageMigration {
         validateRoot(target.toString());
         for (Path source : sources.keySet()) {
             Path old = source.toAbsolutePath().normalize();
-            if (target.startsWith(old) || old.startsWith(target)) throw new IOException("迁移目录重叠");
+            if (target.startsWith(old) || old.startsWith(target))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.9"));
         }
         Path privateRoot = target.resolve("private"), marker = privateRoot.resolve(".right-hand-storage.properties");
         if (Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.isSymbolicLink(marker)) throw new IOException("迁移状态文件无效");
+            if (Files.isSymbolicLink(marker))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.10"));
             Properties done = new Properties();
             try (var in = Files.newInputStream(marker)) {
                 done.load(in);
             }
-            if (!target.toString().equals(done.getProperty("root"))) throw new IOException("目录归属不匹配");
+            if (!target.toString().equals(done.getProperty("root")))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.11"));
             return Long.parseLong(done.getProperty("files", "0"));
         }
         Path pending = privateRoot.resolve(".right-hand-storage.pending");
@@ -88,15 +100,18 @@ public final class LocalStorageMigration {
             plan.setProperty("stagingId", UUID.randomUUID().toString().replace("-", ""));
             writeState(pending, plan);
         } else {
-            if (Files.isSymbolicLink(pending)) throw new IOException("迁移状态文件无效");
+            if (Files.isSymbolicLink(pending))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.10"));
             try (var in = Files.newInputStream(pending)) {
                 plan.load(in);
             }
             if (!target.toString().equals(plan.getProperty("root"))
-                    || !sources.toString().equals(plan.getProperty("sources"))) throw new IOException("迁移来源已变化");
+                    || !sources.toString().equals(plan.getProperty("sources")))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.12"));
         }
         String stagingId = plan.getProperty("stagingId", "");
-        if (!stagingId.matches("[a-f0-9]{32}")) throw new IOException("迁移暂存身份无效");
+        if (!stagingId.matches("[a-f0-9]{32}"))
+            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.13"));
         Path staging = privateRoot.resolve(".right-hand-migrate-" + stagingId);
         validateRoot(staging.toString());
         Files.createDirectories(staging);
@@ -106,7 +121,7 @@ public final class LocalStorageMigration {
                 if (!Files.isRegularFile(partial, LinkOption.NOFOLLOW_LINKS)
                         || Files.isSymbolicLink(partial)
                         || !partial.getFileName().toString().matches("[.]part-[A-Za-z0-9_-]+[.]tmp"))
-                    throw new IOException("迁移暂存文件类型无效");
+                    throw new IOException(Messages.get("error.communal.storage.local_storage_migration.14"));
                 Files.delete(partial);
             }
         }
@@ -114,12 +129,14 @@ public final class LocalStorageMigration {
         for (var mapping : sources.entrySet()) {
             Path source = mapping.getKey().toAbsolutePath().normalize(),
                     destination = mapping.getValue().normalize();
-            if (!destination.startsWith(target)) throw new IOException("迁移目标越界");
+            if (!destination.startsWith(target))
+                throw new IOException(Messages.get("error.communal.storage.local_storage_migration.15"));
             if (!Files.exists(source, LinkOption.NOFOLLOW_LINKS)) continue;
             Files.walkFileTree(source, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                    if (Files.isSymbolicLink(dir)) throw new IOException("存储目录含符号链接");
+                    if (Files.isSymbolicLink(dir))
+                        throw new IOException(Messages.get("error.communal.storage.local_storage_migration.16"));
                     Path to = destination.resolve(source.relativize(dir));
                     validateRoot(to.toString());
                     Files.createDirectories(to);
@@ -135,7 +152,8 @@ public final class LocalStorageMigration {
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                    if (!attrs.isRegularFile() || Files.isSymbolicLink(file)) throw new IOException("存储文件类型不受支持");
+                    if (!attrs.isRegularFile() || Files.isSymbolicLink(file))
+                        throw new IOException(Messages.get("error.communal.storage.local_storage_migration.17"));
                     Path relative = source.relativize(file);
                     if (relative.getNameCount() == 1
                             && Set.of(".right-hand-storage.properties", ".right-hand-storage.pending")
@@ -143,12 +161,14 @@ public final class LocalStorageMigration {
                     Path to = destination.resolve(source.relativize(file));
                     if (Files.exists(to, LinkOption.NOFOLLOW_LINKS)) {
                         if (Files.isSymbolicLink(to) || !Arrays.equals(digest(file), digest(to)))
-                            throw new IOException("迁移目标文件冲突");
+                            throw new IOException(Messages.get("error.communal.storage.local_storage_migration.18"));
                     } else {
                         Path temp = Files.createTempFile(staging, ".part-", ".tmp");
                         try {
                             Files.copy(file, temp, StandardCopyOption.REPLACE_EXISTING);
-                            if (!Arrays.equals(digest(file), digest(temp))) throw new IOException("迁移文件校验失败");
+                            if (!Arrays.equals(digest(file), digest(temp)))
+                                throw new IOException(
+                                        Messages.get("error.communal.storage.local_storage_migration.19"));
                             try (var channel = FileChannel.open(temp, StandardOpenOption.WRITE)) {
                                 channel.force(true);
                             }

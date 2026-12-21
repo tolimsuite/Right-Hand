@@ -3,6 +3,7 @@ package cn.tolim.righthand.communal.integration.rocketmq.utils;
 import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
 import cn.tolim.righthand.communal.integration.rocketmq.exception.MqException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +39,7 @@ public class MqUtils {
 
     private static void checkInit() {
         if (mqTemplateFactory == null) {
-            throw new MqException("消息队列服务未初始化");
+            throw new MqException(Messages.get("error.communal.integration.rocketmq.utils.mq_utils.1"));
         }
     }
 }

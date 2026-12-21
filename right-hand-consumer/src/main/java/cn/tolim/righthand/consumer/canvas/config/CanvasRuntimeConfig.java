@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.canvas.service.CanvasGenerationServic
 import cn.tolim.righthand.application.core.canvas.service.impl.CanvasCollaborationServiceImpl;
 import cn.tolim.righthand.application.core.generation.listener.GenerationConversationTaskListener;
 import cn.tolim.righthand.application.core.runtime.service.GenericRuntimeService;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -25,7 +26,7 @@ public class CanvasRuntimeConfig {
     @Bean(destroyMethod = "shutdown")
     ThreadPoolTaskScheduler canvasTaskScheduler(@Value("${canvas.scheduling.pool-size:4}") int poolSize) {
         if (poolSize < 4 || poolSize > 32) {
-            throw new IllegalArgumentException("canvas.scheduling.pool-size 必须在 4 到 32 之间");
+            throw new IllegalArgumentException(Messages.get("error.consumer.canvas.config.canvas_runtime_config.1"));
         }
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(poolSize);

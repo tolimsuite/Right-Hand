@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -56,7 +57,9 @@ public class ImageModerationConfigManager {
                 raw.putAll(allConfig);
             }
         } catch (Exception e) {
-            log.error("加载图片审查配置失败，按禁用态处理：{}", e.getMessage(), e);
+            log.error(
+                    Messages.get("log.communal.moderation.config.image_moderation_config_manager.1", e.getMessage()),
+                    e);
         }
 
         ImageModerationProperties properties = buildProperties(raw);
@@ -102,7 +105,8 @@ public class ImageModerationConfigManager {
         try {
             return Integer.parseInt(value.trim());
         } catch (NumberFormatException e) {
-            log.warn("图片审查配置项{}的值{}无法转换为数字，使用默认值{}", key, value, defaultValue);
+            log.warn(Messages.get(
+                    "log.communal.moderation.config.image_moderation_config_manager.2", key, value, defaultValue));
             return defaultValue;
         }
     }

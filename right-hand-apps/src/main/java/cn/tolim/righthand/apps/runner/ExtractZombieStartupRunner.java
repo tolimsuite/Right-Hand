@@ -1,6 +1,7 @@
 package cn.tolim.righthand.apps.runner;
 
 import cn.tolim.righthand.application.core.rps.service.IAssetExtractService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
@@ -26,34 +27,34 @@ public class ExtractZombieStartupRunner implements ApplicationRunner {
         try {
             int resetCount = assetExtractService.resetLeaselessProcessingTasks(STARTUP_BATCH_SIZE, restartClearLeases);
             if (resetCount > 0) {
-                log.warn("[启动自愈] 重启即时重置: 处理了 {} 条 PROCESSING 僵死任务", resetCount);
+                log.warn(Messages.get("log.apps.runner.extract_zombie_startup_runner.1", resetCount));
             } else {
-                log.info("[启动自愈] 重启即时重置: 无 PROCESSING 僵死任务");
+                log.info(Messages.get("log.apps.runner.extract_zombie_startup_runner.2"));
             }
         } catch (Exception e) {
-            log.error("[启动自愈] 重启即时重置异常（不影响启动）", e);
+            log.error(Messages.get("log.apps.runner.extract_zombie_startup_runner.3"), e);
         }
 
         try {
             int resetPendingQueued = assetExtractService.resetStartupPendingQueuedTasks(STARTUP_BATCH_SIZE);
             if (resetPendingQueued > 0) {
-                log.warn("[启动自愈] 启动即时回收: 处理了 {} 条 PENDING/QUEUED 遗留任务", resetPendingQueued);
+                log.warn(Messages.get("log.apps.runner.extract_zombie_startup_runner.4", resetPendingQueued));
             } else {
-                log.info("[启动自愈] 启动即时回收: 无 PENDING/QUEUED 遗留任务");
+                log.info(Messages.get("log.apps.runner.extract_zombie_startup_runner.5"));
             }
         } catch (Exception e) {
-            log.error("[启动自愈] 启动即时回收 PENDING/QUEUED 异常（不影响启动）", e);
+            log.error(Messages.get("log.apps.runner.extract_zombie_startup_runner.6"), e);
         }
 
         try {
             int reclaimed = assetExtractService.reclaimZombieExtractTasks(STARTUP_STALE_MINUTES, STARTUP_BATCH_SIZE);
             if (reclaimed > 0) {
-                log.warn("[启动自愈] 应用启动自愈: 清理了 {} 条僵尸提取任务", reclaimed);
+                log.warn(Messages.get("log.apps.runner.extract_zombie_startup_runner.7", reclaimed));
             } else {
-                log.info("[启动自愈] 应用启动自愈: 无僵尸提取任务");
+                log.info(Messages.get("log.apps.runner.extract_zombie_startup_runner.8"));
             }
         } catch (Exception e) {
-            log.error("[启动自愈] 应用启动自愈异常（不影响启动）", e);
+            log.error(Messages.get("log.apps.runner.extract_zombie_startup_runner.9"), e);
         }
     }
 }

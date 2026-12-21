@@ -14,6 +14,7 @@ import cn.tolim.righthand.core.domain.SysOperLog;
 import cn.tolim.righthand.core.manager.AsyncManager;
 import cn.tolim.righthand.core.manager.factory.AsyncFactory;
 import cn.tolim.righthand.support.enums.BusinessStatus;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -84,7 +85,7 @@ public class LogAspect {
             operLog.setCostTime(System.currentTimeMillis() - TIME_THREADLOCAL.get());
             AsyncManager.me().execute(AsyncFactory.recordOper(operLog));
         } catch (Exception exp) {
-            log.error("操作日志记录异常", exp);
+            log.error(Messages.get("log.core.aspectj.log_aspect.1"), exp);
         } finally {
             TIME_THREADLOCAL.remove();
         }
@@ -129,7 +130,7 @@ public class LogAspect {
                             return StringUtils.substring(params.toString(), 0, PARAM_MAX_LENGTH);
                         }
                     } catch (Exception e) {
-                        log.error("请求参数拼装异常", e);
+                        log.error(Messages.get("log.core.aspectj.log_aspect.2"), e);
                     }
                 }
             }

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.quartz.task;
 
 import cn.tolim.righthand.application.core.modelhealth.service.ModelHealthArchiveService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,14 +24,14 @@ public class ModelHealthTask {
 
     public void archive(Integer keepDays) {
         if (!running.compareAndSet(false, true)) {
-            log.debug("模型健康统计归档上一轮仍在执行，跳过本次触发");
+            log.debug(Messages.get("log.application_quartz.task.model_health_task.1"));
             return;
         }
         try {
             int days = keepDays != null && keepDays > 0 ? keepDays : DEFAULT_KEEP_DAYS;
             int archived = modelHealthArchiveService.archiveAndCleanup(days);
             if (archived > 0) {
-                log.info("模型健康统计归档完成, keepDays={}, archived={}", days, archived);
+                log.info(Messages.get("log.application_quartz.task.model_health_task.2", days, archived));
             }
         } finally {
             running.set(false);

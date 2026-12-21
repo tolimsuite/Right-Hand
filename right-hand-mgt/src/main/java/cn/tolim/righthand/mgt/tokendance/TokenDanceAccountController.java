@@ -19,13 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/right-hand/tokendance")
 @RequiredArgsConstructor
-@Tag(name = "TokenDance 账户", description = "TokenDance 凭证授权与余额管理")
+@Tag(name = "TokenDance account", description = "TokenDance credential authorization and balance management")
 public class TokenDanceAccountController extends BaseController {
     private final ITokenDanceAccountService accountService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:edit')")
     @PostMapping("/providers/{providerId}/oauth/authorizations")
-    @Operation(summary = "发起 API Key 授权", description = "使用 S256 PKCE 发起回调或 Headless 授权")
+    @Operation(
+            summary = "Initiates API Key authorization",
+            description = "Initiates callback or Headless authorization using S256 PKCE")
     public AjaxResult startAuthorization(
             @PathVariable Long providerId,
             @RequestBody(required = false) TokenDanceAccountModels.AuthorizationStartRequest request) {
@@ -34,7 +36,10 @@ public class TokenDanceAccountController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:edit')")
     @PostMapping("/providers/{providerId}/oauth/authorizations/complete")
-    @Operation(summary = "完成 API Key 授权", description = "交换浏览器回调或复制的一次性授权码，完整 Key 仅在服务端保存")
+    @Operation(
+            summary = "Complete API Key authorization",
+            description =
+                    "Exchanges a one-time authorization code from a browser callback or manual copy; the full Key is stored only on the server")
     public AjaxResult completeAuthorization(
             @PathVariable Long providerId, @RequestBody TokenDanceAccountModels.AuthorizationCompleteRequest request) {
         return success(accountService.completeAuthorization(providerId, getUserId(), getUsername(), request));
@@ -42,21 +47,26 @@ public class TokenDanceAccountController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:query')")
     @GetMapping("/providers/{providerId}/oauth/authorizations/{authorizationRef}")
-    @Operation(summary = "查询授权状态")
+    @Operation(summary = "Queries authorization status")
     public AjaxResult authorizationStatus(@PathVariable Long providerId, @PathVariable String authorizationRef) {
         return success(accountService.authorizationStatus(providerId, getUserId(), authorizationRef));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:query')")
     @GetMapping("/providers/{providerId}/credential")
-    @Operation(summary = "查询凭证绑定状态", description = "仅返回版本和脱敏尾号，不返回完整 Key")
+    @Operation(
+            summary = "Queries credential binding status",
+            description = "Returns only the version and masked suffix; does not return the full Key")
     public AjaxResult credentialStatus(@PathVariable Long providerId) {
         return success(accountService.credentialStatus(providerId));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:edit')")
     @PostMapping("/providers/{providerId}/credential/revoke")
-    @Operation(summary = "撤销本地活跃凭证", description = "撤销后新调用和固定该版本的历史任务均不可再解析 Key")
+    @Operation(
+            summary = "Revokes the local active credential",
+            description =
+                    "After revocation, neither new calls nor historical tasks pinned to that version can resolve the Key again")
     public AjaxResult revokeCredential(@PathVariable Long providerId) {
         accountService.revokeCredential(providerId, getUsername());
         return success();
@@ -64,7 +74,9 @@ public class TokenDanceAccountController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-provider:query')")
     @GetMapping("/providers/{providerId}/balance")
-    @Operation(summary = "查询 TokenDance 官方余额", description = "微元只在服务端换算一次为人民币")
+    @Operation(
+            summary = "Queries the official TokenDance balance",
+            description = "Micro-units are converted to RMB only once on the server")
     public AjaxResult balance(@PathVariable Long providerId, @RequestParam(defaultValue = "false") boolean force) {
         return success(accountService.queryBalance(providerId, force));
     }
