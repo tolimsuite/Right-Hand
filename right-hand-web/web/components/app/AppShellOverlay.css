@@ -1,0 +1,73 @@
+/**
+ * 原 app.vue <style lang="scss">（非 scoped，全局生效）逐字平移。
+ * Vue/Nuxt 载体差异见下；全屏加载外观已统一由 AppLoadingIndicator 管理。
+ * - `[v-cloak] { display: none !important; }`：v-cloak 是 Vue 挂载前占位属性，React 渲染树
+ *   不存在该属性，选择器永不命中，故省略。
+ * - `@import 'assets/font/font.css';`：已在 app/layout.tsx 按原 nuxt.config 顺序全局引入，
+ *   此处不重复引入。
+ * - `#app { min-height: 100vh; font-family: PingFang SC; }`：React 壳层无 #app 包裹节点，
+ *   font-family 由 assets/font/typography.css 统一提供；min-height 落到 body（见下），
+ *   viewport-*-overrides.css 中 body/#app 成对选择器由 body 分支生效。
+ */
+
+body {
+  min-height: 100vh;
+}
+
+.global-page-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+}
+
+/* 原 NuxtPage <Transition name="create-step-route" mode="out-in">。
+   React 不做 leave/out-in（避免 Vue 同类卸载竞态），按 page-key 重挂载 + 进场淡入，时长 180ms 照抄。 */
+.create-page .preview-content.create-step-route {
+  animation: create-step-route-enter 0.18s ease;
+}
+
+@keyframes create-step-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.create-step-route-enter-active,
+.create-step-route-leave-active {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transition:
+    opacity 0.18s ease;
+  will-change: opacity, transform;
+}
+
+.create-step-route-enter-from {
+  opacity: 0;
+  transform: none;
+}
+
+.create-step-route-leave-to {
+  opacity: 0;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-page .preview-content.create-step-route {
+    animation: none;
+  }
+  .create-step-route-enter-active,
+  .create-step-route-leave-active {
+    transition: none;
+  }
+}
+
+.edit-scene-image-modal .ant-modal-content,
+.edit-scene-image-modal .ant-modal-container {
+  padding: 0 !important;
+}
