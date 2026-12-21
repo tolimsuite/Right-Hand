@@ -20,6 +20,10 @@ spotless {
 }
 
 subprojects {
+    configurations.configureEach {
+        resolutionStrategy.force "com.github.jsqlparser:jsqlparser:${libs.versions.jsqlparser.get()}"
+    }
+
     pluginManager.withPlugin('java') {
         java {
             toolchain {
