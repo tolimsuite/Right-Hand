@@ -52,7 +52,7 @@ public class HeartModelRouteService {
         cachedCatalog = new CachedCatalog(catalog, System.nanoTime() + CATALOG_CACHE_NANOS);
         String key = normalize(routeKey);
         for (HeartRouteView view : catalog.getModels()) {
-            if (normalize(view.getRouteKey()).equals(key)) return parseDefinitions(view.getCapabilityDefinitions());
+            if (normalize(view.getRouteKey()).equals(key)) return parseDefinitions(view);
         }
         return List.of();
     }
@@ -75,12 +75,13 @@ public class HeartModelRouteService {
         for (HeartRouteView view : catalog.getModels()) {
             String key = normalize(view.getRouteKey());
             if (!keys.contains(key)) continue;
-            result.put(key, parseDefinitions(view.getCapabilityDefinitions()));
+            result.put(key, parseDefinitions(view));
         }
         return result;
     }
 
-    private List<ModelCapabilityDefinition> parseDefinitions(JsonNode node) {
+    private List<ModelCapabilityDefinition> parseDefinitions(HeartRouteView view) {
+        JsonNode node = view.getCapabilityDefinitions();
         if (node == null || !node.isArray() || node.isEmpty()) return List.of();
         try {
             ObjectMapper reader =
@@ -92,6 +93,7 @@ public class HeartModelRouteService {
                 for (ModelProtocolBinding binding : definition.getBindings()) {
                     binding.setCapability(MediaCapabilityNormalizer.normalize(binding.getCapability()));
                     binding.setPresentation(MediaCapabilityNormalizer.normalize(binding.getPresentation()));
+                    enrichTextCapabilityLimits(view.getCapabilities(), binding);
                 }
             }
             return definitions;
@@ -99,6 +101,26 @@ public class HeartModelRouteService {
             throw new cn.tolim.righthand.support.exception.ServiceException(
                     Messages.get("error.application_core.heart.heart_model_route_service.1"), 502);
         }
+    }
+
+    /** Heart exposes text token windows on the route capabilities; RightHand budget checks read them on the binding. */
+    private static void enrichTextCapabilityLimits(JsonNode routeCapabilities, ModelProtocolBinding binding) {
+        if (routeCapabilities == null || !routeCapabilities.isObject()) return;
+        Map<String, Object> capability = new LinkedHashMap<>();
+        if (binding.getCapability() != null) capability.putAll(binding.getCapability());
+        copyPositiveLimit(routeCapabilities, capability, "context_length", "contextWindowTokens");
+        copyPositiveLimit(routeCapabilities, capability, "max_input_tokens", "maxInputTokens");
+        copyPositiveLimit(routeCapabilities, capability, "max_output_tokens", "maxOutputTokens");
+        binding.setCapability(capability);
+    }
+
+    private static void copyPositiveLimit(
+            JsonNode source, Map<String, Object> target, String sourceName, String targetName) {
+        JsonNode value = source.get(sourceName);
+        if (value == null || !value.isNumber() || value.asLong() <= 0 || value.asLong() > Integer.MAX_VALUE) return;
+        Object existing = target.get(targetName);
+        if (existing instanceof Number number && number.longValue() > 0) return;
+        target.put(targetName, value.asInt());
     }
 
     private HeartRouteCatalog definitionsCatalog() {
