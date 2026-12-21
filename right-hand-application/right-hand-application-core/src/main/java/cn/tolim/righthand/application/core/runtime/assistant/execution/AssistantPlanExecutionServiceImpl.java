@@ -434,11 +434,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
         RightHandAssistantSession session = requireSession(snapshot.getSessionId(), snapshot.getUserId(), true);
         RightHandRuntimeRun run = requireRun(command.runId(), true);
         requireActiveMutation(session, run, command.lease(), new Date());
-        RightHandRuntimeRunStep main = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, command.mainAgentStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep main = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, command.mainAgentStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 main != null
                         && main.getId() != null
@@ -485,11 +489,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         "OPERATION_PARENT_IDENTITY_CHANGED");
                 continue;
             }
-            RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                    .eq(RightHandRuntimeApproval::getId, child.getApprovalId())
-                    .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                    .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeApproval approval = approvals
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                            .eq(RightHandRuntimeApproval::getId, child.getApprovalId())
+                            .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                            .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             require(approval != null && "PLAN_EXECUTION".equals(approval.getScopeKind()), "OPERATION_APPROVAL_MISSING");
             Persisted persisted = scopeCodec.decode(approval.getScopeJson());
             require(Objects.equals(approval.getScopeDigest(), persisted.digest()), "OPERATION_APPROVAL_CHANGED");
@@ -570,11 +578,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
         require(Objects.equals(run.getStateRevision(), preflight.run().getStateRevision()), "RUN_REVISION_CHANGED");
         RightHandRuntimeRunStep main = requireMainStep(
                 preflight.command().mainAgentStepId(), run, preflight.command().mainDecisionJson(), true);
-        RightHandRuntimeRunStep child = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep child = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(child != null, "OPERATION_STEP_MISSING");
         requirePreparingIdentity(child, preflight, preflight.bound());
         require(
@@ -652,11 +664,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     }
 
     private void consumeMainApproval(RightHandRuntimeRunStep main, RightHandRuntimeRun run, String operator, Date now) {
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, main.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, main.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(approval != null, "MAIN_APPROVAL_MISSING");
         if ("CONSUMED".equals(approval.getStatus())) return;
         require("ACCEPTED".equals(approval.getStatus()), "MAIN_APPROVAL_CHANGED");
@@ -725,13 +741,16 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 confirmDetails(request, run, session, null, null));
 
         RightHandRuntimeCommand replay = findCommand(request.userId(), session.getId(), request.clientRequestId());
-        RightHandRuntimeApproval approvalSnapshot =
-                approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+        RightHandRuntimeApproval approvalSnapshot = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
                         .eq(RightHandRuntimeApproval::getId, request.approvalId())
                         .eq(RightHandRuntimeApproval::getRunId, run.getId())
                         .eq(RightHandRuntimeApproval::getUserId, request.userId())
                         .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         confirmReject(
                 replay == null
                         || "OPERATION_APPROVAL_CONFIRM".equals(replay.getCommandType())
@@ -757,10 +776,14 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.11"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
 
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         confirmReject(
                 policy != null
                         && "ACTIVE".equals(policy.getStatus())
@@ -771,12 +794,16 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 Messages.get(
                         "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.12"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, request.approvalId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getUserId, request.userId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, request.approvalId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getUserId, request.userId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         confirmReject(
                 approval != null && "PLAN_EXECUTION".equals(approval.getScopeKind()),
                 404,
@@ -793,11 +820,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 Messages.get(
                         "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.3"),
                 confirmDetails(request, run, session, approval, null));
-        RightHandRuntimeRunStep main = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, mainStepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep main = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, mainStepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         confirmReject(
                 main != null
                         && "MAIN_AGENT".equals(main.getStepKind())
@@ -820,11 +851,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 Messages.get(
                         "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.15"),
                 confirmDetails(request, run, session, approval, null));
-        RightHandRuntimeRunStep child = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep child = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         confirmReject(
                 child != null
                         && Objects.equals(child.getPlanRevision(), approval.getPlanRevision())
@@ -1070,12 +1105,16 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
             requireAcceptedReconciliation(session, run, command.lease(), new Date());
         else if (!passiveReplay) requireActiveMutation(session, run, command.lease(), new Date());
         require(discovered.getApprovalId() != null, "OPERATION_PREPARATION_INCOMPLETE");
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, discovered.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, discovered.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(approval != null, "OPERATION_APPROVAL_MISSING");
         Persisted persisted = scopeCodec.decode(approval.getScopeJson());
         Long mainStepId = persisted.decision().getLong("mainAgentStepId");
@@ -1270,13 +1309,17 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                             && receipt.getApprovalId() != null
                             && Objects.equals(receipt.getIdempotencyKey(), logicalKey(run.getId(), prior)),
                     "NATIVE_TOOL_BATCH_CURSOR_CHANGED");
-            RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                    .eq(RightHandRuntimeApproval::getId, receipt.getApprovalId())
-                    .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                    .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                    .eq(RightHandRuntimeApproval::getStatus, "CONSUMED")
-                    .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandRuntimeApproval approval = approvals
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                            .eq(RightHandRuntimeApproval::getId, receipt.getApprovalId())
+                            .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                            .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                            .eq(RightHandRuntimeApproval::getStatus, "CONSUMED")
+                            .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             require(
                     approval != null
                             && StrUtil.isNotBlank(approval.getRequestDigest())
@@ -1356,10 +1399,14 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 requirePlan(run.getId(), preflight.decision().observedPlanRevision(), true);
         BoundOperation bound = planResolver.resolve(run, plan, preflight.decision());
         require(Objects.equals(preflight.manifest().digest(), run.getContextDigest()), "CONTEXT_CHANGED");
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (policy == null)
             throw new AssistantBudgetAdmissionRejectedException(
                     AssistantBudgetAdmissionRejectedException.Reason.POLICY_MISSING);
@@ -1370,11 +1417,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
         RightHandRuntimeApproval approval = findApproval(run.getUserId(), run.getId(), preflight.clientKey(), true);
         RightHandRuntimeRunStep main = requireMainStep(
                 preflight.command().mainAgentStepId(), run, preflight.command().mainDecisionJson(), true);
-        RightHandRuntimeRunStep child = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep child = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(child != null, "OPERATION_STEP_MISSING");
         requirePreparingIdentity(child, preflight, bound);
         if (approval != null) {
@@ -2978,18 +3029,26 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 requireSession(dispatch.session().getId(), dispatch.run().getUserId(), true);
         RightHandRuntimeRun run = requireRun(dispatch.runId(), true);
         requireAcceptedReconciliation(session, run, dispatch.runLease(), new Date());
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, dispatch.approval().getId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, dispatch.approval().getId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandRuntimeRunStep main =
                 requireMainStep(dispatch.mainStepId(), run, dispatch.commandDecisionJson(), true);
-        RightHandRuntimeRunStep child = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, dispatch.stepId())
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep child = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, dispatch.stepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 approval != null
                         && child != null
@@ -3526,11 +3585,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
 
     private RightHandRuntimeRunStep requireMainStep(
             Long stepId, RightHandRuntimeRun run, String decisionJson, boolean lock) {
-        RightHandRuntimeRunStep value = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandRuntimeRunStep value = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 value != null
                         && "MAIN_AGENT".equals(value.getStepKind())
@@ -3549,11 +3612,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
             AssistantPlanExecutionDecision decision,
             boolean terminalChild,
             boolean lock) {
-        RightHandRuntimeRunStep value = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandRuntimeRunStep value = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 value != null
                         && "MAIN_AGENT".equals(value.getStepKind())
@@ -3568,11 +3635,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
 
     private RightHandRuntimeRunStep requireExistingMainStep(
             Long stepId, RightHandRuntimeRun run, String decisionJson, boolean terminalChild, boolean lock) {
-        RightHandRuntimeRunStep value = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandRuntimeRunStep value = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 value != null
                         && "MAIN_AGENT".equals(value.getStepKind())
@@ -3594,22 +3665,30 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
 
     private RightHandRuntimeRunStep findChild(
             Long runId, Long planRevision, String stableStepId, int attemptNo, boolean lock) {
-        return steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
-                .eq(RightHandRuntimeRunStep::getStableStepId, stableStepId)
-                .eq(RightHandRuntimeRunStep::getAttemptNo, attemptNo)
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        return steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
+                        .eq(RightHandRuntimeRunStep::getStableStepId, stableStepId)
+                        .eq(RightHandRuntimeRunStep::getAttemptNo, attemptNo)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandRuntimeApproval findApproval(Long userId, Long runId, String clientRequestId, boolean lock) {
-        return approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getUserId, userId)
-                .eq(RightHandRuntimeApproval::getRunId, runId)
-                .eq(RightHandRuntimeApproval::getClientRequestId, clientRequestId)
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        return approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getUserId, userId)
+                        .eq(RightHandRuntimeApproval::getRunId, runId)
+                        .eq(RightHandRuntimeApproval::getClientRequestId, clientRequestId)
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void requirePreparingIdentity(RightHandRuntimeRunStep child, Preflight preflight, BoundOperation bound) {
@@ -3681,12 +3760,16 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     private RightHandMediaTask authoritativeTask(RightHandRuntimeRun run, RightHandRuntimeRunStep step, boolean lock) {
         RightHandMediaTask task = step.getMediaTaskId() == null ? null : mediaTasks.selectById(step.getMediaTaskId());
         if (task == null) {
-            task = mediaTasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .eq(RightHandMediaTask::getUserId, run.getUserId())
-                    .eq(RightHandMediaTask::getBizTaskType, BillingBudgetContext.ASSISTANT_BIZ_TASK_TYPE)
-                    .eq(RightHandMediaTask::getBizTaskId, step.getId())
-                    .eq(RightHandMediaTask::getIdempotencyKey, step.getIdempotencyKey())
-                    .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"));
+            task = mediaTasks
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .eq(RightHandMediaTask::getUserId, run.getUserId())
+                            .eq(RightHandMediaTask::getBizTaskType, BillingBudgetContext.ASSISTANT_BIZ_TASK_TYPE)
+                            .eq(RightHandMediaTask::getBizTaskId, step.getId())
+                            .eq(RightHandMediaTask::getIdempotencyKey, step.getIdempotencyKey())
+                            .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         }
         if (task != null)
             require(
@@ -3699,19 +3782,27 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     }
 
     private RightHandRuntimeRun requireRun(Long runId, boolean lock) {
-        RightHandRuntimeRun value = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandRuntimeRun value = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(value != null, "RUNTIME_RUN_NOT_FOUND");
         return value;
     }
 
     private RightHandAssistantSession requireSession(Long sessionId, Long userId, boolean lock) {
-        RightHandAssistantSession value = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, sessionId)
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandAssistantSession value = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, sessionId)
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 value != null
                         && "ASSISTANT".equals(value.getSessionType())
@@ -3721,11 +3812,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     }
 
     private RightHandRuntimePlan requirePlan(Long runId, Long revision, boolean lock) {
-        RightHandRuntimePlan value = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, runId)
-                .eq(RightHandRuntimePlan::getRevision, revision)
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : "LIMIT 1"));
+        RightHandRuntimePlan value = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, runId)
+                        .eq(RightHandRuntimePlan::getRevision, revision)
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(value != null, "PLAN_NOT_FOUND");
         return value;
     }
@@ -3840,12 +3935,16 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     }
 
     private int nextStepIndex(Long runId) {
-        RightHandRuntimeRunStep latest = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeRunStep::getStepIndex)
-                .orderByDesc(RightHandRuntimeRunStep::getId)
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep latest = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeRunStep::getStepIndex)
+                        .orderByDesc(RightHandRuntimeRunStep::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return latest == null || latest.getStepIndex() == null ? 0 : latest.getStepIndex() + 1;
     }
 
@@ -3948,11 +4047,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
 
     private RightHandRuntimeCommand findCommand(Long actorId, Long sessionId, String key) {
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        RightHandRuntimeCommand command = commands.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, actorId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .last("LIMIT 1"));
+        RightHandRuntimeCommand command = commands
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, actorId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (command == null) return null;
         require(
                 "COMPLETED".equals(command.getStatus()) && StrUtil.isNotBlank(command.getResultJson()),
@@ -4380,17 +4483,25 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && "CONFIRM_OPERATION_APPROVAL".equals(run.getNextAction())
                         && !Boolean.TRUE.equals(run.getStopRequested()),
                 "OPERATION_APPROVAL_STATE_CHANGED");
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(policy != null, "BUDGET_POLICY_INACTIVE");
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, request.approvalId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getUserId, request.userId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, request.approvalId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getUserId, request.userId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 approval != null
                         && "PLAN_EXECUTION".equals(approval.getScopeKind())
@@ -4406,11 +4517,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && persisted.billable()
                         && persisted.billingIntent() != null,
                 "OPERATION_SCOPE_INVALID");
-        RightHandRuntimeRunStep main = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, persisted.decision().getLong("mainAgentStepId"))
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep main = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, persisted.decision().getLong("mainAgentStepId"))
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         var candidates = steps.selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
                 .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
                 .last("LIMIT 2 FOR UPDATE"));
@@ -5104,11 +5219,15 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
     }
 
     private RightHandRuntimeCommand quoteCommand(Long actor, Long session, String key) {
-        return commands.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, actor)
-                .eq(RightHandRuntimeCommand::getSessionId, session)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .last("LIMIT 1 FOR UPDATE"));
+        return commands
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, actor)
+                        .eq(RightHandRuntimeCommand::getSessionId, session)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     static boolean requiresOutputAdmission(boolean recovering, RightHandRuntimeRunStep child) {

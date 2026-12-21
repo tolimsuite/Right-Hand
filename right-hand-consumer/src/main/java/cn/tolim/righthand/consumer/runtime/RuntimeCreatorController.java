@@ -252,11 +252,15 @@ public class RuntimeCreatorController {
     }
 
     private void requireOwnedSkill(Long id) {
-        RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .select(RightHandSkill::getOwnerType, RightHandSkill::getOwnerUserId)
-                .eq(RightHandSkill::getId, id)
-                .eq(RightHandSkill::getDelFlag, "0")
-                .last("limit 1"));
+        RightHandSkill skill = skills
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .select(RightHandSkill::getOwnerType, RightHandSkill::getOwnerUserId)
+                        .eq(RightHandSkill::getId, id)
+                        .eq(RightHandSkill::getDelFlag, "0")
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null
                 || !"USER".equals(skill.getOwnerType())
                 || !Objects.equals(skill.getOwnerUserId(), SecurityUtils.getUserId()))

@@ -459,12 +459,16 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     public SkillPackageAdminVO.DraftDetail getDraft(Long skillId, Long baseVersionId, Long operatorId) {
         try {
             RightHandSkill skill = requireSkill(skillId);
-            RightHandSkillDraft draft = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                    .eq(RightHandSkillDraft::getSkillId, skillId)
-                    .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                    .eq(RightHandSkillDraft::getStatus, EDITING)
-                    .orderByDesc(RightHandSkillDraft::getId)
-                    .last("limit 1"));
+            RightHandSkillDraft draft = draftMapper
+                    .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                            .eq(RightHandSkillDraft::getSkillId, skillId)
+                            .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                            .eq(RightHandSkillDraft::getStatus, EDITING)
+                            .orderByDesc(RightHandSkillDraft::getId)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (draft != null) {
                 return toDraftDetail(skill, draft, parseDraft(draft));
             }
@@ -529,11 +533,15 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         RightHandSkillDraft saved = transactionTemplate.execute(status -> {
             Date now = new Date();
             if (request.getDraftId() == null) {
-                RightHandSkillDraft existing = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                        .eq(RightHandSkillDraft::getSkillId, skill.getId())
-                        .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                        .eq(RightHandSkillDraft::getStatus, EDITING)
-                        .last("limit 1 for update"));
+                RightHandSkillDraft existing = draftMapper
+                        .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                                .eq(RightHandSkillDraft::getSkillId, skill.getId())
+                                .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                                .eq(RightHandSkillDraft::getStatus, EDITING)
+                                .last("limit 1 for update"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (existing != null) {
                     if (Objects.equals(existing.getDraftDigest(), incomingDigest)) {
                         return existing;
@@ -567,11 +575,15 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     }
                     packageResourceLoader.refreshAfterCommit(skill.getId(), null);
                 } catch (DuplicateKeyException error) {
-                    RightHandSkillDraft winner = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                            .eq(RightHandSkillDraft::getSkillId, skill.getId())
-                            .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                            .eq(RightHandSkillDraft::getStatus, EDITING)
-                            .last("limit 1 for update"));
+                    RightHandSkillDraft winner = draftMapper
+                            .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                                    .eq(RightHandSkillDraft::getSkillId, skill.getId())
+                                    .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                                    .eq(RightHandSkillDraft::getStatus, EDITING)
+                                    .last("limit 1 for update"))
+                            .stream()
+                            .findFirst()
+                            .orElse(null);
                     if (winner != null && Objects.equals(winner.getDraftDigest(), incomingDigest)) {
                         return winner;
                     }
@@ -584,12 +596,16 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 }
                 return created;
             }
-            RightHandSkillDraft current = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                    .eq(RightHandSkillDraft::getId, request.getDraftId())
-                    .eq(RightHandSkillDraft::getSkillId, skill.getId())
-                    .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                    .eq(RightHandSkillDraft::getStatus, EDITING)
-                    .last("limit 1 for update"));
+            RightHandSkillDraft current = draftMapper
+                    .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                            .eq(RightHandSkillDraft::getId, request.getDraftId())
+                            .eq(RightHandSkillDraft::getSkillId, skill.getId())
+                            .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                            .eq(RightHandSkillDraft::getStatus, EDITING)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.8",
@@ -641,10 +657,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     @Override
     public void discard(SkillPackageAdminRequests.DraftDiscardRequest request, Long operatorId, String operatorName) {
         transactionTemplate.executeWithoutResult(status -> {
-            RightHandSkillDraft draft = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                    .eq(RightHandSkillDraft::getId, request.getDraftId())
-                    .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                    .last("limit 1 for update"));
+            RightHandSkillDraft draft = draftMapper
+                    .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                            .eq(RightHandSkillDraft::getId, request.getDraftId())
+                            .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (draft == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.11",
@@ -720,10 +740,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     public SkillPackageAdminVO.VersionDetail publish(
             SkillPackageAdminRequests.DraftPublishRequest request, Long operatorId, String operatorName) {
         PublishedCoordinate coordinate = transactionTemplate.execute(status -> {
-            RightHandSkillDraft draft = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                    .eq(RightHandSkillDraft::getId, request.getDraftId())
-                    .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
-                    .last("limit 1 for update"));
+            RightHandSkillDraft draft = draftMapper
+                    .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                            .eq(RightHandSkillDraft::getId, request.getDraftId())
+                            .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (draft == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.8",
@@ -753,10 +777,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 throw new ServiceException(
                         Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
-            RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                    .eq(RightHandSkill::getId, draft.getSkillId())
-                    .eq(RightHandSkill::getDelFlag, NORMAL)
-                    .last("limit 1 for update"));
+            RightHandSkill skill = skillMapper
+                    .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                            .eq(RightHandSkill::getId, draft.getSkillId())
+                            .eq(RightHandSkill::getDelFlag, NORMAL)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (skill == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.19", draft.getId()));
@@ -921,10 +949,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     public void activate(
             SkillPackageAdminRequests.VersionActivateRequest request, Long operatorId, String operatorName) {
         transactionTemplate.executeWithoutResult(status -> {
-            RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                    .eq(RightHandSkill::getId, request.getSkillId())
-                    .eq(RightHandSkill::getDelFlag, NORMAL)
-                    .last("limit 1 for update"));
+            RightHandSkill skill = skillMapper
+                    .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                            .eq(RightHandSkill::getId, request.getSkillId())
+                            .eq(RightHandSkill::getDelFlag, NORMAL)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (skill == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.29",
@@ -932,11 +964,15 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 throw new ServiceException(
                         Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
             }
-            RightHandSkillVersion target = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
-                    .eq(RightHandSkillVersion::getId, request.getVersionId())
-                    .eq(RightHandSkillVersion::getSkillId, request.getSkillId())
-                    .eq(RightHandSkillVersion::getDelFlag, NORMAL)
-                    .last("limit 1 for update"));
+            RightHandSkillVersion target = versionMapper
+                    .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
+                            .eq(RightHandSkillVersion::getId, request.getVersionId())
+                            .eq(RightHandSkillVersion::getSkillId, request.getSkillId())
+                            .eq(RightHandSkillVersion::getDelFlag, NORMAL)
+                            .last("limit 1 for update"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (target == null) {
                 log.warn(Messages.get(
                         "log.application_core.skill.service.impl.skill_package_admin_service_impl.30",
@@ -2133,10 +2169,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if (versionId == null) {
             return null;
         }
-        RightHandSkillVersion version = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
-                .select(RightHandSkillVersion::getId, RightHandSkillVersion::getVersionCode)
-                .eq(RightHandSkillVersion::getId, versionId)
-                .last("limit 1"));
+        RightHandSkillVersion version = versionMapper
+                .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
+                        .select(RightHandSkillVersion::getId, RightHandSkillVersion::getVersionCode)
+                        .eq(RightHandSkillVersion::getId, versionId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return version == null ? null : version.getVersionCode();
     }
 
@@ -2256,10 +2296,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     }
 
     private RightHandSkill requireSkill(Long skillId) {
-        RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .eq(RightHandSkill::getId, skillId)
-                .eq(RightHandSkill::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkill skill = skillMapper
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .eq(RightHandSkill::getId, skillId)
+                        .eq(RightHandSkill::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null || SkillRuntimeCapabilities.RETIRED_SCREENPLAY_CHAT.equals(skill.getSkillCode())) {
             log.warn(Messages.get(
                     "log.application_core.skill.service.impl.skill_package_admin_service_impl.38", skillId));
@@ -2270,18 +2314,22 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     }
 
     private RightHandSkill requireSkillLight(Long skillId) {
-        RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .select(
-                        RightHandSkill::getId,
-                        RightHandSkill::getSkillCode,
-                        RightHandSkill::getName,
-                        RightHandSkill::getInvocationScope,
-                        RightHandSkill::getCurrentVersionId,
-                        RightHandSkill::getStatus,
-                        RightHandSkill::getDelFlag)
-                .eq(RightHandSkill::getId, skillId)
-                .eq(RightHandSkill::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkill skill = skillMapper
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .select(
+                                RightHandSkill::getId,
+                                RightHandSkill::getSkillCode,
+                                RightHandSkill::getName,
+                                RightHandSkill::getInvocationScope,
+                                RightHandSkill::getCurrentVersionId,
+                                RightHandSkill::getStatus,
+                                RightHandSkill::getDelFlag)
+                        .eq(RightHandSkill::getId, skillId)
+                        .eq(RightHandSkill::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null || SkillRuntimeCapabilities.RETIRED_SCREENPLAY_CHAT.equals(skill.getSkillCode())) {
             log.warn(Messages.get(
                     "log.application_core.skill.service.impl.skill_package_admin_service_impl.38", skillId));
@@ -2292,10 +2340,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
     }
 
     private RightHandSkillVersion requireVersion(Long versionId) {
-        RightHandSkillVersion version = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
-                .eq(RightHandSkillVersion::getId, versionId)
-                .eq(RightHandSkillVersion::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillVersion version = versionMapper
+                .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
+                        .eq(RightHandSkillVersion::getId, versionId)
+                        .eq(RightHandSkillVersion::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (version == null) {
             log.warn(Messages.get(
                     "log.application_core.skill.service.impl.skill_package_admin_service_impl.39", versionId));
@@ -2312,11 +2364,15 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             throw new ServiceException(
                     Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.45"));
         }
-        RightHandSkillVersion version = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
-                .eq(RightHandSkillVersion::getId, skill.getCurrentVersionId())
-                .eq(RightHandSkillVersion::getSkillId, skill.getId())
-                .eq(RightHandSkillVersion::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillVersion version = versionMapper
+                .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
+                        .eq(RightHandSkillVersion::getId, skill.getCurrentVersionId())
+                        .eq(RightHandSkillVersion::getSkillId, skill.getId())
+                        .eq(RightHandSkillVersion::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (version == null) {
             log.warn(Messages.get(
                     "log.application_core.skill.service.impl.skill_package_admin_service_impl.41",

@@ -194,9 +194,13 @@ public class RuntimeAgentAdminService {
                 && (request.getExpectedDraftId() == null || StrUtil.isBlank(request.getExpectedDraftDigest())))
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.3"), 409);
-        RightHandRuntimeAgent existing = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .eq(RightHandRuntimeAgent::getAgentCode, definition.agentCode())
-                .last("LIMIT 1"));
+        RightHandRuntimeAgent existing = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .eq(RightHandRuntimeAgent::getAgentCode, definition.agentCode())
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null) {
             if (!ASSISTANT_FAMILY.equals(existing.getAgentFamily()))
                 throw new ServiceException("AGENT_CODE_FAMILY_CONFLICT", 409);
@@ -207,11 +211,15 @@ public class RuntimeAgentAdminService {
                     throw new ServiceException(
                             Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.4"), 409);
             }
-            RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                    .eq(RightHandRuntimeAgentDraft::getAgentId, existing.getId())
-                    .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                    .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                    .last(replaceExistingDraft ? "FOR UPDATE" : "LIMIT 1"));
+            RightHandRuntimeAgentDraft editing = drafts
+                    .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                            .eq(RightHandRuntimeAgentDraft::getAgentId, existing.getId())
+                            .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                            .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                            .last(replaceExistingDraft ? "FOR UPDATE" : "LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (editing != null) {
                 if (!replaceExistingDraft)
                     return builtinImportView(existing, editing, "EXISTING_DRAFT", "已有编辑中草稿", builtinPackageVersionCode);
@@ -270,9 +278,13 @@ public class RuntimeAgentAdminService {
         try {
             agents.insert(agent);
         } catch (DuplicateKeyException conflict) {
-            RightHandRuntimeAgent raced = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                    .eq(RightHandRuntimeAgent::getAgentCode, definition.agentCode())
-                    .last("LIMIT 1"));
+            RightHandRuntimeAgent raced = agents
+                    .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                            .eq(RightHandRuntimeAgent::getAgentCode, definition.agentCode())
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (raced != null) {
                 if (!ASSISTANT_FAMILY.equals(raced.getAgentFamily()))
                     throw new ServiceException("AGENT_CODE_FAMILY_CONFLICT", 409);
@@ -400,21 +412,27 @@ public class RuntimeAgentAdminService {
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.11"));
 
-        RightHandRuntimeModuleAgentBinding other =
-                moduleBindingMapper.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+        RightHandRuntimeModuleAgentBinding other = moduleBindingMapper
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
                         .eq(RightHandRuntimeModuleAgentBinding::getRuntimeAgentId, agent.getId())
                         .ne(RightHandRuntimeModuleAgentBinding::getModuleCode, request.getModuleCode())
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, ACTIVE)
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, NORMAL)
-                        .last("LIMIT 1 FOR UPDATE"));
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (other != null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.12"));
 
-        RightHandRuntimeModuleAgentBinding binding =
-                moduleBindingMapper.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+        RightHandRuntimeModuleAgentBinding binding = moduleBindingMapper
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
                         .eq(RightHandRuntimeModuleAgentBinding::getModuleCode, request.getModuleCode())
-                        .last("LIMIT 1 FOR UPDATE"));
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         boolean active = binding != null && ACTIVE.equals(binding.getStatus()) && NORMAL.equals(binding.getDelFlag());
         long currentRevision = active && binding.getBindingRevision() != null ? binding.getBindingRevision() : 0L;
         if (currentRevision != request.getExpectedBindingRevision())
@@ -595,11 +613,15 @@ public class RuntimeAgentAdminService {
 
     public RuntimeAgentViews.DraftView draft(Long agentId, Long baseVersionId, Long actorId, String actor) {
         RightHandRuntimeAgent agent = requireAgent(agentId);
-        RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                .eq(RightHandRuntimeAgentDraft::getAgentId, agentId)
-                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                .last("LIMIT 1"));
+        RightHandRuntimeAgentDraft editing = drafts
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                        .eq(RightHandRuntimeAgentDraft::getAgentId, agentId)
+                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                        .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (editing != null) {
             RuntimeAgentRequests.DraftPayload body = parseDraft(editing.getDraftJson());
             RuntimeAgentViews.DraftView view = draftView(agent, body, editing);
@@ -628,12 +650,16 @@ public class RuntimeAgentAdminService {
         requireDraftReferences(request);
         RightHandRuntimeAgentDraft draft = request.getDraftId() == null
                 ? null
-                : drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                        .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
-                        .eq(RightHandRuntimeAgentDraft::getAgentId, request.getAgentId())
-                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                        .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                        .last("FOR UPDATE"));
+                : drafts
+                        .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                                .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
+                                .eq(RightHandRuntimeAgentDraft::getAgentId, request.getAgentId())
+                                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                                .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (request.getDraftId() != null && draft == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.16"));
@@ -650,10 +676,14 @@ public class RuntimeAgentAdminService {
                             .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
                             .eq(RightHandRuntimeAgentDraft::getStatus, "PUBLISHED")
                             .set(RightHandRuntimeAgentDraft::getActiveKey, null));
-            RightHandRuntimeAgentDraft existing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                    .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
-                    .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                    .last("FOR UPDATE"));
+            RightHandRuntimeAgentDraft existing = drafts
+                    .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                            .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
+                            .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (existing != null)
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.18"));
@@ -686,12 +716,16 @@ public class RuntimeAgentAdminService {
         if (actorId == null || actorId <= 0)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.19"));
-        RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                .eq(RightHandRuntimeAgentDraft::getAgentId, request.getAgentId())
-                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
-                .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                .last("LIMIT 1"));
+        RightHandRuntimeAgentDraft editing = drafts
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                        .eq(RightHandRuntimeAgentDraft::getAgentId, request.getAgentId())
+                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                        .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
+                        .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         preserveNativeBindingSelector(request, editing);
         return validateNewVersion(request, null);
     }
@@ -852,11 +886,15 @@ public class RuntimeAgentAdminService {
 
     @Transactional(rollbackFor = Exception.class)
     public RuntimeAgentViews.VersionView publish(RuntimeAgentRequests.Publish request, Long actorId, String actor) {
-        RightHandRuntimeAgentDraft draft = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
-                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                .last("FOR UPDATE"));
+        RightHandRuntimeAgentDraft draft = drafts
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                        .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
+                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                        .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (draft == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.16"));
@@ -1804,10 +1842,14 @@ public class RuntimeAgentAdminService {
     }
 
     private RightHandRuntimeAgent requireAgentForUpdate(Long id) {
-        RightHandRuntimeAgent agent = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .eq(RightHandRuntimeAgent::getId, id)
-                .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandRuntimeAgent agent = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .eq(RightHandRuntimeAgent::getId, id)
+                        .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (agent == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.34"));
@@ -1818,9 +1860,13 @@ public class RuntimeAgentAdminService {
     private RightHandRuntimeAgent requireAgentIdentityForUpdate(Long id) {
         RightHandRuntimeAgent agent = id == null
                 ? null
-                : agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                        .eq(RightHandRuntimeAgent::getId, id)
-                        .last("FOR UPDATE"));
+                : agents
+                        .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                                .eq(RightHandRuntimeAgent::getId, id)
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (agent == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.34"));
@@ -1829,13 +1875,16 @@ public class RuntimeAgentAdminService {
     }
 
     private void ensureRemovable(RightHandRuntimeAgent agent) {
-        RightHandRuntimeModuleAgentBinding activeBinding =
-                moduleBindingMapper.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+        RightHandRuntimeModuleAgentBinding activeBinding = moduleBindingMapper
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
                         .select(RightHandRuntimeModuleAgentBinding::getId)
                         .eq(RightHandRuntimeModuleAgentBinding::getRuntimeAgentId, agent.getId())
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, ACTIVE)
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, NORMAL)
-                        .last("LIMIT 1 FOR UPDATE"));
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (activeBinding != null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.35"), 409);
@@ -1850,14 +1899,18 @@ public class RuntimeAgentAdminService {
                 .toList();
         if (versionIds.isEmpty()) return;
 
-        RightHandRuntimeRun unclosed = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .select(RightHandRuntimeRun::getId, RightHandRuntimeRun::getStatus)
-                .in(RightHandRuntimeRun::getVersionId, versionIds)
-                .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
-                .and(q -> q.isNull(RightHandRuntimeRun::getStatus)
-                        .or()
-                        .notIn(RightHandRuntimeRun::getStatus, TERMINAL_RUN_STATUSES))
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandRuntimeRun unclosed = runs
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .select(RightHandRuntimeRun::getId, RightHandRuntimeRun::getStatus)
+                        .in(RightHandRuntimeRun::getVersionId, versionIds)
+                        .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
+                        .and(q -> q.isNull(RightHandRuntimeRun::getStatus)
+                                .or()
+                                .notIn(RightHandRuntimeRun::getStatus, TERMINAL_RUN_STATUSES))
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (unclosed != null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.36"), 409);
@@ -1873,21 +1926,27 @@ public class RuntimeAgentAdminService {
                 .toList();
         for (int start = 0; start < runIds.size(); start += 500) {
             List<Long> slice = runIds.subList(start, Math.min(start + 500, runIds.size()));
-            RightHandRuntimeRunStep unsettled = runSteps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                    .select(
-                            RightHandRuntimeRunStep::getId,
-                            RightHandRuntimeRunStep::getStatus,
-                            RightHandRuntimeRunStep::getProviderAcceptanceState)
-                    .in(RightHandRuntimeRunStep::getRunId, slice)
-                    .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
-                    .and(q -> q.eq(RightHandRuntimeRunStep::getProviderAcceptanceState, "UNKNOWN")
-                            .or(accepted -> accepted.in(
-                                            RightHandRuntimeRunStep::getProviderAcceptanceState,
-                                            List.of("SUBMITTING", "ACCEPTED"))
-                                    .and(state -> state.isNull(RightHandRuntimeRunStep::getStatus)
-                                            .or()
-                                            .notIn(RightHandRuntimeRunStep::getStatus, TERMINAL_STEP_STATUSES))))
-                    .last("LIMIT 1 FOR UPDATE"));
+            RightHandRuntimeRunStep unsettled = runSteps
+                    .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                            .select(
+                                    RightHandRuntimeRunStep::getId,
+                                    RightHandRuntimeRunStep::getStatus,
+                                    RightHandRuntimeRunStep::getProviderAcceptanceState)
+                            .in(RightHandRuntimeRunStep::getRunId, slice)
+                            .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
+                            .and(q -> q.eq(RightHandRuntimeRunStep::getProviderAcceptanceState, "UNKNOWN")
+                                    .or(accepted -> accepted.in(
+                                                    RightHandRuntimeRunStep::getProviderAcceptanceState,
+                                                    List.of("SUBMITTING", "ACCEPTED"))
+                                            .and(state -> state.isNull(RightHandRuntimeRunStep::getStatus)
+                                                    .or()
+                                                    .notIn(
+                                                            RightHandRuntimeRunStep::getStatus,
+                                                            TERMINAL_STEP_STATUSES))))
+                            .last("LIMIT 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (unsettled != null)
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.37"), 409);
@@ -1924,10 +1983,14 @@ public class RuntimeAgentAdminService {
     }
 
     private void requireAvailableCode(String agentCode) {
-        RightHandRuntimeAgent existing = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .select(RightHandRuntimeAgent::getId, RightHandRuntimeAgent::getAgentFamily)
-                .eq(RightHandRuntimeAgent::getAgentCode, StrUtil.trim(agentCode))
-                .last("LIMIT 1"));
+        RightHandRuntimeAgent existing = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .select(RightHandRuntimeAgent::getId, RightHandRuntimeAgent::getAgentFamily)
+                        .eq(RightHandRuntimeAgent::getAgentCode, StrUtil.trim(agentCode))
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing == null) return;
         if (!ASSISTANT_FAMILY.equals(existing.getAgentFamily()))
             throw new ServiceException("AGENT_CODE_FAMILY_CONFLICT", 409);
@@ -2460,11 +2523,15 @@ public class RuntimeAgentAdminService {
             RightHandRuntimeAgent agent, Long actorId, String state, String message, String builtinPackageVersionCode) {
         RightHandRuntimeAgentDraft draft = actorId == null
                 ? null
-                : drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                        .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
-                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                        .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
-                        .last("LIMIT 1"));
+                : drafts
+                        .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                                .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
+                                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                                .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         return builtinImportView(agent, draft, state, message, builtinPackageVersionCode);
     }
 

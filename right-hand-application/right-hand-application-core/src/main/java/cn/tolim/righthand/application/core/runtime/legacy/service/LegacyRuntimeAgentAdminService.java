@@ -245,7 +245,7 @@ public class LegacyRuntimeAgentAdminService {
                             .eq(RightHandBusinessGroupMember::getMemberId, id)
                             .eq(RightHandBusinessGroupMember::getDelFlag, NORMAL)
                             .orderByAsc(RightHandBusinessGroupMember::getId)
-                            .last("limit 100 LOCK IN SHARE MODE"))) {
+                            .last("limit 100 FOR SHARE"))) {
                 RightHandBusinessGroup group = groupMapper.selectById(member.getGroupId());
                 refs.add(RuntimeReferenceErrors.reference(
                         "BUSINESS_GROUP",
@@ -264,7 +264,7 @@ public class LegacyRuntimeAgentAdminService {
                         .in(RightHandRuntimeRun::getStatus, "CREATED", "RUNNING", "WAITING_INPUT")
                         .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
                         .orderByAsc(RightHandRuntimeRun::getId)
-                        .last("limit " + (100 - refs.size()) + " LOCK IN SHARE MODE")))
+                        .last("limit " + (100 - refs.size()) + " FOR SHARE")))
                     refs.add(RuntimeReferenceErrors.reference(
                             "ACTIVE_RUN",
                             run.getId(),
@@ -308,11 +308,14 @@ public class LegacyRuntimeAgentAdminService {
 
     public JSONObject draft(Long agentId, Long baseVersionId, Long actorId) {
         RightHandRuntimeAgent agent = requireAgent(agentId);
-        RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                .eq(RightHandRuntimeAgentDraft::getAgentId, agentId)
-                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
-                .last("limit 1"));
+        RightHandRuntimeAgentDraft editing = drafts
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                        .eq(RightHandRuntimeAgentDraft::getAgentId, agentId)
+                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                        .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (editing != null) return draftView(agent, editing, JSON.parseObject(editing.getDraftJson()));
         RightHandRuntimeAgentVersion source = baseVersionId == null
                 ? (agent.getCurrentVersionId() == null ? null : requireVersion(agent.getCurrentVersionId()))
@@ -349,11 +352,15 @@ public class LegacyRuntimeAgentAdminService {
         String digest = SecureUtil.sha256(canonical);
         RightHandRuntimeAgentDraft draft;
         if (draftId == null) {
-            draft = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                    .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
-                    .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                    .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
-                    .last("limit 1 FOR UPDATE"));
+            draft = drafts
+                    .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                            .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
+                            .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                            .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
+                            .last("limit 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (draft != null && !Objects.equals(draft.getDraftDigest(), digest))
                 throw new ServiceException(Messages.get(
                         "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.4"));
@@ -378,12 +385,16 @@ public class LegacyRuntimeAgentAdminService {
                 }
             }
         } else {
-            draft = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                    .eq(RightHandRuntimeAgentDraft::getId, draftId)
-                    .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
-                    .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                    .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
-                    .last("limit 1 FOR UPDATE"));
+            draft = drafts
+                    .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                            .eq(RightHandRuntimeAgentDraft::getId, draftId)
+                            .eq(RightHandRuntimeAgentDraft::getAgentId, agent.getId())
+                            .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                            .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
+                            .last("limit 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (draft == null)
                 throw new ServiceException(Messages.get(
                         "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.6"));
@@ -413,11 +424,15 @@ public class LegacyRuntimeAgentAdminService {
             if (StrUtil.isBlank(payload.getDelegatedSkillCode())) {
                 errors.add(Map.of("field", "delegatedSkillCode", "message", "请选择编排 Skill"));
             } else {
-                RightHandSkill delegated = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                        .eq(RightHandSkill::getSkillCode, payload.getDelegatedSkillCode())
-                        .eq(RightHandSkill::getStatus, NORMAL)
-                        .eq(RightHandSkill::getDelFlag, NORMAL)
-                        .last("limit 1"));
+                RightHandSkill delegated = skills
+                        .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                                .eq(RightHandSkill::getSkillCode, payload.getDelegatedSkillCode())
+                                .eq(RightHandSkill::getStatus, NORMAL)
+                                .eq(RightHandSkill::getDelFlag, NORMAL)
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 RightHandSkillVersion selected = delegated == null || delegated.getCurrentVersionId() == null
                         ? null
                         : skillVersions.selectById(delegated.getCurrentVersionId());
@@ -493,10 +508,14 @@ public class LegacyRuntimeAgentAdminService {
     @Transactional(rollbackFor = Exception.class)
     public RightHandRuntimeAgentVersion publish(
             LegacyRuntimeAgentRequests.Publish request, Long actorId, String actor) {
-        RightHandRuntimeAgentDraft draft = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
-                .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
-                .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
-                .last("FOR UPDATE"));
+        RightHandRuntimeAgentDraft draft = drafts
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+                        .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
+                        .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (draft == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.6"));
@@ -730,11 +749,15 @@ public class LegacyRuntimeAgentAdminService {
     }
 
     private RightHandRuntimeAgent requireAgentForUpdate(Long id) {
-        RightHandRuntimeAgent result = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .eq(RightHandRuntimeAgent::getId, id)
-                .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_FAMILY)
-                .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandRuntimeAgent result = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .eq(RightHandRuntimeAgent::getId, id)
+                        .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_FAMILY)
+                        .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (result == null)
             throw new ServiceException(Messages.get(
                     "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
@@ -747,10 +770,14 @@ public class LegacyRuntimeAgentAdminService {
     }
 
     private void requireAvailableCode(String agentCode) {
-        RightHandRuntimeAgent existing = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .select(RightHandRuntimeAgent::getId, RightHandRuntimeAgent::getAgentFamily)
-                .eq(RightHandRuntimeAgent::getAgentCode, StrUtil.trim(agentCode))
-                .last("limit 1"));
+        RightHandRuntimeAgent existing = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .select(RightHandRuntimeAgent::getId, RightHandRuntimeAgent::getAgentFamily)
+                        .eq(RightHandRuntimeAgent::getAgentCode, StrUtil.trim(agentCode))
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing == null) return;
         if (!LEGACY_FAMILY.equals(existing.getAgentFamily()))
             throw new ServiceException("AGENT_CODE_FAMILY_CONFLICT", 409);

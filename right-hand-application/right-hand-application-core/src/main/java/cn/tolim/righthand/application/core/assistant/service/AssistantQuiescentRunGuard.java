@@ -69,26 +69,32 @@ public class AssistantQuiescentRunGuard {
 
     public Graph inspect(Long userId, Long runId, boolean lock) {
         String one = lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1";
-        RightHandRuntimeRunStep pending = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .select(RightHandRuntimeRunStep::getId)
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .and(q -> q.isNull(RightHandRuntimeRunStep::getStatus)
-                        .or()
-                        .notIn(RightHandRuntimeRunStep::getStatus, SAFE_STEPS)
-                        .or()
-                        .eq(RightHandRuntimeRunStep::getProviderAcceptanceState, "UNKNOWN")
-                        .or(nested -> nested.eq(RightHandRuntimeRunStep::getStatus, "AWAITING_APPROVAL")
-                                .and(evidence -> evidence.isNotNull(RightHandRuntimeRunStep::getReservationId)
-                                        .or()
-                                        .isNotNull(RightHandRuntimeRunStep::getMediaTaskId)
-                                        .or()
-                                        .isNotNull(RightHandRuntimeRunStep::getChildRunId)
-                                        .or()
-                                        .isNull(RightHandRuntimeRunStep::getProviderAcceptanceState)
-                                        .or()
-                                        .ne(RightHandRuntimeRunStep::getProviderAcceptanceState, "NOT_SUBMITTED"))))
-                .last(one));
+        RightHandRuntimeRunStep pending = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .select(RightHandRuntimeRunStep::getId)
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .and(q -> q.isNull(RightHandRuntimeRunStep::getStatus)
+                                .or()
+                                .notIn(RightHandRuntimeRunStep::getStatus, SAFE_STEPS)
+                                .or()
+                                .eq(RightHandRuntimeRunStep::getProviderAcceptanceState, "UNKNOWN")
+                                .or(nested -> nested.eq(RightHandRuntimeRunStep::getStatus, "AWAITING_APPROVAL")
+                                        .and(evidence -> evidence.isNotNull(RightHandRuntimeRunStep::getReservationId)
+                                                .or()
+                                                .isNotNull(RightHandRuntimeRunStep::getMediaTaskId)
+                                                .or()
+                                                .isNotNull(RightHandRuntimeRunStep::getChildRunId)
+                                                .or()
+                                                .isNull(RightHandRuntimeRunStep::getProviderAcceptanceState)
+                                                .or()
+                                                .ne(
+                                                        RightHandRuntimeRunStep::getProviderAcceptanceState,
+                                                        "NOT_SUBMITTED"))))
+                        .last(one))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (pending != null) return new Graph("RUN_RECOVERY_REQUIRED", List.of(), List.of());
         List<RightHandRuntimeApproval> active = approvals.selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
                 .select(

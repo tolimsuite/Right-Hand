@@ -159,11 +159,14 @@ final class AssistantPlanExecutionPlanResolver {
                     Objects.equals(bindingCode, decision.bindingCode())
                             && Objects.equals(bindingVersion, decision.bindingVersion()),
                     "TOOL_BINDING_CHANGED");
-            RightHandRuntimeAgentToolRef published =
-                    toolRefs.selectOne(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
+            RightHandRuntimeAgentToolRef published = toolRefs
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
                             .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, plan.getAgentVersionId())
                             .eq(RightHandRuntimeAgentToolRef::getToolCode, bindingCode)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             RuntimeToolRegistry.Descriptor descriptor = tools.require(bindingCode);
             require(
                     published != null
@@ -213,12 +216,15 @@ final class AssistantPlanExecutionPlanResolver {
                                 approvedProof.packageDigest(bindingCode, decision.skillVersionId()),
                                 decision.packageDigest()),
                 "SKILL_BINDING_CHANGED");
-        RightHandRuntimeAgentSkillRef published =
-                skillRefs.selectOne(new LambdaQueryWrapper<RightHandRuntimeAgentSkillRef>()
+        RightHandRuntimeAgentSkillRef published = skillRefs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentSkillRef>()
                         .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, plan.getAgentVersionId())
                         .eq(RightHandRuntimeAgentSkillRef::getSkillCode, bindingCode)
                         .eq(RightHandRuntimeAgentSkillRef::getSkillVersionId, decision.skillVersionId())
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandSkillVersion skillVersion;
         if (published != null) {
             require(Objects.equals(published.getPackageDigest(), decision.packageDigest()), "SKILL_BINDING_CHANGED");
@@ -346,11 +352,14 @@ final class AssistantPlanExecutionPlanResolver {
             SelectedSkillToolRoutePolicy.requirePlan(requirement, false, planSteps, true, tools::billingMediaType);
             return;
         }
-        RightHandRuntimeAgentToolRef published =
-                toolRefs.selectOne(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
+        RightHandRuntimeAgentToolRef published = toolRefs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
                         .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, plan.getAgentVersionId())
                         .eq(RightHandRuntimeAgentToolRef::getToolCode, AssistantImageSkillInvocationResolver.TOOL_CODE)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RuntimeToolRegistry.Descriptor descriptor = null;
         RuntimeToolProvider.BillingMediaType mediaType = null;
         if (tools.supports(AssistantImageSkillInvocationResolver.TOOL_CODE)) {
@@ -390,15 +399,19 @@ final class AssistantPlanExecutionPlanResolver {
 
     private void requireDependencies(Long runId, Long planRevision, List<String> dependencies) {
         for (String dependency : dependencies) {
-            RightHandRuntimeRunStep completed = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                    .eq(RightHandRuntimeRunStep::getRunId, runId)
-                    .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
-                    .eq(RightHandRuntimeRunStep::getStableStepId, dependency)
-                    .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
-                    .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                    .orderByDesc(RightHandRuntimeRunStep::getAttemptNo)
-                    .orderByDesc(RightHandRuntimeRunStep::getId)
-                    .last("LIMIT 1"));
+            RightHandRuntimeRunStep completed = steps
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                            .eq(RightHandRuntimeRunStep::getRunId, runId)
+                            .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
+                            .eq(RightHandRuntimeRunStep::getStableStepId, dependency)
+                            .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
+                            .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                            .orderByDesc(RightHandRuntimeRunStep::getAttemptNo)
+                            .orderByDesc(RightHandRuntimeRunStep::getId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             require(completed != null, "PLAN_DEPENDENCY_INCOMPLETE");
         }
     }
@@ -412,13 +425,17 @@ final class AssistantPlanExecutionPlanResolver {
             String retryClass,
             boolean reusableSafeRead) {
         if (attemptNo == 1) return;
-        RightHandRuntimeRunStep previous = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
-                .eq(RightHandRuntimeRunStep::getStableStepId, stableStepId)
-                .eq(RightHandRuntimeRunStep::getAttemptNo, attemptNo - 1)
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep previous = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getPlanRevision, planRevision)
+                        .eq(RightHandRuntimeRunStep::getStableStepId, stableStepId)
+                        .eq(RightHandRuntimeRunStep::getAttemptNo, attemptNo - 1)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(
                 previous != null
                         && (List.of("FAILED", "FAILED_PRETASK", "CANCELLED_PRETASK")

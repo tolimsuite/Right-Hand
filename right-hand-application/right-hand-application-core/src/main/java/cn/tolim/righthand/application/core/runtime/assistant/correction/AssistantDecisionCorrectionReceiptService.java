@@ -996,12 +996,16 @@ public class AssistantDecisionCorrectionReceiptService {
                 "ASSISTANT_DECISION_CORRECTION_BOUND_CHANGED");
 
         RightHandRuntimeRunStep successor = requireStep(bound.successorMainStepId(), run.getId(), true);
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, bound.successorApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, bound.successorApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                        .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         boolean retired = "REPLAN_SUPERSEDED_DECISION".equals(successor.getErrorMessage());
         if (retired) requireRetiredDecision(run, successor, approval);
         JSONObject correction = requireCorrectionApprovalIdentity(
@@ -1924,28 +1928,43 @@ public class AssistantDecisionCorrectionReceiptService {
     private void requireRetiredDecision(
             RightHandRuntimeRun run, RightHandRuntimeRunStep step, RightHandRuntimeApproval approval) {
         RightHandMediaTask task = step.getMediaTaskId() == null ? null : requireTask(step.getMediaTaskId(), true);
-        var plan = retirementPlans.selectOne(new LambdaQueryWrapper<
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan>()
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRunId, run.getId())
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRevision,
-                        step.getPlanRevision())
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
-        var intent = replanIntents.selectOne(new LambdaQueryWrapper<
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent>()
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent::getRunId,
-                        run.getId())
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent
-                                ::getBasePlanRevision,
-                        step.getPlanRevision())
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent::getStatus,
-                        "APPLIED")
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent::getDelFlag, "0")
-                .last("LIMIT 2 FOR UPDATE"));
+        var plan = retirementPlans
+                .selectList(new LambdaQueryWrapper<
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan>()
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRunId,
+                                run.getId())
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRevision,
+                                step.getPlanRevision())
+                        .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        var intent = replanIntents
+                .selectList(new LambdaQueryWrapper<
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent>()
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent
+                                        ::getRunId,
+                                run.getId())
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent
+                                        ::getBasePlanRevision,
+                                step.getPlanRevision())
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent
+                                        ::getStatus,
+                                "APPLIED")
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent
+                                        ::getDelFlag,
+                                "0")
+                        .last("LIMIT 2 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandRuntimeCommand command = intent == null ? null : commands.selectById(intent.getCommandId());
         require(
                 AssistantRetiredDecisionPolicy.verifies(run, step, approval, task, plan, intent, command),
@@ -2069,12 +2088,16 @@ public class AssistantDecisionCorrectionReceiptService {
             RightHandRuntimeRun run, RightHandRuntimeRunStep main, Set<String> acceptedStatuses) {
         RightHandRuntimeApproval approval = main.getApprovalId() == null
                 ? null
-                : approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                        .eq(RightHandRuntimeApproval::getId, main.getApprovalId())
-                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                        .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("FOR UPDATE"));
+                : approvals
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                                .eq(RightHandRuntimeApproval::getId, main.getApprovalId())
+                                .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                                .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         require(
                 approval != null
                         && "ASSISTANT_ITERATION".equals(approval.getScopeKind())
@@ -2209,12 +2232,16 @@ public class AssistantDecisionCorrectionReceiptService {
     }
 
     private RightHandRuntimeCommand findInternal(Long actorId, Long sessionId, String key, boolean lock) {
-        return commands.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, actorId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .eq(RightHandRuntimeCommand::getDelFlag, "0")
-                .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"));
+        return commands
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, actorId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .eq(RightHandRuntimeCommand::getDelFlag, "0")
+                        .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean sourceClaimExists(Long runId) {
@@ -2316,10 +2343,14 @@ public class AssistantDecisionCorrectionReceiptService {
 
     private RightHandAssistantSession requireSession(Long id, Long userId, boolean lock) {
         RightHandAssistantSession value = lock
-                ? sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                        .eq(RightHandAssistantSession::getId, id)
-                        .eq(RightHandAssistantSession::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? sessions
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                                .eq(RightHandAssistantSession::getId, id)
+                                .eq(RightHandAssistantSession::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : sessions.selectById(id);
         require(
                 value != null
@@ -2332,10 +2363,14 @@ public class AssistantDecisionCorrectionReceiptService {
 
     private RightHandRuntimeRun requireRun(Long id, boolean lock) {
         RightHandRuntimeRun value = lock
-                ? runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                        .eq(RightHandRuntimeRun::getId, id)
-                        .eq(RightHandRuntimeRun::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? runs
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                                .eq(RightHandRuntimeRun::getId, id)
+                                .eq(RightHandRuntimeRun::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : runs.selectById(id);
         require(value != null && "0".equals(value.getDelFlag()), "ASSISTANT_DECISION_CORRECTION_RUN_INVALID");
         return value;
@@ -2343,11 +2378,15 @@ public class AssistantDecisionCorrectionReceiptService {
 
     private RightHandRuntimeRunStep requireStep(Long id, Long runId, boolean lock) {
         RightHandRuntimeRunStep value = lock
-                ? steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                        .eq(RightHandRuntimeRunStep::getId, id)
-                        .eq(RightHandRuntimeRunStep::getRunId, runId)
-                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? steps
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                                .eq(RightHandRuntimeRunStep::getId, id)
+                                .eq(RightHandRuntimeRunStep::getRunId, runId)
+                                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : steps.selectById(id);
         require(
                 value != null && Objects.equals(value.getRunId(), runId) && "0".equals(value.getDelFlag()),
@@ -2357,9 +2396,13 @@ public class AssistantDecisionCorrectionReceiptService {
 
     private RightHandMediaTask requireTask(Long id, boolean lock) {
         RightHandMediaTask value = lock
-                ? mediaTasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                        .eq(RightHandMediaTask::getId, id)
-                        .last("FOR UPDATE"))
+                ? mediaTasks
+                        .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                                .eq(RightHandMediaTask::getId, id)
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : mediaTasks.selectById(id);
         require(value != null, "ASSISTANT_DECISION_CORRECTION_TASK_INVALID");
         return value;

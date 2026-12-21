@@ -131,10 +131,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
     @Override
     @Transactional(readOnly = true)
     public String executionMode(RightHandRuntimeRun run) {
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return cn.tolim.righthand.application.core.assistant.service.AssistantExecutionMode.resolve(run, policy);
     }
 
@@ -263,10 +267,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
                 ? sessionAccess.authorizeSession(userId, run.getSessionId(), false)
                 : requireSession(userId, run.getSessionId(), false);
         if (!historical) verifyScope(userId, run);
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, run.getId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (policy == null) return null;
         BillingBudgetViews.AuthorizationView authorization = budgets.getAuthorization(policy.getAuthorizationId());
         requireAuthorization(policy, authorization, run, userId);
@@ -429,14 +437,23 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
                 && !Boolean.TRUE.equals(run.getStopRequested())
                 && "WAITING_APPROVAL".equals(run.getStatus())
                 && "PLAN_EXECUTION_APPROVAL_REQUIRED".equals(run.getNextAction())) {
-            var plan = plans.selectOne(new LambdaQueryWrapper<
-                            cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan>()
-                    .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRunId, run.getId())
-                    .eq(
-                            cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRevision,
-                            run.getPlanRevision())
-                    .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            var plan = plans
+                    .selectList(new LambdaQueryWrapper<
+                                    cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan>()
+                            .eq(
+                                    cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getRunId,
+                                    run.getId())
+                            .eq(
+                                    cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan
+                                            ::getRevision,
+                                    run.getPlanRevision())
+                            .eq(
+                                    cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan::getDelFlag,
+                                    "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             var confirmation = new AssistantExecutionRequests.PlanConfirm();
             confirmation.setRunId(run.getId());
             confirmation.setPlanRevision(plan.getRevision());
@@ -473,8 +490,9 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
         Date now = new Date();
         for (RightHandRuntimeApproval approval : active) {
             boolean quoted = "QUOTED".equals(approval.getStatus()) && approval.getAcceptedAt() == null;
-            cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep step = steps.selectOne(
-                    new LambdaQueryWrapper<cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep>()
+            cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep step = steps
+                    .selectList(new LambdaQueryWrapper<
+                                    cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep>()
                             .eq(
                                     cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep
                                             ::getApprovalId,
@@ -485,7 +503,10 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
                                     "0")
                             .orderByDesc(
                                     cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep::getId)
-                            .last("LIMIT 1 FOR UPDATE"));
+                            .last("LIMIT 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (step != null && !"NOT_SUBMITTED".equals(step.getProviderAcceptanceState())) {
                 continue;
             }
@@ -532,11 +553,17 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
         Long mainId = JSON.parseObject(approval.getScopeJson())
                 .getJSONObject("decision")
                 .getLong("mainAgentStepId");
-        var main = steps.selectOne(new LambdaQueryWrapper<
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep>()
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep::getId, mainId)
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep::getRunId, run.getId())
-                .last("FOR UPDATE"));
+        var main = steps
+                .selectList(new LambdaQueryWrapper<
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep>()
+                        .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep::getId, mainId)
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep::getRunId,
+                                run.getId())
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (main == null
                 || !"DECISION_READY".equals(main.getStatus())
                 || !Objects.equals(main.getPlanRevision(), child.getPlanRevision()))
@@ -740,10 +767,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
             Long authorizationId,
             Long authorizationRevision,
             AssistantBudgetOperationScope operationScope) {
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, runId)
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, runId)
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (policy == null
                 || !Objects.equals(policy.getAuthorizationId(), authorizationId)
                 || !Objects.equals(policy.getAuthorizationRevision(), authorizationRevision))
@@ -1231,10 +1262,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
     }
 
     private RightHandRuntimeBudgetPolicy lockPolicy(Long runId) {
-        return policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, runId)
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
+        return policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, runId)
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     static String renewalBlockReason(
@@ -1281,10 +1316,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
 
     private RightHandRuntimeRun requireOwnedRun(Long userId, Long runId, boolean lock) {
         RightHandRuntimeRun run = lock
-                ? runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                        .eq(RightHandRuntimeRun::getId, runId)
-                        .eq(RightHandRuntimeRun::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? runs
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                                .eq(RightHandRuntimeRun::getId, runId)
+                                .eq(RightHandRuntimeRun::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : runs.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()) || !Objects.equals(run.getUserId(), userId))
             throw failure(HttpStatus.NOT_FOUND, "RUNTIME_RUN_NOT_FOUND", "\u8fd0\u884c\u4e0d\u5b58\u5728", id(runId));
@@ -1293,10 +1332,14 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
 
     private RightHandAssistantSession requireSession(Long userId, Long sessionId, boolean lock) {
         RightHandAssistantSession session = lock
-                ? sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                        .eq(RightHandAssistantSession::getId, sessionId)
-                        .eq(RightHandAssistantSession::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? sessions
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                                .eq(RightHandAssistantSession::getId, sessionId)
+                                .eq(RightHandAssistantSession::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : sessions.selectById(sessionId);
         if (session == null
                 || !"ASSISTANT".equals(session.getSessionType())
@@ -1323,11 +1366,15 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
 
     private RightHandRuntimeCommand replay(Long userId, Long sessionId, String key, String digest) {
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        RightHandRuntimeCommand command = commands.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, userId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .last("LIMIT 1"));
+        RightHandRuntimeCommand command = commands
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, userId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (command == null) return null;
         if (!Objects.equals(command.getPayloadDigest(), digest))
             throw failure(

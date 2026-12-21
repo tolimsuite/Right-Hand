@@ -129,11 +129,15 @@ public class RuntimeCatalogService {
     }
 
     private RightHandBusinessGroup requireVisibleGroup(String code, Long userId) {
-        RightHandBusinessGroup group = groups.selectOne(Wrappers.<RightHandBusinessGroup>lambdaQuery()
-                .eq(RightHandBusinessGroup::getGroupCode, code)
-                .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
-                .eq(RightHandBusinessGroup::getStatus, NORMAL)
-                .last("limit 1"));
+        RightHandBusinessGroup group = groups
+                .selectList(Wrappers.<RightHandBusinessGroup>lambdaQuery()
+                        .eq(RightHandBusinessGroup::getGroupCode, code)
+                        .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
+                        .eq(RightHandBusinessGroup::getStatus, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (group == null
                 || !("PUBLIC".equals(group.getVisibility()) || Objects.equals(group.getOwnerUserId(), userId)))
             throw new ServiceException(

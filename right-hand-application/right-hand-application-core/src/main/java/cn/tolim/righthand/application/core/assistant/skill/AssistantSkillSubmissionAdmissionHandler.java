@@ -302,34 +302,45 @@ public class AssistantSkillSubmissionAdmissionHandler
     }
 
     private RightHandRuntimeRun lockOuterRun(Long runId) {
-        RightHandRuntimeRun run = runtimeRunMapper.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun run = runtimeRunMapper
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null) throw new ServiceException("Assistant runtime is unavailable");
         return run;
     }
 
     private RightHandRuntimeApproval lockOuterApproval(Long runId, Long approvalId) {
-        RightHandRuntimeApproval approval =
-                runtimeApprovalMapper.selectOne(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
+        RightHandRuntimeApproval approval = runtimeApprovalMapper
+                .selectList(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
                         .eq(RightHandRuntimeApproval::getId, approvalId)
                         .eq(RightHandRuntimeApproval::getRunId, runId)
                         .eq(RightHandRuntimeApproval::getScopeKind, "PLAN_EXECUTION")
                         .eq(RightHandRuntimeApproval::getDelFlag, NORMAL)
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (approval == null) throw new ServiceException("Assistant Skill approval is unavailable");
         return approval;
     }
 
     private RightHandRuntimeRunStep lockOuterStep(Long runId, Long stepId, Long approvalId) {
-        RightHandRuntimeRunStep step = runtimeStepMapper.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getApprovalId, approvalId)
-                .eq(RightHandRuntimeRunStep::getOperationKind, "ASSISTANT_SKILL")
-                .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = runtimeStepMapper
+                .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approvalId)
+                        .eq(RightHandRuntimeRunStep::getOperationKind, "ASSISTANT_SKILL")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null) throw new ServiceException("Assistant Skill outer step is unavailable");
         return step;
     }
@@ -343,11 +354,15 @@ public class AssistantSkillSubmissionAdmissionHandler
     }
 
     private RightHandSkillRunTaskLink lockLinkByLogicalCall(Long stepId, String logicalCallKey) {
-        return taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getStepId, stepId)
-                .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("LIMIT 1 FOR UPDATE"));
+        return taskLinkMapper
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getStepId, stepId)
+                        .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean sameTaskLink(
@@ -443,30 +458,42 @@ public class AssistantSkillSubmissionAdmissionHandler
     }
 
     private RightHandSkillRun lockRun(Long runId) {
-        RightHandSkillRun run = runMapper.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, runId)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRun run = runMapper
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, runId)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null) throw new ServiceException("Skill run is unavailable");
         return run;
     }
 
     private RightHandSkillRunStep lockStep(Long runId, Long stepId) {
-        RightHandSkillRunStep step = stepMapper.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                .eq(RightHandSkillRunStep::getId, stepId)
-                .eq(RightHandSkillRunStep::getRunId, runId)
-                .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRunStep step = stepMapper
+                .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                        .eq(RightHandSkillRunStep::getId, stepId)
+                        .eq(RightHandSkillRunStep::getRunId, runId)
+                        .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null) throw new ServiceException("Skill step is unavailable");
         return step;
     }
 
     private RightHandSkillRunTaskLink lockLink(Long stepId, Long mediaTaskId) {
-        RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getStepId, stepId)
-                .eq(RightHandSkillRunTaskLink::getMediaTaskId, mediaTaskId)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRunTaskLink link = taskLinkMapper
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getStepId, stepId)
+                        .eq(RightHandSkillRunTaskLink::getMediaTaskId, mediaTaskId)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (link == null) throw new ServiceException("Skill task binding is unavailable");
         return link;
     }

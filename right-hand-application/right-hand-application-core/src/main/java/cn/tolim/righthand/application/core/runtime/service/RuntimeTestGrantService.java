@@ -42,9 +42,13 @@ public class RuntimeTestGrantService {
 
     public RightHandRuntimeTestGrant require(
             Long grantId, Long adminUserId, String type, Long memberId, String digest, String clientRequestId) {
-        RightHandRuntimeTestGrant grant = grants.selectOne(Wrappers.<RightHandRuntimeTestGrant>lambdaQuery()
-                .eq(RightHandRuntimeTestGrant::getId, grantId)
-                .last("FOR UPDATE"));
+        RightHandRuntimeTestGrant grant = grants
+                .selectList(Wrappers.<RightHandRuntimeTestGrant>lambdaQuery()
+                        .eq(RightHandRuntimeTestGrant::getId, grantId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (grant == null
                 || !Objects.equals(grant.getAdminUserId(), adminUserId)
                 || !Objects.equals(grant.getMemberType(), type)
@@ -90,9 +94,13 @@ public class RuntimeTestGrantService {
 
     @Transactional(rollbackFor = Exception.class)
     public void bindDelegated(Long grantId, String clientRequestId, Long legacyRunId) {
-        RightHandRuntimeTestGrant grant = grants.selectOne(Wrappers.<RightHandRuntimeTestGrant>lambdaQuery()
-                .eq(RightHandRuntimeTestGrant::getId, grantId)
-                .last("FOR UPDATE"));
+        RightHandRuntimeTestGrant grant = grants
+                .selectList(Wrappers.<RightHandRuntimeTestGrant>lambdaQuery()
+                        .eq(RightHandRuntimeTestGrant::getId, grantId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (grant == null
                 || !"CONSUMED".equals(grant.getStatus())
                 || !Objects.equals(grant.getClientRequestId(), clientRequestId))

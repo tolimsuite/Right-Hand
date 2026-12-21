@@ -946,12 +946,16 @@ public class CreativeSeriesAdoptionService {
 
     private RightHandRuntimeCommand findCommand(Long userId, Long sessionId, String key, boolean lock) {
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        return commands.selectOne(Wrappers.<RightHandRuntimeCommand>query()
-                .eq("actor_id", userId)
-                .eq("session_id", sessionId)
-                .eq("client_request_id", key)
-                .eq("del_flag", "0")
-                .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"));
+        return commands
+                .selectList(Wrappers.<RightHandRuntimeCommand>query()
+                        .eq("actor_id", userId)
+                        .eq("session_id", sessionId)
+                        .eq("client_request_id", key)
+                        .eq("del_flag", "0")
+                        .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private String modeFromCommandType(String commandType) {

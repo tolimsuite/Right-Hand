@@ -46,14 +46,18 @@ public class AssistantConversationMemoryContext {
                 || !Objects.equals(session.getActiveRuntimeRunId(), run.getId())
                 || !"0".equals(session.getDelFlag())
                 || !"0".equals(run.getDelFlag())) throw new ServiceException("CONVERSATION_MEMORY_SCOPE_INVALID");
-        RightHandAssistantMessage turn = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                .eq(RightHandAssistantMessage::getId, run.getTurnId())
-                .eq(RightHandAssistantMessage::getSessionId, session.getId())
-                .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
-                .eq(RightHandAssistantMessage::getRole, "USER")
-                .eq(RightHandAssistantMessage::getStatus, "PERSISTED")
-                .eq(RightHandAssistantMessage::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantMessage turn = messages
+                .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                        .eq(RightHandAssistantMessage::getId, run.getTurnId())
+                        .eq(RightHandAssistantMessage::getSessionId, session.getId())
+                        .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
+                        .eq(RightHandAssistantMessage::getRole, "USER")
+                        .eq(RightHandAssistantMessage::getStatus, "PERSISTED")
+                        .eq(RightHandAssistantMessage::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (turn == null || turn.getSeqNo() == null) throw new ServiceException("CONVERSATION_MEMORY_NOT_READY");
         var scope = new ConversationContextMemoryStore.Key(
                 run.getUserId(), "ASSISTANT_SESSION", String.valueOf(session.getId()));

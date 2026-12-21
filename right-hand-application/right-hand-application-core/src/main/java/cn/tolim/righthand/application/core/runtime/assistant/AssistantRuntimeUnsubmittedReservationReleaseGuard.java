@@ -52,24 +52,40 @@ public class AssistantRuntimeUnsubmittedReservationReleaseGuard implements Unsub
             BillingBudgetRequests.ReleaseUnsubmittedReservationRequest request, ReservationIdentity persisted) {
         if (request == null || persisted == null || !sameRequest(request, persisted))
             throw new ServiceException("Assistant reservation release identity changed");
-        RightHandRuntimeRun run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, persisted.runtimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, persisted.runtimeRunId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, persisted.approvalId())
-                .eq(RightHandRuntimeApproval::getRunId, persisted.runtimeRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, persisted.runtimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, persisted.runtimeRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun run = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, persisted.runtimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, persisted.runtimeRunId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, persisted.approvalId())
+                        .eq(RightHandRuntimeApproval::getRunId, persisted.runtimeRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, persisted.runtimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, persisted.runtimeRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || policy == null
                 || approval == null
@@ -101,11 +117,15 @@ public class AssistantRuntimeUnsubmittedReservationReleaseGuard implements Unsub
 
     @Override
     public void recordOutcome(ReleaseEvidence evidence, ReleaseOutcome outcome) {
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, evidence.runtimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, evidence.runtimeRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, evidence.runtimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, evidence.runtimeRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null
                 || !Objects.equals(step.getStableStepId(), evidence.stableStepKey())
                 || !Objects.equals(step.getApprovalId(), evidence.approvalId())
@@ -132,10 +152,14 @@ public class AssistantRuntimeUnsubmittedReservationReleaseGuard implements Unsub
             step.setStatus("RECONCILING");
             step.setProviderAcceptanceState("UNKNOWN");
             step.setErrorMessage("UNSUBMITTED_RESERVATION_RELEASE_UNKNOWN");
-            RightHandRuntimeRun run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                    .eq(RightHandRuntimeRun::getId, evidence.runtimeRunId())
-                    .eq(RightHandRuntimeRun::getDelFlag, "0")
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRun run = runs
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                            .eq(RightHandRuntimeRun::getId, evidence.runtimeRunId())
+                            .eq(RightHandRuntimeRun::getDelFlag, "0")
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (run == null) throw new ServiceException("Assistant runtime is unavailable");
             if (!List.of("SUCCEEDED", "FAILED", "STOPPED").contains(run.getStatus())) {
                 boolean replan = replanIntents.selectActiveByRunIdForUpdate(run.getId()) != null;

@@ -45,9 +45,13 @@ public class SkillAuthoringStorageService {
     public AuthoringDraftReceipt createPrivateDraft(AuthoringDraftCommand command) {
         validate(command);
         lockTrustedCreatorExecution(command);
-        RightHandSkillDraft existing = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                .eq(RightHandSkillDraft::getCreatorRequestKey, command.creatorRequestKey())
-                .last("limit 1 for update"));
+        RightHandSkillDraft existing = draftMapper
+                .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                        .eq(RightHandSkillDraft::getCreatorRequestKey, command.creatorRequestKey())
+                        .last("limit 1 for update"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null) {
             if (!Objects.equals(existing.getOwnerUserId(), command.ownerUserId())
                     || !Objects.equals(existing.getCreatorRunId(), command.creatorRunId())
@@ -135,9 +139,13 @@ public class SkillAuthoringStorageService {
             throw new ServiceException(
                     Messages.get("error.application_core.skill.service.skill_authoring_storage_service.5"));
         }
-        RightHandSkillDraft existing = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                .eq(RightHandSkillDraft::getCreatorRequestKey, creatorRequestKey)
-                .last("limit 1"));
+        RightHandSkillDraft existing = draftMapper
+                .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                        .eq(RightHandSkillDraft::getCreatorRequestKey, creatorRequestKey)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing == null) return null;
         if (!Objects.equals(existing.getOwnerUserId(), ownerUserId)
                 || !Objects.equals(existing.getCreatorRunId(), creatorRunId)
@@ -252,18 +260,29 @@ public class SkillAuthoringStorageService {
     }
 
     private void lockTrustedCreatorExecution(AuthoringDraftCommand command) {
-        RightHandRuntimeRun run = runtimeRunMapper.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .select(RightHandRuntimeRun::getId, RightHandRuntimeRun::getUserId, RightHandRuntimeRun::getDelFlag)
-                .eq(RightHandRuntimeRun::getId, command.creatorRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("limit 1 for update"));
-        RightHandRuntimeRunStep step = runtimeRunStepMapper.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                .select(
-                        RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getRunId,
-                        RightHandRuntimeRunStep::getToolCode, RightHandRuntimeRunStep::getDelFlag)
-                .eq(RightHandRuntimeRunStep::getId, command.creatorStepId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("limit 1"));
+        RightHandRuntimeRun run = runtimeRunMapper
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .select(
+                                RightHandRuntimeRun::getId,
+                                RightHandRuntimeRun::getUserId,
+                                RightHandRuntimeRun::getDelFlag)
+                        .eq(RightHandRuntimeRun::getId, command.creatorRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("limit 1 for update"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = runtimeRunStepMapper
+                .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                        .select(
+                                RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getRunId,
+                                RightHandRuntimeRunStep::getToolCode, RightHandRuntimeRunStep::getDelFlag)
+                        .eq(RightHandRuntimeRunStep::getId, command.creatorStepId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || !Objects.equals(run.getUserId(), command.ownerUserId())
                 || step == null

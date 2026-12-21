@@ -213,9 +213,13 @@ public class BuiltinSkillDraftPreparationService {
 
     private RightHandSkill requireOrCreateIdentity(
             BuiltinSkillPackageCatalog.Definition definition, Long actorId, String actor, String modelCode) {
-        RightHandSkill existing = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .eq(RightHandSkill::getSkillCode, definition.code())
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandSkill existing = skills
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .eq(RightHandSkill::getSkillCode, definition.code())
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null) return existing;
         RightHandSkill created = new RightHandSkill();
         SkillPackageAdminRequests.DraftSaveRequest seed = catalog.draft(definition, null, modelCode);

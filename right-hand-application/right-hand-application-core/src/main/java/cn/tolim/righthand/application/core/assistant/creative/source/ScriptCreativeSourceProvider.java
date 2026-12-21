@@ -36,27 +36,35 @@ public class ScriptCreativeSourceProvider implements CreativeSourceProvider {
         } catch (RuntimeException error) {
             throw new IllegalArgumentException("Invalid script source id");
         }
-        RightHandComicScript script = scriptService.getOne(Wrappers.<RightHandComicScript>lambdaQuery()
-                .select(
-                        RightHandComicScript::getId,
-                        RightHandComicScript::getProjectId,
-                        RightHandComicScript::getEpisodeId,
-                        RightHandComicScript::getUserId,
-                        RightHandComicScript::getOriginalText,
-                        RightHandComicScript::getComicVersion,
-                        RightHandComicScript::getStatus)
-                .eq(RightHandComicScript::getId, scriptId)
-                .eq(RightHandComicScript::getUserId, userId)
-                .eq(RightHandComicScript::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandComicScript script = scriptService
+                .list(Wrappers.<RightHandComicScript>lambdaQuery()
+                        .select(
+                                RightHandComicScript::getId,
+                                RightHandComicScript::getProjectId,
+                                RightHandComicScript::getEpisodeId,
+                                RightHandComicScript::getUserId,
+                                RightHandComicScript::getOriginalText,
+                                RightHandComicScript::getComicVersion,
+                                RightHandComicScript::getStatus)
+                        .eq(RightHandComicScript::getId, scriptId)
+                        .eq(RightHandComicScript::getUserId, userId)
+                        .eq(RightHandComicScript::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandComicProject project = script == null
                 ? null
-                : projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                        .select(RightHandComicProject::getId, RightHandComicProject::getUserId)
-                        .eq(RightHandComicProject::getId, script.getProjectId())
-                        .eq(RightHandComicProject::getUserId, userId)
-                        .eq(RightHandComicProject::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                : projectService
+                        .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                                .select(RightHandComicProject::getId, RightHandComicProject::getUserId)
+                                .eq(RightHandComicProject::getId, script.getProjectId())
+                                .eq(RightHandComicProject::getUserId, userId)
+                                .eq(RightHandComicProject::getDelFlag, "0")
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (script == null || project == null) throw new IllegalArgumentException("Script source is not accessible");
         String content = script.getOriginalText() == null ? "" : script.getOriginalText();
         String hash = UserScriptContentHash.calculate(content);

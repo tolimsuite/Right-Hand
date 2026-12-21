@@ -488,14 +488,17 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             if (versionId == null)
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.3"));
-            RightHandRuntimeAgentSkillRef fixed =
-                    agentSkillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
+            RightHandRuntimeAgentSkillRef fixed = agentSkillRefs
+                    .selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                             .eq(
                                     RightHandRuntimeAgentSkillRef::getAgentVersionId,
                                     approved.run().getVersionId())
                             .eq(RightHandRuntimeAgentSkillRef::getSkillCode, skillCode)
                             .eq(RightHandRuntimeAgentSkillRef::getSkillVersionId, versionId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (fixed == null || StrUtil.isBlank(fixed.getPackageDigest())) {
                 return selectedDiscoveryAccess(invocation, approved, skillCode, versionId);
             }
@@ -602,14 +605,17 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         AssistantApprovedSkillBindingProofService.PersistedApprovedPlan approved =
                 approvedSkillBindings.requirePersistedApproved(
                         invocation.getRunId(), invocation.getUserId(), invocation.getPlanRevision());
-        RightHandRuntimeAgentSkillRef fixed =
-                agentSkillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
+        RightHandRuntimeAgentSkillRef fixed = agentSkillRefs
+                .selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                         .eq(
                                 RightHandRuntimeAgentSkillRef::getAgentVersionId,
                                 approved.run().getVersionId())
                         .eq(RightHandRuntimeAgentSkillRef::getSkillCode, skillCode)
                         .eq(RightHandRuntimeAgentSkillRef::getSkillVersionId, versionId)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (fixed != null && StrUtil.isNotBlank(fixed.getPackageDigest())) return fixed.getPackageDigest();
         String packageDigest = approved.proof().packageDigest(skillCode, versionId);
         if (StrUtil.isBlank(packageDigest)) {
@@ -933,13 +939,17 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 RightHandSkillVersion version = authorized.version();
                 if (!Objects.equals(authorized.skill().getId(), identity.getId())
                         || !Objects.equals(version.getPackageDigest(), frozen.getPackageDigest())) continue;
-                RightHandSkillRunStep method = skillRunSteps.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                        .eq(RightHandSkillRunStep::getRunId, child.getId())
-                        .eq(RightHandSkillRunStep::getStepKey, "method")
-                        .eq(RightHandSkillRunStep::getSkillVersionId, version.getId())
-                        .eq(RightHandSkillRunStep::getOrchestrationStatus, "OUTPUT_READY")
-                        .eq(RightHandSkillRunStep::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                RightHandSkillRunStep method = skillRunSteps
+                        .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                                .eq(RightHandSkillRunStep::getRunId, child.getId())
+                                .eq(RightHandSkillRunStep::getStepKey, "method")
+                                .eq(RightHandSkillRunStep::getSkillVersionId, version.getId())
+                                .eq(RightHandSkillRunStep::getOrchestrationStatus, "OUTPUT_READY")
+                                .eq(RightHandSkillRunStep::getDelFlag, "0")
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 JSONObject checkpoint = method == null ? null : JSON.parseObject(method.getCheckpointJson());
                 JSONArray resources = checkpoint == null ? null : checkpoint.getJSONArray("resources");
                 String master = packages.readAuthorizedResource(
@@ -1020,14 +1030,17 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             VerifiedRead branchRead = candidate.getValue().get(branchPath);
             if (masterRead == null || branchRead == null) continue;
             Long versionId = candidate.getKey();
-            RightHandRuntimeAgentSkillRef fixed =
-                    agentSkillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
+            RightHandRuntimeAgentSkillRef fixed = agentSkillRefs
+                    .selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                             .eq(
                                     RightHandRuntimeAgentSkillRef::getAgentVersionId,
                                     approved.run().getVersionId())
                             .eq(RightHandRuntimeAgentSkillRef::getSkillCode, AUTHORING_SKILL_CODE)
                             .eq(RightHandRuntimeAgentSkillRef::getSkillVersionId, versionId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             String approvedDigest = fixed == null ? null : fixed.getPackageDigest();
             String masterDigest = masterRead.output().getString("resourceDigest");
             if (StrUtil.isBlank(approvedDigest)

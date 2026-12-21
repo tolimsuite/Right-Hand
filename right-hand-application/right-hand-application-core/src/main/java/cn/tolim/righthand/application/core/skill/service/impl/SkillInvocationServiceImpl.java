@@ -537,10 +537,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             throw new ServiceException("Legacy Agent trial authority is invalid");
         }
         RightHandRuntimeAgent agent = runtimeAgentMapper.selectById(authority.agentId());
-        RightHandRuntimeAgentDraft draft =
-                runtimeAgentDraftMapper.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
+        RightHandRuntimeAgentDraft draft = runtimeAgentDraftMapper
+                .selectList(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
                         .eq(RightHandRuntimeAgentDraft::getId, authority.agentDraftId())
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandRuntimeTestGrant grant = runtimeTestGrantService.peek(authority.testGrantId());
         if (agent == null
                 || draft == null
@@ -1035,10 +1038,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.2"));
         }
         String responseDigest = SecureUtil.sha256(compactJson(request));
-        RightHandSkillInputResponse existing =
-                inputResponseMapper.selectOne(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
+        RightHandSkillInputResponse existing = inputResponseMapper
+                .selectList(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
                         .eq(RightHandSkillInputResponse::getInputRequestId, inputRequest.getId())
-                        .last("limit 1"));
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null) {
             if (!Objects.equals(existing.getResponseKey(), request.getResponseKey())
                     || !Objects.equals(existing.getResponseDigest(), responseDigest)) {
@@ -1138,10 +1144,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 run.setExecutionSnapshotDigest(executionDigest);
             });
         } catch (DuplicateKeyException duplicate) {
-            RightHandSkillInputResponse winner =
-                    inputResponseMapper.selectOne(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
+            RightHandSkillInputResponse winner = inputResponseMapper
+                    .selectList(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
                             .eq(RightHandSkillInputResponse::getInputRequestId, inputRequest.getId())
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (winner == null
                     || !Objects.equals(winner.getResponseKey(), request.getResponseKey())
                     || !Objects.equals(winner.getResponseDigest(), responseDigest)) {
@@ -1150,10 +1159,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             }
             return buildRunView(requireOwnedRun(run.getId(), userId));
         } catch (ServiceException claimedByOther) {
-            RightHandSkillInputResponse winner =
-                    inputResponseMapper.selectOne(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
+            RightHandSkillInputResponse winner = inputResponseMapper
+                    .selectList(Wrappers.<RightHandSkillInputResponse>lambdaQuery()
                             .eq(RightHandSkillInputResponse::getInputRequestId, inputRequest.getId())
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (winner != null
                     && Objects.equals(winner.getResponseKey(), request.getResponseKey())
                     && Objects.equals(winner.getResponseDigest(), responseDigest)) {
@@ -1364,10 +1376,14 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
     @Override
     public void reconcileMediaTask(Long mediaTaskId) {
-        RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getMediaTaskId, mediaTaskId)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillRunTaskLink link = taskLinkMapper
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getMediaTaskId, mediaTaskId)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (link == null) {
             return;
         }
@@ -1610,15 +1626,23 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             stepMapper.insert(step);
         } catch (DuplicateKeyException duplicate) {
-            step = stepMapper.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                    .eq(RightHandSkillRunStep::getRunId, run.getId())
-                    .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
-                    .last("LIMIT 1"));
+            step = stepMapper
+                    .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                            .eq(RightHandSkillRunStep::getRunId, run.getId())
+                            .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (step == null) throw new ServiceException("Assistant Skill method step identity is unavailable");
-            RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                    .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
-                    .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                    .last("LIMIT 1"));
+            RightHandSkillRunTaskLink link = taskLinkMapper
+                    .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                            .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
+                            .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (link != null) {
                 reconcileMediaTask(link.getMediaTaskId());
                 return;
@@ -1758,11 +1782,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
     private boolean recoverAssistantMethodResult(RightHandSkillRun run, Long taskId, String reason, String actor) {
         if (taskId == null) return false;
-        RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getRunId, run.getId())
-                .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("LIMIT 1"));
+        RightHandSkillRunTaskLink link = taskLinkMapper
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getRunId, run.getId())
+                        .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return link != null
                 && recoverAssistantMethod(run, stepMapper.selectById(link.getStepId()), taskId, reason, actor);
     }
@@ -1782,11 +1810,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             if ("MODEL_RETRY_PENDING".equals(source.getOrchestrationStatus()) || !currentMethodAttempt(current, source))
                 return true;
             RightHandMediaTask task = mediaTaskMapper.selectById(taskId);
-            RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                    .eq(RightHandSkillRunTaskLink::getStepId, source.getId())
-                    .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
-                    .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                    .last("LIMIT 1"));
+            RightHandSkillRunTaskLink link = taskLinkMapper
+                    .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                            .eq(RightHandSkillRunTaskLink::getStepId, source.getId())
+                            .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
+                            .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null
                     || link == null
                     || !Objects.equals(task.getUserId(), current.getUserId())
@@ -1843,11 +1875,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         withRunLifecycleLock(runId, () -> {
             RightHandSkillRun run = runMapper.selectById(runId);
             if (run == null || isExecutionStopped(run.getStatus())) return;
-            RightHandSkillRunStep last = stepMapper.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                    .eq(RightHandSkillRunStep::getRunId, runId)
-                    .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
-                    .orderByDesc(RightHandSkillRunStep::getStepSeq, RightHandSkillRunStep::getId)
-                    .last("LIMIT 1"));
+            RightHandSkillRunStep last = stepMapper
+                    .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                            .eq(RightHandSkillRunStep::getRunId, runId)
+                            .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
+                            .orderByDesc(RightHandSkillRunStep::getStepSeq, RightHandSkillRunStep::getId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             int attempt = cn.tolim.righthand.application.core.runtime.assistant.AssistantModelRecovery.attempt(
                     run.getInputJson());
             if (last != null) {
@@ -2154,18 +2190,25 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             stepMapper.insert(step);
         } catch (DuplicateKeyException duplicate) {
-            step = stepMapper.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                    .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
-                    .eq(RightHandSkillRunStep::getRunId, run.getId())
-                    .last("limit 1"));
+            step = stepMapper
+                    .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                            .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
+                            .eq(RightHandSkillRunStep::getRunId, run.getId())
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (step == null) {
                 return;
             }
-            RightHandSkillRunTaskLink existingLink =
-                    taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+            RightHandSkillRunTaskLink existingLink = taskLinkMapper
+                    .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
                             .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
                             .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if ("OUTPUT_READY".equals(step.getOrchestrationStatus())) {
                 RightHandMediaTask completed =
                         existingLink == null ? null : mediaTaskMapper.selectById(existingLink.getMediaTaskId());
@@ -2462,18 +2505,25 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             stepMapper.insert(step);
         } catch (DuplicateKeyException duplicate) {
-            step = stepMapper.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                    .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
-                    .eq(RightHandSkillRunStep::getRunId, run.getId())
-                    .last("limit 1"));
+            step = stepMapper
+                    .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                            .eq(RightHandSkillRunStep::getStepExecutionId, stepExecutionId)
+                            .eq(RightHandSkillRunStep::getRunId, run.getId())
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (step == null) {
                 return;
             }
-            RightHandSkillRunTaskLink existingLink =
-                    taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+            RightHandSkillRunTaskLink existingLink = taskLinkMapper
+                    .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
                             .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
                             .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if ("OUTPUT_READY".equals(step.getOrchestrationStatus())) {
                 RightHandMediaTask completed =
                         existingLink == null ? null : mediaTaskMapper.selectById(existingLink.getMediaTaskId());
@@ -2729,10 +2779,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             taskLinkMapper.insert(link);
         } catch (DuplicateKeyException duplicate) {
-            RightHandSkillRunTaskLink winner =
-                    taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+            RightHandSkillRunTaskLink winner = taskLinkMapper
+                    .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
                             .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (winner == null || !Objects.equals(winner.getMediaTaskId(), mediaTaskId)) {
                 throw new ServiceException(
                         Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.7"));
@@ -3858,13 +3911,16 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         || persistedOutput.getJSONArray("replacements") == null
                 ? List.of()
                 : persistedOutput.getJSONArray("replacements").toJavaList(SkillInvocationVO.ReplacementView.class);
-        RightHandSkillInputRequest pending =
-                inputRequestMapper.selectOne(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
+        RightHandSkillInputRequest pending = inputRequestMapper
+                .selectList(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
                         .eq(RightHandSkillInputRequest::getRunId, run.getId())
                         .eq(RightHandSkillInputRequest::getStatus, "PENDING")
                         .eq(RightHandSkillInputRequest::getDelFlag, NORMAL)
                         .orderByDesc(RightHandSkillInputRequest::getId)
-                        .last("limit 1"));
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         SkillInvocationVO.InputRequestView required = pending == null
                 ? null
                 : JSON.parseObject(pending.getQuestionBundleJson(), SkillInvocationVO.InputRequestView.class);
@@ -3992,9 +4048,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 + StrUtil.blankToDefault(project.getProjectDesc(), "");
         if ("series".equals(result.projectType)) {
             if (result.episodeId != null && result.episodeId > 0) {
-                RightHandComicEpisode currentEpisode = episodeService.getOne(episodeContextQuery(projectId, userId)
-                        .eq(RightHandComicEpisode::getId, result.episodeId)
-                        .last("limit 1"));
+                RightHandComicEpisode currentEpisode = episodeService
+                        .list(episodeContextQuery(projectId, userId)
+                                .eq(RightHandComicEpisode::getId, result.episodeId)
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (currentEpisode == null) {
                     throw new ServiceException(
                             Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.8"));
@@ -4015,9 +4075,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         .eq(RightHandComicEpisode::getProjectId, projectId)
                         .eq(RightHandComicEpisode::getUserId, userId)
                         .eq(RightHandComicEpisode::getDelFlag, NORMAL)));
-                RightHandComicEpisode lastEpisode = episodeService.getOne(episodeContextQuery(projectId, userId)
-                        .orderByDesc(RightHandComicEpisode::getEpisodeNo)
-                        .last("limit 1"));
+                RightHandComicEpisode lastEpisode = episodeService
+                        .list(episodeContextQuery(projectId, userId)
+                                .orderByDesc(RightHandComicEpisode::getEpisodeNo)
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 result.maxEpisodeNo = lastEpisode == null ? 0 : Math.toIntExact(lastEpisode.getEpisodeNo());
             }
         }
@@ -4897,13 +4961,17 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (input.episodeId != null || input.episodeNo == null) {
             return;
         }
-        RightHandComicEpisode episode = episodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
-                .select(RightHandComicEpisode::getId)
-                .eq(RightHandComicEpisode::getProjectId, projectId)
-                .eq(RightHandComicEpisode::getUserId, userId)
-                .eq(RightHandComicEpisode::getEpisodeNo, input.episodeNo)
-                .eq(RightHandComicEpisode::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandComicEpisode episode = episodeService
+                .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
+                        .select(RightHandComicEpisode::getId)
+                        .eq(RightHandComicEpisode::getProjectId, projectId)
+                        .eq(RightHandComicEpisode::getUserId, userId)
+                        .eq(RightHandComicEpisode::getEpisodeNo, input.episodeNo)
+                        .eq(RightHandComicEpisode::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (episode == null) {
             throw new ServiceException(
                     Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.35"));
@@ -5024,12 +5092,16 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     }
 
     private boolean taskUsesStepKey(Long runId, Long taskId, String stepKey) {
-        RightHandSkillRunTaskLink link = taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .select(RightHandSkillRunTaskLink::getStepId)
-                .eq(RightHandSkillRunTaskLink::getRunId, runId)
-                .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillRunTaskLink link = taskLinkMapper
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .select(RightHandSkillRunTaskLink::getStepId)
+                        .eq(RightHandSkillRunTaskLink::getRunId, runId)
+                        .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandSkillRunStep step = link == null ? null : stepMapper.selectById(link.getStepId());
         return step != null && stepKey.equals(step.getStepKey());
     }
@@ -5047,12 +5119,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .orderByDesc(RightHandSkillRunStep::getStepSeq));
         for (RightHandSkillRunStep step : steps) {
             if ("write".equals(step.getStepKey()) || "repair".equals(step.getStepKey())) {
-                RightHandSkillRunTaskLink link =
-                        taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                RightHandSkillRunTaskLink link = taskLinkMapper
+                        .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
                                 .select(RightHandSkillRunTaskLink::getMediaTaskId)
                                 .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
                                 .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                                .last("limit 1"));
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 return link == null ? null : link.getMediaTaskId();
             }
         }
@@ -5152,13 +5227,17 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (Objects.equals(versionId, admitted.getSkillVersionId())) {
             expectedSkillId = admitted.getSkillId();
         } else {
-            RightHandSkillRelation relation = relationMapper.selectOne(Wrappers.<RightHandSkillRelation>lambdaQuery()
-                    .eq(RightHandSkillRelation::getParentVersionId, admitted.getSkillVersionId())
-                    .eq(RightHandSkillRelation::getChildVersionId, versionId)
-                    .eq(RightHandSkillRelation::getRelationType, "CHILD")
-                    .eq(RightHandSkillRelation::getRequiredFlag, true)
-                    .eq(RightHandSkillRelation::getDelFlag, NORMAL)
-                    .last("limit 1"));
+            RightHandSkillRelation relation = relationMapper
+                    .selectList(Wrappers.<RightHandSkillRelation>lambdaQuery()
+                            .eq(RightHandSkillRelation::getParentVersionId, admitted.getSkillVersionId())
+                            .eq(RightHandSkillRelation::getChildVersionId, versionId)
+                            .eq(RightHandSkillRelation::getRelationType, "CHILD")
+                            .eq(RightHandSkillRelation::getRequiredFlag, true)
+                            .eq(RightHandSkillRelation::getDelFlag, NORMAL)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (relation == null)
                 throw new ServiceException(
                         Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.39"));
@@ -5208,13 +5287,17 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
     private ResolvedChild requireChild(RightHandSkillRun run, String childCode) {
         RightHandSkillRun admitted = requirePersistedAdmittedRun(run);
-        RightHandSkillRelation relation = relationMapper.selectOne(Wrappers.<RightHandSkillRelation>lambdaQuery()
-                .eq(RightHandSkillRelation::getParentVersionId, admitted.getSkillVersionId())
-                .eq(RightHandSkillRelation::getRelationType, "CHILD")
-                .eq(RightHandSkillRelation::getRelationKey, childCode)
-                .eq(RightHandSkillRelation::getRequiredFlag, true)
-                .eq(RightHandSkillRelation::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillRelation relation = relationMapper
+                .selectList(Wrappers.<RightHandSkillRelation>lambdaQuery()
+                        .eq(RightHandSkillRelation::getParentVersionId, admitted.getSkillVersionId())
+                        .eq(RightHandSkillRelation::getRelationType, "CHILD")
+                        .eq(RightHandSkillRelation::getRelationKey, childCode)
+                        .eq(RightHandSkillRelation::getRequiredFlag, true)
+                        .eq(RightHandSkillRelation::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (relation == null) {
             throw new ServiceException(
                     Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.43"));
@@ -5270,18 +5353,22 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     }
 
     private RightHandSkill requireSkill(String skillCode) {
-        RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .select(
-                        RightHandSkill::getId,
-                        RightHandSkill::getSkillCode,
-                        RightHandSkill::getOwnerType,
-                        RightHandSkill::getVisibility,
-                        RightHandSkill::getInvocationScope,
-                        RightHandSkill::getCurrentVersionId,
-                        RightHandSkill::getStatus,
-                        RightHandSkill::getDelFlag)
-                .eq(RightHandSkill::getSkillCode, skillCode)
-                .last("limit 1"));
+        RightHandSkill skill = skillMapper
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .select(
+                                RightHandSkill::getId,
+                                RightHandSkill::getSkillCode,
+                                RightHandSkill::getOwnerType,
+                                RightHandSkill::getVisibility,
+                                RightHandSkill::getInvocationScope,
+                                RightHandSkill::getCurrentVersionId,
+                                RightHandSkill::getStatus,
+                                RightHandSkill::getDelFlag)
+                        .eq(RightHandSkill::getSkillCode, skillCode)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null) {
             throw new ServiceException(
                     Messages.get("error.application_core.skill.service.skill_package_resource_loader.1"));
@@ -5345,13 +5432,16 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                             .eq(RightHandSkillInputResponse::getUserId, parentRun.getUserId())
                             .eq(RightHandSkillInputResponse::getDelFlag, NORMAL)
                             .orderByAsc(RightHandSkillInputResponse::getId))) {
-                RightHandSkillInputRequest question =
-                        inputRequestMapper.selectOne(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
+                RightHandSkillInputRequest question = inputRequestMapper
+                        .selectList(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
                                 .eq(RightHandSkillInputRequest::getId, answer.getInputRequestId())
                                 .eq(RightHandSkillInputRequest::getRunId, item.getId())
                                 .eq(RightHandSkillInputRequest::getStatus, "ANSWERED")
                                 .eq(RightHandSkillInputRequest::getDelFlag, NORMAL)
-                                .last("LIMIT 1"));
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (question == null
                         || answer.getAnswersJson() == null
                         || question.getQuestionBundleJson() == null
@@ -5453,14 +5543,21 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             if (current.getParentRunId() == null) {
                 break;
             }
-            current = runMapper.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                    .eq(RightHandSkillRun::getId, current.getParentRunId())
-                    .eq(RightHandSkillRun::getUserId, parentRun.getUserId())
-                    .eq(RightHandSkillRun::getSkillId, parentRun.getSkillId())
-                    .eq(parentRun.getProjectId() != null, RightHandSkillRun::getProjectId, parentRun.getProjectId())
-                    .isNull(parentRun.getProjectId() == null, RightHandSkillRun::getProjectId)
-                    .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                    .last("limit 1"));
+            current = runMapper
+                    .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                            .eq(RightHandSkillRun::getId, current.getParentRunId())
+                            .eq(RightHandSkillRun::getUserId, parentRun.getUserId())
+                            .eq(RightHandSkillRun::getSkillId, parentRun.getSkillId())
+                            .eq(
+                                    parentRun.getProjectId() != null,
+                                    RightHandSkillRun::getProjectId,
+                                    parentRun.getProjectId())
+                            .isNull(parentRun.getProjectId() == null, RightHandSkillRun::getProjectId)
+                            .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null) throw new ServiceException("CONVERSATION_HISTORY_SOURCE_UNAVAILABLE");
         }
         Collections.reverse(reversed);
@@ -5486,14 +5583,18 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (parentRunId == null) {
             return null;
         }
-        RightHandSkillRun parent = runMapper.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, parentRunId)
-                .eq(RightHandSkillRun::getUserId, userId)
-                .eq(RightHandSkillRun::getSkillId, skillId)
-                .eq(projectId != null, RightHandSkillRun::getProjectId, projectId)
-                .isNull(projectId == null, RightHandSkillRun::getProjectId)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillRun parent = runMapper
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, parentRunId)
+                        .eq(RightHandSkillRun::getUserId, userId)
+                        .eq(RightHandSkillRun::getSkillId, skillId)
+                        .eq(projectId != null, RightHandSkillRun::getProjectId, projectId)
+                        .isNull(projectId == null, RightHandSkillRun::getProjectId)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         boolean explicitEpisodeMismatch = episodeId != null
                 && episodeId > 0
                 && !Objects.equals(
@@ -5510,11 +5611,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     }
 
     private RightHandSkillRun findLatestRun(String scopeHash) {
-        return runMapper.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getIdempotencyScopeHash, scopeHash)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .orderByDesc(RightHandSkillRun::getGeneration)
-                .last("limit 1"));
+        return runMapper
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getIdempotencyScopeHash, scopeHash)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .orderByDesc(RightHandSkillRun::getGeneration)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandSkillRun findRun(String scopeHash, int generation) {
@@ -5695,11 +5800,14 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .orderByDesc(RightHandSkillRunStep::getStepSeq));
         for (RightHandSkillRunStep step : steps) {
             if (matchesStepSkill(step, skillCode)) {
-                RightHandSkillRunTaskLink link =
-                        taskLinkMapper.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                RightHandSkillRunTaskLink link = taskLinkMapper
+                        .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
                                 .eq(RightHandSkillRunTaskLink::getStepId, step.getId())
                                 .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                                .last("limit 1"));
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 return link == null ? null : link.getMediaTaskId();
             }
         }
@@ -5720,12 +5828,16 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     }
 
     private RightHandSkillInputRequest findPendingInputRequest(Long runId) {
-        return inputRequestMapper.selectOne(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
-                .eq(RightHandSkillInputRequest::getRunId, runId)
-                .eq(RightHandSkillInputRequest::getStatus, "PENDING")
-                .eq(RightHandSkillInputRequest::getDelFlag, NORMAL)
-                .orderByDesc(RightHandSkillInputRequest::getId)
-                .last("limit 1"));
+        return inputRequestMapper
+                .selectList(Wrappers.<RightHandSkillInputRequest>lambdaQuery()
+                        .eq(RightHandSkillInputRequest::getRunId, runId)
+                        .eq(RightHandSkillInputRequest::getStatus, "PENDING")
+                        .eq(RightHandSkillInputRequest::getDelFlag, NORMAL)
+                        .orderByDesc(RightHandSkillInputRequest::getId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean containsQuestion(RightHandSkillInputRequest request, String field) {

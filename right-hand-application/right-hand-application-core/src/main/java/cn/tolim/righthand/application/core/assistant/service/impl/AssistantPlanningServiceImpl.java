@@ -783,12 +783,16 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                     Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.10"),
                     Map.of("approvalId", id(approval.getId())));
         }
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                .eq(RightHandRuntimeRunStep::getStatus, "AWAITING_APPROVAL")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                        .eq(RightHandRuntimeRunStep::getStatus, "AWAITING_APPROVAL")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null || !Objects.equals(step.getInputDigest(), approval.getRequestDigest())) {
             throw failure(
                     HttpStatus.CONFLICT,
@@ -1287,21 +1291,29 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
     private void verifyScope(Long userId, RightHandAssistantSession session, RightHandRuntimeRun run) {
         Long projectId = zeroToNull(session.getProjectId());
         if (projectId != null) {
-            RightHandComicProject project = projects.selectOne(new LambdaQueryWrapper<RightHandComicProject>()
-                    .eq(RightHandComicProject::getId, projectId)
-                    .eq(RightHandComicProject::getUserId, userId)
-                    .eq(RightHandComicProject::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicProject project = projects
+                    .selectList(new LambdaQueryWrapper<RightHandComicProject>()
+                            .eq(RightHandComicProject::getId, projectId)
+                            .eq(RightHandComicProject::getUserId, userId)
+                            .eq(RightHandComicProject::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (project == null) throw scopeUnavailable(projectId);
         }
         Long episodeId = zeroToNull(session.getEpisodeId());
         if (episodeId != null) {
-            RightHandComicEpisode episode = episodes.selectOne(new LambdaQueryWrapper<RightHandComicEpisode>()
-                    .eq(RightHandComicEpisode::getId, episodeId)
-                    .eq(RightHandComicEpisode::getUserId, userId)
-                    .eq(projectId != null, RightHandComicEpisode::getProjectId, projectId)
-                    .eq(RightHandComicEpisode::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicEpisode episode = episodes
+                    .selectList(new LambdaQueryWrapper<RightHandComicEpisode>()
+                            .eq(RightHandComicEpisode::getId, episodeId)
+                            .eq(RightHandComicEpisode::getUserId, userId)
+                            .eq(projectId != null, RightHandComicEpisode::getProjectId, projectId)
+                            .eq(RightHandComicEpisode::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (episode == null) throw scopeUnavailable(episodeId);
         }
         contextManifests.requirePinned(userId, session, run);
@@ -1545,12 +1557,16 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
 
     private QuotedInput requireQuotedInputIdentity(
             RightHandRuntimeRun run, RightHandRuntimeApproval approval, JSONObject scope, boolean lock) {
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last(lock ? "FOR UPDATE" : ""));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                        .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last(lock ? "FOR UPDATE" : ""))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null
                 || step.getId() == null
                 || !Objects.equals(run.getId(), approval.getRunId())
@@ -1630,29 +1646,42 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
     private void requireNoQuotedSubmissionEffects(RightHandRuntimeRun run, QuotedInput quoted, boolean lock) {
         RightHandRuntimeRunStep step = quoted.step();
         String bound = lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1";
-        RightHandMediaTask orphanTask = mediaTasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                .select(RightHandMediaTask::getId)
-                .eq(RightHandMediaTask::getBizTaskId, step.getId())
-                .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE)
-                .last(bound));
+        RightHandMediaTask orphanTask = mediaTasks
+                .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                        .select(RightHandMediaTask::getId)
+                        .eq(RightHandMediaTask::getBizTaskId, step.getId())
+                        .eq(RightHandMediaTask::getBizTaskType, BIZ_TASK_TYPE)
+                        .last(bound))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (orphanTask != null) throw approvalReconciliationRequired(run, step);
-        RightHandBillingAuthorizationReservation byStep =
-                reservations.selectOne(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
+        RightHandBillingAuthorizationReservation byStep = reservations
+                .selectList(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
                         .select(RightHandBillingAuthorizationReservation::getId)
                         .eq(RightHandBillingAuthorizationReservation::getRuntimeStepId, step.getId())
-                        .last(bound));
+                        .last(bound))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (byStep != null) throw approvalReconciliationRequired(run, step);
-        RightHandBillingAuthorizationReservation byCall =
-                reservations.selectOne(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
+        RightHandBillingAuthorizationReservation byCall = reservations
+                .selectList(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
                         .select(RightHandBillingAuthorizationReservation::getId)
                         .eq(RightHandBillingAuthorizationReservation::getLogicalCallKey, step.getIdempotencyKey())
-                        .last(bound));
+                        .last(bound))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (byCall != null) throw approvalReconciliationRequired(run, step);
-        RightHandBillingAuthorizationReservation byApproval =
-                reservations.selectOne(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
+        RightHandBillingAuthorizationReservation byApproval = reservations
+                .selectList(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
                         .select(RightHandBillingAuthorizationReservation::getId)
                         .eq(RightHandBillingAuthorizationReservation::getApprovalId, step.getApprovalId())
-                        .last(bound));
+                        .last(bound))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (byApproval != null) throw approvalReconciliationRequired(run, step);
     }
 
@@ -1773,10 +1802,14 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
 
     private RightHandAssistantSession requireSession(Long userId, Long sessionId, boolean lock) {
         RightHandAssistantSession session = lock
-                ? sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                        .eq(RightHandAssistantSession::getId, sessionId)
-                        .eq(RightHandAssistantSession::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? sessions
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                                .eq(RightHandAssistantSession::getId, sessionId)
+                                .eq(RightHandAssistantSession::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : sessions.selectById(sessionId);
         if (session == null || !"0".equals(session.getDelFlag()) || !"ASSISTANT".equals(session.getSessionType()))
             throw failure(
@@ -1795,10 +1828,14 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
 
     private RightHandRuntimeRun requireRun(Long userId, Long runId, boolean lock) {
         RightHandRuntimeRun run = lock
-                ? runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                        .eq(RightHandRuntimeRun::getId, runId)
-                        .eq(RightHandRuntimeRun::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? runs
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                                .eq(RightHandRuntimeRun::getId, runId)
+                                .eq(RightHandRuntimeRun::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : runs.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()) || !Objects.equals(userId, run.getUserId()))
             throw failure(
@@ -1811,10 +1848,14 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
 
     private RightHandRuntimeApproval requireApproval(Long userId, Long approvalId, boolean lock) {
         RightHandRuntimeApproval approval = lock
-                ? approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                        .eq(RightHandRuntimeApproval::getId, approvalId)
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? approvals
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                                .eq(RightHandRuntimeApproval::getId, approvalId)
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : approvals.selectById(approvalId);
         if (approval == null || !"0".equals(approval.getDelFlag()) || !Objects.equals(userId, approval.getUserId()))
             throw failure(
@@ -1846,11 +1887,15 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
 
     private RightHandRuntimeCommand findCommand(Long actorId, Long sessionId, String key, String payloadDigest) {
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        RightHandRuntimeCommand command = commands.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, actorId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .last("LIMIT 1"));
+        RightHandRuntimeCommand command = commands
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, actorId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (command == null) return null;
         if (!Objects.equals(payloadDigest, command.getPayloadDigest()))
             throw failure(
