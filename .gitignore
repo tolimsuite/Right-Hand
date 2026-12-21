@@ -2,3 +2,11 @@
 /.idea/
 .gradle/
 build/
+.right-hand-local/
+/.local/
+*.local.md
+*.local.env
+
+# Local-only notes/docs, schema, credentials and mock data belong in .right-hand-local/ or .local/.
+# Names ending in .local.md/.local.env are reserved for self-created local docs/config in any folder.
+# They are intentionally excluded from project changes and version control.
