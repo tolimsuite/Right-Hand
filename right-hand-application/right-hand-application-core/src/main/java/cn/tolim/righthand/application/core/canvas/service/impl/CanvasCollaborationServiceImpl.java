@@ -1249,7 +1249,7 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 .in(RightHandRuntimeRun::getStatus, ACTIVE_RUN_STATUS)
                 .apply("(executor_strategy IS NULL OR executor_strategy <> {0})", "ASSISTANT_LOOP");
         if (excludedRunId != null) query.ne(RightHandRuntimeRun::getId, excludedRunId);
-        query.last("LIMIT 1");
+        // selectOne 已由 MyBatis-Plus 追加行数限制，不能再拼接 LIMIT 1。
         return runtimeRunMapper.selectOne(query);
     }
 

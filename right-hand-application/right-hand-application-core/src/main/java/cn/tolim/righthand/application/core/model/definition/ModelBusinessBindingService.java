@@ -78,10 +78,14 @@ public class ModelBusinessBindingService {
     @Transactional(rollbackFor = Exception.class)
     public int saveFunction(RightHandAiModelFuncConfig function, boolean creating, String actor) {
         if (!creating) {
-            var current = functions.getOne(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
-                    .eq(RightHandAiModelFuncConfig::getId, function.getId())
-                    .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
-                    .last("FOR UPDATE"));
+            var current = functions
+                    .list(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                            .eq(RightHandAiModelFuncConfig::getId, function.getId())
+                            .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null)
                 fail(Messages.get("error.application_core.model.definition.model_business_binding_service.1"));
             if (!Objects.equals(current.getFuncCode(), function.getFuncCode()))
@@ -263,10 +267,14 @@ public class ModelBusinessBindingService {
             }
         }
         for (String code : functionCodes.stream().sorted().toList()) {
-            RightHandAiModelFuncConfig function = functions.getOne(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
-                    .eq(RightHandAiModelFuncConfig::getFuncCode, code)
-                    .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
-                    .last("FOR UPDATE"));
+            RightHandAiModelFuncConfig function = functions
+                    .list(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
+                            .eq(RightHandAiModelFuncConfig::getFuncCode, code)
+                            .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (function == null || !Objects.equals(function.getModelType(), model.getModelType()))
                 fail(Messages.get("error.application_core.model.definition.business_model_resolver.1"));
             List<Long> ids = function.getModelIds() == null

@@ -70,16 +70,18 @@ public class ProjectStyleSnapshotService {
     }
 
     private ResolvedProjectStyle resolveOfficial(Long styleAssetId) {
-        RightHandComicAsset asset = comicAssetService.getOne(
-                Wrappers.<RightHandComicAsset>lambdaQuery()
+        RightHandComicAsset asset = comicAssetService
+                .list(Wrappers.<RightHandComicAsset>lambdaQuery()
                         .select(
                                 RightHandComicAsset::getId, RightHandComicAsset::getAssetName,
                                 RightHandComicAsset::getPromptText, RightHandComicAsset::getHiddenStylePromptJson)
                         .eq(RightHandComicAsset::getId, styleAssetId)
                         .eq(RightHandComicAsset::getAssetType, ASSET_TYPE_STYLE)
                         .eq(RightHandComicAsset::getDelFlag, NORMAL_FLAG)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(asset) || StrUtil.isBlank(asset.getAssetName()) || StrUtil.isBlank(asset.getPromptText())) {
             log.info(Messages.get(
                     "log.application_core.project.service.project_style_snapshot_service.3", styleAssetId));
@@ -93,8 +95,8 @@ public class ProjectStyleSnapshotService {
     }
 
     private ResolvedProjectStyle resolveCustom(Long styleAssetId, Long userId) {
-        RightHandUserComicAsset asset = userComicAssetService.getOne(
-                Wrappers.<RightHandUserComicAsset>lambdaQuery()
+        RightHandUserComicAsset asset = userComicAssetService
+                .list(Wrappers.<RightHandUserComicAsset>lambdaQuery()
                         .select(
                                 RightHandUserComicAsset::getId, RightHandUserComicAsset::getAssetName,
                                 RightHandUserComicAsset::getPromptText,
@@ -104,8 +106,10 @@ public class ProjectStyleSnapshotService {
                         .eq(RightHandUserComicAsset::getAssetType, ASSET_TYPE_STYLE)
                         .eq(RightHandUserComicAsset::getStatus, NORMAL_FLAG)
                         .eq(RightHandUserComicAsset::getDelFlag, NORMAL_FLAG)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(asset) || StrUtil.isBlank(asset.getAssetName()) || StrUtil.isBlank(asset.getPromptText())) {
             log.info(Messages.get(
                     "log.application_core.project.service.project_style_snapshot_service.4", styleAssetId, userId));

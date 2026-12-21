@@ -28,8 +28,7 @@ public class RightHandAiModelFuncConfigServiceImpl
         return this.getOne(
                 Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
                         .eq(RightHandAiModelFuncConfig::getId, id)
-                        .eq(RightHandAiModelFuncConfig::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModelFuncConfig::getDelFlag, DEL_FLAG_NORMAL),
                 false);
     }
 

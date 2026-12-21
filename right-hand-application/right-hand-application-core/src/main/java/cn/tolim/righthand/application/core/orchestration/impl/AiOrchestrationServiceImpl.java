@@ -141,8 +141,7 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                     RightHandAiModelFuncConfig::getFuncCode,
                                     RightHandAiModelFuncConfig::getModelIds)
                             .eq(RightHandAiModelFuncConfig::getId, config.getId())
-                            .eq(RightHandAiModelFuncConfig::getDelFlag, NORMAL)
-                            .last("limit 1"),
+                            .eq(RightHandAiModelFuncConfig::getDelFlag, NORMAL),
                     false);
             if (Objects.isNull(persisted)) {
                 throw new ServiceException(
@@ -159,8 +158,7 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .select(RightHandAiModelFuncConfig::getId)
                         .eq(RightHandAiModelFuncConfig::getFuncCode, config.getFuncCode())
                         .eq(RightHandAiModelFuncConfig::getDelFlag, NORMAL)
-                        .ne(Objects.nonNull(config.getId()), RightHandAiModelFuncConfig::getId, config.getId())
-                        .last("limit 1"),
+                        .ne(Objects.nonNull(config.getId()), RightHandAiModelFuncConfig::getId, config.getId()),
                 false);
         if (Objects.nonNull(duplicate)) {
             throw new ServiceException(
@@ -775,8 +773,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         String replacementCode = StrUtil.trimToNull(request.getReplacementCode());
         RightHandAgent replacement = null;
         if (StrUtil.isNotBlank(replacementCode)) {
-            replacement = agentService.getOne(
-                    Wrappers.<RightHandAgent>lambdaQuery()
+            replacement = agentService
+                    .list(Wrappers.<RightHandAgent>lambdaQuery()
                             .select(
                                     RightHandAgent::getId,
                                     RightHandAgent::getAgentCode,
@@ -785,8 +783,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                     RightHandAgent::getDelFlag)
                             .eq(RightHandAgent::getAgentCode, replacementCode)
                             .eq(RightHandAgent::getDelFlag, NORMAL)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(replacement) || !Objects.equals(AGENT_ENABLED, replacement.getStatus())) {
                 throw new ServiceException(
                         Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.25"));
@@ -970,8 +970,7 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                 RightHandAiModelFuncConfig::getFuncCode,
                                 RightHandAiModelFuncConfig::getFuncName)
                         .eq(RightHandAiModelFuncConfig::getId, id)
-                        .eq(RightHandAiModelFuncConfig::getDelFlag, NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModelFuncConfig::getDelFlag, NORMAL),
                 false);
         if (Objects.isNull(config)) {
             throw new ServiceException(
@@ -998,7 +997,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .eq(RightHandAiModel::getId, id)
                 .eq(RightHandAiModel::getDelFlag, NORMAL)
                 .last(forUpdate ? "limit 1 for update" : "limit 1");
-        RightHandAiModel model = modelService.getOne(wrapper, false);
+        // list(wrapper) keeps the explicit limit/lock SQL and avoids the RowBounds LIMIT added by getOne.
+        RightHandAiModel model = modelService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(model)) {
             throw new ServiceException(
                     Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.30"));
@@ -1022,7 +1022,9 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .eq(RightHandAgent::getId, id)
                 .eq(RightHandAgent::getDelFlag, NORMAL)
                 .last(forUpdate ? "limit 1 for update" : "limit 1");
-        RightHandAgent agent = agentService.getOne(wrapper, false);
+        // selectOne/getOne adds its own LIMIT via RowBounds, which conflicts with the explicit limit/lock suffix.
+        // list(wrapper) keeps the explicit FOR UPDATE (when requested) and does not append a second LIMIT.
+        RightHandAgent agent = agentService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(agent)) {
             throw new ServiceException(
                     Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.31"));
@@ -1031,8 +1033,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
     }
 
     private RightHandAiModel requireReplacementModel(RightHandAiModel target, String replacementCode) {
-        RightHandAiModel replacement = modelService.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        RightHandAiModel replacement = modelService
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .select(
                                 RightHandAiModel::getId,
                                 RightHandAiModel::getModelCode,
@@ -1044,8 +1046,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                 RightHandAiModel::getDelFlag)
                         .eq(RightHandAiModel::getModelCode, replacementCode)
                         .eq(RightHandAiModel::getDelFlag, NORMAL)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(replacement) || !Objects.equals(NORMAL, replacement.getStatus())) {
             throw new ServiceException(
                     Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.32"));
@@ -1058,8 +1062,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             throw new ServiceException(
                     Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.34"));
         }
-        RightHandAiProvider provider = providerService.getOne(
-                Wrappers.<RightHandAiProvider>lambdaQuery()
+        RightHandAiProvider provider = providerService
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
                         .select(
                                 RightHandAiProvider::getId,
                                 RightHandAiProvider::getStatus,
@@ -1067,8 +1071,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .eq(RightHandAiProvider::getId, replacement.getProviderId())
                         .eq(RightHandAiProvider::getStatus, NORMAL)
                         .eq(RightHandAiProvider::getDelFlag, NORMAL)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(provider)) {
             throw new ServiceException(
                     Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.35"));
@@ -1226,11 +1232,9 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
     private void assertLegacyAgentUnreferenced(Long agentId) {
         RightHandAgent agent = requireAgent(agentId, true);
         List<DependencyReference> refs = new ArrayList<>();
-        long matrixCount = agentPoolService.count(Wrappers.<RightHandGenAgentPool>lambdaQuery()
-                .eq(RightHandGenAgentPool::getAgentCode, agent.getAgentCode())
-                .eq(RightHandGenAgentPool::getDelFlag, NORMAL)
-                .last("LOCK IN SHARE MODE"));
-        for (var row : agentPoolService.list(Wrappers.<RightHandGenAgentPool>lambdaQuery()
+        // PostgreSQL cannot combine FOR SHARE with COUNT(*) and uses FOR SHARE instead of MySQL's LOCK IN SHARE MODE.
+        // Lock and read the matching rows once, then derive the counts from the locked result set.
+        List<RightHandGenAgentPool> lockedPools = agentPoolService.list(Wrappers.<RightHandGenAgentPool>lambdaQuery()
                 .select(
                         RightHandGenAgentPool::getId,
                         RightHandGenAgentPool::getBizCategoryCode,
@@ -1238,7 +1242,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .eq(RightHandGenAgentPool::getAgentCode, agent.getAgentCode())
                 .eq(RightHandGenAgentPool::getDelFlag, NORMAL)
                 .orderByAsc(RightHandGenAgentPool::getId)
-                .last("LIMIT 100 LOCK IN SHARE MODE"))) {
+                .last("FOR SHARE"));
+        long matrixCount = lockedPools.size();
+        for (var row : lockedPools) {
+            if (refs.size() >= 100) break;
             refs.add(ConfiguredModelReferences.reference(
                     "GENERATION_MATRIX",
                     row.getId(),
@@ -1249,30 +1256,29 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                     "AGENT_SELECTION",
                     "生成策略仍引用此智能体"));
         }
-        long projectCount = projectGenConfigMapper.selectCount(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
-                .eq(RightHandProjectGenConfig::getAgentCode, agent.getAgentCode())
-                .eq(RightHandProjectGenConfig::getDelFlag, NORMAL)
-                .last("LOCK IN SHARE MODE"));
-        if (refs.size() < 100)
-            for (var row : projectGenConfigMapper.selectList(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
-                    .select(
-                            RightHandProjectGenConfig::getId,
-                            RightHandProjectGenConfig::getProjectId,
-                            RightHandProjectGenConfig::getSceneCode)
-                    .eq(RightHandProjectGenConfig::getAgentCode, agent.getAgentCode())
-                    .eq(RightHandProjectGenConfig::getDelFlag, NORMAL)
-                    .orderByAsc(RightHandProjectGenConfig::getId)
-                    .last("LIMIT " + (100 - refs.size()) + " LOCK IN SHARE MODE"))) {
-                refs.add(ConfiguredModelReferences.reference(
-                        "PROJECT_CONFIG",
-                        row.getId(),
-                        row.getSceneCode(),
-                        "项目 " + row.getProjectId(),
-                        null,
-                        null,
-                        "AGENT_SELECTION",
-                        "项目生成配置仍引用此智能体"));
-            }
+        List<RightHandProjectGenConfig> lockedProjects =
+                projectGenConfigMapper.selectList(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
+                        .select(
+                                RightHandProjectGenConfig::getId,
+                                RightHandProjectGenConfig::getProjectId,
+                                RightHandProjectGenConfig::getSceneCode)
+                        .eq(RightHandProjectGenConfig::getAgentCode, agent.getAgentCode())
+                        .eq(RightHandProjectGenConfig::getDelFlag, NORMAL)
+                        .orderByAsc(RightHandProjectGenConfig::getId)
+                        .last("FOR SHARE"));
+        long projectCount = lockedProjects.size();
+        for (var row : lockedProjects) {
+            if (refs.size() >= 100) break;
+            refs.add(ConfiguredModelReferences.reference(
+                    "PROJECT_CONFIG",
+                    row.getId(),
+                    row.getSceneCode(),
+                    "项目 " + row.getProjectId(),
+                    null,
+                    null,
+                    "AGENT_SELECTION",
+                    "项目生成配置仍引用此智能体"));
+        }
         if (matrixCount + projectCount > 0) {
             ApiErrorDetails details = new ApiErrorDetails();
             details.setErrorCode("AGENT_IN_USE");

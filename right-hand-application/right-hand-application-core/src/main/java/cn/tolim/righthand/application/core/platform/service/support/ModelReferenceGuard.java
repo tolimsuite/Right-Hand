@@ -51,14 +51,15 @@ public class ModelReferenceGuard {
         validateIds(java.util.Collections.singletonList(modelId));
         if (!TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Model invocation check requires a transaction");
-        RightHandAiModel current = models.selectOne(Wrappers.<RightHandAiModel>lambdaQuery()
+        List<RightHandAiModel> locked = models.selectList(Wrappers.<RightHandAiModel>lambdaQuery()
                 .select(
                         RightHandAiModel::getId,
                         RightHandAiModel::getConfigVersion,
                         RightHandAiModel::getStatus,
                         RightHandAiModel::getDelFlag)
                 .eq(RightHandAiModel::getId, modelId)
-                .last("LOCK IN SHARE MODE"));
+                .last("FOR SHARE"));
+        RightHandAiModel current = locked.isEmpty() ? null : locked.get(0);
         if (current == null || !"0".equals(current.getDelFlag()))
             throw new ServiceException(
                     Messages.get("error.application_core.platform.service.support.model_reference_guard.1"), 400);

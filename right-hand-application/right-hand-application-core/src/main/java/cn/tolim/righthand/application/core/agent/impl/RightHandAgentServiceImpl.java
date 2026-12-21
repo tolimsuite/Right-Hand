@@ -85,8 +85,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
         }
         LambdaQueryWrapper<RightHandAgent> wrapper = Wrappers.<RightHandAgent>lambdaQuery()
                 .eq(RightHandAgent::getAgentCode, agentCode)
-                .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1");
+                .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL);
         return this.getOne(wrapper, false);
     }
 
@@ -102,8 +101,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                         RightHandAgent::getUpdateTime,
                         RightHandAgent::getCreateTime)
                 .eq(RightHandAgent::getAgentCode, agentCode)
-                .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1");
+                .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL);
         return this.getOne(wrapper, false);
     }
 
@@ -288,8 +286,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                                 RightHandComicProject::getProjectType,
                                 RightHandComicProject::getDefaultCreationMode)
                         .eq(RightHandComicProject::getId, projectId)
-                        .eq(RightHandComicProject::getUserId, userId)
-                        .last("limit 1"));
+                        .eq(RightHandComicProject::getUserId, userId));
         if (Objects.isNull(project)) {
             return "";
         }
@@ -300,8 +297,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                             .eq(RightHandComicEpisode::getId, episodeId)
                             .eq(RightHandComicEpisode::getProjectId, projectId)
                             .eq(RightHandComicEpisode::getUserId, userId)
-                            .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"));
+                            .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL));
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
@@ -377,8 +373,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                                     RightHandAgent::getAgentCode,
                                     RightHandAgent::getBizCategoryCode)
                             .eq(RightHandAgent::getId, selfId)
-                            .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
+                            .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL),
                     false);
             if (Objects.isNull(persisted)) {
                 throw new ServiceException(
@@ -399,8 +394,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                         .select(RightHandAgent::getId)
                         .eq(RightHandAgent::getAgentCode, agent.getAgentCode())
                         .eq(RightHandAgent::getDelFlag, DEL_FLAG_NORMAL)
-                        .ne(Objects.nonNull(selfId), RightHandAgent::getId, selfId)
-                        .last("limit 1"),
+                        .ne(Objects.nonNull(selfId), RightHandAgent::getId, selfId),
                 false);
         if (Objects.nonNull(duplicate)) {
             throw new ServiceException(
@@ -413,8 +407,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                                 RightHandAiModelFuncConfig::getId, RightHandAiModelFuncConfig::getFuncCode,
                                 RightHandAiModelFuncConfig::getModelIds, RightHandAiModelFuncConfig::getStatus)
                         .eq(RightHandAiModelFuncConfig::getFuncCode, agent.getBizCategoryCode())
-                        .eq(RightHandAiModelFuncConfig::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModelFuncConfig::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (Objects.isNull(functionConfig)) {
             throw new ServiceException(
@@ -434,8 +427,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                                 RightHandAiModel::getId, RightHandAiModel::getProviderId,
                                 RightHandAiModel::getModelCode, RightHandAiModel::getStatus)
                         .eq(RightHandAiModel::getModelCode, agent.getModelCode())
-                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (Objects.isNull(model)) {
             throw new ServiceException(
@@ -462,8 +454,7 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                             .select(RightHandAiProvider::getId)
                             .eq(RightHandAiProvider::getId, model.getProviderId())
                             .eq(RightHandAiProvider::getStatus, "0")
-                            .eq(RightHandAiProvider::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
+                            .eq(RightHandAiProvider::getDelFlag, DEL_FLAG_NORMAL),
                     false);
             if (Objects.isNull(provider)) {
                 throw new ServiceException(

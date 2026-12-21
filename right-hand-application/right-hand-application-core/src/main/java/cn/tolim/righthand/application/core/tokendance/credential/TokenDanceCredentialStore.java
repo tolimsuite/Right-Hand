@@ -88,23 +88,27 @@ public class TokenDanceCredentialStore {
         if (providerId == null) {
             return null;
         }
-        return credentialMapper.selectOne(Wrappers.<TokenDanceCredential>lambdaQuery()
-                .select(
-                        TokenDanceCredential::getId,
-                        TokenDanceCredential::getProviderId,
-                        TokenDanceCredential::getCredentialVersion,
-                        TokenDanceCredential::getAdminUserId,
-                        TokenDanceCredential::getCredentialValue,
-                        TokenDanceCredential::getCredentialHint,
-                        TokenDanceCredential::getSourceType,
-                        TokenDanceCredential::getStatus,
-                        TokenDanceCredential::getAuthorizedAt,
-                        TokenDanceCredential::getCreateBy,
-                        TokenDanceCredential::getCreateTime)
-                .eq(TokenDanceCredential::getProviderId, providerId)
-                .eq(TokenDanceCredential::getStatus, STATUS_ACTIVE)
-                .orderByDesc(TokenDanceCredential::getCredentialVersion)
-                .last("limit 1"));
+        return credentialMapper
+                .selectList(Wrappers.<TokenDanceCredential>lambdaQuery()
+                        .select(
+                                TokenDanceCredential::getId,
+                                TokenDanceCredential::getProviderId,
+                                TokenDanceCredential::getCredentialVersion,
+                                TokenDanceCredential::getAdminUserId,
+                                TokenDanceCredential::getCredentialValue,
+                                TokenDanceCredential::getCredentialHint,
+                                TokenDanceCredential::getSourceType,
+                                TokenDanceCredential::getStatus,
+                                TokenDanceCredential::getAuthorizedAt,
+                                TokenDanceCredential::getCreateBy,
+                                TokenDanceCredential::getCreateTime)
+                        .eq(TokenDanceCredential::getProviderId, providerId)
+                        .eq(TokenDanceCredential::getStatus, STATUS_ACTIVE)
+                        .orderByDesc(TokenDanceCredential::getCredentialVersion)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     public ResolvedTokenDanceCredential requireActive(Long providerId) {
@@ -121,16 +125,20 @@ public class TokenDanceCredentialStore {
     public ResolvedTokenDanceCredential requireVersion(Long providerId, Integer credentialVersion) {
         TokenDanceCredential credential = credentialVersion == null
                 ? null
-                : credentialMapper.selectOne(Wrappers.<TokenDanceCredential>lambdaQuery()
-                        .select(
-                                TokenDanceCredential::getId,
-                                TokenDanceCredential::getProviderId,
-                                TokenDanceCredential::getCredentialVersion,
-                                TokenDanceCredential::getCredentialValue,
-                                TokenDanceCredential::getStatus)
-                        .eq(TokenDanceCredential::getProviderId, providerId)
-                        .eq(TokenDanceCredential::getCredentialVersion, credentialVersion)
-                        .last("limit 1"));
+                : credentialMapper
+                        .selectList(Wrappers.<TokenDanceCredential>lambdaQuery()
+                                .select(
+                                        TokenDanceCredential::getId,
+                                        TokenDanceCredential::getProviderId,
+                                        TokenDanceCredential::getCredentialVersion,
+                                        TokenDanceCredential::getCredentialValue,
+                                        TokenDanceCredential::getStatus)
+                                .eq(TokenDanceCredential::getProviderId, providerId)
+                                .eq(TokenDanceCredential::getCredentialVersion, credentialVersion)
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (credential == null) {
             log.error(Messages.get(
                     "log.application_core.tokendance.credential.token_dance_credential_store.6",

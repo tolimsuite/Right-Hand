@@ -68,6 +68,11 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
         validateAndNormalizeTaskQuerySuffix(rightHandAiProvider);
         validateAccountOperations(rightHandAiProvider);
         validateKlingConfiguration(rightHandAiProvider);
+        rightHandAiProvider.setDelFlag("0");
+        if (rightHandAiProvider.getStatus() == null
+                || rightHandAiProvider.getStatus().isBlank()) {
+            rightHandAiProvider.setStatus("0");
+        }
         rightHandAiProvider.setCreateTime(DateUtils.getNowDate());
         return this.save(rightHandAiProvider) ? 1 : 0;
     }

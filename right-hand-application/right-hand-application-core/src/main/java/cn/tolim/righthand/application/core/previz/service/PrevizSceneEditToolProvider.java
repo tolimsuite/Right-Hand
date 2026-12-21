@@ -232,19 +232,31 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
         if (discovered == null)
             throw new ServiceException(
                     Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.4"));
-        var session = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discovered.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        var run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, p.getRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        var step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, p.getRuntimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, p.getRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        var session = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discovered.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        var run = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, p.getRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        var step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, p.getRuntimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, p.getRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         Date now = new Date();
         var a = p.getRunLease();
         var b = p.getStepLease();

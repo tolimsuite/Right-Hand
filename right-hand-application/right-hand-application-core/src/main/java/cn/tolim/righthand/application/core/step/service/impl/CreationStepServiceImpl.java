@@ -287,23 +287,31 @@ public class CreationStepServiceImpl implements ICreationStepService {
     }
 
     private void checkSeriesAssetOrThrow(Long projectId, Long episodeId, Long userId) {
-        if (Objects.isNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
-                .select(RightHandRolePropScene::getId)
-                .eq(RightHandRolePropScene::getProjectId, projectId)
-                .eq(RightHandRolePropScene::getUserId, userId)
-                .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                .eq(RightHandRolePropScene::getAssetType, "character")
-                .last("LIMIT 1")))) {
+        if (Objects.isNull(rpsService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
+                        .select(RightHandRolePropScene::getId)
+                        .eq(RightHandRolePropScene::getProjectId, projectId)
+                        .eq(RightHandRolePropScene::getUserId, userId)
+                        .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
+                        .eq(RightHandRolePropScene::getAssetType, "character")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null))) {
             throw new ServiceException(
                     Messages.get("error.application_core.step.service.impl.creation_step_service_impl.8"));
         }
-        boolean hasProjectScene = Objects.nonNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
-                .select(RightHandRolePropScene::getId)
-                .eq(RightHandRolePropScene::getProjectId, projectId)
-                .eq(RightHandRolePropScene::getUserId, userId)
-                .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                .eq(RightHandRolePropScene::getAssetType, "scene")
-                .last("LIMIT 1")));
+        boolean hasProjectScene = Objects.nonNull(rpsService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
+                        .select(RightHandRolePropScene::getId)
+                        .eq(RightHandRolePropScene::getProjectId, projectId)
+                        .eq(RightHandRolePropScene::getUserId, userId)
+                        .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
+                        .eq(RightHandRolePropScene::getAssetType, "scene")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null));
         if (!hasProjectScene) {
             throw new ServiceException(
                     Messages.get("error.application_core.step.service.impl.creation_step_service_impl.9"));
@@ -411,25 +419,33 @@ public class CreationStepServiceImpl implements ICreationStepService {
     }
 
     private void checkMovieAssetOrThrow(Long projectId, Long userId) {
-        if (Objects.isNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
-                .select(RightHandRolePropScene::getId)
-                .eq(RightHandRolePropScene::getProjectId, projectId)
-                .eq(RightHandRolePropScene::getEpisodeId, 0L)
-                .eq(RightHandRolePropScene::getUserId, userId)
-                .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                .eq(RightHandRolePropScene::getAssetType, "character")
-                .last("LIMIT 1")))) {
+        if (Objects.isNull(rpsService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
+                        .select(RightHandRolePropScene::getId)
+                        .eq(RightHandRolePropScene::getProjectId, projectId)
+                        .eq(RightHandRolePropScene::getEpisodeId, 0L)
+                        .eq(RightHandRolePropScene::getUserId, userId)
+                        .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
+                        .eq(RightHandRolePropScene::getAssetType, "character")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null))) {
             throw new ServiceException(
                     Messages.get("error.application_core.step.service.impl.creation_step_service_impl.8"));
         }
-        if (Objects.isNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
-                .select(RightHandRolePropScene::getId)
-                .eq(RightHandRolePropScene::getProjectId, projectId)
-                .eq(RightHandRolePropScene::getEpisodeId, 0L)
-                .eq(RightHandRolePropScene::getUserId, userId)
-                .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                .eq(RightHandRolePropScene::getAssetType, "scene")
-                .last("LIMIT 1")))) {
+        if (Objects.isNull(rpsService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
+                        .select(RightHandRolePropScene::getId)
+                        .eq(RightHandRolePropScene::getProjectId, projectId)
+                        .eq(RightHandRolePropScene::getEpisodeId, 0L)
+                        .eq(RightHandRolePropScene::getUserId, userId)
+                        .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
+                        .eq(RightHandRolePropScene::getAssetType, "scene")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null))) {
             throw new ServiceException(
                     Messages.get("error.application_core.step.service.impl.creation_step_service_impl.9"));
         }

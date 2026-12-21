@@ -34,12 +34,15 @@ public class RightHandExtractTaskBillingSnapshotServiceImpl
             return;
         }
 
-        RightHandExtractTaskBillingSnapshot existing =
-                this.getOne(Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
-                        .select(RightHandExtractTaskBillingSnapshot::getId)
-                        .eq(RightHandExtractTaskBillingSnapshot::getTaskId, task.getId())
-                        .eq(RightHandExtractTaskBillingSnapshot::getSnapshotStage, snapshotStage)
-                        .last("limit 1"));
+        RightHandExtractTaskBillingSnapshot existing = this.list(
+                        Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
+                                .select(RightHandExtractTaskBillingSnapshot::getId)
+                                .eq(RightHandExtractTaskBillingSnapshot::getTaskId, task.getId())
+                                .eq(RightHandExtractTaskBillingSnapshot::getSnapshotStage, snapshotStage)
+                                .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
 
         RightHandExtractTaskBillingSnapshot snapshot =
                 Objects.nonNull(existing) ? existing : new RightHandExtractTaskBillingSnapshot();
@@ -69,15 +72,18 @@ public class RightHandExtractTaskBillingSnapshotServiceImpl
         if (Objects.isNull(taskId) || StrUtil.isBlank(snapshotStage)) {
             return null;
         }
-        RightHandExtractTaskBillingSnapshot snapshot =
-                this.getOne(Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
-                        .select(
-                                RightHandExtractTaskBillingSnapshot::getId,
-                                RightHandExtractTaskBillingSnapshot::getSnapshotJson)
-                        .eq(RightHandExtractTaskBillingSnapshot::getTaskId, taskId)
-                        .eq(RightHandExtractTaskBillingSnapshot::getSnapshotStage, snapshotStage)
-                        .eq(RightHandExtractTaskBillingSnapshot::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"));
+        RightHandExtractTaskBillingSnapshot snapshot = this.list(
+                        Wrappers.<RightHandExtractTaskBillingSnapshot>lambdaQuery()
+                                .select(
+                                        RightHandExtractTaskBillingSnapshot::getId,
+                                        RightHandExtractTaskBillingSnapshot::getSnapshotJson)
+                                .eq(RightHandExtractTaskBillingSnapshot::getTaskId, taskId)
+                                .eq(RightHandExtractTaskBillingSnapshot::getSnapshotStage, snapshotStage)
+                                .eq(RightHandExtractTaskBillingSnapshot::getDelFlag, DEL_FLAG_NORMAL)
+                                .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.isNull(snapshot) ? null : snapshot.getSnapshotJson();
     }
 

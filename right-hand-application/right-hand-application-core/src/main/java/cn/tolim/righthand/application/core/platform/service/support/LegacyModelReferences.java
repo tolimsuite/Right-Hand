@@ -48,7 +48,9 @@ public class LegacyModelReferences implements ModelReferenceContributor {
         if (codes.isEmpty()) return new ReferencePage(0, List.of());
         List<DependencyReference> refs = new ArrayList<>();
         long total = 0;
-        long count = agents.selectCount(ConfiguredModelReferences.current(agentQuery(codes.keySet())));
+        long count = agents.selectList(ConfiguredModelReferences.current(
+                        agentQuery(codes.keySet()).select(RightHandAgent::getId)))
+                .size();
         if (offset < count && refs.size() < limit)
             for (var row : agents.selectList(agentQuery(codes.keySet())
                     .select(
@@ -70,7 +72,9 @@ public class LegacyModelReferences implements ModelReferenceContributor {
             }
         total += count;
         offset = Math.max(0, offset - count);
-        count = matrix.selectCount(ConfiguredModelReferences.current(matrixQuery(codes.keySet())));
+        count = matrix.selectList(ConfiguredModelReferences.current(
+                        matrixQuery(codes.keySet()).select(RightHandGenAgentPool::getId)))
+                .size();
         if (offset < count && refs.size() < limit)
             for (var row : matrix.selectList(matrixQuery(codes.keySet())
                     .select(
@@ -93,7 +97,9 @@ public class LegacyModelReferences implements ModelReferenceContributor {
             }
         total += count;
         offset = Math.max(0, offset - count);
-        count = projects.selectCount(ConfiguredModelReferences.current(projectQuery(codes.keySet())));
+        count = projects.selectList(ConfiguredModelReferences.current(
+                        projectQuery(codes.keySet()).select(RightHandProjectGenConfig::getId)))
+                .size();
         if (offset < count && refs.size() < limit)
             for (var row : projects.selectList(projectQuery(codes.keySet())
                     .select(
@@ -115,7 +121,9 @@ public class LegacyModelReferences implements ModelReferenceContributor {
             }
         total += count;
         offset = Math.max(0, offset - count);
-        count = voices.selectCount(ConfiguredModelReferences.current(voiceQuery(ids)));
+        count = voices.selectList(
+                        ConfiguredModelReferences.current(voiceQuery(ids).select(RightHandAiVoiceLibrary::getId)))
+                .size();
         if (offset < count && refs.size() < limit)
             for (var row : voices.selectList(voiceQuery(ids)
                     .select(
@@ -140,7 +148,7 @@ public class LegacyModelReferences implements ModelReferenceContributor {
 
     private static String pageSql(long offset, int count) {
         return "LIMIT " + count + " OFFSET " + offset
-                + (TransactionSynchronizationManager.isActualTransactionActive() ? " LOCK IN SHARE MODE" : "");
+                + (TransactionSynchronizationManager.isActualTransactionActive() ? " FOR SHARE" : "");
     }
 
     private static LambdaQueryWrapper<RightHandAgent> agentQuery(Set<String> codes) {

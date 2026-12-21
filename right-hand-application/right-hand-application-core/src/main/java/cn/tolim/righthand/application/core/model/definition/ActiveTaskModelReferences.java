@@ -47,15 +47,15 @@ public class ActiveTaskModelReferences implements ModelReferenceContributor {
                 .forEach(alias -> codes.put(alias.getLegacyModelCode(), alias.getModelId()));
         if (codes.isEmpty()) return new ReferencePage(0, List.of());
         List<DependencyReference> refs = new ArrayList<>();
-        long total = tasks.selectCount(ConfiguredModelReferences.current(query(codes.keySet())));
+        long total = tasks.selectList(
+                        ConfiguredModelReferences.current(query(codes.keySet()).select(RightHandMediaTask::getId)))
+                .size();
         if (limit == 0 || offset >= total) return new ReferencePage(total, refs);
         for (var task : tasks.selectList(query(codes.keySet())
                 .select(RightHandMediaTask::getId, RightHandMediaTask::getModelName, RightHandMediaTask::getStatus)
                 .orderByAsc(RightHandMediaTask::getId)
                 .last("LIMIT " + limit + " OFFSET " + offset
-                        + (TransactionSynchronizationManager.isActualTransactionActive()
-                                ? " LOCK IN SHARE MODE"
-                                : "")))) {
+                        + (TransactionSynchronizationManager.isActualTransactionActive() ? " FOR SHARE" : "")))) {
             refs.add(ConfiguredModelReferences.reference(
                     "ACTIVE_TASK",
                     task.getId(),

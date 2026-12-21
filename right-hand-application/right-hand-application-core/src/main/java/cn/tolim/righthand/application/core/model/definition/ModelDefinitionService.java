@@ -106,13 +106,15 @@ public class ModelDefinitionService {
         RightHandAiModelAlias alias = aliases.selectOne(
                 Wrappers.<RightHandAiModelAlias>lambdaQuery().eq(RightHandAiModelAlias::getLegacyModelCode, code));
         if (alias == null || !Objects.equals(alias.getLegacyModelCode(), code)) return null;
-        RightHandAiModel active = models.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        RightHandAiModel active = models
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .select(RightHandAiModel::getId)
                         .eq(RightHandAiModel::getModelCode, code)
                         .eq(RightHandAiModel::getDelFlag, "0")
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return active != null && !Objects.equals(active.getId(), alias.getModelId()) ? null : alias;
     }
 
@@ -259,9 +261,13 @@ public class ModelDefinitionService {
                 || current != null
                         && (!Objects.equals(current.getProviderId(), providerId)
                                 || !Objects.equals(current.getRealModelCode(), identity))) {
-            if (providers.getOne(Wrappers.<RightHandAiProvider>lambdaQuery()
-                            .eq(RightHandAiProvider::getId, providerId)
-                            .last("FOR UPDATE"))
+            if (providers
+                            .list(Wrappers.<RightHandAiProvider>lambdaQuery()
+                                    .eq(RightHandAiProvider::getId, providerId)
+                                    .last("FOR UPDATE"))
+                            .stream()
+                            .findFirst()
+                            .orElse(null)
                     == null)
                 fail(Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
             if (models.count(Wrappers.<RightHandAiModel>lambdaQuery()
@@ -270,6 +276,10 @@ public class ModelDefinitionService {
                             .eq(RightHandAiModel::getDelFlag, "0")
                             .ne(model.getId() != null, RightHandAiModel::getId, model.getId()))
                     > 0) fail(Messages.get("error.application_core.model.definition.model_definition_service.5"));
+        }
+        if (create) {
+            model.setDelFlag("0");
+            if (model.getStatus() == null || model.getStatus().isBlank()) model.setStatus("0");
         }
         int changed = create ? models.insertRightHandAiModel(model) : models.updateRightHandAiModel(model);
         if (changed > 0 && model.getBusinessBindings() != null)

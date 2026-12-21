@@ -449,14 +449,17 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
     private boolean isReauditOfPassedContent(
             String targetType, Long targetId, Long projectId, Long episodeId, boolean hasPendingMetadata) {
         try {
-            RightHandEpisodeEditor editor =
-                    rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+            RightHandEpisodeEditor editor = rightHandEpisodeEditorService
+                    .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                             .select(RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getPendingVideoUrl)
                             .eq(RightHandEpisodeEditor::getProjectId, projectId)
                             .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByDesc(RightHandEpisodeEditor::getId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             boolean hasPendingVideo = Objects.nonNull(editor) && StrUtil.isNotBlank(editor.getPendingVideoUrl());
             if (!hasPendingVideo && !hasPendingMetadata) {
                 return false;
@@ -479,8 +482,8 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
 
     private void promotePendingVideo(Long projectId, Long episodeId, String operator) {
         try {
-            RightHandEpisodeEditor editor =
-                    rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+            RightHandEpisodeEditor editor = rightHandEpisodeEditorService
+                    .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                             .select(
                                     RightHandEpisodeEditor::getId,
                                     RightHandEpisodeEditor::getFinalVideoUrl,
@@ -491,7 +494,10 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
                             .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByDesc(RightHandEpisodeEditor::getId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(editor) || StrUtil.isBlank(editor.getPendingVideoUrl())) {
                 return;
             }
@@ -704,12 +710,16 @@ public class AdminAuditBusinessServiceImpl implements IAdminAuditBusinessService
     }
 
     private RightHandEpisodeEditor getEditor(Long projectId, Long episodeId) {
-        return rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
-                .eq(RightHandEpisodeEditor::getProjectId, projectId)
-                .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
-                .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                .orderByDesc(RightHandEpisodeEditor::getId)
-                .last("LIMIT 1"));
+        return rightHandEpisodeEditorService
+                .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+                        .eq(RightHandEpisodeEditor::getProjectId, projectId)
+                        .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
+                        .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
+                        .orderByDesc(RightHandEpisodeEditor::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void assertEpisodeReviewContent(RightHandComicEpisode episode) {

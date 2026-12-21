@@ -93,15 +93,16 @@ public class RightHandUserComicAssetServiceImpl
 
     @Override
     public int updateRightHandUserComicAsset(RightHandUserComicAsset rightHandUserComicAsset) {
-        RightHandUserComicAsset stored = this.getOne(
-                Wrappers.<RightHandUserComicAsset>lambdaQuery()
+        RightHandUserComicAsset stored = this.list(Wrappers.<RightHandUserComicAsset>lambdaQuery()
                         .select(
                                 RightHandUserComicAsset::getId, RightHandUserComicAsset::getAssetType,
                                 RightHandUserComicAsset::getPromptText,
                                         RightHandUserComicAsset::getHiddenStylePromptJson)
                         .eq(RightHandUserComicAsset::getId, rightHandUserComicAsset.getId())
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         String effectiveType = StrUtil.isNotBlank(rightHandUserComicAsset.getAssetType())
                 ? rightHandUserComicAsset.getAssetType()
                 : Objects.nonNull(stored) ? stored.getAssetType() : null;

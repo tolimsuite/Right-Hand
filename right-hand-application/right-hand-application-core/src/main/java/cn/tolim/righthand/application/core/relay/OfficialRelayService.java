@@ -304,7 +304,7 @@ public class OfficialRelayService {
             authorized = fetchModels(baseUrl, key(credential));
         } catch (Unauthorized rejected) {
             jdbc.update(
-                    "UPDATE right_hand_ai_relay_credential SET is_valid=0, synced_at=? WHERE id=?",
+                    "UPDATE right_hand_ai_relay_credential SET is_valid=FALSE, synced_at=? WHERE id=?",
                     Timestamp.from(Instant.now()),
                     credential.id());
             throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.2"));
@@ -315,7 +315,7 @@ public class OfficialRelayService {
             if (requireCredential(providerId, baseUrl).id() != credential.id())
                 throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.3"));
             jdbc.update(
-                    "UPDATE right_hand_ai_relay_credential SET authorized_models=?, synced_at=?, updated_by=?, is_valid=1 WHERE id=?",
+                    "UPDATE right_hand_ai_relay_credential SET authorized_models=?, synced_at=?, updated_by=?, is_valid=TRUE WHERE id=?",
                     JSON.toJSONString(authorized),
                     Timestamp.from(Instant.now()),
                     operator,
@@ -328,10 +328,14 @@ public class OfficialRelayService {
         transactions.executeWithoutResult(transaction -> {
             if (!lockProvider(providerId))
                 throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.4"));
-            RightHandAiModel model = models.getOne(Wrappers.<RightHandAiModel>lambdaQuery()
-                    .eq(RightHandAiModel::getId, modelId)
-                    .eq(RightHandAiModel::getDelFlag, NORMAL)
-                    .last("FOR UPDATE"));
+            RightHandAiModel model = models
+                    .list(Wrappers.<RightHandAiModel>lambdaQuery()
+                            .eq(RightHandAiModel::getId, modelId)
+                            .eq(RightHandAiModel::getDelFlag, NORMAL)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             RightHandAiProvider owner = model == null ? null : providers.getById(model.getProviderId());
             var entry = OfficialRelayDirectory.resolve(model, owner);
             if (entry == null)
@@ -448,7 +452,7 @@ public class OfficialRelayService {
             }
             if (!updates.isEmpty()) jdbc.batchUpdate("""
                     INSERT INTO right_hand_ai_relay_selection(provider_id,model_id,selected,displayed,version,updated_by)
-                    VALUES (?,?,0,?,?,?) ON CONFLICT (provider_id, model_id) DO UPDATE SET displayed=EXCLUDED.displayed,
+                    VALUES (?,?,FALSE,?,?,?) ON CONFLICT (provider_id, model_id) DO UPDATE SET displayed=EXCLUDED.displayed,
                         version=EXCLUDED.version, updated_by=EXCLUDED.updated_by, updated_at=CURRENT_TIMESTAMP
                     """, updates);
         });
@@ -496,7 +500,7 @@ public class OfficialRelayService {
         Credential credential = activeCredential(relay.getId(), baseUrl(relay));
         if (credential == null) return Set.of();
         Set<Long> selectedIds = new HashSet<>(jdbc.queryForList(
-                "SELECT model_id FROM right_hand_ai_relay_selection WHERE provider_id=? AND selected=1",
+                "SELECT model_id FROM right_hand_ai_relay_selection WHERE provider_id=? AND selected=TRUE",
                 Long.class,
                 relay.getId()));
         Set<Long> result = new HashSet<>();
@@ -527,8 +531,8 @@ public class OfficialRelayService {
                     SELECT latest.id FROM right_hand_ai_relay_credential latest
                     WHERE latest.provider_id=? AND latest.base_url=?
                     ORDER BY latest.id DESC LIMIT 1
-                ) AND c.is_valid=1
-                WHERE s.provider_id=? AND s.selected=1
+                ) AND c.is_valid=TRUE
+                WHERE s.provider_id=? AND s.selected=TRUE
                   AND c.authorized_models::jsonb @> jsonb_build_array(m.real_model_code)
                   AND (m.provider_id<>? OR NULLIF(TRIM(m.billing_rule_json),'') IS NOT NULL)
                 """, Long.class, relay.getId(), baseUrl(relay), relay.getId(), relay.getId()));
@@ -555,7 +559,7 @@ public class OfficialRelayService {
         RightHandAiProvider relay = enabledProvider();
         if (relay == null) return null;
         Integer selected = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM right_hand_ai_relay_selection WHERE provider_id=? AND model_id=? AND selected=1
+                SELECT COUNT(*) FROM right_hand_ai_relay_selection WHERE provider_id=? AND model_id=? AND selected=TRUE
                 """, Integer.class, relay.getId(), model.getId());
         if (selected == null || selected == 0) return null;
         if (ownerDisabled(entry, owner))
@@ -583,7 +587,7 @@ public class OfficialRelayService {
                 """
                 SELECT s.model_id, owner.provider_code
                 FROM right_hand_ai_provider relay
-                JOIN right_hand_ai_relay_selection s ON s.provider_id=relay.id AND s.selected=1
+                JOIN right_hand_ai_relay_selection s ON s.provider_id=relay.id AND s.selected=TRUE
                 JOIN right_hand_ai_model m ON m.id=s.model_id AND m.status='0' AND m.del_flag='0'
                 JOIN right_hand_ai_provider owner ON owner.id=m.provider_id AND owner.provider_category='OFFICIAL'
                     AND owner.del_flag='0' AND owner.status='0'
@@ -591,7 +595,7 @@ public class OfficialRelayService {
                     SELECT latest.id FROM right_hand_ai_relay_credential latest WHERE latest.provider_id=relay.id
                     AND latest.base_url=COALESCE(NULLIF(relay.base_url,''),'https://api.aidstudio.com.cn')
                     ORDER BY latest.id DESC LIMIT 1
-                ) AND c.is_valid=1
+                ) AND c.is_valid=TRUE
                 WHERE relay.provider_code=? AND relay.status='0' AND relay.del_flag='0'
                   AND c.authorized_models::jsonb @> jsonb_build_array(m.model_code)
                   AND s.model_id IN (%s)

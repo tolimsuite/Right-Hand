@@ -1882,9 +1882,13 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
 
     private RightHandMediaTask findTask(String callId) {
         if (callId == null || callId.isBlank()) return null;
-        return mediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                .eq(RightHandMediaTask::getIdempotencyKey, callId)
-                .last("LIMIT 1"));
+        return mediaTaskMapper
+                .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                        .eq(RightHandMediaTask::getIdempotencyKey, callId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void sanitize(

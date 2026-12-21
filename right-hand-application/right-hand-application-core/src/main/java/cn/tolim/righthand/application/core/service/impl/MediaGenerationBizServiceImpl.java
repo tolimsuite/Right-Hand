@@ -431,7 +431,8 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
                 .eq(RightHandPromptLib::getDelFlag, "0")
                 .eq(RightHandPromptLib::getStatus, "0")
                 .last("LIMIT 1");
-        RightHandPromptLib promptLib = rightHandPromptLibService.getOne(wrapper, false);
+        RightHandPromptLib promptLib =
+                rightHandPromptLibService.list(wrapper).stream().findFirst().orElse(null);
         if (promptLib != null && StringUtils.isNotEmpty(promptLib.getPromptContent())) {
             parts.add(promptLib.getPromptContent());
         }

@@ -144,26 +144,34 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
     @Override
     public ExistingTurn findExisting(SessionState state, String clientRequestId, String requestHash) {
         if (state == null || !state.enabled()) return null;
-        RightHandChatMessage first = messageMapper.selectOne(Wrappers.<RightHandChatMessage>lambdaQuery()
-                .select(RightHandChatMessage::getSeqNo, RightHandChatMessage::getRequestHash)
-                .eq(RightHandChatMessage::getSessionId, state.sessionId())
-                .eq(RightHandChatMessage::getClientMessageId, clientRequestId)
-                .eq(RightHandChatMessage::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandChatMessage first = messageMapper
+                .selectList(Wrappers.<RightHandChatMessage>lambdaQuery()
+                        .select(RightHandChatMessage::getSeqNo, RightHandChatMessage::getRequestHash)
+                        .eq(RightHandChatMessage::getSessionId, state.sessionId())
+                        .eq(RightHandChatMessage::getClientMessageId, clientRequestId)
+                        .eq(RightHandChatMessage::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (first == null) return null;
         if (!Objects.equals(first.getRequestHash(), requestHash)) {
             throw new ServiceException(Messages.get(
                     "error.application_core.generation.service.impl.generation_conversation_store_impl.4"));
         }
-        RightHandChatMessage assistant = messageMapper.selectOne(Wrappers.<RightHandChatMessage>lambdaQuery()
-                .select(RightHandChatMessage::getId, RightHandChatMessage::getMediaTaskId)
-                .eq(RightHandChatMessage::getSessionId, state.sessionId())
-                .gt(RightHandChatMessage::getSeqNo, first.getSeqNo())
-                .eq(RightHandChatMessage::getRole, "ASSISTANT")
-                .isNotNull(RightHandChatMessage::getMediaTaskId)
-                .eq(RightHandChatMessage::getDelFlag, "0")
-                .orderByAsc(RightHandChatMessage::getSeqNo)
-                .last("LIMIT 1"));
+        RightHandChatMessage assistant = messageMapper
+                .selectList(Wrappers.<RightHandChatMessage>lambdaQuery()
+                        .select(RightHandChatMessage::getId, RightHandChatMessage::getMediaTaskId)
+                        .eq(RightHandChatMessage::getSessionId, state.sessionId())
+                        .gt(RightHandChatMessage::getSeqNo, first.getSeqNo())
+                        .eq(RightHandChatMessage::getRole, "ASSISTANT")
+                        .isNotNull(RightHandChatMessage::getMediaTaskId)
+                        .eq(RightHandChatMessage::getDelFlag, "0")
+                        .orderByAsc(RightHandChatMessage::getSeqNo)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return assistant == null ? null : new ExistingTurn(assistant.getId(), assistant.getMediaTaskId());
     }
 
@@ -190,15 +198,19 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
             throw new ServiceException(Messages.get(
                     "error.application_core.generation.service.impl.generation_conversation_store_impl.6"));
         }
-        RightHandChatSession locked = sessionMapper.selectOne(Wrappers.<RightHandChatSession>lambdaQuery()
-                .select(
-                        RightHandChatSession::getId,
-                        RightHandChatSession::getUserId,
-                        RightHandChatSession::getLastMessageSeq)
-                .eq(RightHandChatSession::getId, state.sessionId())
-                .eq(RightHandChatSession::getSessionType, "GENERATION")
-                .eq(RightHandChatSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandChatSession locked = sessionMapper
+                .selectList(Wrappers.<RightHandChatSession>lambdaQuery()
+                        .select(
+                                RightHandChatSession::getId,
+                                RightHandChatSession::getUserId,
+                                RightHandChatSession::getLastMessageSeq)
+                        .eq(RightHandChatSession::getId, state.sessionId())
+                        .eq(RightHandChatSession::getSessionType, "GENERATION")
+                        .eq(RightHandChatSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (locked == null)
             throw new ServiceException(
                     Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.2"));
@@ -433,15 +445,19 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
     @Override
     public Long activeTaskId(Long sessionId) {
         if (sessionId == null) return null;
-        RightHandChatMessage message = messageMapper.selectOne(Wrappers.<RightHandChatMessage>lambdaQuery()
-                .select(RightHandChatMessage::getMediaTaskId)
-                .eq(RightHandChatMessage::getSessionId, sessionId)
-                .eq(RightHandChatMessage::getRole, "ASSISTANT")
-                .isNotNull(RightHandChatMessage::getMediaTaskId)
-                .notIn(RightHandChatMessage::getStatus, "SUCCEEDED", "FAILED", "CANCELLED")
-                .eq(RightHandChatMessage::getDelFlag, "0")
-                .orderByDesc(RightHandChatMessage::getSeqNo)
-                .last("LIMIT 1"));
+        RightHandChatMessage message = messageMapper
+                .selectList(Wrappers.<RightHandChatMessage>lambdaQuery()
+                        .select(RightHandChatMessage::getMediaTaskId)
+                        .eq(RightHandChatMessage::getSessionId, sessionId)
+                        .eq(RightHandChatMessage::getRole, "ASSISTANT")
+                        .isNotNull(RightHandChatMessage::getMediaTaskId)
+                        .notIn(RightHandChatMessage::getStatus, "SUCCEEDED", "FAILED", "CANCELLED")
+                        .eq(RightHandChatMessage::getDelFlag, "0")
+                        .orderByDesc(RightHandChatMessage::getSeqNo)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return message == null ? null : message.getMediaTaskId();
     }
 
@@ -652,23 +668,27 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
     }
 
     private RightHandChatSession findCreatedSession(Long userId, String createKey) {
-        return sessionMapper.selectOne(Wrappers.<RightHandChatSession>lambdaQuery()
-                .select(
-                        RightHandChatSession::getId,
-                        RightHandChatSession::getUserId,
-                        RightHandChatSession::getProjectId,
-                        RightHandChatSession::getEpisodeId,
-                        RightHandChatSession::getWorkspaceId,
-                        RightHandChatSession::getNodeObjectId,
-                        RightHandChatSession::getSessionType,
-                        RightHandChatSession::getTitle,
-                        RightHandChatSession::getStatus,
-                        RightHandChatSession::getDelFlag)
-                .eq(RightHandChatSession::getUserId, userId)
-                .eq(RightHandChatSession::getSessionType, "GENERATION")
-                .eq(RightHandChatSession::getClientSessionId, createKey)
-                .eq(RightHandChatSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        return sessionMapper
+                .selectList(Wrappers.<RightHandChatSession>lambdaQuery()
+                        .select(
+                                RightHandChatSession::getId,
+                                RightHandChatSession::getUserId,
+                                RightHandChatSession::getProjectId,
+                                RightHandChatSession::getEpisodeId,
+                                RightHandChatSession::getWorkspaceId,
+                                RightHandChatSession::getNodeObjectId,
+                                RightHandChatSession::getSessionType,
+                                RightHandChatSession::getTitle,
+                                RightHandChatSession::getStatus,
+                                RightHandChatSession::getDelFlag)
+                        .eq(RightHandChatSession::getUserId, userId)
+                        .eq(RightHandChatSession::getSessionType, "GENERATION")
+                        .eq(RightHandChatSession::getClientSessionId, createKey)
+                        .eq(RightHandChatSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandChatSession findGenerationSession(Long sessionId, Long userId) {

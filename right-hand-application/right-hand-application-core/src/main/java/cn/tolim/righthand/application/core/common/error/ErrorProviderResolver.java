@@ -67,22 +67,26 @@ public class ErrorProviderResolver {
     }
 
     private String loadProviderCode(String modelCode) {
-        RightHandAiModel model = aiModelService.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        RightHandAiModel model = aiModelService
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .select(RightHandAiModel::getProviderId)
                         .eq(RightHandAiModel::getModelCode, modelCode)
                         .eq(RightHandAiModel::getDelFlag, "0")
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(model) || Objects.isNull(model.getProviderId())) {
             return null;
         }
-        RightHandAiProvider provider = aiProviderService.getOne(
-                Wrappers.<RightHandAiProvider>lambdaQuery()
+        RightHandAiProvider provider = aiProviderService
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
                         .select(RightHandAiProvider::getProviderCode)
                         .eq(RightHandAiProvider::getId, model.getProviderId())
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.isNull(provider) ? null : provider.getProviderCode();
     }
 

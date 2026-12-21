@@ -125,7 +125,7 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
         lqw.eq(RightHandConfig::getDelFlag, "0");
         lqw.orderByDesc(RightHandConfig::getId);
         lqw.last("LIMIT 1");
-        RightHandConfig rightHandConfig = this.getOne(lqw, false);
+        RightHandConfig rightHandConfig = this.list(lqw).stream().findFirst().orElse(null);
         if (Objects.isNull(rightHandConfig)) {
             return null;
         }
@@ -157,7 +157,7 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
         lqw.eq(RightHandConfig::getConfigName, configName);
         lqw.orderByDesc(RightHandConfig::getId);
         lqw.last("LIMIT 1");
-        RightHandConfig existing = this.getOne(lqw, false);
+        RightHandConfig existing = this.list(lqw).stream().findFirst().orElse(null);
         String operator = currentOperator();
         if (Objects.nonNull(existing)) {
             existing.setConfigValue(configValue);

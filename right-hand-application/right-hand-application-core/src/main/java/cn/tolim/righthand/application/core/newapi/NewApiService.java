@@ -150,9 +150,13 @@ public class NewApiService {
 
     @Transactional(rollbackFor = Exception.class)
     public void createAndBindToken(Long id, String group) {
-        providers.getOne(Wrappers.<RightHandAiProvider>lambdaQuery()
-                .eq(RightHandAiProvider::getId, id)
-                .last("FOR UPDATE"));
+        providers
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
+                        .eq(RightHandAiProvider::getId, id)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandAiProvider p = provider(id, true);
         ensureGroupImmutable(p, group);
         requireGroup(p, group);
@@ -382,9 +386,13 @@ public class NewApiService {
                 verifyGeneration(p, candidate);
             }
         }
-        RightHandAiProvider locked = providers.getOne(Wrappers.<RightHandAiProvider>lambdaQuery()
-                .eq(RightHandAiProvider::getId, id)
-                .last("FOR UPDATE"));
+        RightHandAiProvider locked = providers
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
+                        .eq(RightHandAiProvider::getId, id)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (locked == null
                 || !Objects.equals(locked.getBaseUrl(), p.getBaseUrl())
                 || !Objects.equals(locked.getApiKey(), p.getApiKey())
