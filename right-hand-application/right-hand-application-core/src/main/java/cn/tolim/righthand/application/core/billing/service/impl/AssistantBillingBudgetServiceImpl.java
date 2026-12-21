@@ -217,15 +217,18 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
     @Override
     public boolean hasUnresolvedReservations(Long authorizationId) {
         if (authorizationId == null) return true;
-        RightHandBillingAuthorization authorization =
-                authorizationMapper.selectOne(new LambdaQueryWrapper<RightHandBillingAuthorization>()
+        RightHandBillingAuthorization authorization = authorizationMapper
+                .selectList(new LambdaQueryWrapper<RightHandBillingAuthorization>()
                         .select(
                                 RightHandBillingAuthorization::getId,
                                 RightHandBillingAuthorization::getReservedAmount,
                                 RightHandBillingAuthorization::getSettledAmount)
                         .eq(RightHandBillingAuthorization::getId, authorizationId)
                         .eq(RightHandBillingAuthorization::getDelFlag, NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return authorization == null
                 || authorization.getReservedAmount() == null
                 || authorization.getReservedAmount().signum() != 0
@@ -235,16 +238,20 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
     }
 
     private RightHandBillingAuthorizationReservation pendingReservation(Long authorizationId, boolean lock) {
-        return reservationMapper.selectOne(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
-                .select(RightHandBillingAuthorizationReservation::getId)
-                .eq(RightHandBillingAuthorizationReservation::getAuthorizationId, authorizationId)
-                .eq(RightHandBillingAuthorizationReservation::getDelFlag, "0")
-                .and(q -> q.isNull(RightHandBillingAuthorizationReservation::getState)
-                        .or()
-                        .notIn(
-                                RightHandBillingAuthorizationReservation::getState,
-                                List.of("SETTLED", "REFUNDED", "RELEASED")))
-                .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"));
+        return reservationMapper
+                .selectList(new LambdaQueryWrapper<RightHandBillingAuthorizationReservation>()
+                        .select(RightHandBillingAuthorizationReservation::getId)
+                        .eq(RightHandBillingAuthorizationReservation::getAuthorizationId, authorizationId)
+                        .eq(RightHandBillingAuthorizationReservation::getDelFlag, "0")
+                        .and(q -> q.isNull(RightHandBillingAuthorizationReservation::getState)
+                                .or()
+                                .notIn(
+                                        RightHandBillingAuthorizationReservation::getState,
+                                        List.of("SETTLED", "REFUNDED", "RELEASED")))
+                        .last(lock ? "LIMIT 1 FOR UPDATE" : "LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     @Override

@@ -52,9 +52,13 @@ public class TextFailureRefundService {
 
     @Transactional(rollbackFor = Exception.class)
     public Preview refund(Long taskId, String expectedTrace, BigDecimal expectedAmount, String operator) {
-        RightHandMediaTask task = tasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .eq(RightHandMediaTask::getId, taskId)
-                .last("FOR UPDATE"));
+        RightHandMediaTask task = tasks
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .eq(RightHandMediaTask::getId, taskId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         BillingSnapshot snapshot = eligible(task);
         if (!Objects.equals(task.getBillingTraceId(), expectedTrace)
                 || expectedAmount == null

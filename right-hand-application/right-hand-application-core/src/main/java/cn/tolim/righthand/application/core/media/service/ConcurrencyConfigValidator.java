@@ -93,12 +93,14 @@ public class ConcurrencyConfigValidator {
         if (Objects.isNull(providerId)) {
             return MediaConcurrencyLimiter.UNLIMITED;
         }
-        RightHandAiProvider provider = rightHandAiProviderService.getOne(
-                Wrappers.<RightHandAiProvider>lambdaQuery()
+        RightHandAiProvider provider = rightHandAiProviderService
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
                         .select(RightHandAiProvider::getId, RightHandAiProvider::getScheduleStrategyJson)
                         .eq(RightHandAiProvider::getId, providerId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.isNull(provider)
                 ? MediaConcurrencyLimiter.UNLIMITED
                 : MediaConcurrencyLimiter.parseProviderConcurrency(provider.getScheduleStrategyJson());

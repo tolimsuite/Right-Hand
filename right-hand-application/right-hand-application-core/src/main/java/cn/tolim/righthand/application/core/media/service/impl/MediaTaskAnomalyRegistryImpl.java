@@ -35,9 +35,13 @@ public class MediaTaskAnomalyRegistryImpl
         if (!Boolean.TRUE.equals(current.getEnabled())) return;
         int limit = Math.max(1, Math.min(maximumRows, 200));
         for (Long taskId : mapper.selectUnobservedSubmissions(current.getAnomalyThresholdSeconds(), limit)) {
-            RightHandMediaTask task = taskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .eq(RightHandMediaTask::getId, taskId)
-                    .last("FOR UPDATE"));
+            RightHandMediaTask task = taskMapper
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .eq(RightHandMediaTask::getId, taskId)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null || !"PENDING".equals(task.getStatus())) continue;
             if (mapper.insertSubmissionObservation(taskId, current.getAnomalyThresholdSeconds()) == 1) {
                 RightHandMediaTaskAnomaly inserted = find(taskId);
@@ -54,9 +58,13 @@ public class MediaTaskAnomalyRegistryImpl
     @Transactional(rollbackFor = Exception.class)
     public void recordQueryFailure(RightHandMediaTask task, String reason, ProviderTaskResult result) {
         if (task == null || task.getId() == null) return;
-        task = taskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                .eq(RightHandMediaTask::getId, task.getId())
-                .last("FOR UPDATE"));
+        task = taskMapper
+                .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                        .eq(RightHandMediaTask::getId, task.getId())
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null
                 || !List.of("PENDING", "WAIT_POLL", "WAIT_CALLBACK", "PROCESSING")
                         .contains(task.getStatus())) return;
@@ -64,9 +72,13 @@ public class MediaTaskAnomalyRegistryImpl
         RightHandMediaTaskAnomalyConfig config = config();
         if (!Boolean.TRUE.equals(config.getEnabled())) return;
         if ("PENDING".equals(task.getStatus())) {
-            RightHandMediaTask current = taskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .eq(RightHandMediaTask::getId, task.getId())
-                    .last("FOR UPDATE"));
+            RightHandMediaTask current = taskMapper
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .eq(RightHandMediaTask::getId, task.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current != null
                     && "PENDING".equals(current.getStatus())
                     && mapper.insertSubmissionObservation(task.getId(), config.getAnomalyThresholdSeconds()) == 1) {
@@ -213,9 +225,13 @@ public class MediaTaskAnomalyRegistryImpl
     }
 
     private RightHandMediaTaskAnomaly find(Long taskId) {
-        return mapper.selectOne(new LambdaQueryWrapper<RightHandMediaTaskAnomaly>()
-                .eq(RightHandMediaTaskAnomaly::getTaskId, taskId)
-                .last("LIMIT 1"));
+        return mapper
+                .selectList(new LambdaQueryWrapper<RightHandMediaTaskAnomaly>()
+                        .eq(RightHandMediaTaskAnomaly::getTaskId, taskId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandMediaTaskAnomalyConfig config() {

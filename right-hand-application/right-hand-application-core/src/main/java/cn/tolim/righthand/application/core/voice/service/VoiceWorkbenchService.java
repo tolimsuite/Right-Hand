@@ -346,11 +346,13 @@ public class VoiceWorkbenchService {
                 || !Objects.equals(target.getProviderId(), source.getProviderId())
                 || !Objects.equals(target.getRealModelCode(), targetRealModel))
             throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.16"));
-        target = models.getOne(
-                Wrappers.<RightHandAiModel>lambdaQuery()
+        target = models
+                .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getId, target.getId())
-                        .last("FOR UPDATE"),
-                false);
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (target == null
                 || !"0".equals(target.getStatus())
                 || !"0".equals(target.getDelFlag())
@@ -361,12 +363,14 @@ public class VoiceWorkbenchService {
             throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.17"));
         JsonNode input = read(task.getRequestJson());
         String voiceCode = input.path("voiceCode").asText();
-        RightHandAiVoiceLibrary existing = voices.getOne(
-                Wrappers.<RightHandAiVoiceLibrary>lambdaQuery()
+        RightHandAiVoiceLibrary existing = voices
+                .list(Wrappers.<RightHandAiVoiceLibrary>lambdaQuery()
                         .eq(RightHandAiVoiceLibrary::getModelId, target.getId())
                         .eq(RightHandAiVoiceLibrary::getVoiceCode, voiceCode)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null
                 && (!Objects.equals(existing.getSampleUrl(), task.getOssUrl()) || !"0".equals(existing.getDelFlag()))) {
             throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.18"));

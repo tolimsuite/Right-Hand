@@ -437,24 +437,28 @@ public class StoryboardImageGenerationServiceImpl implements IStoryboardImageGen
         }
         String ratio = request.getAspectRatio();
         if (StrUtil.isBlank(ratio) && !Boolean.FALSE.equals(model.getSupportsAspectRatio())) {
-            RightHandStoryboard first = rightHandStoryboardService.getOne(
-                    Wrappers.<RightHandStoryboard>lambdaQuery()
+            RightHandStoryboard first = rightHandStoryboardService
+                    .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                             .select(RightHandStoryboard::getProjectId)
                             .in(RightHandStoryboard::getId, ids)
                             .eq(RightHandStoryboard::getUserId, userId)
                             .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByAsc(RightHandStoryboard::getId)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (first != null) {
-                RightHandComicProject project = rightHandComicProjectService.getOne(
-                        Wrappers.<RightHandComicProject>lambdaQuery()
+                RightHandComicProject project = rightHandComicProjectService
+                        .list(Wrappers.<RightHandComicProject>lambdaQuery()
                                 .select(RightHandComicProject::getAspectRatio)
                                 .eq(RightHandComicProject::getId, first.getProjectId())
                                 .eq(RightHandComicProject::getUserId, userId)
                                 .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                                .last("limit 1"),
-                        false);
+                                .last("limit 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (project != null) {
                     ratio = project.getAspectRatio();
                 }
@@ -540,8 +544,8 @@ public class StoryboardImageGenerationServiceImpl implements IStoryboardImageGen
     }
 
     private RightHandStoryboard loadAndCheckStoryboard(Long storyboardId, Long userId) {
-        RightHandStoryboard storyboard = rightHandStoryboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard storyboard = rightHandStoryboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(
                                 RightHandStoryboard::getId,
                                 RightHandStoryboard::getProjectId,
@@ -554,8 +558,10 @@ public class StoryboardImageGenerationServiceImpl implements IStoryboardImageGen
                                 RightHandStoryboard::getStoryScript,
                                 RightHandStoryboard::getDelFlag)
                         .eq(RightHandStoryboard::getId, storyboardId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
             log.error(Messages.get(
                     "log.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.13",
@@ -2903,16 +2909,18 @@ public class StoryboardImageGenerationServiceImpl implements IStoryboardImageGen
 
     private RightHandGenRecord loadGenRecordByBizSeq(long bizSeq) {
         try {
-            return rightHandGenRecordService.getOne(
-                    Wrappers.<RightHandGenRecord>lambdaQuery()
+            return rightHandGenRecordService
+                    .list(Wrappers.<RightHandGenRecord>lambdaQuery()
                             .select(
                                     RightHandGenRecord::getId,
                                     RightHandGenRecord::getStoryboardId,
                                     RightHandGenRecord::getUserId)
                             .eq(RightHandGenRecord::getBizSeq, bizSeq)
                             .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         } catch (Exception e) {
             log.warn(
                     Messages.get(

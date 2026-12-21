@@ -225,9 +225,13 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
     }
 
     private RightHandMediaTaskAnomaly findByTaskId(Long taskId) {
-        return anomalyMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTaskAnomaly>()
-                .eq(RightHandMediaTaskAnomaly::getTaskId, taskId)
-                .last("LIMIT 1"));
+        return anomalyMapper
+                .selectList(new LambdaQueryWrapper<RightHandMediaTaskAnomaly>()
+                        .eq(RightHandMediaTaskAnomaly::getTaskId, taskId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     @Override

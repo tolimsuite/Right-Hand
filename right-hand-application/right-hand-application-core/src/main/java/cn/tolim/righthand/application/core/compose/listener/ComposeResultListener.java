@@ -103,8 +103,8 @@ public class ComposeResultListener {
             log.warn(Messages.get("log.application_core.compose.listener.compose_result_listener.3", task.getId()));
             return;
         }
-        RightHandEpisodeEditor editor =
-                rightHandEpisodeEditorMapper.selectOne(new LambdaQueryWrapper<RightHandEpisodeEditor>()
+        RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper
+                .selectList(new LambdaQueryWrapper<RightHandEpisodeEditor>()
                         .select(
                                 RightHandEpisodeEditor::getId,
                                 RightHandEpisodeEditor::getProjectId,
@@ -117,7 +117,10 @@ public class ComposeResultListener {
                                 RightHandEpisodeEditor::getExportTaskId,
                                 RightHandEpisodeEditor::getExportFingerprint)
                         .eq(RightHandEpisodeEditor::getId, task.getCallbackRecordId())
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(editor)) {
             log.warn(Messages.get(
                     "log.application_core.compose.listener.compose_result_listener.4",
@@ -190,20 +193,26 @@ public class ComposeResultListener {
             return null;
         }
         if (Objects.equals(editor.getEpisodeId(), MOVIE_EPISODE_ID)) {
-            RightHandComicProject project =
-                    rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+            RightHandComicProject project = rightHandComicProjectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
                             .select(RightHandComicProject::getId, RightHandComicProject::getStatus)
                             .eq(RightHandComicProject::getId, editor.getProjectId())
                             .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             return Objects.isNull(project) ? null : project.getStatus();
         }
-        RightHandComicEpisode episode =
-                rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
+        RightHandComicEpisode episode = rightHandComicEpisodeService
+                .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                         .select(RightHandComicEpisode::getId, RightHandComicEpisode::getStatus)
                         .eq(RightHandComicEpisode::getId, editor.getEpisodeId())
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.isNull(episode) ? null : episode.getStatus();
     }
 
@@ -217,14 +226,17 @@ public class ComposeResultListener {
 
     private void markAuditableAfterExport(Long episodeEditorId) {
         try {
-            RightHandEpisodeEditor editor =
-                    rightHandEpisodeEditorMapper.selectOne(new LambdaQueryWrapper<RightHandEpisodeEditor>()
+            RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper
+                    .selectList(new LambdaQueryWrapper<RightHandEpisodeEditor>()
                             .select(
                                     RightHandEpisodeEditor::getId,
                                     RightHandEpisodeEditor::getProjectId,
                                     RightHandEpisodeEditor::getEpisodeId)
                             .eq(RightHandEpisodeEditor::getId, episodeEditorId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(editor)
                     || Objects.isNull(editor.getProjectId())
                     || Objects.isNull(editor.getEpisodeId())) {
@@ -404,14 +416,18 @@ public class ComposeResultListener {
         if (StrUtil.isBlank(composeBatchId)) {
             return null;
         }
-        return rightHandAudioRecordMapper.selectOne(new LambdaQueryWrapper<RightHandAudioRecord>()
-                .select(
-                        RightHandAudioRecord::getId, RightHandAudioRecord::getProjectId,
-                        RightHandAudioRecord::getEpisodeId, RightHandAudioRecord::getStoryboardId)
-                .eq(RightHandAudioRecord::getComposeBatchId, composeBatchId)
-                .eq(RightHandAudioRecord::getDelFlag, "0")
-                .isNotNull(RightHandAudioRecord::getStoryboardId)
-                .orderByAsc(RightHandAudioRecord::getId)
-                .last("LIMIT 1"));
+        return rightHandAudioRecordMapper
+                .selectList(new LambdaQueryWrapper<RightHandAudioRecord>()
+                        .select(
+                                RightHandAudioRecord::getId, RightHandAudioRecord::getProjectId,
+                                RightHandAudioRecord::getEpisodeId, RightHandAudioRecord::getStoryboardId)
+                        .eq(RightHandAudioRecord::getComposeBatchId, composeBatchId)
+                        .eq(RightHandAudioRecord::getDelFlag, "0")
+                        .isNotNull(RightHandAudioRecord::getStoryboardId)
+                        .orderByAsc(RightHandAudioRecord::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 }

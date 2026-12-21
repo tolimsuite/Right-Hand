@@ -24,9 +24,13 @@ public class MediaTaskQueryTracker {
     @Transactional(rollbackFor = Exception.class)
     public boolean record(RightHandMediaTask queried, ProviderTaskResult result, int failureLimit) {
         if (failureLimit < 1) throw new IllegalArgumentException("Query failure limit must be positive");
-        RightHandMediaTask current = tasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                .eq(RightHandMediaTask::getId, queried.getId())
-                .last("FOR UPDATE"));
+        RightHandMediaTask current = tasks
+                .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                        .eq(RightHandMediaTask::getId, queried.getId())
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null
                 || !ACTIVE.contains(current.getStatus())
                 || !Objects.equals(current.getProviderTaskId(), queried.getProviderTaskId())) return false;

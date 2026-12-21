@@ -270,19 +270,23 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
     }
 
     private RightHandEpisodeEditor selectLatestEditor(Long projectId, Long episodeId, Long userId) {
-        return rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
-                .select(
-                        RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getUserId,
-                        RightHandEpisodeEditor::getProjectId, RightHandEpisodeEditor::getEpisodeId,
-                        RightHandEpisodeEditor::getTimelineJson, RightHandEpisodeEditor::getExportStatus,
-                        RightHandEpisodeEditor::getExportProgress, RightHandEpisodeEditor::getFinalVideoUrl,
-                        RightHandEpisodeEditor::getErrorMsg, RightHandEpisodeEditor::getDelFlag)
-                .eq(RightHandEpisodeEditor::getUserId, userId)
-                .eq(RightHandEpisodeEditor::getProjectId, projectId)
-                .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
-                .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                .orderByDesc(RightHandEpisodeEditor::getId)
-                .last("LIMIT 1"));
+        return rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+                        .select(
+                                RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getUserId,
+                                RightHandEpisodeEditor::getProjectId, RightHandEpisodeEditor::getEpisodeId,
+                                RightHandEpisodeEditor::getTimelineJson, RightHandEpisodeEditor::getExportStatus,
+                                RightHandEpisodeEditor::getExportProgress, RightHandEpisodeEditor::getFinalVideoUrl,
+                                RightHandEpisodeEditor::getErrorMsg, RightHandEpisodeEditor::getDelFlag)
+                        .eq(RightHandEpisodeEditor::getUserId, userId)
+                        .eq(RightHandEpisodeEditor::getProjectId, projectId)
+                        .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
+                        .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
+                        .orderByDesc(RightHandEpisodeEditor::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private TimelineData buildInitialTimeline(RightHandEpisodeEditor editor, Long userId) {
@@ -907,13 +911,16 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
     }
 
     private TimelineData reloadAndBackfillLatestTimeline(RightHandEpisodeEditor editor, Long userId) {
-        RightHandEpisodeEditor latest =
-                rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor latest = rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .select(RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getTimelineJson)
                         .eq(RightHandEpisodeEditor::getId, editor.getId())
                         .eq(RightHandEpisodeEditor::getUserId, userId)
                         .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(latest) || StrUtil.isBlank(latest.getTimelineJson())) {
             return null;
         }

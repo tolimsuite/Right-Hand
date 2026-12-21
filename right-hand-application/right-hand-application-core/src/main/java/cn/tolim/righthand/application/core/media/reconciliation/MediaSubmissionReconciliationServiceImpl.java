@@ -417,8 +417,7 @@ public class MediaSubmissionReconciliationServiceImpl implements MediaSubmission
         if (taskId == null) return false;
         var candidate = reconciliationMapper.selectOne(new LambdaQueryWrapper<RightHandMediaSubmissionReconciliation>()
                 .eq(RightHandMediaSubmissionReconciliation::getTaskId, taskId)
-                .eq(RightHandMediaSubmissionReconciliation::getDelFlag, "0")
-                .last("LIMIT 1"));
+                .eq(RightHandMediaSubmissionReconciliation::getDelFlag, "0"));
         return candidate != null && processCandidate(candidate.getId(), new Date(), explicitReview);
     }
 
@@ -571,8 +570,7 @@ public class MediaSubmissionReconciliationServiceImpl implements MediaSubmission
                     .eq(RightHandMediaSubmissionEvidence::getVerdict, MediaSubmissionEvidenceVerdict.UNKNOWN.name())
                     .eq(RightHandMediaSubmissionEvidence::getDelFlag, "0")
                     .orderByDesc(
-                            RightHandMediaSubmissionEvidence::getObservedAt, RightHandMediaSubmissionEvidence::getId)
-                    .last("LIMIT 1"));
+                            RightHandMediaSubmissionEvidence::getObservedAt, RightHandMediaSubmissionEvidence::getId));
             var applier = receiptApplierProvider.getIfAvailable();
             if (source != null && applier != null && validEvidence(task, taskIdentity(task), source)) {
                 var snapshot =
@@ -694,8 +692,7 @@ public class MediaSubmissionReconciliationServiceImpl implements MediaSubmission
                 .eq("task_id", taskId)
                 .eq("verdict", verdict.name())
                 .eq("del_flag", "0")
-                .orderByDesc("observed_at", "id")
-                .last("LIMIT 1"));
+                .orderByDesc("observed_at", "id"));
     }
 
     private boolean validEvidence(
@@ -1025,8 +1022,7 @@ public class MediaSubmissionReconciliationServiceImpl implements MediaSubmission
         } catch (DuplicateKeyException duplicate) {
             evidence = evidenceMapper.selectOne(new LambdaQueryWrapper<RightHandMediaSubmissionEvidence>()
                     .eq(RightHandMediaSubmissionEvidence::getTaskId, task.getId())
-                    .eq(RightHandMediaSubmissionEvidence::getEvidenceDigest, digest)
-                    .last("LIMIT 1"));
+                    .eq(RightHandMediaSubmissionEvidence::getEvidenceDigest, digest));
         }
         if (scheduleState) {
             String target = switch (verdict) {

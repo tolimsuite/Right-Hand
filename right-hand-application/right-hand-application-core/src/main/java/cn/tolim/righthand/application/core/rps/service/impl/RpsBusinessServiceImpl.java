@@ -127,11 +127,15 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
     public RpsAssetVO createAsset(RpsCreateRequest request, Long userId) {
         validateMainAssetType(request.getAssetType());
 
-        RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .eq(RightHandComicProject::getId, request.getProjectId())
-                .eq(RightHandComicProject::getUserId, userId)
-                .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                .last("FOR UPDATE"));
+        RightHandComicProject project = projectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .eq(RightHandComicProject::getId, request.getProjectId())
+                        .eq(RightHandComicProject::getUserId, userId)
+                        .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)
                 || !DEL_FLAG_NORMAL.equals(project.getDelFlag())
                 || !Objects.equals(project.getUserId(), userId)) {
@@ -1211,12 +1215,16 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                     "log.application_core.rps.service.impl.rps_business_service_impl.47", projectId, userId));
             throw new RuntimeException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
-        RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .select(RightHandComicProject::getId)
-                .eq(RightHandComicProject::getId, projectId)
-                .eq(RightHandComicProject::getUserId, userId)
-                .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandComicProject project = projectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .select(RightHandComicProject::getId)
+                        .eq(RightHandComicProject::getId, projectId)
+                        .eq(RightHandComicProject::getUserId, userId)
+                        .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.rps_business_service_impl.48", projectId, userId));
@@ -1229,14 +1237,16 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         if (Objects.isNull(imageId)) {
             return null;
         }
-        return rpsFormImageService.getOne(
-                Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+        return rpsFormImageService
+                .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                         .select(RightHandRolePropSceneFormImage::getId, RightHandRolePropSceneFormImage::getProjectId)
                         .eq(RightHandRolePropSceneFormImage::getId, imageId)
                         .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                         .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void validateMainAssetType(String assetType) {

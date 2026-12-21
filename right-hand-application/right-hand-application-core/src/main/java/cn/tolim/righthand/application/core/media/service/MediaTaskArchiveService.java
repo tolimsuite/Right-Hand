@@ -162,14 +162,18 @@ public class MediaTaskArchiveService {
             return;
         }
         try {
-            RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                    .select(
-                            RightHandMediaTask::getId,
-                            RightHandMediaTask::getUserId,
-                            RightHandMediaTask::getStatus,
-                            RightHandMediaTask::getRequestJson)
-                    .eq(RightHandMediaTask::getId, taskId)
-                    .last("LIMIT 1"));
+            RightHandMediaTask task = rightHandMediaTaskMapper
+                    .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                            .select(
+                                    RightHandMediaTask::getId,
+                                    RightHandMediaTask::getUserId,
+                                    RightHandMediaTask::getStatus,
+                                    RightHandMediaTask::getRequestJson)
+                            .eq(RightHandMediaTask::getId, taskId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(task) || !isTerminal(task.getStatus())) {
                 return;
             }
@@ -209,14 +213,16 @@ public class MediaTaskArchiveService {
             }
             boolean enabled = false;
             try {
-                RightHandConfig config = rightHandConfigService.getOne(
-                        Wrappers.<RightHandConfig>lambdaQuery()
+                RightHandConfig config = rightHandConfigService
+                        .list(Wrappers.<RightHandConfig>lambdaQuery()
                                 .select(RightHandConfig::getConfigValue)
                                 .eq(RightHandConfig::getCategory, CONFIG_CATEGORY)
                                 .eq(RightHandConfig::getConfigName, CONFIG_ARCHIVE_ENABLED)
                                 .eq(RightHandConfig::getDelFlag, "0")
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 enabled = Objects.nonNull(config) && parseEnabled(config.getConfigValue());
             } catch (Exception exception) {
                 log.warn(Messages.get(

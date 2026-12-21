@@ -544,8 +544,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     }
 
     private RightHandEpisodeEditor reloadEditorInLock(Long episodeEditorId) {
-        RightHandEpisodeEditor fresh =
-                rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor fresh = rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .select(
                                 RightHandEpisodeEditor::getId,
                                 RightHandEpisodeEditor::getUserId,
@@ -560,7 +560,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                                 RightHandEpisodeEditor::getDelFlag)
                         .eq(RightHandEpisodeEditor::getId, episodeEditorId)
                         .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(fresh)) {
             log.error(Messages.get(
                     "log.application_core.compose.service.impl.video_compose_service_impl.22", episodeEditorId));
@@ -742,12 +745,15 @@ public class VideoComposeServiceImpl implements VideoComposeService {
 
     private void assertContentNotAuditing(RightHandEpisodeEditor editor) {
         if (Objects.equals(editor.getEpisodeId(), 0L)) {
-            RightHandComicProject project =
-                    rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+            RightHandComicProject project = rightHandComicProjectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
                             .select(RightHandComicProject::getId, RightHandComicProject::getStatus)
                             .eq(RightHandComicProject::getId, editor.getProjectId())
                             .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(project)
                     && Objects.equals(project.getStatus(), ProjectStatusEnum.AUDITING.getValue())) {
                 log.info(Messages.get(
@@ -758,12 +764,15 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             }
             return;
         }
-        RightHandComicEpisode episode =
-                rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
+        RightHandComicEpisode episode = rightHandComicEpisodeService
+                .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                         .select(RightHandComicEpisode::getId, RightHandComicEpisode::getStatus)
                         .eq(RightHandComicEpisode::getId, editor.getEpisodeId())
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.nonNull(episode) && Objects.equals(episode.getStatus(), EpisodeStatusEnum.AUDITING.getValue())) {
             log.info(Messages.get(
                     "log.application_core.compose.service.impl.video_compose_service_impl.28", editor.getEpisodeId()));
@@ -1081,16 +1090,20 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             }
         }
         try {
-            RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .select(
-                            RightHandMediaTask::getId,
-                            RightHandMediaTask::getStatus,
-                            RightHandMediaTask::getOssUrl,
-                            RightHandMediaTask::getErrorMessage,
-                            RightHandMediaTask::getErrorDetailJson,
-                            RightHandMediaTask::getUserId)
-                    .eq(RightHandMediaTask::getId, Long.parseLong(editor.getExportTaskId()))
-                    .last("LIMIT 1"));
+            RightHandMediaTask task = rightHandMediaTaskMapper
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .select(
+                                    RightHandMediaTask::getId,
+                                    RightHandMediaTask::getStatus,
+                                    RightHandMediaTask::getOssUrl,
+                                    RightHandMediaTask::getErrorMessage,
+                                    RightHandMediaTask::getErrorDetailJson,
+                                    RightHandMediaTask::getUserId)
+                            .eq(RightHandMediaTask::getId, Long.parseLong(editor.getExportTaskId()))
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(task)) {
                 return editor;
             }
@@ -1671,11 +1684,14 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     private record TimelineSubtitleContext(TimelineData timeline, List<TimelineSegment> matchedSegments) {}
 
     private String loadTimelineJson(Long episodeEditorId) {
-        RightHandEpisodeEditor record =
-                rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor record = rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .select(RightHandEpisodeEditor::getId, RightHandEpisodeEditor::getTimelineJson)
                         .eq(RightHandEpisodeEditor::getId, episodeEditorId)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.isNull(record) ? null : record.getTimelineJson();
     }
 
@@ -1824,25 +1840,29 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     }
 
     private RightHandEpisodeEditor selectLatestEditor(Long projectId, Long episodeId, Long userId) {
-        return rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
-                .select(
-                        RightHandEpisodeEditor::getId,
-                        RightHandEpisodeEditor::getUserId,
-                        RightHandEpisodeEditor::getProjectId,
-                        RightHandEpisodeEditor::getEpisodeId,
-                        RightHandEpisodeEditor::getExportStatus,
-                        RightHandEpisodeEditor::getExportTaskId,
-                        RightHandEpisodeEditor::getFinalVideoUrl,
-                        RightHandEpisodeEditor::getPendingVideoUrl,
-                        RightHandEpisodeEditor::getExportFingerprint,
-                        RightHandEpisodeEditor::getUpdateTime,
-                        RightHandEpisodeEditor::getDelFlag)
-                .eq(RightHandEpisodeEditor::getUserId, userId)
-                .eq(RightHandEpisodeEditor::getProjectId, projectId)
-                .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
-                .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                .orderByDesc(RightHandEpisodeEditor::getId)
-                .last("LIMIT 1"));
+        return rightHandEpisodeEditorMapper
+                .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+                        .select(
+                                RightHandEpisodeEditor::getId,
+                                RightHandEpisodeEditor::getUserId,
+                                RightHandEpisodeEditor::getProjectId,
+                                RightHandEpisodeEditor::getEpisodeId,
+                                RightHandEpisodeEditor::getExportStatus,
+                                RightHandEpisodeEditor::getExportTaskId,
+                                RightHandEpisodeEditor::getFinalVideoUrl,
+                                RightHandEpisodeEditor::getPendingVideoUrl,
+                                RightHandEpisodeEditor::getExportFingerprint,
+                                RightHandEpisodeEditor::getUpdateTime,
+                                RightHandEpisodeEditor::getDelFlag)
+                        .eq(RightHandEpisodeEditor::getUserId, userId)
+                        .eq(RightHandEpisodeEditor::getProjectId, projectId)
+                        .eq(RightHandEpisodeEditor::getEpisodeId, episodeId)
+                        .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
+                        .orderByDesc(RightHandEpisodeEditor::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private static final long EXPORT_ACCEPTING_GRACE_MS = 10L * 60L * 1000L;
@@ -1864,16 +1884,20 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             }
             return null;
         }
-        RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(RightHandMediaTask::getId, RightHandMediaTask::getStatus)
-                .eq(RightHandMediaTask::getId, Long.parseLong(taskIdStr))
-                .eq(RightHandMediaTask::getUserId, editor.getUserId())
-                .eq(RightHandMediaTask::getProjectId, editor.getProjectId())
-                .eq(RightHandMediaTask::getEpisodeId, editor.getEpisodeId())
-                .eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE)
-                .eq(RightHandMediaTask::getCallbackCategory, ComposeConstants.CALLBACK_EPISODE_EDITOR)
-                .eq(RightHandMediaTask::getCallbackRecordId, editor.getId())
-                .last("LIMIT 1"));
+        RightHandMediaTask task = rightHandMediaTaskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(RightHandMediaTask::getId, RightHandMediaTask::getStatus)
+                        .eq(RightHandMediaTask::getId, Long.parseLong(taskIdStr))
+                        .eq(RightHandMediaTask::getUserId, editor.getUserId())
+                        .eq(RightHandMediaTask::getProjectId, editor.getProjectId())
+                        .eq(RightHandMediaTask::getEpisodeId, editor.getEpisodeId())
+                        .eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE)
+                        .eq(RightHandMediaTask::getCallbackCategory, ComposeConstants.CALLBACK_EPISODE_EDITOR)
+                        .eq(RightHandMediaTask::getCallbackRecordId, editor.getId())
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(task)) {
             return null;
         }
@@ -1977,15 +2001,19 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         result.setAudioSucceeded(succeeded);
         result.setAudioFailed(failed);
 
-        RightHandMediaTask composeTask = rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(
-                        RightHandMediaTask::getId, RightHandMediaTask::getStatus,
-                        RightHandMediaTask::getOssUrl, RightHandMediaTask::getOutputDurationSeconds)
-                .eq(RightHandMediaTask::getComposeBatchId, batchId)
-                .eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE)
-                .eq(RightHandMediaTask::getUserId, userId)
-                .orderByDesc(RightHandMediaTask::getId)
-                .last("LIMIT 1"));
+        RightHandMediaTask composeTask = rightHandMediaTaskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(
+                                RightHandMediaTask::getId, RightHandMediaTask::getStatus,
+                                RightHandMediaTask::getOssUrl, RightHandMediaTask::getOutputDurationSeconds)
+                        .eq(RightHandMediaTask::getComposeBatchId, batchId)
+                        .eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE)
+                        .eq(RightHandMediaTask::getUserId, userId)
+                        .orderByDesc(RightHandMediaTask::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
 
         if (cancelled) {
             result.setStatus(COMPOSE_STATUS_FAILED);
@@ -2089,8 +2117,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 throw new ServiceException(
                         Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.24"));
             }
-            RightHandMediaTask composeTask =
-                    rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
+            RightHandMediaTask composeTask = rightHandMediaTaskMapper
+                    .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
                             .select(
                                     RightHandMediaTask::getId,
                                     RightHandMediaTask::getStatus,
@@ -2099,7 +2127,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .eq(RightHandMediaTask::getUserId, userId)
                             .eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE)
                             .orderByDesc(RightHandMediaTask::getId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             boolean persistedFailed = lockedRecords.stream()
                     .anyMatch(record -> MediaTaskStatus.FAILED.name().equals(record.getStatus()));
             if (persistedFailed
@@ -2183,8 +2214,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                     "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         batchParentSubmissionGuard.execute(exportSubmissionScope(editor.getId()), () -> {
-            RightHandEpisodeEditor lockedEditor =
-                    rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+            RightHandEpisodeEditor lockedEditor = rightHandEpisodeEditorMapper
+                    .selectList(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                             .select(
                                     RightHandEpisodeEditor::getId,
                                     RightHandEpisodeEditor::getExportStatus,
@@ -2192,7 +2223,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .eq(RightHandEpisodeEditor::getId, editor.getId())
                             .eq(RightHandEpisodeEditor::getUserId, userId)
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(lockedEditor)) {
                 throw new ServiceException(Messages.get(
                         "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));

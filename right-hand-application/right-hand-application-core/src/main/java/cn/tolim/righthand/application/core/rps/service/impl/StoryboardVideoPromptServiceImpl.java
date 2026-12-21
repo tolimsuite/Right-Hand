@@ -347,8 +347,8 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
                     Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
 
-        RightHandStoryboard storyboard = storyboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard storyboard = storyboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(
                                 RightHandStoryboard::getId,
                                 RightHandStoryboard::getProjectId,
@@ -356,8 +356,10 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
                         .eq(RightHandStoryboard::getId, storyboardId)
                         .eq(RightHandStoryboard::getUserId, userId)
                         .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(storyboard)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.storyboard_video_prompt_service_impl.2",
@@ -725,15 +727,17 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
 
     private String resolveCreationMode(Long projectId, Long episodeId, Long userId) {
         if (Objects.nonNull(episodeId) && episodeId > 0) {
-            RightHandComicEpisode episode = rightHandComicEpisodeService.getOne(
-                    Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .select(RightHandComicEpisode::getId, RightHandComicEpisode::getCreationMode)
                             .eq(RightHandComicEpisode::getId, episodeId)
                             .eq(RightHandComicEpisode::getProjectId, projectId)
                             .eq(RightHandComicEpisode::getUserId, userId)
                             .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
@@ -1216,8 +1220,8 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
     }
 
     private AssetExtractTaskVO findReconnectableTask(Long projectId, Long episodeId, Long userId) {
-        RightHandExtractTask latest = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask latest = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
@@ -1230,8 +1234,10 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
                         .eq(RightHandExtractTask::getTaskType, TASK_TYPE_STORYBOARD_VIDEO_PROMPT_BATCH)
                         .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandExtractTask::getId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(latest) || StrUtil.isBlank(latest.getStatus())) {
             return null;
         }
@@ -2001,15 +2007,17 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
         if (Objects.isNull(taskId) || StrUtil.isBlank(executionTraceId)) {
             return false;
         }
-        return Objects.nonNull(extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        return Objects.nonNull(extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId)
                         .eq(RightHandExtractTask::getId, taskId)
                         .in(RightHandExtractTask::getStatus, TASK_STATUS_PROCESSING, TASK_STATUS_FINALIZING)
                         .eq(RightHandExtractTask::getBillingStatus, BILLING_STATUS_FROZEN)
                         .eq(RightHandExtractTask::getBillingTraceId, executionTraceId)
-                        .last("LIMIT 1"),
-                false));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null));
     }
 
     private boolean isActiveTaskStatus(String status) {
@@ -2337,10 +2345,14 @@ public class StoryboardVideoPromptServiceImpl implements IStoryboardVideoPromptS
         if (Objects.isNull(mediaTaskId)) {
             return new HashMap<>();
         }
-        RightHandMediaTask mt = rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(RightHandMediaTask::getId, RightHandMediaTask::getBillingSnapshotJson)
-                .eq(RightHandMediaTask::getId, mediaTaskId)
-                .last("limit 1"));
+        RightHandMediaTask mt = rightHandMediaTaskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(RightHandMediaTask::getId, RightHandMediaTask::getBillingSnapshotJson)
+                        .eq(RightHandMediaTask::getId, mediaTaskId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         Map<String, Object> usage = new HashMap<>();
         if (Objects.isNull(mt) || StrUtil.isBlank(mt.getBillingSnapshotJson())) {
             return usage;

@@ -833,10 +833,14 @@ public class AccountUpdateServiceImpl implements IAccountUpdateService {
     }
 
     private RightHandUserProfile getProfileInternal(Long userId) {
-        RightHandUserProfile profile = rightHandUserProfileService.getOne(Wrappers.<RightHandUserProfile>lambdaQuery()
-                .eq(RightHandUserProfile::getUserId, userId)
-                .eq(RightHandUserProfile::getDelFlag, "0")
-                .last("limit 1"));
+        RightHandUserProfile profile = rightHandUserProfileService
+                .list(Wrappers.<RightHandUserProfile>lambdaQuery()
+                        .eq(RightHandUserProfile::getUserId, userId)
+                        .eq(RightHandUserProfile::getDelFlag, "0")
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (profile == null) {
             log.error(Messages.get("log.application_core.billing.service.impl.account_update_service_impl.33", userId));
             throw new ServiceException(

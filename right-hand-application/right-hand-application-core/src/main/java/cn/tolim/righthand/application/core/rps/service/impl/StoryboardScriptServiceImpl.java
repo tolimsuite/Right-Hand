@@ -3407,15 +3407,17 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
     @SuppressWarnings("unchecked")
     private void persistProjectLockToken(Long taskId, String projectLockToken) {
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getBillingTraceId,
                                 RightHandExtractTask::getInputSnapshot)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null || StrUtil.isBlank(current.getInputSnapshot())) {
             log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.68", taskId));
             throw new ServiceException(
@@ -6055,8 +6057,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         if (Objects.isNull(lastSucceeded)) {
             return null;
         }
-        RightHandStoryboard lastStoryboard = storyboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard lastStoryboard = storyboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(RightHandStoryboard::getSourceSceneId, RightHandStoryboard::getSourceSceneCode)
                         .eq(RightHandStoryboard::getProjectId, projectId)
                         .eq(RightHandStoryboard::getEpisodeId, episodeId)
@@ -6065,8 +6067,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandStoryboard::getSortOrder)
                         .orderByDesc(RightHandStoryboard::getId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(lastStoryboard)
                 || Objects.isNull(lastStoryboard.getSourceSceneId())
                 || StrUtil.isBlank(lastStoryboard.getSourceSceneCode())) {
@@ -6313,8 +6317,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
     private RightHandScenePlot loadMergedBoundaryPlot(
             Long projectId, Long episodeId, Long userId, String sceneCode, String additionalContent) {
-        RightHandScenePlot plot = scenePlotService.getOne(
-                Wrappers.<RightHandScenePlot>lambdaQuery()
+        RightHandScenePlot plot = scenePlotService
+                .list(Wrappers.<RightHandScenePlot>lambdaQuery()
                         .eq(RightHandScenePlot::getProjectId, projectId)
                         .eq(RightHandScenePlot::getEpisodeId, episodeId)
                         .eq(RightHandScenePlot::getUserId, userId)
@@ -6322,8 +6326,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .eq(RightHandScenePlot::getCreateSource, SCENE_PLOT_SOURCE_STORYBOARD)
                         .eq(RightHandScenePlot::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandScenePlot::getId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(plot)) {
             log.error(Messages.get(
                     "log.application_core.rps.service.impl.storyboard_script_service_impl.127",

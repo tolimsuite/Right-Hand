@@ -17,15 +17,20 @@ public class OfficialAudioTaskAccess {
     public OfficialAudioTaskView replay(
             cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest request) {
         if (request == null || request.getOfficialIdempotencyKey() == null) return null;
-        var task = tasks.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers
-                .<cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask>lambdaQuery()
-                .eq(
-                        cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask::getIdempotencyKey,
-                        request.getOfficialIdempotencyKey())
-                .eq(
-                        cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask::getUserId,
-                        request.getUserId())
-                .last("LIMIT 1"));
+        var task = tasks
+                .selectList(com.baomidou.mybatisplus.core.toolkit.Wrappers
+                        .<cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask>lambdaQuery()
+                        .eq(
+                                cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask
+                                        ::getIdempotencyKey,
+                                request.getOfficialIdempotencyKey())
+                        .eq(
+                                cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask::getUserId,
+                                request.getUserId())
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null) return null;
         String digest = null;
         try {

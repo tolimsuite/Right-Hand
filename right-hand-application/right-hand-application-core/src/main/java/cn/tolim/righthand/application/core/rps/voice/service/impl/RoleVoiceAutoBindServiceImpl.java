@@ -337,12 +337,14 @@ public class RoleVoiceAutoBindServiceImpl implements IRoleVoiceAutoBindService {
     }
 
     private RightHandRoleVoiceBinding findActiveBinding(Long assetId) {
-        return bindingService.getOne(
-                Wrappers.<RightHandRoleVoiceBinding>lambdaQuery()
+        return bindingService
+                .list(Wrappers.<RightHandRoleVoiceBinding>lambdaQuery()
                         .eq(RightHandRoleVoiceBinding::getAssetId, assetId)
                         .eq(RightHandRoleVoiceBinding::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     @Transactional(rollbackFor = Exception.class)

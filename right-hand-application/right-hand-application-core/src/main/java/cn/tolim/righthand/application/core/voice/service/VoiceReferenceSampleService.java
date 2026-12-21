@@ -35,15 +35,17 @@ public class VoiceReferenceSampleService {
         if (!isReferenceModel(config)) return;
         String source = request.getTrustedReferenceSampleUrl();
         if (StrUtil.isBlank(source)) {
-            RightHandAiVoiceLibrary voice = voices.getOne(
-                    Wrappers.<RightHandAiVoiceLibrary>lambdaQuery()
+            RightHandAiVoiceLibrary voice = voices
+                    .list(Wrappers.<RightHandAiVoiceLibrary>lambdaQuery()
                             .eq(RightHandAiVoiceLibrary::getModelId, config.getId())
                             .eq(RightHandAiVoiceLibrary::getProviderId, config.getProviderId())
                             .eq(RightHandAiVoiceLibrary::getVoiceCode, request.getVoiceCode())
                             .eq(RightHandAiVoiceLibrary::getStatus, "0")
                             .eq(RightHandAiVoiceLibrary::getDelFlag, "0")
-                            .last("limit 1"),
-                    false);
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (voice == null
                     || voice.getOfflineTime() != null && !voice.getOfflineTime().after(new Date())) {
                 throw new ServiceException(

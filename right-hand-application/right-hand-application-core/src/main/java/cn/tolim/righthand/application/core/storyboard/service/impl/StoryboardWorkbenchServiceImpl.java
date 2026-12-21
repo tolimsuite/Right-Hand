@@ -2296,7 +2296,8 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 .eq(RightHandPromptLib::getDelFlag, "0")
                 .eq(RightHandPromptLib::getStatus, "0")
                 .last("LIMIT 1");
-        RightHandPromptLib promptLib = rightHandPromptLibService.getOne(wrapper, false);
+        RightHandPromptLib promptLib =
+                rightHandPromptLibService.list(wrapper).stream().findFirst().orElse(null);
         String content = (promptLib != null && StringUtils.isNotEmpty(promptLib.getPromptContent()))
                 ? promptLib.getPromptContent()
                 : "";
@@ -2646,23 +2647,27 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
 
     private String resolveStoryboardCreationMode(RightHandStoryboard storyboard) {
         if (Objects.nonNull(storyboard.getEpisodeId()) && storyboard.getEpisodeId() > 0) {
-            RightHandComicEpisode episode = rightHandComicEpisodeService.getOne(
-                    Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .select(RightHandComicEpisode::getId, RightHandComicEpisode::getCreationMode)
                             .eq(RightHandComicEpisode::getId, storyboard.getEpisodeId())
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
         }
         if (Objects.nonNull(storyboard.getProjectId()) && storyboard.getProjectId() > 0) {
-            RightHandComicProject project = rightHandComicProjectService.getOne(
-                    Wrappers.<RightHandComicProject>lambdaQuery()
+            RightHandComicProject project = rightHandComicProjectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
                             .select(RightHandComicProject::getId, RightHandComicProject::getDefaultCreationMode)
                             .eq(RightHandComicProject::getId, storyboard.getProjectId())
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(project) && StrUtil.isNotBlank(project.getDefaultCreationMode())) {
                 return project.getDefaultCreationMode().trim();
             }
@@ -2737,17 +2742,21 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     public cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest prepareVideoSoundtrack(
             cn.tolim.righthand.application.core.storyboard.dto.StoryboardSoundtrackRequest input, Long userId) {
         Long episodeId = validateProjectAndEpisode(input.projectId(), input.episodeId(), userId);
-        RightHandGenRecord source = rightHandGenRecordService.getOne(Wrappers.<RightHandGenRecord>lambdaQuery()
-                .select(RightHandGenRecord::getId, RightHandGenRecord::getFileUrl)
-                .eq(RightHandGenRecord::getId, input.sourceRecordId())
-                .eq(RightHandGenRecord::getUserId, userId)
-                .eq(RightHandGenRecord::getProjectId, input.projectId())
-                .eq(RightHandGenRecord::getEpisodeId, episodeId)
-                .eq(RightHandGenRecord::getStoryboardId, input.storyboardId())
-                .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
-                .eq(RightHandGenRecord::getStatus, 1)
-                .in(RightHandGenRecord::getGenType, ORIGINAL_VIDEO_GEN_TYPES)
-                .last("LIMIT 1"));
+        RightHandGenRecord source = rightHandGenRecordService
+                .list(Wrappers.<RightHandGenRecord>lambdaQuery()
+                        .select(RightHandGenRecord::getId, RightHandGenRecord::getFileUrl)
+                        .eq(RightHandGenRecord::getId, input.sourceRecordId())
+                        .eq(RightHandGenRecord::getUserId, userId)
+                        .eq(RightHandGenRecord::getProjectId, input.projectId())
+                        .eq(RightHandGenRecord::getEpisodeId, episodeId)
+                        .eq(RightHandGenRecord::getStoryboardId, input.storyboardId())
+                        .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
+                        .eq(RightHandGenRecord::getStatus, 1)
+                        .in(RightHandGenRecord::getGenType, ORIGINAL_VIDEO_GEN_TYPES)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (source == null || StrUtil.isBlank(source.getFileUrl()))
             throw new ServiceException(Messages.get(
                     "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.24"));
@@ -3009,15 +3018,17 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (Objects.isNull(sbId)) {
             return noun + "1";
         }
-        RightHandStoryboard sb = rightHandStoryboardService.getOne(
-                Wrappers.<RightHandStoryboard>lambdaQuery()
+        RightHandStoryboard sb = rightHandStoryboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                         .select(
                                 RightHandStoryboard::getId,
                                 RightHandStoryboard::getScriptParams,
                                 RightHandStoryboard::getSortOrder)
                         .eq(RightHandStoryboard::getId, sbId)
-                        .last("limit 1"),
-                false);
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         String shotNo = resolveShotNo(sb);
         List<String> category = VIDEO_GEN_TYPES.contains(record.getGenType()) ? VIDEO_GEN_TYPES : IMAGE_GEN_TYPES;
         long index = rightHandGenRecordService.count(Wrappers.<RightHandGenRecord>lambdaQuery()
@@ -3378,8 +3389,8 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             Long sbId = it.getStoryboardId();
             Long recId = it.getRecordId();
             try {
-                RightHandStoryboard probe =
-                        rightHandStoryboardService.getOne(Wrappers.<RightHandStoryboard>lambdaQuery()
+                RightHandStoryboard probe = rightHandStoryboardService
+                        .list(Wrappers.<RightHandStoryboard>lambdaQuery()
                                 .select(
                                         RightHandStoryboard::getId,
                                         RightHandStoryboard::getProjectId,
@@ -3389,7 +3400,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                                 .eq(RightHandStoryboard::getId, sbId)
                                 .eq(RightHandStoryboard::getUserId, userId)
                                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
-                                .last("LIMIT 1"));
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (Objects.isNull(probe)) {
                     result.addFailure(
                             recId,

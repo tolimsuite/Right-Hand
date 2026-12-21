@@ -180,10 +180,14 @@ public class BillingRecordMetadataService {
         if (Objects.isNull(projectId)) {
             return DEFAULT_PROJECT_NAME;
         }
-        RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .eq(RightHandComicProject::getId, projectId)
-                .select(RightHandComicProject::getId, RightHandComicProject::getProjectName)
-                .last("LIMIT 1"));
+        RightHandComicProject project = projectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .eq(RightHandComicProject::getId, projectId)
+                        .select(RightHandComicProject::getId, RightHandComicProject::getProjectName)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project) || StrUtil.isBlank(project.getProjectName())) {
             return "项目" + projectId;
         }

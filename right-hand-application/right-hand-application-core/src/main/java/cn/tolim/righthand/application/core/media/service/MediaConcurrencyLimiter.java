@@ -387,7 +387,6 @@ public class MediaConcurrencyLimiter {
             wrapper.eq(RightHandConfig::getCategory, CONFIG_CATEGORY);
             wrapper.eq(RightHandConfig::getConfigName, configName);
             wrapper.select(RightHandConfig::getConfigValue);
-            wrapper.last("limit 1");
             RightHandConfig config = rightHandConfigService.getOne(wrapper);
             if (config != null && config.getConfigValue() != null) {
                 return Integer.parseInt(config.getConfigValue().trim());
@@ -425,8 +424,7 @@ public class MediaConcurrencyLimiter {
                                     RightHandAiModel::getModelCode,
                                     RightHandAiModel::getProviderId,
                                     RightHandAiModel::getScheduleStrategyJson)
-                            .eq(RightHandAiModel::getModelCode, modelCode)
-                            .last("LIMIT 1"),
+                            .eq(RightHandAiModel::getModelCode, modelCode),
                     false);
             if (model != null) {
                 providerId = model.getProviderId();
@@ -455,8 +453,7 @@ public class MediaConcurrencyLimiter {
             RightHandAiProvider provider = rightHandAiProviderService.getOne(
                     Wrappers.<RightHandAiProvider>lambdaQuery()
                             .select(RightHandAiProvider::getId, RightHandAiProvider::getScheduleStrategyJson)
-                            .eq(RightHandAiProvider::getId, providerId)
-                            .last("LIMIT 1"),
+                            .eq(RightHandAiProvider::getId, providerId),
                     false);
             if (provider != null) {
                 limit = parseProviderConcurrency(provider.getScheduleStrategyJson());

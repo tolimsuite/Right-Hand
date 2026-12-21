@@ -336,16 +336,18 @@ public class TaskQueueService {
                     Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
         try {
-            RightHandExtractTask task = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask task = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId, RightHandExtractTask::getProjectId,
                                     RightHandExtractTask::getEpisodeId, RightHandExtractTask::getUserId,
                                     RightHandExtractTask::getModelCode, RightHandExtractTask::getTaskType,
                                     RightHandExtractTask::getStatus, RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null || !STATUS_PENDING.equals(task.getStatus())) {
                 return null;
             }
@@ -453,16 +455,18 @@ public class TaskQueueService {
             return true;
         }
         try {
-            RightHandExtractTask task = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask task = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId,
                                     RightHandExtractTask::getStatus,
                                     RightHandExtractTask::getBillingTraceId,
                                     RightHandExtractTask::getUpdateTime)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null
                     || !Objects.equals(status, task.getStatus())
                     || !TaskCycleLivenessPolicy.matches(status, dispatchToken, task.getBillingTraceId())) {
@@ -701,15 +705,17 @@ public class TaskQueueService {
 
     private boolean resolveAndValidateDispatchToken(QueuedTaskContext ctx) {
         Long taskId = ctx.getTaskId();
-        RightHandExtractTask task = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask task = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null || !STATUS_PENDING.equals(task.getStatus())) {
             log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.24", taskId));
             return false;
@@ -733,15 +739,17 @@ public class TaskQueueService {
             tokenUpdate.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             int rows = extractTaskService.getBaseMapper().update(null, tokenUpdate);
             if (rows == 0) {
-                RightHandExtractTask current = extractTaskService.getOne(
-                        Wrappers.<RightHandExtractTask>lambdaQuery()
+                RightHandExtractTask current = extractTaskService
+                        .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                 .select(
                                         RightHandExtractTask::getId,
                                         RightHandExtractTask::getStatus,
                                         RightHandExtractTask::getBillingTraceId)
                                 .eq(RightHandExtractTask::getId, taskId)
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (current == null
                         || !STATUS_PENDING.equals(current.getStatus())
                         || StrUtil.isBlank(current.getBillingTraceId())) {
@@ -944,12 +952,14 @@ public class TaskQueueService {
     private void failEnqueueLockHeld(QueuedTaskContext ctx) {
         Long taskId = ctx.getTaskId();
         if (StrUtil.isBlank(ctx.getDispatchToken())) {
-            RightHandExtractTask current = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask current = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(RightHandExtractTask::getId, RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current != null) {
                 ctx.setDispatchToken(current.getBillingTraceId());
             }
@@ -1139,12 +1149,14 @@ public class TaskQueueService {
                 if (leaseManager.isInstanceAlive(owner)) {
                     continue;
                 }
-                RightHandExtractTask task = extractTaskService.getOne(
-                        Wrappers.<RightHandExtractTask>lambdaQuery()
+                RightHandExtractTask task = extractTaskService
+                        .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                 .select(RightHandExtractTask::getId, RightHandExtractTask::getStatus)
                                 .eq(RightHandExtractTask::getId, taskId)
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (task == null || !STATUS_QUEUED.equals(task.getStatus())) {
                     continue;
                 }
@@ -1174,16 +1186,18 @@ public class TaskQueueService {
                 continue;
             }
             try {
-                RightHandExtractTask current = extractTaskService.getOne(
-                        Wrappers.<RightHandExtractTask>lambdaQuery()
+                RightHandExtractTask current = extractTaskService
+                        .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                 .select(
                                         RightHandExtractTask::getId,
                                         RightHandExtractTask::getStatus,
                                         RightHandExtractTask::getUserId,
                                         RightHandExtractTask::getBillingTraceId)
                                 .eq(RightHandExtractTask::getId, taskId)
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 String status = current == null ? null : current.getStatus();
                 if (status == null || TERMINAL_STATUS.contains(status)) {
                     QueuedTaskContext terminalCtx = current == null ? loadCtx(taskId) : null;
@@ -1235,15 +1249,17 @@ public class TaskQueueService {
                     }
                 }
 
-                RightHandExtractTask task = extractTaskService.getOne(
-                        Wrappers.<RightHandExtractTask>lambdaQuery()
+                RightHandExtractTask task = extractTaskService
+                        .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                 .select(
                                         RightHandExtractTask::getId,
                                         RightHandExtractTask::getStatus,
                                         RightHandExtractTask::getBillingTraceId)
                                 .eq(RightHandExtractTask::getId, taskId)
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 String status = (task == null) ? null : task.getStatus();
                 if (task != null && !Objects.equals(ctx.getDispatchToken(), task.getBillingTraceId())) {
                     log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.51", taskId));
@@ -1429,15 +1445,17 @@ public class TaskQueueService {
 
     private boolean redispatchPending(QueuedTaskContext ctx, String member, ResumeBillingContext resumeContext) {
         Long taskId = ctx.getTaskId();
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null
                 || !STATUS_PENDING.equals(current.getStatus())
                 || !Objects.equals(ctx.getDispatchToken(), current.getBillingTraceId())) {
@@ -1718,14 +1736,16 @@ public class TaskQueueService {
         QueuedTaskContext ctx = loadCtx(taskId);
         RightHandExtractTask task = null;
         try {
-            task = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            task = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId, RightHandExtractTask::getUserId,
                                     RightHandExtractTask::getStatus, RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         } catch (Exception e) {
             log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.84", taskId), e);
             return;
@@ -1840,15 +1860,17 @@ public class TaskQueueService {
             return false;
         }
         try {
-            RightHandExtractTask current = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask current = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId,
                                     RightHandExtractTask::getStatus,
                                     RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null
                     || (!STATUS_PENDING.equals(current.getStatus()) && !STATUS_QUEUED.equals(current.getStatus()))
                     || StrUtil.isBlank(current.getBillingTraceId())) {
@@ -1915,16 +1937,18 @@ public class TaskQueueService {
     private void reconcileResumeDispatchIntent(ResumeBillingRecovery recovery) {
         ResumeBillingContext context = recovery.context();
         Long taskId = recovery.taskId();
-        RightHandExtractTask task = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask task = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId, RightHandExtractTask::getProjectId,
                                 RightHandExtractTask::getEpisodeId, RightHandExtractTask::getUserId,
                                 RightHandExtractTask::getModelCode, RightHandExtractTask::getTaskType,
                                 RightHandExtractTask::getStatus, RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null || !Objects.equals(context.resumeTraceId(), task.getBillingTraceId())) {
             return;
         }
@@ -2117,12 +2141,14 @@ public class TaskQueueService {
 
     private void markCancelRequested(Long taskId) {
         try {
-            RightHandExtractTask task = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask task = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(RightHandExtractTask::getId, RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             String dispatchToken = task == null ? null : task.getBillingTraceId();
             if (StrUtil.isBlank(dispatchToken)) {
                 log.warn(Messages.get("log.application_core.rps.queue.task_queue_service.106", taskId));
@@ -2197,15 +2223,17 @@ public class TaskQueueService {
             return;
         }
         executeWithTaskDispatchLock(taskId, () -> {
-            RightHandExtractTask current = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask current = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId,
                                     RightHandExtractTask::getStatus,
                                     RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null
                     || !Objects.equals(expectedDispatchToken, current.getBillingTraceId())
                     || !(STATUS_PROCESSING.equals(current.getStatus())
@@ -2248,8 +2276,8 @@ public class TaskQueueService {
 
     private QueuedTaskContext rebuildCtxFromDb(Long taskId) {
         try {
-            RightHandExtractTask t = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask t = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId,
                                     RightHandExtractTask::getProjectId,
@@ -2259,8 +2287,10 @@ public class TaskQueueService {
                                     RightHandExtractTask::getTaskType,
                                     RightHandExtractTask::getBillingTraceId)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (t == null) {
                 return null;
             }
@@ -2319,12 +2349,14 @@ public class TaskQueueService {
         if (position == null) {
             return;
         }
-        RightHandExtractTask task = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask task = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getStatus)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task == null || !STATUS_QUEUED.equals(task.getStatus())) {
             return;
         }
@@ -2368,12 +2400,14 @@ public class TaskQueueService {
                     if (score == null) {
                         continue;
                     }
-                    RightHandExtractTask task = extractTaskService.getOne(
-                            Wrappers.<RightHandExtractTask>lambdaQuery()
+                    RightHandExtractTask task = extractTaskService
+                            .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                     .select(RightHandExtractTask::getId, RightHandExtractTask::getStatus)
                                     .eq(RightHandExtractTask::getId, taskId)
-                                    .last("LIMIT 1"),
-                            false);
+                                    .last("LIMIT 1"))
+                            .stream()
+                            .findFirst()
+                            .orElse(null);
                     if (task == null || !STATUS_QUEUED.equals(task.getStatus())) {
                         continue;
                     }

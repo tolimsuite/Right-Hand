@@ -167,14 +167,16 @@ public class LipSyncEventListener {
 
     private void writeLipSyncGenRecord(RightHandMediaTask mediaTask) {
         try {
-            RightHandAudioRecord audioRecord = rightHandAudioRecordService.getOne(
-                    new LambdaQueryWrapper<RightHandAudioRecord>()
+            RightHandAudioRecord audioRecord = rightHandAudioRecordService
+                    .list(new LambdaQueryWrapper<RightHandAudioRecord>()
                             .select(
                                     RightHandAudioRecord::getId, RightHandAudioRecord::getStoryboardId,
                                     RightHandAudioRecord::getProjectId, RightHandAudioRecord::getEpisodeId)
                             .eq(RightHandAudioRecord::getId, mediaTask.getBizTaskId())
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
                 log.warn(Messages.get(
                         "log.application_core.storyboard.listener.lip_sync_event_listener.8",

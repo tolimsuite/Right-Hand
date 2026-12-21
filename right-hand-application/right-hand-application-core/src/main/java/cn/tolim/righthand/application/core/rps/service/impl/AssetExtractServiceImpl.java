@@ -1790,14 +1790,18 @@ public class AssetExtractServiceImpl
     }
 
     private RightHandComicProject lockProjectForExtract(Long projectId, Long userId) {
-        RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .select(
-                        RightHandComicProject::getId, RightHandComicProject::getProjectType,
-                        RightHandComicProject::getVideoStyleType, RightHandComicProject::getVideoStyleValue)
-                .eq(RightHandComicProject::getId, projectId)
-                .eq(RightHandComicProject::getUserId, userId)
-                .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                .last("FOR UPDATE"));
+        RightHandComicProject project = projectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .select(
+                                RightHandComicProject::getId, RightHandComicProject::getProjectType,
+                                RightHandComicProject::getVideoStyleType, RightHandComicProject::getVideoStyleValue)
+                        .eq(RightHandComicProject::getId, projectId)
+                        .eq(RightHandComicProject::getUserId, userId)
+                        .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             log.info(Messages.get(
                     "log.application_core.rps.service.impl.asset_extract_service_impl.52", projectId, userId));
@@ -2055,15 +2059,17 @@ public class AssetExtractServiceImpl
         if (!billingContext.mediaTaskBilling()) {
             return new RollingExtractProgress(false, billingContext.billingTraceId(), new LinkedHashMap<>());
         }
-        RightHandExtractTask task = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask task = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getBillingTraceId,
                                 RightHandExtractTask::getInputSnapshot)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(task)
                 || !Objects.equals(billingContext.billingTraceId(), task.getBillingTraceId())
                 || StrUtil.isBlank(task.getInputSnapshot())
@@ -2278,14 +2284,16 @@ public class AssetExtractServiceImpl
 
     private List<Long> mergeRollingCallResultLocked(
             Long taskId, String expectedTraceId, String stableSlot, List<Long> newAssetIds) {
-        RightHandExtractTask locked = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask locked = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId, RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getBillingTraceId, RightHandExtractTask::getInputSnapshot)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("FOR UPDATE"),
-                false);
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(locked)
                 || !Objects.equals(TASK_STATUS_PROCESSING, locked.getStatus())
                 || !Objects.equals(expectedTraceId, locked.getBillingTraceId())
@@ -3355,8 +3363,8 @@ public class AssetExtractServiceImpl
     }
 
     private boolean recoverInactiveCycle(Long taskId, Set<String> expectedStatuses, String logTag) {
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getUserId,
@@ -3368,8 +3376,10 @@ public class AssetExtractServiceImpl
                                 RightHandExtractTask::getInputSnapshot,
                                 RightHandExtractTask::getDelFlag)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null
                 || !DEL_FLAG_NORMAL.equals(current.getDelFlag())
                 || !expectedStatuses.contains(current.getStatus())) {
@@ -3519,12 +3529,14 @@ public class AssetExtractServiceImpl
         if (StrUtil.isBlank(dispatchToken)) {
             throw new TextTaskExecutionRejectedException();
         }
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         String currentTraceId = current == null ? null : current.getBillingTraceId();
         if (!Objects.equals(dispatchToken, currentTraceId)) {
             log.warn(Messages.get(
@@ -3618,8 +3630,8 @@ public class AssetExtractServiceImpl
     private void applyOverwriteOnce(
             Long taskId, Long projectId, Long episodeId, List<String> extractTypes, String dispatchToken) {
         transactionTemplate.executeWithoutResult(status -> {
-            RightHandExtractTask current = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask current = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId,
                                     RightHandExtractTask::getProjectId,
@@ -3628,8 +3640,10 @@ public class AssetExtractServiceImpl
                                     RightHandExtractTask::getBillingTraceId,
                                     RightHandExtractTask::getInputSnapshot)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("FOR UPDATE"),
-                    false);
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null
                     || !Objects.equals(TASK_STATUS_PROCESSING, current.getStatus())
                     || !Objects.equals(projectId, current.getProjectId())
@@ -4355,12 +4369,14 @@ public class AssetExtractServiceImpl
     }
 
     private void failExtractEnqueue(Long taskId, Long projectId, Long episodeId, Long userId) {
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         String expectedTraceId = current == null ? null : current.getBillingTraceId();
         boolean failed;
         try {
@@ -4614,15 +4630,17 @@ public class AssetExtractServiceImpl
     }
 
     private boolean isCurrentProcessingCycle(Long taskId, String dispatchToken) {
-        RightHandExtractTask current = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask current = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(
                                 RightHandExtractTask::getId,
                                 RightHandExtractTask::getStatus,
                                 RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.nonNull(current)
                 && Objects.equals(TASK_STATUS_PROCESSING, current.getStatus())
                 && Objects.equals(dispatchToken, current.getBillingTraceId());
@@ -5257,12 +5275,14 @@ public class AssetExtractServiceImpl
 
     @Override
     public void setCancelFlag(Long taskId) {
-        RightHandExtractTask task = extractTaskService.getOne(
-                Wrappers.<RightHandExtractTask>lambdaQuery()
+        RightHandExtractTask task = extractTaskService
+                .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                         .select(RightHandExtractTask::getId, RightHandExtractTask::getBillingTraceId)
                         .eq(RightHandExtractTask::getId, taskId)
-                        .last("LIMIT 1"),
-                false);
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (task != null && StrUtil.isNotBlank(task.getBillingTraceId())) {
             taskCancelFlagManager.setCancelled(taskId, task.getBillingTraceId());
         } else {
@@ -7480,15 +7500,17 @@ public class AssetExtractServiceImpl
                         "log.application_core.rps.service.impl.asset_extract_service_impl.276", taskId, taskType));
                 return;
             }
-            RightHandExtractTask task = extractTaskService.getOne(
-                    Wrappers.<RightHandExtractTask>lambdaQuery()
+            RightHandExtractTask task = extractTaskService
+                    .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                             .select(
                                     RightHandExtractTask::getId, RightHandExtractTask::getProjectId,
                                     RightHandExtractTask::getEpisodeId, RightHandExtractTask::getBillingTraceId,
                                     RightHandExtractTask::getStatus, RightHandExtractTask::getInputSnapshot)
                             .eq(RightHandExtractTask::getId, taskId)
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null) {
                 return;
             }

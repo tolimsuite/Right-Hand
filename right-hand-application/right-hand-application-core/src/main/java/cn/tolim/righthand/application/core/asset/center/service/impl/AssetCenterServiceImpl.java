@@ -825,16 +825,20 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailScript(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandComicScript s = rightHandComicScriptService.getOne(Wrappers.<RightHandComicScript>lambdaQuery()
-                .select(
-                        RightHandComicScript::getId, RightHandComicScript::getProjectId,
-                        RightHandComicScript::getEpisodeId, RightHandComicScript::getOriginalText,
-                        RightHandComicScript::getComicVersion, RightHandComicScript::getStatus,
-                        RightHandComicScript::getIsExtracted, RightHandComicScript::getCreateTime)
-                .eq(RightHandComicScript::getId, id)
-                .eq(RightHandComicScript::getUserId, userId)
-                .eq(RightHandComicScript::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandComicScript s = rightHandComicScriptService
+                .list(Wrappers.<RightHandComicScript>lambdaQuery()
+                        .select(
+                                RightHandComicScript::getId, RightHandComicScript::getProjectId,
+                                RightHandComicScript::getEpisodeId, RightHandComicScript::getOriginalText,
+                                RightHandComicScript::getComicVersion, RightHandComicScript::getStatus,
+                                RightHandComicScript::getIsExtracted, RightHandComicScript::getCreateTime)
+                        .eq(RightHandComicScript::getId, id)
+                        .eq(RightHandComicScript::getUserId, userId)
+                        .eq(RightHandComicScript::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(s, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("originalText", s.getOriginalText());
@@ -848,11 +852,15 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailRps(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandRolePropScene r = rightHandRolePropSceneService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
-                .eq(RightHandRolePropScene::getId, id)
-                .eq(RightHandRolePropScene::getUserId, userId)
-                .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandRolePropScene r = rightHandRolePropSceneService
+                .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
+                        .eq(RightHandRolePropScene::getId, id)
+                        .eq(RightHandRolePropScene::getUserId, userId)
+                        .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(r, cat, id, userId);
         String expectType = expectedRpsType(cat);
         if (!Objects.equals(expectType, r.getAssetType())) {
@@ -885,12 +893,15 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailForm(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandRolePropSceneForm f =
-                rightHandRolePropSceneFormService.getOne(Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
+        RightHandRolePropSceneForm f = rightHandRolePropSceneFormService
+                .list(Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
                         .eq(RightHandRolePropSceneForm::getId, id)
                         .eq(RightHandRolePropSceneForm::getUserId, userId)
                         .eq(RightHandRolePropSceneForm::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(f, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("assetId", f.getAssetId());
@@ -904,8 +915,8 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailFormImage(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandRolePropSceneFormImage img =
-                rightHandRolePropSceneFormImageService.getOne(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
+        RightHandRolePropSceneFormImage img = rightHandRolePropSceneFormImageService
+                .list(Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
                         .select(
                                 RightHandRolePropSceneFormImage::getId, RightHandRolePropSceneFormImage::getFormId,
                                 RightHandRolePropSceneFormImage::getAssetId,
@@ -920,7 +931,10 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
                         .eq(RightHandRolePropSceneFormImage::getId, id)
                         .eq(RightHandRolePropSceneFormImage::getUserId, userId)
                         .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(img, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("formId", img.getFormId());
@@ -936,11 +950,15 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailStoryboard(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandStoryboard s = rightHandStoryboardService.getOne(Wrappers.<RightHandStoryboard>lambdaQuery()
-                .eq(RightHandStoryboard::getId, id)
-                .eq(RightHandStoryboard::getUserId, userId)
-                .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandStoryboard s = rightHandStoryboardService
+                .list(Wrappers.<RightHandStoryboard>lambdaQuery()
+                        .eq(RightHandStoryboard::getId, id)
+                        .eq(RightHandStoryboard::getUserId, userId)
+                        .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(s, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("sortOrder", s.getSortOrder());
@@ -963,12 +981,16 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
 
     private AssetCenterDetailVO detailGen(
             AssetCenterCategoryEnum cat, List<String> genTypes, boolean isVideo, Long id, Long userId) {
-        RightHandGenRecord g = rightHandGenRecordService.getOne(Wrappers.<RightHandGenRecord>lambdaQuery()
-                .eq(RightHandGenRecord::getId, id)
-                .eq(RightHandGenRecord::getUserId, userId)
-                .in(RightHandGenRecord::getGenType, genTypes)
-                .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandGenRecord g = rightHandGenRecordService
+                .list(Wrappers.<RightHandGenRecord>lambdaQuery()
+                        .eq(RightHandGenRecord::getId, id)
+                        .eq(RightHandGenRecord::getUserId, userId)
+                        .in(RightHandGenRecord::getGenType, genTypes)
+                        .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(g, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("genType", g.getGenType());
@@ -994,11 +1016,15 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailAudio(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandAudioRecord a = rightHandAudioRecordService.getOne(Wrappers.<RightHandAudioRecord>lambdaQuery()
-                .eq(RightHandAudioRecord::getId, id)
-                .eq(RightHandAudioRecord::getUserId, userId)
-                .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandAudioRecord a = rightHandAudioRecordService
+                .list(Wrappers.<RightHandAudioRecord>lambdaQuery()
+                        .eq(RightHandAudioRecord::getId, id)
+                        .eq(RightHandAudioRecord::getUserId, userId)
+                        .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(a, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("storyboardId", a.getStoryboardId());
@@ -1015,11 +1041,15 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     }
 
     private AssetCenterDetailVO detailEditor(AssetCenterCategoryEnum cat, Long id, Long userId) {
-        RightHandEpisodeEditor e = rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
-                .eq(RightHandEpisodeEditor::getId, id)
-                .eq(RightHandEpisodeEditor::getUserId, userId)
-                .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
-                .last("LIMIT 1"));
+        RightHandEpisodeEditor e = rightHandEpisodeEditorService
+                .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+                        .eq(RightHandEpisodeEditor::getId, id)
+                        .eq(RightHandEpisodeEditor::getUserId, userId)
+                        .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         ensureExist(e, cat, id, userId);
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("timelineJson", e.getTimelineJson());
