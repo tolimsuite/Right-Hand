@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +24,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Service;
@@ -65,7 +69,12 @@ public class BrainIdSsoService {
     public String buildAuthorizationUrl(HttpServletRequest request) {
         OidcEndpoints endpoints = resolveEndpoints();
         String state = UUID.randomUUID().toString().replace("-", "");
-        redisCache.setCacheObject(STATE_KEY_PREFIX + state, "1", properties.getStateTtlMinutes(), TimeUnit.MINUTES);
+        String returnTo = resolveAllowedReturnTo(request);
+        redisCache.setCacheObject(
+                STATE_KEY_PREFIX + state,
+                returnTo == null ? "1" : returnTo,
+                properties.getStateTtlMinutes(),
+                TimeUnit.MINUTES);
         return UriComponentsBuilder.fromUriString(endpoints.authorizationEndpoint())
                 .queryParam("response_type", "code")
                 .queryParam("client_id", properties.getClientId())
@@ -78,7 +87,9 @@ public class BrainIdSsoService {
     }
 
     public String completeLogin(String code, String state, HttpServletRequest request) {
-        if (state == null || state.isBlank() || !redisCache.deleteObject(STATE_KEY_PREFIX + state)) {
+        String stateValue =
+                state == null || state.isBlank() ? null : redisCache.getCacheObject(STATE_KEY_PREFIX + state);
+        if (stateValue == null || !redisCache.deleteObject(STATE_KEY_PREFIX + state)) {
             throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.1"));
         }
         if (code == null || code.isBlank()) {
@@ -121,11 +132,69 @@ public class BrainIdSsoService {
         user.setUserType(normalizeUserType(userType));
         LoginUser loginUser = (LoginUser) userDetailsService.createLoginUser(user);
         String token = tokenService.createToken(loginUser);
-        return UriComponentsBuilder.fromUriString(properties.getSuccessRedirectUri())
-                .queryParam("token", token)
-                .build()
-                .encode()
-                .toUriString();
+        String redirectTarget = "1".equals(stateValue) ? properties.getSuccessRedirectUri() : stateValue;
+        String separator = redirectTarget.contains("?") ? "&" : "?";
+        return redirectTarget + separator + "token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+    }
+
+    /** Accepts a post-login URL only when its exact origin is explicitly allowed; otherwise uses the default target. */
+    private String resolveAllowedReturnTo(HttpServletRequest request) {
+        String raw = request.getParameter("returnTo");
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            URI target = new URI(raw.trim());
+            String origin = normalizedOrigin(target);
+            if (origin == null
+                    || target.getRawFragment() != null
+                    || !allowedReturnOrigins().contains(origin)) {
+                return null;
+            }
+            return raw.trim();
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    private Set<String> allowedReturnOrigins() {
+        Set<String> origins = new HashSet<>();
+        addOrigin(origins, properties.getSuccessRedirectUri());
+        for (String origin : properties.getAllowedRedirectOrigins()) {
+            addOrigin(origins, origin);
+        }
+        return origins;
+    }
+
+    private void addOrigin(Set<String> origins, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        try {
+            String origin = normalizedOrigin(new URI(value.trim()));
+            if (origin != null) {
+                origins.add(origin);
+            }
+        } catch (URISyntaxException ignored) {
+            // Invalid configured origins are ignored rather than widening the allowlist.
+        }
+    }
+
+    private String normalizedOrigin(URI uri) {
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null || uri.getRawUserInfo() != null) {
+            return null;
+        }
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            return null;
+        }
+        int port = uri.getPort();
+        if ((("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443))) {
+            port = -1;
+        }
+        return scheme + "://" + host.toLowerCase(Locale.ROOT) + (port >= 0 ? ":" + port : "");
     }
 
     private OidcEndpoints resolveEndpoints() {
