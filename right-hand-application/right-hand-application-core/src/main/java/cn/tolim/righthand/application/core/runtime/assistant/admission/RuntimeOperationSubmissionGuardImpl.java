@@ -132,28 +132,48 @@ public class RuntimeOperationSubmissionGuardImpl implements RuntimeOperationSubm
         requireClaim(claim);
         RightHandRuntimeRun discovered = runs.selectById(claim.getRunId());
         if (discovered == null) denied("RUN_NOT_FOUND");
-        RightHandAssistantSession session = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discovered.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, claim.getRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
-                .eq(RightHandRuntimeBudgetPolicy::getRunId, claim.getRunId())
-                .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, claim.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, claim.getRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, claim.getStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, claim.getRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discovered.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, claim.getRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeBudgetPolicy policy = policies
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
+                        .eq(RightHandRuntimeBudgetPolicy::getRunId, claim.getRunId())
+                        .eq(RightHandRuntimeBudgetPolicy::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, claim.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, claim.getRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, claim.getStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, claim.getRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null
                 || run == null
                 || policy == null

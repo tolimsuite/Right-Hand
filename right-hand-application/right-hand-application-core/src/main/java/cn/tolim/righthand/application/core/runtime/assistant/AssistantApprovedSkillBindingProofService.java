@@ -134,11 +134,15 @@ public class AssistantApprovedSkillBindingProofService {
                         && Objects.equals(persisted.getVersionDigest(), binding.getPackageDigest())
                         && Objects.equals(persisted.getPlanRevision(), observed.getPlanRevision()),
                 APPROVED_PROOF_INVALID);
-        RightHandRuntimePlan plan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, persisted.getId())
-                .eq(RightHandRuntimePlan::getRevision, persisted.getPlanRevision())
-                .eq(RightHandRuntimePlan::getDelFlag, NORMAL)
-                .last("LIMIT 1"));
+        RightHandRuntimePlan plan = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, persisted.getId())
+                        .eq(RightHandRuntimePlan::getRevision, persisted.getPlanRevision())
+                        .eq(RightHandRuntimePlan::getDelFlag, NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (plan == null || !"APPROVED".equals(plan.getStatus())) return null;
         return requireApproved(persisted, plan);
     }
@@ -154,12 +158,16 @@ public class AssistantApprovedSkillBindingProofService {
                         && Objects.equals(run.getUserId(), userId)
                         && Objects.equals(run.getPlanRevision(), planRevision),
                 APPROVED_PROOF_INVALID);
-        RightHandRuntimePlan plan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, runId)
-                .eq(RightHandRuntimePlan::getRevision, planRevision)
-                .eq(RightHandRuntimePlan::getStatus, "APPROVED")
-                .eq(RightHandRuntimePlan::getDelFlag, NORMAL)
-                .last("LIMIT 1"));
+        RightHandRuntimePlan plan = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, runId)
+                        .eq(RightHandRuntimePlan::getRevision, planRevision)
+                        .eq(RightHandRuntimePlan::getStatus, "APPROVED")
+                        .eq(RightHandRuntimePlan::getDelFlag, NORMAL)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         require(plan != null, APPROVED_PROOF_INVALID);
         return new PersistedApprovedPlan(run, plan, requireApproved(run, plan));
     }

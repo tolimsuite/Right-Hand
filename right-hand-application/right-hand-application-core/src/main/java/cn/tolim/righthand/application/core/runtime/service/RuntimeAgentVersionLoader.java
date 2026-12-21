@@ -51,18 +51,22 @@ public class RuntimeAgentVersionLoader {
 
     public RightHandRuntimeAgentVersion selectMetadata(Long versionId) {
         if (versionId == null) return null;
-        return versions.selectOne(Wrappers.<RightHandRuntimeAgentVersion>lambdaQuery()
-                .select(
-                        RightHandRuntimeAgentVersion::getId,
-                        RightHandRuntimeAgentVersion::getAgentId,
-                        RightHandRuntimeAgentVersion::getVersionCode,
-                        RightHandRuntimeAgentVersion::getPackageDigest,
-                        RightHandRuntimeAgentVersion::getPublishStatus,
-                        RightHandRuntimeAgentVersion::getStatus,
-                        RightHandRuntimeAgentVersion::getDelFlag,
-                        RightHandRuntimeAgentVersion::getUpdateTime)
-                .eq(RightHandRuntimeAgentVersion::getId, versionId)
-                .last("LIMIT 1"));
+        return versions
+                .selectList(Wrappers.<RightHandRuntimeAgentVersion>lambdaQuery()
+                        .select(
+                                RightHandRuntimeAgentVersion::getId,
+                                RightHandRuntimeAgentVersion::getAgentId,
+                                RightHandRuntimeAgentVersion::getVersionCode,
+                                RightHandRuntimeAgentVersion::getPackageDigest,
+                                RightHandRuntimeAgentVersion::getPublishStatus,
+                                RightHandRuntimeAgentVersion::getStatus,
+                                RightHandRuntimeAgentVersion::getDelFlag,
+                                RightHandRuntimeAgentVersion::getUpdateTime)
+                        .eq(RightHandRuntimeAgentVersion::getId, versionId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     public RightHandRuntimeAgentVersion load(RightHandRuntimeAgentVersion metadata) {

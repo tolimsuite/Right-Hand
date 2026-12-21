@@ -45,33 +45,57 @@ public class AssistantSkillBudgetReservationAdmissionGuard {
         if (discovered == null || discovered.getSessionId() == null) {
             throw new ServiceException("Assistant runtime is unavailable");
         }
-        RightHandAssistantSession session = sessions.selectOne(Wrappers.<RightHandAssistantSession>lambdaQuery()
-                .eq(RightHandAssistantSession::getId, discovered.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun runtime = runtimeRuns.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getId, envelope.getAssistantRuntimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandRuntimeApproval approval = approvals.selectOne(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
-                .eq(RightHandRuntimeApproval::getId, envelope.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, envelope.getAssistantRuntimeRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep outerStep = runtimeSteps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                .eq(RightHandRuntimeRunStep::getId, envelope.getAssistantParentStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, envelope.getAssistantRuntimeRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandSkillRun skillRun = skillRuns.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, execution.getRun().getId())
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandSkillRunStep skillStep = skillSteps.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                .eq(RightHandSkillRunStep::getId, execution.getStep().getId())
-                .eq(RightHandSkillRunStep::getRunId, execution.getRun().getId())
-                .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessions
+                .selectList(Wrappers.<RightHandAssistantSession>lambdaQuery()
+                        .eq(RightHandAssistantSession::getId, discovered.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun runtime = runtimeRuns
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getId, envelope.getAssistantRuntimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = approvals
+                .selectList(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
+                        .eq(RightHandRuntimeApproval::getId, envelope.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, envelope.getAssistantRuntimeRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep outerStep = runtimeSteps
+                .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                        .eq(RightHandRuntimeRunStep::getId, envelope.getAssistantParentStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, envelope.getAssistantRuntimeRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandSkillRun skillRun = skillRuns
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, execution.getRun().getId())
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandSkillRunStep skillStep = skillSteps
+                .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                        .eq(RightHandSkillRunStep::getId, execution.getStep().getId())
+                        .eq(RightHandSkillRunStep::getRunId, execution.getRun().getId())
+                        .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         Date now = new Date();
         if (session == null
                 || runtime == null

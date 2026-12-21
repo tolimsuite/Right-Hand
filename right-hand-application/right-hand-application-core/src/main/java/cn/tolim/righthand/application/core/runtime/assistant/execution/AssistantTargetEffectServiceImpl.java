@@ -484,12 +484,16 @@ public class AssistantTargetEffectServiceImpl implements AssistantTargetEffectSe
     }
 
     private RightHandAssistantSession requireSession(Long userId, Long sessionId) {
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, sessionId)
-                .eq(RightHandAssistantSession::getUserId, userId)
-                .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, sessionId)
+                        .eq(RightHandAssistantSession::getUserId, userId)
+                        .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null)
             throw new AssistantServiceException(
                     HttpStatus.NOT_FOUND.value(),

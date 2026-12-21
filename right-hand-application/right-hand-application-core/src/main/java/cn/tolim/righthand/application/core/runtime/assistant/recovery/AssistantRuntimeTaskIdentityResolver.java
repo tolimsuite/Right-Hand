@@ -49,13 +49,17 @@ public class AssistantRuntimeTaskIdentityResolver {
                 || !"ASSISTANT".equals(session.getSessionType())
                 || !Objects.equals(userId, session.getUserId())
                 || !Objects.equals(run.getId(), session.getActiveRuntimeRunId())) return Resolution.ineligible();
-        RightHandRuntimeRunStep latest = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .select(RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getMediaTaskId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeRunStep::getId)
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep latest = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .select(RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getMediaTaskId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeRunStep::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (latest == null || !Objects.equals(step.getId(), latest.getId())) return Resolution.ineligible();
         if (Objects.equals(taskId, step.getMediaTaskId()) && Objects.equals(taskId, run.getMediaTaskId()))
             return Resolution.resolved(new Identity(task, step, run, session));
@@ -74,15 +78,19 @@ public class AssistantRuntimeTaskIdentityResolver {
                                 && "SUBMITTING".equals(step.getProviderAcceptanceState())));
         if (!intentLinkPending && !runProjectionPending) return false;
         if (run.getMediaTaskId() == null) return true;
-        RightHandRuntimeRunStep previous = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .select(RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getMediaTaskId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .isNotNull(RightHandRuntimeRunStep::getMediaTaskId)
-                .lt(RightHandRuntimeRunStep::getId, step.getId())
-                .orderByDesc(RightHandRuntimeRunStep::getId)
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep previous = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .select(RightHandRuntimeRunStep::getId, RightHandRuntimeRunStep::getMediaTaskId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .isNotNull(RightHandRuntimeRunStep::getMediaTaskId)
+                        .lt(RightHandRuntimeRunStep::getId, step.getId())
+                        .orderByDesc(RightHandRuntimeRunStep::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return previous != null && Objects.equals(run.getMediaTaskId(), previous.getMediaTaskId());
     }
 

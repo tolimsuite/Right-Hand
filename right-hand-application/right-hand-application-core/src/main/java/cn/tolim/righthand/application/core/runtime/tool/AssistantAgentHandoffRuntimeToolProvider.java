@@ -197,11 +197,15 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 approvedPlans.requirePersistedApproved(
                         invocation.getRunId(), invocation.getUserId(), invocation.getPlanRevision());
         RightHandRuntimeRun sourceRun = approved.run();
-        RightHandAssistantSession sourceSession = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, sourceRun.getSessionId())
-                .eq(RightHandAssistantSession::getUserId, invocation.getUserId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandAssistantSession sourceSession = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, sourceRun.getSessionId())
+                        .eq(RightHandAssistantSession::getUserId, invocation.getUserId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (sourceSession == null
                 || !"UNIVERSAL".equals(sourceSession.getModuleCode())
                 || !Objects.equals(sourceRun.getVersionId(), approved.plan().getAgentVersionId())
@@ -316,12 +320,16 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 prepared.getPreparedPayloadDigest());
         JSONObject preparedArguments = object(prepared.getPreparedPayloadJson(), "Agent交接准备快照无效");
         JSONObject preparedTarget = preparedArguments.getJSONObject("_handoffTarget");
-        RightHandAssistantSession child = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getUserId, prepared.getUserId())
-                .eq(RightHandAssistantSession::getClientSessionId, "asst:handoff-" + identity.substring(0, 40))
-                .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantSession child = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getUserId, prepared.getUserId())
+                        .eq(RightHandAssistantSession::getClientSessionId, "asst:handoff-" + identity.substring(0, 40))
+                        .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (child == null)
             return RuntimeToolResult.unknown(
                     "AGENT_HANDOFF_RECEIPT_NOT_FOUND",
@@ -346,12 +354,16 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 || !Objects.equals(sourceRun.getSessionId(), handoff.getLong("sourceSessionId"))
                 || !Objects.equals(sourceRun.getContextDigest(), handoff.getString("sourceContextDigest")))
             throw new ServiceException("AGENT_HANDOFF_SOURCE_CHANGED");
-        RightHandRuntimeRun childRun = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getUserId, prepared.getUserId())
-                .eq(RightHandRuntimeRun::getSessionId, child.getId())
-                .eq(RightHandRuntimeRun::getClientRequestId, "handoff-" + identity.substring(0, 48))
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeRun childRun = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getUserId, prepared.getUserId())
+                        .eq(RightHandRuntimeRun::getSessionId, child.getId())
+                        .eq(RightHandRuntimeRun::getClientRequestId, "handoff-" + identity.substring(0, 48))
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (childRun == null)
             return RuntimeToolResult.unknown(
                     "AGENT_HANDOFF_RUN_RECEIPT_NOT_FOUND",
@@ -441,11 +453,15 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
             RightHandRuntimeRun sourceRun,
             AssistantLoopBinding target,
             String operationIdentity) {
-        RightHandAssistantSession child = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, childSessionId)
-                .eq(RightHandAssistantSession::getUserId, invocation.getUserId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession child = sessions
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, childSessionId)
+                        .eq(RightHandAssistantSession::getUserId, invocation.getUserId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (child == null)
             throw new ServiceException(Messages.get(
                     "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.7"));

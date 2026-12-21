@@ -498,11 +498,15 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
 
     @Override
     public SkillAdminVO.RunItem getRun(Long runId) {
-        RightHandSkillRun run = runMapper.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, runId)
-                .isNotNull(RightHandSkillRun::getSkillVersionId)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkillRun run = runMapper
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, runId)
+                        .isNotNull(RightHandSkillRun::getSkillVersionId)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null) {
             throw new ServiceException("Runtime run not found");
         }
@@ -589,9 +593,13 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         if (id == null || id <= 0) {
             throw new ServiceException("Invalid Skill id");
         }
-        RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .eq(RightHandSkill::getId, id)
-                .last("FOR UPDATE"));
+        RightHandSkill skill = skillMapper
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .eq(RightHandSkill::getId, id)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null || SkillRuntimeCapabilities.RETIRED_SCREENPLAY_CHAT.equals(skill.getSkillCode())) {
             throw new ServiceException("Skill not found");
         }

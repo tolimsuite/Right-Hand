@@ -564,14 +564,18 @@ public class SkillPackageResourceLoader {
     }
 
     private VersionMetadata selectVersionMetadata(Long versionId) {
-        RightHandSkillVersion metadata = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
-                .select(
-                        RightHandSkillVersion::getId, RightHandSkillVersion::getSkillId,
-                        RightHandSkillVersion::getVersionCode, RightHandSkillVersion::getPublishStatus,
-                        RightHandSkillVersion::getPackageDigest, RightHandSkillVersion::getStatus,
-                        RightHandSkillVersion::getDelFlag, RightHandSkillVersion::getUpdateTime)
-                .eq(RightHandSkillVersion::getId, versionId)
-                .last("limit 1"));
+        RightHandSkillVersion metadata = versionMapper
+                .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
+                        .select(
+                                RightHandSkillVersion::getId, RightHandSkillVersion::getSkillId,
+                                RightHandSkillVersion::getVersionCode, RightHandSkillVersion::getPublishStatus,
+                                RightHandSkillVersion::getPackageDigest, RightHandSkillVersion::getStatus,
+                                RightHandSkillVersion::getDelFlag, RightHandSkillVersion::getUpdateTime)
+                        .eq(RightHandSkillVersion::getId, versionId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return metadata == null ? null : VersionMetadata.from(metadata);
     }
 
@@ -1610,14 +1614,23 @@ public class SkillPackageResourceLoader {
 
     private RightHandSkill selectIdentityById(Long skillId) {
         if (skillId == null) return null;
-        return skillMapper.selectOne(
-                identityProjection().eq(RightHandSkill::getId, skillId).last("limit 1"));
+        return skillMapper
+                .selectList(
+                        identityProjection().eq(RightHandSkill::getId, skillId).last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandSkill selectIdentityByCode(String skillCode) {
         if (StrUtil.isBlank(skillCode)) return null;
-        return skillMapper.selectOne(
-                identityProjection().eq(RightHandSkill::getSkillCode, skillCode).last("limit 1"));
+        return skillMapper
+                .selectList(identityProjection()
+                        .eq(RightHandSkill::getSkillCode, skillCode)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private LambdaQueryWrapper<RightHandSkill> identityProjection() {

@@ -77,12 +77,16 @@ public class StyleAnalysisService {
 
     private AnalysisStatus submitForUser(String imageUrl, String requestId, Long userId) {
         String callId = DigestUtil.sha256Hex(TASK_TYPE + "|" + userId + "|" + requestId + "|" + imageUrl);
-        RightHandMediaTask previous = taskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(RightHandMediaTask::getId)
-                .eq(RightHandMediaTask::getUserId, userId)
-                .eq(RightHandMediaTask::getBizTaskType, TASK_TYPE)
-                .eq(RightHandMediaTask::getIdempotencyKey, callId)
-                .last("LIMIT 1"));
+        RightHandMediaTask previous = taskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(RightHandMediaTask::getId)
+                        .eq(RightHandMediaTask::getUserId, userId)
+                        .eq(RightHandMediaTask::getBizTaskType, TASK_TYPE)
+                        .eq(RightHandMediaTask::getIdempotencyKey, callId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (previous != null) {
             return status(previous.getId(), userId);
         }
@@ -139,17 +143,21 @@ public class StyleAnalysisService {
     }
 
     private RightHandMediaTask findActiveTask(Long userId) {
-        return taskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                .select(RightHandMediaTask::getId, RightHandMediaTask::getRequestJson)
-                .eq(RightHandMediaTask::getUserId, userId)
-                .eq(RightHandMediaTask::getBizTaskType, TASK_TYPE)
-                .notIn(
-                        RightHandMediaTask::getStatus,
-                        MediaTaskStatus.SUCCEEDED.name(),
-                        MediaTaskStatus.FAILED.name(),
-                        MediaTaskStatus.CANCELLED.name())
-                .orderByDesc(RightHandMediaTask::getId)
-                .last("LIMIT 1"));
+        return taskMapper
+                .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                        .select(RightHandMediaTask::getId, RightHandMediaTask::getRequestJson)
+                        .eq(RightHandMediaTask::getUserId, userId)
+                        .eq(RightHandMediaTask::getBizTaskType, TASK_TYPE)
+                        .notIn(
+                                RightHandMediaTask::getStatus,
+                                MediaTaskStatus.SUCCEEDED.name(),
+                                MediaTaskStatus.FAILED.name(),
+                                MediaTaskStatus.CANCELLED.name())
+                        .orderByDesc(RightHandMediaTask::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private String referenceImage(RightHandMediaTask task) {

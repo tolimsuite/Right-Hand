@@ -333,20 +333,28 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 || !"ADVANCE_AGENT".equals(run.getNextAction())
                 || !Objects.equals(session.getActiveRuntimeRunId(), run.getId()))
             throw new ServiceException("Assistant budget rejection state changed");
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getRunId, runId)
-                .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeApproval::getId)
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getRunId, runId)
+                        .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeApproval::getId)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (approval == null || !Objects.equals(approval.getBillingAuthorizationId(), run.getBudgetAuthorizationId()))
             throw new ServiceException("Assistant budget rejection approval changed");
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                .eq(RightHandRuntimeRunStep::getStatus, "READY")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                        .eq(RightHandRuntimeRunStep::getStatus, "READY")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null
                 || step.getReservationId() == null
                 || step.getMediaTaskId() != null
@@ -568,12 +576,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
             RightHandRuntimeRun run, RightHandRuntimeRunStep step) {
         RightHandRuntimeApproval approval = step.getApprovalId() == null
                 ? null
-                : approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                        .eq(RightHandRuntimeApproval::getId, step.getApprovalId())
-                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                        .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("FOR UPDATE"));
+                : approvals
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                                .eq(RightHandRuntimeApproval::getId, step.getApprovalId())
+                                .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                                .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (approval == null
                 || !"ASSISTANT_ITERATION".equals(approval.getScopeKind())
                 || !"ACCEPTED".equals(approval.getStatus())
@@ -627,20 +639,28 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
         Date now = new Date();
         RightHandRuntimeRun run = requireRun(runId, false);
         requireLease(run, runLease, now);
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getRunId, runId)
-                .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeApproval::getId)
-                .last("LIMIT 1"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getRunId, runId)
+                        .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeApproval::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandRuntimeRunStep step = approval == null
                 ? null
-                : steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                        .eq(RightHandRuntimeRunStep::getRunId, runId)
-                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                        .eq(RightHandRuntimeRunStep::getStatus, "READY")
-                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                : steps
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                                .eq(RightHandRuntimeRunStep::getRunId, runId)
+                                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                                .eq(RightHandRuntimeRunStep::getStatus, "READY")
+                                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (step == null) throw new ServiceException("Assistant reserved step is unavailable");
         if (Objects.equals(step.getLeaseOwner(), runLease.getOwner())
                 && step.getFencingToken() != null
@@ -671,12 +691,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 || !Objects.equals(session.getActiveRuntimeRunId(), run.getId()))
             throw new ServiceException("Assistant run is not ready to advance");
 
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getRunId, runId)
-                .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeApproval::getId)
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getRunId, runId)
+                        .eq(RightHandRuntimeApproval::getStatus, "ACCEPTED")
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeApproval::getId)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (approval == null
                 || approval.getExpiresAt() == null
                 || approval.getAcceptedAt() == null
@@ -684,12 +708,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 || approval.getAcceptedAt().after(now)
                 || !Objects.equals(approval.getBillingAuthorizationId(), run.getBudgetAuthorizationId()))
             throw new ServiceException("Assistant approval is unavailable or expired");
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                .eq(RightHandRuntimeRunStep::getStatus, "READY")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                        .eq(RightHandRuntimeRunStep::getStatus, "READY")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null || step.getReservationId() == null)
             throw new ServiceException("Assistant reserved step is unavailable");
         if (!Objects.equals(step.getLeaseOwner(), stepLease.getOwner())
@@ -895,9 +923,13 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
             Long runId, Long stepId, Long taskId, RuntimeLease lease) {
         return tx().execute(status -> {
             Locked locked = lockReceiptGraph(runId, stepId, lease);
-            RightHandMediaTask persisted = mediaTasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .eq(RightHandMediaTask::getId, taskId)
-                    .last("FOR UPDATE"));
+            RightHandMediaTask persisted = mediaTasks
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .eq(RightHandMediaTask::getId, taskId)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             requireTaskIdentity(locked.run(), locked.step(), persisted);
             RightHandRuntimeRunStep source = locked.step();
             if (!Objects.equals(source.getMediaTaskId(), taskId)
@@ -1038,20 +1070,27 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
             requireDecisionReady(locked.step());
             if (supersedeForQueuedMessage(locked, lease.getOwner(), decision.getDecisionId())) return true;
             String messageKey = nativeVisibleMessageKey(decision.getDecisionId());
-            RightHandAssistantMessage existing = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                    .eq(
-                            RightHandAssistantMessage::getSessionId,
-                            locked.session().getId())
-                    .eq(RightHandAssistantMessage::getClientMessageId, messageKey)
-                    .last("LIMIT 1 FOR UPDATE"));
+            RightHandAssistantMessage existing = messages
+                    .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                            .eq(
+                                    RightHandAssistantMessage::getSessionId,
+                                    locked.session().getId())
+                            .eq(RightHandAssistantMessage::getClientMessageId, messageKey)
+                            .last("LIMIT 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (existing != null) {
-                RightHandAssistantMessagePart part =
-                        messageParts.selectOne(new LambdaQueryWrapper<RightHandAssistantMessagePart>()
+                RightHandAssistantMessagePart part = messageParts
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantMessagePart>()
                                 .eq(RightHandAssistantMessagePart::getMessageId, existing.getId())
                                 .eq(RightHandAssistantMessagePart::getPartSeq, 1)
                                 .eq(RightHandAssistantMessagePart::getPartType, "TEXT")
                                 .eq(RightHandAssistantMessagePart::getDelFlag, "0")
-                                .last("LIMIT 1"));
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (!matchesNativeVisibleMessage(existing, part, locked.run(), messageKey, decision.getVisibleText()))
                     throw new ServiceException("Assistant native text receipt changed");
                 return false;
@@ -1281,11 +1320,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
         JSONObject previousDefinition = null;
         List<RightHandRuntimeRunStep> previousSteps = List.of();
         if (value(locked.run().getPlanRevision()) > 0) {
-            previous = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                    .eq(RightHandRuntimePlan::getRunId, runId)
-                    .eq(RightHandRuntimePlan::getRevision, locked.run().getPlanRevision())
-                    .eq(RightHandRuntimePlan::getDelFlag, "0")
-                    .last("FOR UPDATE"));
+            previous = plans
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                            .eq(RightHandRuntimePlan::getRunId, runId)
+                            .eq(RightHandRuntimePlan::getRevision, locked.run().getPlanRevision())
+                            .eq(RightHandRuntimePlan::getDelFlag, "0")
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             try {
                 previousDefinition = previous == null ? null : JSON.parseObject(previous.getDefinitionJson());
             } catch (RuntimeException invalid) {
@@ -1388,11 +1431,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
             SelectedSkillToolRoutePolicy.Requirement requirement =
                     SelectedSkillToolRoutePolicy.resolveRequest(run.getRequestJson());
             if (!requirement.active()) return;
-            RightHandRuntimeAgentToolRef published = agentToolRefs.selectOne(new LambdaQueryWrapper<
-                            RightHandRuntimeAgentToolRef>()
-                    .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, run.getVersionId())
-                    .eq(RightHandRuntimeAgentToolRef::getToolCode, AssistantImageSkillInvocationResolver.TOOL_CODE)
-                    .last("LIMIT 1"));
+            RightHandRuntimeAgentToolRef published = agentToolRefs
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
+                            .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, run.getVersionId())
+                            .eq(
+                                    RightHandRuntimeAgentToolRef::getToolCode,
+                                    AssistantImageSkillInvocationResolver.TOOL_CODE)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             RuntimeToolRegistry.Descriptor descriptor = null;
             RuntimeToolProvider.BillingMediaType mediaType = null;
             if (toolRegistry.supports(AssistantImageSkillInvocationResolver.TOOL_CODE)) {
@@ -1631,11 +1679,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
 
     private boolean hasRecoverableNativePlan(RightHandRuntimeRun run) {
         if (value(run.getPlanRevision()) <= 0) return false;
-        RightHandRuntimePlan plan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, run.getId())
-                .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimePlan plan = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, run.getId())
+                        .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (plan == null
                 || !"APPROVED".equals(plan.getStatus())
                 || !NativeAssistantLoopExecutor.PROTOCOL_VERSION.equals(plan.getProtocolVersion())
@@ -1654,12 +1706,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
 
     private ChatCompletionDisposition chatCompletionDisposition(RightHandRuntimeRun run) {
         if (value(run.getPlanRevision()) > 0) {
-            RightHandRuntimePlan plan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                    .eq(RightHandRuntimePlan::getRunId, run.getId())
-                    .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
-                    .eq(RightHandRuntimePlan::getStatus, "APPROVED")
-                    .eq(RightHandRuntimePlan::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandRuntimePlan plan = plans
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                            .eq(RightHandRuntimePlan::getRunId, run.getId())
+                            .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
+                            .eq(RightHandRuntimePlan::getStatus, "APPROVED")
+                            .eq(RightHandRuntimePlan::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             JSONObject definition;
             try {
                 definition = plan == null ? null : JSON.parseObject(plan.getDefinitionJson());
@@ -1730,42 +1786,56 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 .max(java.util.Comparator.comparing(RightHandRuntimePlan::getRevision))
                 .orElse(null);
         if (retiredExecution == null) return false;
-        RightHandRuntimeEvent event = events.selectOne(new LambdaQueryWrapper<RightHandRuntimeEvent>()
-                .eq(RightHandRuntimeEvent::getRunId, run.getId())
-                .eq(RightHandRuntimeEvent::getSessionId, run.getSessionId())
-                .eq(RightHandRuntimeEvent::getEventType, "run.replanning_required")
-                .orderByDesc(RightHandRuntimeEvent::getSeq)
-                .last("LIMIT 1"));
+        RightHandRuntimeEvent event = events
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeEvent>()
+                        .eq(RightHandRuntimeEvent::getRunId, run.getId())
+                        .eq(RightHandRuntimeEvent::getSessionId, run.getSessionId())
+                        .eq(RightHandRuntimeEvent::getEventType, "run.replanning_required")
+                        .orderByDesc(RightHandRuntimeEvent::getSeq)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (event == null || StrUtil.isBlank(event.getCausationId())) return false;
-        var command = readOnlyReplanCommands.selectOne(new LambdaQueryWrapper<
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand>()
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getActorId,
-                        run.getUserId())
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getSessionId,
-                        run.getSessionId())
-                .eq(
-                        cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getClientRequestId,
-                        event.getCausationId())
-                .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getDelFlag, "0")
-                .last("LIMIT 1"));
-        var message = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                .select(
-                        RightHandAssistantMessage::getId,
-                        RightHandAssistantMessage::getSessionId,
-                        RightHandAssistantMessage::getRuntimeRunId,
-                        RightHandAssistantMessage::getClientMessageId,
-                        RightHandAssistantMessage::getRequestHash,
-                        RightHandAssistantMessage::getRole,
-                        RightHandAssistantMessage::getStatus,
-                        RightHandAssistantMessage::getMessageKind,
-                        RightHandAssistantMessage::getDelFlag)
-                .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
-                .eq(RightHandAssistantMessage::getSessionId, run.getSessionId())
-                .eq(RightHandAssistantMessage::getClientMessageId, event.getCausationId())
-                .eq(RightHandAssistantMessage::getDelFlag, "0")
-                .last("LIMIT 1"));
+        var command = readOnlyReplanCommands
+                .selectList(new LambdaQueryWrapper<
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand>()
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getActorId,
+                                run.getUserId())
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand
+                                        ::getSessionId,
+                                run.getSessionId())
+                        .eq(
+                                cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand
+                                        ::getClientRequestId,
+                                event.getCausationId())
+                        .eq(cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        var message = messages
+                .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                        .select(
+                                RightHandAssistantMessage::getId,
+                                RightHandAssistantMessage::getSessionId,
+                                RightHandAssistantMessage::getRuntimeRunId,
+                                RightHandAssistantMessage::getClientMessageId,
+                                RightHandAssistantMessage::getRequestHash,
+                                RightHandAssistantMessage::getRole,
+                                RightHandAssistantMessage::getStatus,
+                                RightHandAssistantMessage::getMessageKind,
+                                RightHandAssistantMessage::getDelFlag)
+                        .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
+                        .eq(RightHandAssistantMessage::getSessionId, run.getSessionId())
+                        .eq(RightHandAssistantMessage::getClientMessageId, event.getCausationId())
+                        .eq(RightHandAssistantMessage::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (!AssistantReadOnlyReplanCompletionPolicy.permitsReply(
                 run, plan, ancestors, event, command, message, NativeAssistantDiscoveryPlanService::isDiscovery))
             return false;
@@ -1898,11 +1968,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
     }
 
     private boolean supersedeForQueuedMessage(Locked locked, String actor, String causationId) {
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, locked.step().getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, locked.run().getId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, locked.step().getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, locked.run().getId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         JSONObject scope = approvalScope(approval);
         long acceptedMessageSeq = value(scope.getLong("acceptedMessageSeq"));
         Long queued = messages.selectCount(new LambdaQueryWrapper<RightHandAssistantMessage>()
@@ -1966,11 +2040,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
     }
 
     private RightHandRuntimeApproval consumeApproval(RightHandRuntimeRunStep step, String actor, Date now) {
-        RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, step.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, step.getRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvals
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, step.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, step.getRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (approval == null) throw new ServiceException("Assistant approval is unavailable");
         if ("CONSUMED".equals(approval.getStatus())) return approval;
         if (!"ACCEPTED".equals(approval.getStatus())) throw new ServiceException("Assistant approval state changed");
@@ -1998,11 +2076,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
         if (criteria == null || criteria.isEmpty()) throw new ServiceException("COMPLETION_EVIDENCE_REQUIRED");
         JSONArray refs = payload.getJSONArray("artifactRefs");
         if (refs == null) throw new ServiceException("COMPLETION_ARTIFACT_REQUIRED");
-        RightHandRuntimePlan currentPlan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, run.getId())
-                .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimePlan currentPlan = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, run.getId())
+                        .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         JSONObject definition = currentPlan == null ? null : JSON.parseObject(currentPlan.getDefinitionJson());
         JSONArray planned = definition == null ? null : definition.getJSONArray("completionCriteria");
         if (planned == null || planned.isEmpty()) throw new ServiceException("COMPLETION_PLAN_CRITERIA_MISSING");
@@ -2048,13 +2130,17 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
             } catch (NumberFormatException invalid) {
                 throw new ServiceException("COMPLETION_ARTIFACT_INVALID");
             }
-            RightHandRuntimeArtifact artifact = artifacts.selectOne(new LambdaQueryWrapper<RightHandRuntimeArtifact>()
-                    .eq(RightHandRuntimeArtifact::getLogicalArtifactId, logicalId)
-                    .eq(RightHandRuntimeArtifact::getRevision, revision)
-                    .eq(RightHandRuntimeArtifact::getProducerRunId, run.getId())
-                    .eq(RightHandRuntimeArtifact::getStatus, "FINALIZED")
-                    .eq(RightHandRuntimeArtifact::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandRuntimeArtifact artifact = artifacts
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeArtifact>()
+                            .eq(RightHandRuntimeArtifact::getLogicalArtifactId, logicalId)
+                            .eq(RightHandRuntimeArtifact::getRevision, revision)
+                            .eq(RightHandRuntimeArtifact::getProducerRunId, run.getId())
+                            .eq(RightHandRuntimeArtifact::getStatus, "FINALIZED")
+                            .eq(RightHandRuntimeArtifact::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (artifact == null
                     || !Objects.equals(artifact.getAgentVersionId(), run.getVersionId())
                     || !Objects.equals(artifact.getSourceContextDigest(), run.getContextDigest())
@@ -2117,14 +2203,17 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 }
                 if (!"PASS".equals(evidence.getReviewStatus()))
                     throw new ServiceException("COMPLETION_CRITERION_EVIDENCE_INVALID");
-                RightHandRuntimeArtifactReview review =
-                        artifactReviews.selectOne(new LambdaQueryWrapper<RightHandRuntimeArtifactReview>()
+                RightHandRuntimeArtifactReview review = artifactReviews
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeArtifactReview>()
                                 .eq(RightHandRuntimeArtifactReview::getArtifactId, evidence.getId())
                                 .eq(RightHandRuntimeArtifactReview::getVerdict, "PASS")
                                 .eq(RightHandRuntimeArtifactReview::getStatus, "ACTIVE")
                                 .eq(RightHandRuntimeArtifactReview::getDelFlag, "0")
                                 .orderByDesc(RightHandRuntimeArtifactReview::getId)
-                                .last("LIMIT 1"));
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 RightHandRuntimeArtifact reviewArtifact = review == null
                         ? null
                         : declaredArtifacts.values().stream()
@@ -2197,22 +2286,30 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                 || !Objects.equals(targetRef, reviewMetadata.getString("reviewSubjectRef"))
                 || !Objects.equals(target.getContentHash(), reviewMetadata.getString("reviewSubjectContentHash"))
                 || !isSha256(reviewMetadata.getString("reviewSubmissionPromptDigest"))) return false;
-        RightHandRuntimeRunStep reviewer = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, review.getReviewerStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
-                .eq(RightHandRuntimeRunStep::getPlanRevision, run.getPlanRevision())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep reviewer = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, review.getReviewerStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
+                        .eq(RightHandRuntimeRunStep::getPlanRevision, run.getPlanRevision())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (reviewer == null || !Objects.equals(reviewArtifact.getProducerStepId(), reviewer.getId())) return false;
         if (!Set.of("IMAGE", "VIDEO", "AUDIO", "MUSIC").contains(target.getArtifactType())) return true;
         RightHandRuntimeApproval approval = reviewer == null || reviewer.getApprovalId() == null
                 ? null
-                : approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                        .eq(RightHandRuntimeApproval::getId, reviewer.getApprovalId())
-                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                : approvals
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                                .eq(RightHandRuntimeApproval::getId, reviewer.getApprovalId())
+                                .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         JSONObject scope = approval == null ? null : JSON.parseObject(approval.getScopeJson());
         JSONObject operation = scope == null ? null : scope.getJSONObject("operationScope");
         List<String> mediaTypes = operation == null ? null : operation.getList("mediaTypes", String.class);
@@ -2226,13 +2323,17 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
     private RightHandMediaTask authoritativeTask(RightHandRuntimeRun run, RightHandRuntimeRunStep step) {
         RightHandMediaTask task = step.getMediaTaskId() == null ? null : mediaTasks.selectById(step.getMediaTaskId());
         if (task == null) {
-            task = mediaTasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
-                    .eq(RightHandMediaTask::getUserId, run.getUserId())
-                    .eq(RightHandMediaTask::getIdempotencyKey, step.getIdempotencyKey())
-                    .eq(RightHandMediaTask::getBizTaskType, "ASSISTANT_RUNTIME_STEP")
-                    .eq(RightHandMediaTask::getBizTaskId, step.getId())
-                    .orderByDesc(RightHandMediaTask::getId)
-                    .last("LIMIT 1"));
+            task = mediaTasks
+                    .selectList(new LambdaQueryWrapper<RightHandMediaTask>()
+                            .eq(RightHandMediaTask::getUserId, run.getUserId())
+                            .eq(RightHandMediaTask::getIdempotencyKey, step.getIdempotencyKey())
+                            .eq(RightHandMediaTask::getBizTaskType, "ASSISTANT_RUNTIME_STEP")
+                            .eq(RightHandMediaTask::getBizTaskId, step.getId())
+                            .orderByDesc(RightHandMediaTask::getId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         }
         if (task != null
                 && (!Objects.equals(task.getUserId(), run.getUserId())
@@ -3287,11 +3388,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
 
     private RightHandAssistantSession requireSession(Long id, boolean lock) {
         RightHandAssistantSession value = lock
-                ? sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                        .eq(RightHandAssistantSession::getId, id)
-                        .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
-                        .eq(RightHandAssistantSession::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? sessions
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                                .eq(RightHandAssistantSession::getId, id)
+                                .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
+                                .eq(RightHandAssistantSession::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : sessions.selectById(id);
         if (value == null || !"ASSISTANT".equals(value.getSessionType()) || !"0".equals(value.getDelFlag()))
             throw new ServiceException("Assistant session does not exist");
@@ -3300,10 +3405,14 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
 
     private RightHandRuntimeRun requireRun(Long id, boolean lock) {
         RightHandRuntimeRun value = lock
-                ? runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                        .eq(RightHandRuntimeRun::getId, id)
-                        .eq(RightHandRuntimeRun::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? runs
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                                .eq(RightHandRuntimeRun::getId, id)
+                                .eq(RightHandRuntimeRun::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : runs.selectById(id);
         if (value == null || !"0".equals(value.getDelFlag()))
             throw new ServiceException("Assistant run does not exist");
@@ -3312,11 +3421,15 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
 
     private RightHandRuntimeRunStep requireStep(Long id, Long runId, boolean lock) {
         RightHandRuntimeRunStep value = lock
-                ? steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                        .eq(RightHandRuntimeRunStep::getId, id)
-                        .eq(RightHandRuntimeRunStep::getRunId, runId)
-                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? steps
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                                .eq(RightHandRuntimeRunStep::getId, id)
+                                .eq(RightHandRuntimeRunStep::getRunId, runId)
+                                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : steps.selectById(id);
         if (value == null || !Objects.equals(value.getRunId(), runId) || !"0".equals(value.getDelFlag()))
             throw new ServiceException("Assistant step does not exist");
@@ -3324,12 +3437,16 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
     }
 
     private RightHandRuntimeRunStep latestMainAgentStep(Long runId) {
-        return steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimeRunStep::getId)
-                .last("LIMIT 1"));
+        return steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimeRunStep::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private JSONObject approvalScope(RightHandRuntimeApproval approval) {

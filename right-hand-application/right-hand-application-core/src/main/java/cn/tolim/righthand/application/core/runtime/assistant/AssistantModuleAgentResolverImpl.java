@@ -92,12 +92,15 @@ public class AssistantModuleAgentResolverImpl implements AssistantModuleAgentRes
         if (expectedAgentCode == null) {
             throw rejected.apply("\u52a9\u624b\u6a21\u5757\u65e0\u6548");
         }
-        RightHandRuntimeModuleAgentBinding binding =
-                bindings.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+        RightHandRuntimeModuleAgentBinding binding = bindings
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
                         .eq(RightHandRuntimeModuleAgentBinding::getModuleCode, moduleCode)
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, "ACTIVE")
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (binding == null) {
             throw rejected.apply("\u4e3bAgent\u672a\u7ed1\u5b9a");
         }
@@ -140,13 +143,16 @@ public class AssistantModuleAgentResolverImpl implements AssistantModuleAgentRes
         if (!modelVerification.ready()) {
             throw modelRejected.apply(modelVerification);
         }
-        RightHandRuntimeModuleAgentBinding other =
-                bindings.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+        RightHandRuntimeModuleAgentBinding other = bindings
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
                         .ne(RightHandRuntimeModuleAgentBinding::getModuleCode, moduleCode)
                         .eq(RightHandRuntimeModuleAgentBinding::getRuntimeAgentId, agent.getId())
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, "ACTIVE")
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (other != null) {
             throw rejected.apply("\u4e3bAgent\u8eab\u4efd\u51b2\u7a81");
         }

@@ -135,12 +135,16 @@ public class ConversationHistoryRuntimeToolProvider implements RuntimeToolProvid
         boolean more;
         String next = null;
         if (!answer) {
-            RightHandAssistantMessage turn = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                    .eq(RightHandAssistantMessage::getId, run.getTurnId())
-                    .eq(RightHandAssistantMessage::getSessionId, session.getId())
-                    .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
-                    .eq(RightHandAssistantMessage::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandAssistantMessage turn = messages
+                    .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                            .eq(RightHandAssistantMessage::getId, run.getTurnId())
+                            .eq(RightHandAssistantMessage::getSessionId, session.getId())
+                            .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
+                            .eq(RightHandAssistantMessage::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (turn == null || turn.getSeqNo() == null) throw new ServiceException("CONVERSATION_READ_TURN_INVALID");
             var query = new LambdaQueryWrapper<RightHandAssistantMessage>()
                     .eq(RightHandAssistantMessage::getSessionId, session.getId())
@@ -256,11 +260,15 @@ public class ConversationHistoryRuntimeToolProvider implements RuntimeToolProvid
 
     private RightHandRuntimeRun ownedRun(Long id, Long userId) {
         if (id == null) throw new ServiceException("CONVERSATION_READ_SCOPE_INVALID");
-        var run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, id)
-                .eq(RightHandRuntimeRun::getUserId, userId)
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("LIMIT 1"));
+        var run = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, id)
+                        .eq(RightHandRuntimeRun::getUserId, userId)
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || !Objects.equals(run.getId(), id)
                 || !"0".equals(run.getDelFlag())

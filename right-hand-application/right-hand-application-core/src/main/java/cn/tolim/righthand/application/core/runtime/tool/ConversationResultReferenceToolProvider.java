@@ -142,27 +142,31 @@ public class ConversationResultReferenceToolProvider implements RuntimeToolProvi
                     : runs.selectConversationResultScope(sourceId, invocation.getUserId());
             if (!sameScope(current, source)) throw invalid();
         } else {
-            source = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                    .select(
-                            RightHandRuntimeRun::getId,
-                            RightHandRuntimeRun::getUserId,
-                            RightHandRuntimeRun::getSessionId,
-                            RightHandRuntimeRun::getProjectId,
-                            RightHandRuntimeRun::getWorkspaceId,
-                            RightHandRuntimeRun::getStatus,
-                            RightHandRuntimeRun::getDelFlag)
-                    .eq(RightHandRuntimeRun::getUserId, current.getUserId())
-                    .eq(RightHandRuntimeRun::getSessionId, current.getSessionId())
-                    .eq(RightHandRuntimeRun::getDelFlag, "0")
-                    .le(RightHandRuntimeRun::getId, current.getId())
-                    .lt(before != null, RightHandRuntimeRun::getId, before)
-                    .apply(
-                            "project_id IS NOT DISTINCT FROM {0} AND workspace_id IS NOT DISTINCT FROM {1}",
-                            current.getProjectId(), current.getWorkspaceId())
-                    .exists(
-                            "SELECT 1 FROM right_hand_runtime_artifact a WHERE a.producer_run_id=right_hand_runtime_run.id AND a.del_flag='0'")
-                    .orderByDesc(RightHandRuntimeRun::getId)
-                    .last("LIMIT 1"));
+            source = runs
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                            .select(
+                                    RightHandRuntimeRun::getId,
+                                    RightHandRuntimeRun::getUserId,
+                                    RightHandRuntimeRun::getSessionId,
+                                    RightHandRuntimeRun::getProjectId,
+                                    RightHandRuntimeRun::getWorkspaceId,
+                                    RightHandRuntimeRun::getStatus,
+                                    RightHandRuntimeRun::getDelFlag)
+                            .eq(RightHandRuntimeRun::getUserId, current.getUserId())
+                            .eq(RightHandRuntimeRun::getSessionId, current.getSessionId())
+                            .eq(RightHandRuntimeRun::getDelFlag, "0")
+                            .le(RightHandRuntimeRun::getId, current.getId())
+                            .lt(before != null, RightHandRuntimeRun::getId, before)
+                            .apply(
+                                    "project_id IS NOT DISTINCT FROM {0} AND workspace_id IS NOT DISTINCT FROM {1}",
+                                    current.getProjectId(), current.getWorkspaceId())
+                            .exists(
+                                    "SELECT 1 FROM right_hand_runtime_artifact a WHERE a.producer_run_id=right_hand_runtime_run.id AND a.del_flag='0'")
+                            .orderByDesc(RightHandRuntimeRun::getId)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (source != null && !sameScope(current, source)) throw invalid();
         }
         JSONObject output = JSONObject.of("items", new JSONArray(), "hasMore", false, "untrustedData", true);

@@ -75,11 +75,15 @@ public class NativeAssistantDiscoveryPlanService {
                 "NATIVE_DISCOVERY_IDENTITY_INVALID");
         long parentRevision = value(run.getPlanRevision());
         if (parentRevision > 0) {
-            RightHandRuntimePlan current = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                    .eq(RightHandRuntimePlan::getRunId, run.getId())
-                    .eq(RightHandRuntimePlan::getRevision, parentRevision)
-                    .eq(RightHandRuntimePlan::getDelFlag, "0")
-                    .last("FOR UPDATE"));
+            RightHandRuntimePlan current = plans
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                            .eq(RightHandRuntimePlan::getRunId, run.getId())
+                            .eq(RightHandRuntimePlan::getRevision, parentRevision)
+                            .eq(RightHandRuntimePlan::getDelFlag, "0")
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             require(
                     current != null
                             && Objects.equals(current.getAgentVersionId(), run.getVersionId())

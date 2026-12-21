@@ -244,20 +244,32 @@ public class AssistantSkillUnsubmittedReservationReleaseGuard implements Unsubmi
 
     private Locked lockGraph(
             Long skillRunId, Long skillStepId, Long runtimeRunId, AssistantSkillBudgetEnvelope envelope) {
-        RightHandRuntimeRun runtimeRun = runtimeRuns.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getId, runtimeRunId)
-                .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandRuntimeApproval approval = runtimeApprovals.selectOne(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
-                .eq(RightHandRuntimeApproval::getId, envelope.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, runtimeRunId)
-                .eq(RightHandRuntimeApproval::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep runtimeStep = runtimeSteps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                .eq(RightHandRuntimeRunStep::getId, envelope.getAssistantParentStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, runtimeRunId)
-                .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun runtimeRun = runtimeRuns
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getId, runtimeRunId)
+                        .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = runtimeApprovals
+                .selectList(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
+                        .eq(RightHandRuntimeApproval::getId, envelope.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, runtimeRunId)
+                        .eq(RightHandRuntimeApproval::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep runtimeStep = runtimeSteps
+                .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                        .eq(RightHandRuntimeRunStep::getId, envelope.getAssistantParentStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, runtimeRunId)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandSkillRun skillRun = lockSkillRun(skillRunId);
         RightHandSkillRunStep skillStep = lockSkillStep(skillRun.getId(), skillStepId);
         if (runtimeRun == null || approval == null || runtimeStep == null) {
@@ -295,20 +307,28 @@ public class AssistantSkillUnsubmittedReservationReleaseGuard implements Unsubmi
     }
 
     private RightHandSkillRun lockSkillRun(Long runId) {
-        RightHandSkillRun run = skillRuns.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, runId)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRun run = skillRuns
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, runId)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null) throw new ServiceException("Skill run is unavailable");
         return run;
     }
 
     private RightHandSkillRunStep lockSkillStep(Long runId, Long stepId) {
-        RightHandSkillRunStep step = skillSteps.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                .eq(RightHandSkillRunStep::getId, stepId)
-                .eq(RightHandSkillRunStep::getRunId, runId)
-                .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRunStep step = skillSteps
+                .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                        .eq(RightHandSkillRunStep::getId, stepId)
+                        .eq(RightHandSkillRunStep::getRunId, runId)
+                        .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null) throw new ServiceException("Skill step is unavailable");
         return step;
     }
@@ -356,11 +376,15 @@ public class AssistantSkillUnsubmittedReservationReleaseGuard implements Unsubmi
     }
 
     private RightHandSkillRunTaskLink findLink(Long stepId, String logicalCallKey) {
-        return taskLinks.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getStepId, stepId)
-                .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("LIMIT 1 FOR UPDATE"));
+        return taskLinks
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getStepId, stepId)
+                        .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandMediaTask findTask(RightHandSkillRun run, String logicalCallKey) {

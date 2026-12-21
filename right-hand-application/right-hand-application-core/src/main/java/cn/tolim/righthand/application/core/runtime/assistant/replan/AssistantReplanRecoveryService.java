@@ -214,18 +214,26 @@ public class AssistantReplanRecoveryService {
             RightHandMediaTask receipt = task;
             transactions.executeWithoutResult(status -> {
                 verify(run, intent, lease);
-                RightHandRuntimeRunStep current = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                        .eq(RightHandRuntimeRunStep::getId, step.getId())
-                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                        .last("FOR UPDATE"));
+                RightHandRuntimeRunStep current = steps
+                        .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                                .eq(RightHandRuntimeRunStep::getId, step.getId())
+                                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (current == null || !Objects.equals(current.getMediaTaskId(), receipt.getId()))
                     throw new ServiceException("REPLAN_TASK_IDENTITY_CHANGED");
-                RightHandRuntimeApproval used = approvals.selectOne(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
-                        .eq(RightHandRuntimeApproval::getId, current.getApprovalId())
-                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                        .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .last("FOR UPDATE"));
+                RightHandRuntimeApproval used = approvals
+                        .selectList(Wrappers.<RightHandRuntimeApproval>lambdaQuery()
+                                .eq(RightHandRuntimeApproval::getId, current.getApprovalId())
+                                .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                                .eq(RightHandRuntimeApproval::getUserId, run.getUserId())
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (used == null || !("ACCEPTED".equals(used.getStatus()) || "CONSUMED".equals(used.getStatus())))
                     throw new ServiceException("REPLAN_EXECUTED_APPROVAL_CHANGED");
                 if ("ACCEPTED".equals(used.getStatus())) {
@@ -325,10 +333,14 @@ public class AssistantReplanRecoveryService {
             RuntimeLease lease) {
         return Boolean.TRUE.equals(transactions.execute(status -> {
             verify(run, intent, lease);
-            RightHandRuntimeRunStep current = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                    .eq(RightHandRuntimeRunStep::getId, step.getId())
-                    .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRunStep current = steps
+                    .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                            .eq(RightHandRuntimeRunStep::getId, step.getId())
+                            .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             boolean refundRetry = current != null
                     && "RECONCILING".equals(current.getStatus())
                     && "UNKNOWN".equals(current.getProviderAcceptanceState())
@@ -345,11 +357,14 @@ public class AssistantReplanRecoveryService {
                             current.getId(),
                             current.getIdempotencyKey())
                     != null) return false;
-            RightHandBillingAuthorizationReservation reservation =
-                    reservations.selectOne(Wrappers.<RightHandBillingAuthorizationReservation>lambdaQuery()
+            RightHandBillingAuthorizationReservation reservation = reservations
+                    .selectList(Wrappers.<RightHandBillingAuthorizationReservation>lambdaQuery()
                             .eq(RightHandBillingAuthorizationReservation::getId, current.getReservationId())
                             .eq(RightHandBillingAuthorizationReservation::getRuntimeRunId, run.getId())
-                            .last("FOR UPDATE"));
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (reservation == null || reservation.getMediaTaskId() != null) return false;
             if (!refundRetry)
                 steps.update(

@@ -44,11 +44,15 @@ public class ScriptRuntimeScopeAccess implements RuntimeScopeAccess {
     }
 
     private RightHandComicScript requireScript(Long userId, Long scriptId) {
-        RightHandComicScript script = scripts.selectOne(new LambdaQueryWrapper<RightHandComicScript>()
-                .eq(RightHandComicScript::getId, scriptId)
-                .eq(RightHandComicScript::getUserId, userId)
-                .eq(RightHandComicScript::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandComicScript script = scripts
+                .selectList(new LambdaQueryWrapper<RightHandComicScript>()
+                        .eq(RightHandComicScript::getId, scriptId)
+                        .eq(RightHandComicScript::getUserId, userId)
+                        .eq(RightHandComicScript::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (script == null) stale("SCRIPT_UNAVAILABLE");
         return script;
     }

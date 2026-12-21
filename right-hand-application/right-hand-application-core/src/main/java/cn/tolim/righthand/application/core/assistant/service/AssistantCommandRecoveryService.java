@@ -71,17 +71,21 @@ public class AssistantCommandRecoveryService {
             if (through != null
                     || request.getExpectedSessionRevision() != null
                     || request.getExpectedLastEventSeq() != null) throw invalid();
-            RightHandRuntimeCommand last = commands.selectOne(Wrappers.<RightHandRuntimeCommand>query()
-                    .eq("actor_id", actorId)
-                    .eq("session_id", session.getId())
-                    .eq("del_flag", "0")
-                    .notLikeRight("client_request_id", AssistantDecisionCorrectionCommandNamespace.PREFIX)
-                    .notIn(
-                            "command_type",
-                            AssistantDecisionCorrectionCommandNamespace.SLOT_TYPE,
-                            AssistantDecisionCorrectionCommandNamespace.BOUND_TYPE)
-                    .orderByDesc("id")
-                    .last("LIMIT 1"));
+            RightHandRuntimeCommand last = commands
+                    .selectList(Wrappers.<RightHandRuntimeCommand>query()
+                            .eq("actor_id", actorId)
+                            .eq("session_id", session.getId())
+                            .eq("del_flag", "0")
+                            .notLikeRight("client_request_id", AssistantDecisionCorrectionCommandNamespace.PREFIX)
+                            .notIn(
+                                    "command_type",
+                                    AssistantDecisionCorrectionCommandNamespace.SLOT_TYPE,
+                                    AssistantDecisionCorrectionCommandNamespace.BOUND_TYPE)
+                            .orderByDesc("id")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             through = last == null ? 0L : last.getId();
         }
         int limit = request.getLimit();

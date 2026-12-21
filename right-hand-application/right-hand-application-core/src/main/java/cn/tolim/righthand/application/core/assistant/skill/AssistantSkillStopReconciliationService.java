@@ -226,31 +226,43 @@ public class AssistantSkillStopReconciliationService {
     }
 
     private RightHandSkillRun lockRun(Long runId) {
-        RightHandSkillRun run = runs.selectOne(Wrappers.<RightHandSkillRun>lambdaQuery()
-                .eq(RightHandSkillRun::getId, runId)
-                .eq(RightHandSkillRun::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRun run = runs
+                .selectList(Wrappers.<RightHandSkillRun>lambdaQuery()
+                        .eq(RightHandSkillRun::getId, runId)
+                        .eq(RightHandSkillRun::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null) throw new ServiceException("Assistant Skill invocation is unavailable");
         return run;
     }
 
     private RightHandSkillRunStep lockStep(Long runId, Long stepId) {
-        RightHandSkillRunStep step = steps.selectOne(Wrappers.<RightHandSkillRunStep>lambdaQuery()
-                .eq(RightHandSkillRunStep::getId, stepId)
-                .eq(RightHandSkillRunStep::getRunId, runId)
-                .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRunStep step = steps
+                .selectList(Wrappers.<RightHandSkillRunStep>lambdaQuery()
+                        .eq(RightHandSkillRunStep::getId, stepId)
+                        .eq(RightHandSkillRunStep::getRunId, runId)
+                        .eq(RightHandSkillRunStep::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null) throw new ServiceException("Assistant Skill step is unavailable");
         return step;
     }
 
     private RightHandSkillRunTaskLink lockLink(Long runId, Long stepId, Long taskId) {
-        RightHandSkillRunTaskLink link = taskLinks.selectOne(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
-                .eq(RightHandSkillRunTaskLink::getRunId, runId)
-                .eq(RightHandSkillRunTaskLink::getStepId, stepId)
-                .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
-                .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandSkillRunTaskLink link = taskLinks
+                .selectList(Wrappers.<RightHandSkillRunTaskLink>lambdaQuery()
+                        .eq(RightHandSkillRunTaskLink::getRunId, runId)
+                        .eq(RightHandSkillRunTaskLink::getStepId, stepId)
+                        .eq(RightHandSkillRunTaskLink::getMediaTaskId, taskId)
+                        .eq(RightHandSkillRunTaskLink::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (link == null) throw new ServiceException("Assistant Skill task binding is unavailable");
         return link;
     }

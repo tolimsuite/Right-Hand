@@ -712,13 +712,17 @@ public class AssistantLoopContextAssemblerImpl implements AssistantLoopContextAs
     }
 
     private JSONObject originalRequest(RightHandRuntimeRun run) {
-        RightHandAssistantMessage message = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                .eq(RightHandAssistantMessage::getId, run.getTurnId())
-                .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
-                .eq(RightHandAssistantMessage::getRole, "USER")
-                .eq(RightHandAssistantMessage::getMessageKind, "USER_INPUT")
-                .eq(RightHandAssistantMessage::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantMessage message = messages
+                .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                        .eq(RightHandAssistantMessage::getId, run.getTurnId())
+                        .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
+                        .eq(RightHandAssistantMessage::getRole, "USER")
+                        .eq(RightHandAssistantMessage::getMessageKind, "USER_INPUT")
+                        .eq(RightHandAssistantMessage::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (message == null) throw invalid("ASSISTANT_ORIGINAL_REQUEST_MISSING", run.getId());
         JSONObject value = new JSONObject();
         value.put("messageId", id(message.getId()));
@@ -855,15 +859,19 @@ public class AssistantLoopContextAssemblerImpl implements AssistantLoopContextAs
             boolean historyRecallAvailable,
             boolean preparationAvailable,
             List<RightHandRuntimeRunStep> completedSteps) {
-        RightHandAssistantMessage current = messages.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
-                .eq(RightHandAssistantMessage::getId, run.getTurnId())
-                .eq(RightHandAssistantMessage::getSessionId, session.getId())
-                .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
-                .eq(RightHandAssistantMessage::getRole, "USER")
-                .eq(RightHandAssistantMessage::getMessageKind, "USER_INPUT")
-                .eq(RightHandAssistantMessage::getStatus, "PERSISTED")
-                .eq(RightHandAssistantMessage::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantMessage current = messages
+                .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
+                        .eq(RightHandAssistantMessage::getId, run.getTurnId())
+                        .eq(RightHandAssistantMessage::getSessionId, session.getId())
+                        .eq(RightHandAssistantMessage::getRuntimeRunId, run.getId())
+                        .eq(RightHandAssistantMessage::getRole, "USER")
+                        .eq(RightHandAssistantMessage::getMessageKind, "USER_INPUT")
+                        .eq(RightHandAssistantMessage::getStatus, "PERSISTED")
+                        .eq(RightHandAssistantMessage::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null || current.getSeqNo() == null)
             throw invalid("ASSISTANT_CONVERSATION_HISTORY_INVALID", run.getId());
         if (!Objects.equals(userId, session.getUserId()))
@@ -880,13 +888,17 @@ public class AssistantLoopContextAssemblerImpl implements AssistantLoopContextAs
                 .in(RightHandAssistantMessage::getMessageKind, "USER_INPUT", "USER_INTERJECTION", "ASSISTANT_OUTPUT")
                 .eq(RightHandAssistantMessage::getDelFlag, "0");
         long eligibleCount = longValue(messages.selectCount(historyScope));
-        RightHandAssistantMessage firstAssistant = messages.selectOne(historyScope
-                .clone()
-                .eq(RightHandAssistantMessage::getRole, "ASSISTANT")
-                .eq(RightHandAssistantMessage::getStatus, "COMPLETE")
-                .orderByAsc(RightHandAssistantMessage::getSeqNo)
-                .orderByAsc(RightHandAssistantMessage::getId)
-                .last("LIMIT 1"));
+        RightHandAssistantMessage firstAssistant = messages
+                .selectList(historyScope
+                        .clone()
+                        .eq(RightHandAssistantMessage::getRole, "ASSISTANT")
+                        .eq(RightHandAssistantMessage::getStatus, "COMPLETE")
+                        .orderByAsc(RightHandAssistantMessage::getSeqNo)
+                        .orderByAsc(RightHandAssistantMessage::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         List<RightHandAssistantMessage> newest = messages.selectList(historyScope
                 .clone()
                 .orderByDesc(RightHandAssistantMessage::getSeqNo)
@@ -1713,11 +1725,15 @@ public class AssistantLoopContextAssemblerImpl implements AssistantLoopContextAs
     private JSONObject currentPlan(
             RightHandRuntimeRun run, AssistantLoopBinding binding, Catalog catalog, boolean canvas) {
         if (longValue(run.getPlanRevision()) == 0L) return null;
-        RightHandRuntimePlan plan = plans.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, run.getId())
-                .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimePlan plan = plans
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, run.getId())
+                        .eq(RightHandRuntimePlan::getRevision, run.getPlanRevision())
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (plan == null
                 || StrUtil.isBlank(plan.getDefinitionJson())
                 || !Objects.equals(plan.getAgentVersionId(), run.getVersionId())
@@ -2178,13 +2194,17 @@ public class AssistantLoopContextAssemblerImpl implements AssistantLoopContextAs
         } catch (NumberFormatException invalid) {
             throw invalid("ASSISTANT_CHECKPOINT_INVALID", run.getCheckpointRef());
         }
-        RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, stepId)
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
-                .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, stepId)
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getStepKind, "MAIN_AGENT")
+                        .eq(RightHandRuntimeRunStep::getStatus, "SUCCEEDED")
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null || StrUtil.isBlank(step.getOutputJson()))
             throw invalid("ASSISTANT_CHECKPOINT_INVALID", run.getCheckpointRef());
         JSONObject decision = object(step.getOutputJson(), "ASSISTANT_CHECKPOINT_INVALID");

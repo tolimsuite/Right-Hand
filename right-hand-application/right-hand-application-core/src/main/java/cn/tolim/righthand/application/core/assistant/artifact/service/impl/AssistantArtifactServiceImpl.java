@@ -240,10 +240,14 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
             if (resultCount != 0) corruptMedia(artifact.getId());
             resourceUrl = task.getOssUrl();
         } else {
-            RightHandMediaResult result = mediaResultMapper.selectOne(new LambdaQueryWrapper<RightHandMediaResult>()
-                    .eq(RightHandMediaResult::getTaskId, task.getId())
-                    .eq(RightHandMediaResult::getResultIndex, identity.resultIndex())
-                    .last("LIMIT 1"));
+            RightHandMediaResult result = mediaResultMapper
+                    .selectList(new LambdaQueryWrapper<RightHandMediaResult>()
+                            .eq(RightHandMediaResult::getTaskId, task.getId())
+                            .eq(RightHandMediaResult::getResultIndex, identity.resultIndex())
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (result == null
                     || !Objects.equals(result.getMediaType(), mediaArtifactTypes.resultMediaType(logicalMediaType))) {
                 fail(
@@ -719,11 +723,15 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
                 || run.getSessionId() == null) {
             fail(HttpStatus.NOT_FOUND, "ASSISTANT_RUN_NOT_FOUND", "Assistant run was not found", runId);
         }
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, run.getSessionId())
-                .eq(RightHandAssistantSession::getUserId, userId)
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, run.getSessionId())
+                        .eq(RightHandAssistantSession::getUserId, userId)
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null) {
             fail(HttpStatus.NOT_FOUND, "ASSISTANT_RUN_NOT_FOUND", "Assistant run was not found", runId);
         }
@@ -774,11 +782,15 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
     }
 
     private RightHandAssistantSession requireSession(Long userId, Long sessionId) {
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, sessionId)
-                .eq(RightHandAssistantSession::getUserId, userId)
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, sessionId)
+                        .eq(RightHandAssistantSession::getUserId, userId)
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null)
             fail(HttpStatus.NOT_FOUND, "ASSISTANT_SESSION_NOT_FOUND", "Assistant session was not found", sessionId);
         return session;

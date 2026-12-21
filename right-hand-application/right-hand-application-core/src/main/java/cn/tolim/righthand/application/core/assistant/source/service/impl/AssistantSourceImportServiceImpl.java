@@ -715,12 +715,16 @@ public class AssistantSourceImportServiceImpl implements AssistantSourceImportSe
     private RightHandAssistantSourceImport requireDocument(Long userId, Long sessionId, Long documentId, boolean lock) {
         RightHandAssistantSourceImport document = lock
                 ? documents.selectOwnedByIdForUpdate(documentId, userId, sessionId)
-                : documents.selectOne(Wrappers.<RightHandAssistantSourceImport>lambdaQuery()
-                        .eq(RightHandAssistantSourceImport::getId, documentId)
-                        .eq(RightHandAssistantSourceImport::getUserId, userId)
-                        .eq(RightHandAssistantSourceImport::getSessionId, sessionId)
-                        .eq(RightHandAssistantSourceImport::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                : documents
+                        .selectList(Wrappers.<RightHandAssistantSourceImport>lambdaQuery()
+                                .eq(RightHandAssistantSourceImport::getId, documentId)
+                                .eq(RightHandAssistantSourceImport::getUserId, userId)
+                                .eq(RightHandAssistantSourceImport::getSessionId, sessionId)
+                                .eq(RightHandAssistantSourceImport::getDelFlag, "0")
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (document == null) throw failure(404, "SOURCE_IMPORT_NOT_FOUND");
         return document;
     }
@@ -872,12 +876,16 @@ public class AssistantSourceImportServiceImpl implements AssistantSourceImportSe
     private RightHandRuntimeCommand findCommand(Long userId, Long sessionId, String key) {
         if (key == null || !key.matches("[A-Za-z0-9._:-]{1,64}")) throw failure(422, "SOURCE_COMMAND_KEY_INVALID");
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        return commands.selectOne(Wrappers.<RightHandRuntimeCommand>lambdaQuery()
-                .eq(RightHandRuntimeCommand::getActorId, userId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .eq(RightHandRuntimeCommand::getDelFlag, "0")
-                .last("LIMIT 1"));
+        return commands
+                .selectList(Wrappers.<RightHandRuntimeCommand>lambdaQuery()
+                        .eq(RightHandRuntimeCommand::getActorId, userId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .eq(RightHandRuntimeCommand::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private RightHandRuntimeCommand requireCommand(RightHandRuntimeCommand command, String type, String digest) {
@@ -919,15 +927,19 @@ public class AssistantSourceImportServiceImpl implements AssistantSourceImportSe
             try {
                 RightHandAssistantSourceImport document = documents.selectById(documentId);
                 if (document == null || !"0".equals(document.getDelFlag())) continue;
-                RightHandRuntimeCommand command = commands.selectOne(Wrappers.<RightHandRuntimeCommand>lambdaQuery()
-                        .eq(RightHandRuntimeCommand::getActorId, document.getUserId())
-                        .eq(RightHandRuntimeCommand::getSessionId, document.getSessionId())
-                        .eq(RightHandRuntimeCommand::getCommandType, ADVANCE)
-                        .eq(RightHandRuntimeCommand::getStatus, "PROCESSING")
-                        .eq(RightHandRuntimeCommand::getDelFlag, "0")
-                        .apply("(result_json::jsonb ->> 'documentId')={0}", String.valueOf(documentId))
-                        .orderByDesc(RightHandRuntimeCommand::getId)
-                        .last("LIMIT 1"));
+                RightHandRuntimeCommand command = commands
+                        .selectList(Wrappers.<RightHandRuntimeCommand>lambdaQuery()
+                                .eq(RightHandRuntimeCommand::getActorId, document.getUserId())
+                                .eq(RightHandRuntimeCommand::getSessionId, document.getSessionId())
+                                .eq(RightHandRuntimeCommand::getCommandType, ADVANCE)
+                                .eq(RightHandRuntimeCommand::getStatus, "PROCESSING")
+                                .eq(RightHandRuntimeCommand::getDelFlag, "0")
+                                .apply("(result_json::jsonb ->> 'documentId')={0}", String.valueOf(documentId))
+                                .orderByDesc(RightHandRuntimeCommand::getId)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (command == null) continue;
                 SourceImportRequests.Advance request = JSON.parseObject(command.getResultJson())
                         .getObject("advanceRequest", SourceImportRequests.Advance.class);

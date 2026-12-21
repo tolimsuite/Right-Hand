@@ -175,10 +175,14 @@ public class AssistantRuntimeLeaseServiceImpl implements AssistantRuntimeLeaseSe
         requireLease(runId, runLease, now);
         requirePositive(stepId, "stepId");
         requireFuture(now, leaseUntil);
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (!matches(run, runLease, now)) {
             return Optional.empty();
         }
@@ -224,10 +228,14 @@ public class AssistantRuntimeLeaseServiceImpl implements AssistantRuntimeLeaseSe
         requireLease(runId, stepLease, now);
         requirePositive(stepId, "stepId");
         requireFuture(now, leaseUntil);
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (!matches(run, runLease, now) || !Objects.equals(runLease.getOwner(), stepLease.getOwner())) {
             return false;
         }

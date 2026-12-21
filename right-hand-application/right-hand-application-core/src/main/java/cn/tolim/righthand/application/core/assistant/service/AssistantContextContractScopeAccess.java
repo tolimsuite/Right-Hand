@@ -47,11 +47,15 @@ public class AssistantContextContractScopeAccess implements ContextContractReade
         } catch (NumberFormatException overflow) {
             throw invalid();
         }
-        RightHandRuntimeRun run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .eq(RightHandRuntimeRun::getUserId, scope.userId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandRuntimeRun run = runs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .eq(RightHandRuntimeRun::getUserId, scope.userId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || !Objects.equals(run.getId(), runId)
                 || !scope.userId().equals(run.getUserId())

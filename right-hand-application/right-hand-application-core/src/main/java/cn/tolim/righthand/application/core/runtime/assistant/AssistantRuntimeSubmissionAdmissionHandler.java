@@ -112,24 +112,40 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || discoveredStep == null
                 || discoveredStep.getApprovalId() == null)
             throw new ServiceException("Assistant task intent identity is unavailable");
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, context.getRuntimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeApproval approval = approvalMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, context.getRuntimeRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep step = stepMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, context.getRuntimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, context.getRuntimeRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, context.getRuntimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = approvalMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, context.getRuntimeRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = stepMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, context.getRuntimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, context.getRuntimeRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null
                 || run == null
                 || approval == null
@@ -187,24 +203,40 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || discoveredStep.getApprovalId() == null) return MediaTaskCancellationAdmissionDecision.RECONCILE_ONLY;
         RuntimeReplanCancellationAuthorizationPort.ReplanCancellationIdentity replanIdentity =
                 authorizeReplanCancellation(task, snapshot, request, discoveredRun);
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeApproval approval = approvalMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
-                .eq(RightHandRuntimeApproval::getRunId, snapshot.getRuntimeRunId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep step = stepMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, snapshot.getRuntimeRunId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeApproval approval = approvalMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getRunId, snapshot.getRuntimeRunId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = stepMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, snapshot.getRuntimeRunId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (session == null
                 || run == null
                 || approval == null
@@ -299,14 +331,22 @@ public class AssistantRuntimeSubmissionAdmissionHandler
         if (discoveredRun == null || discoveredRun.getSessionId() == null) {
             throw new ServiceException("Assistant runtime identity is unavailable");
         }
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || !Objects.equals(run.getUserId(), task.getUserId())
                 || !Objects.equals(run.getBudgetAuthorizationId(), snapshot.getBillingAuthorizationId())
@@ -323,15 +363,23 @@ public class AssistantRuntimeSubmissionAdmissionHandler
         if (discoveredStep == null || discoveredStep.getApprovalId() == null) {
             throw new ServiceException("Assistant approval identity is unavailable");
         }
-        RightHandRuntimeApproval approval = approvalMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
-                .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRunStep step = stepMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeApproval approval = approvalMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                        .eq(RightHandRuntimeApproval::getId, discoveredStep.getApprovalId())
+                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRunStep step = stepMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null
                 || !Objects.equals(step.getStableStepId(), snapshot.getStableStepKey())
                 || !Objects.equals(step.getAttemptNo(), snapshot.getBillingAttemptNo())
@@ -433,14 +481,22 @@ public class AssistantRuntimeSubmissionAdmissionHandler
         if (discoveredRun == null || discoveredRun.getSessionId() == null) {
             throw new ServiceException("Assistant reconciliation session is unavailable");
         }
-        RightHandAssistantSession session = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getId, discoveredRun.getSessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                        .eq(RightHandRuntimeRun::getId, snapshot.getRuntimeRunId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (run == null
                 || session == null
                 || !"ASSISTANT".equals(session.getSessionType())
@@ -450,11 +506,15 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || !Objects.equals(run.getBudgetAuthorizationId(), snapshot.getBillingAuthorizationId())) {
             throw new ServiceException("\u8fd0\u884c\u8eab\u4efd\u51b2\u7a81");
         }
-        RightHandRuntimeRunStep step = stepMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
-                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimeRunStep step = stepMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                        .eq(RightHandRuntimeRunStep::getId, snapshot.getRuntimeStepId())
+                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (step == null
                 || !Objects.equals(step.getStableStepId(), snapshot.getStableStepKey())
                 || !Objects.equals(step.getAttemptNo(), snapshot.getBillingAttemptNo())
@@ -575,23 +635,31 @@ public class AssistantRuntimeSubmissionAdmissionHandler
 
         Long projectId = zeroToNull(session.getProjectId());
         if (projectId != null) {
-            RightHandComicProject project = projectMapper.selectOne(new LambdaQueryWrapper<RightHandComicProject>()
-                    .eq(RightHandComicProject::getId, projectId)
-                    .eq(RightHandComicProject::getUserId, run.getUserId())
-                    .eq(RightHandComicProject::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicProject project = projectMapper
+                    .selectList(new LambdaQueryWrapper<RightHandComicProject>()
+                            .eq(RightHandComicProject::getId, projectId)
+                            .eq(RightHandComicProject::getUserId, run.getUserId())
+                            .eq(RightHandComicProject::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (project == null) {
                 throw new ServiceException("Assistant project access was revoked");
             }
         }
         Long episodeId = zeroToNull(session.getEpisodeId());
         if (episodeId != null) {
-            RightHandComicEpisode episode = episodeMapper.selectOne(new LambdaQueryWrapper<RightHandComicEpisode>()
-                    .eq(RightHandComicEpisode::getId, episodeId)
-                    .eq(RightHandComicEpisode::getUserId, run.getUserId())
-                    .eq(projectId != null, RightHandComicEpisode::getProjectId, projectId)
-                    .eq(RightHandComicEpisode::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicEpisode episode = episodeMapper
+                    .selectList(new LambdaQueryWrapper<RightHandComicEpisode>()
+                            .eq(RightHandComicEpisode::getId, episodeId)
+                            .eq(RightHandComicEpisode::getUserId, run.getUserId())
+                            .eq(projectId != null, RightHandComicEpisode::getProjectId, projectId)
+                            .eq(RightHandComicEpisode::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (episode == null) {
                 throw new ServiceException("Assistant episode access was revoked");
             }

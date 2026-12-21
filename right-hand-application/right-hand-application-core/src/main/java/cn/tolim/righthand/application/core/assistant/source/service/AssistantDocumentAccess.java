@@ -28,8 +28,8 @@ public class AssistantDocumentAccess {
 
     public Snapshot require(Long userId, Long documentId) {
         if (userId == null || userId < 1 || documentId == null || documentId < 1) throw invalid();
-        RightHandAssistantSourceImport document =
-                documents.selectOne(Wrappers.<RightHandAssistantSourceImport>lambdaQuery()
+        RightHandAssistantSourceImport document = documents
+                .selectList(Wrappers.<RightHandAssistantSourceImport>lambdaQuery()
                         .select(
                                 RightHandAssistantSourceImport::getId,
                                 RightHandAssistantSourceImport::getUserId,
@@ -45,7 +45,10 @@ public class AssistantDocumentAccess {
                         .eq(RightHandAssistantSourceImport::getId, documentId)
                         .eq(RightHandAssistantSourceImport::getUserId, userId)
                         .eq(RightHandAssistantSourceImport::getDelFlag, "0")
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (document == null || !"FINALIZED".equals(document.getStatus())) throw invalid();
         core.authorizeSession(userId, document.getSessionId(), false);
         RightHandRuntimeSourceRevision revision = revisions.selectAuthorized(userId, document.getSourceRevisionId());

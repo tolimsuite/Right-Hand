@@ -41,14 +41,22 @@ public class RuntimeReplanCancellationAuthorizationService implements RuntimeRep
                 || request.intentStateRevision() == null
                 || request.expectedRunFencingToken() == null
                 || request.leaseOwner() == null) invalid();
-        RightHandAssistantSession session = sessions.selectOne(Wrappers.<RightHandAssistantSession>lambdaQuery()
-                .eq(RightHandAssistantSession::getId, request.sessionId())
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("FOR UPDATE"));
-        RightHandRuntimeRun run = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getId, request.runId())
-                .eq(RightHandRuntimeRun::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandAssistantSession session = sessions
+                .selectList(Wrappers.<RightHandAssistantSession>lambdaQuery()
+                        .eq(RightHandAssistantSession::getId, request.sessionId())
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandRuntimeRun run = runs
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getId, request.runId())
+                        .eq(RightHandRuntimeRun::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandRuntimeReplanIntent intent = intents.selectActiveByRunIdForUpdate(request.runId());
         RightHandRuntimeCommand command = commands.selectById(request.commandId());
         if (session == null

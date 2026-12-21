@@ -52,15 +52,23 @@ public class SkillDraftTargetWriteCompletionVerifier implements AssistantTargetW
         if (!positive(skillId) || !positive(draftId)) invalid();
         String requestKey = SkillDraftProposalReceiptPolicy.requestKey(
                 effect.runId(), effect.stepId(), effect.idempotencyKey(), input);
-        RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .eq(RightHandSkill::getId, skillId)
-                .eq(RightHandSkill::getOwnerUserId, effect.userId())
-                .eq(RightHandSkill::getDelFlag, "0")
-                .last("LIMIT 1 FOR UPDATE"));
-        RightHandSkillDraft draft = drafts.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
-                .eq(RightHandSkillDraft::getId, draftId)
-                .eq(RightHandSkillDraft::getOwnerUserId, effect.userId())
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandSkill skill = skills
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .eq(RightHandSkill::getId, skillId)
+                        .eq(RightHandSkill::getOwnerUserId, effect.userId())
+                        .eq(RightHandSkill::getDelFlag, "0")
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        RightHandSkillDraft draft = drafts
+                .selectList(Wrappers.<RightHandSkillDraft>lambdaQuery()
+                        .eq(RightHandSkillDraft::getId, draftId)
+                        .eq(RightHandSkillDraft::getOwnerUserId, effect.userId())
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (skill == null
                 || draft == null
                 || !Objects.equals(skill.getId(), skillId)

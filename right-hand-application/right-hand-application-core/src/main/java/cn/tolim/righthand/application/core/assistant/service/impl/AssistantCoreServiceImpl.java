@@ -445,12 +445,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.1"));
         verifySessionScope(userId, request);
         String identityJson = sessionIdentityJson(request, requestedReasoningPreferences(request, null));
-        RightHandAssistantSession existing = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                .eq(RightHandAssistantSession::getUserId, userId)
-                .eq(RightHandAssistantSession::getClientSessionId, request.getClientSessionId())
-                .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
-                .eq(RightHandAssistantSession::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandAssistantSession existing = sessionMapper
+                .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                        .eq(RightHandAssistantSession::getUserId, userId)
+                        .eq(RightHandAssistantSession::getClientSessionId, request.getClientSessionId())
+                        .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
+                        .eq(RightHandAssistantSession::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing != null) {
             if (!sameSessionScope(existing.getBaseInputJson(), request)
                     || !entryTransport.equals(AssistantEntryTransport.of(existing))) {
@@ -489,13 +493,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         try {
             sessionMapper.insert(session);
         } catch (DuplicateKeyException duplicate) {
-            RightHandAssistantSession concurrent =
-                    sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
+            RightHandAssistantSession concurrent = sessionMapper
+                    .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
                             .eq(RightHandAssistantSession::getUserId, userId)
                             .eq(RightHandAssistantSession::getClientSessionId, request.getClientSessionId())
                             .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
                             .eq(RightHandAssistantSession::getDelFlag, "0")
-                            .last("LIMIT 1 FOR UPDATE"));
+                            .last("LIMIT 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (concurrent == null
                     || !sameSessionScope(concurrent.getBaseInputJson(), request)
                     || !entryTransport.equals(AssistantEntryTransport.of(concurrent))) {
@@ -1115,11 +1122,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private void fillRuntimeSnapshot(
             AssistantViews.SessionDetail result, RightHandAssistantSession session, RightHandRuntimeRun run) {
-        RightHandRuntimePlan plan = planMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, run.getId())
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .orderByDesc(RightHandRuntimePlan::getRevision)
-                .last("LIMIT 1"));
+        RightHandRuntimePlan plan = planMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, run.getId())
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .orderByDesc(RightHandRuntimePlan::getRevision)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (plan != null) {
             AssistantViews.Plan projectedPlan = toPlan(run, plan, "CANVAS".equals(AssistantEntryTransport.of(session)));
             if (!WAITING_APPROVAL.equals(run.getStatus())
@@ -1193,24 +1204,32 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         RightHandRuntimeApproval pendingOperation = pendingOperationApproval(run, persistedSteps);
         RightHandRuntimeApproval approval = pendingOperation != null
                 ? pendingOperation
-                : approvalMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
-                        .eq(RightHandRuntimeApproval::getRunId, run.getId())
-                        .in(RightHandRuntimeApproval::getStatus, List.of("QUOTED", "ACCEPTED"))
-                        .eq(RightHandRuntimeApproval::getDelFlag, "0")
-                        .orderByDesc(RightHandRuntimeApproval::getId)
-                        .last("LIMIT 1"));
+                : approvalMapper
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeApproval>()
+                                .eq(RightHandRuntimeApproval::getRunId, run.getId())
+                                .in(RightHandRuntimeApproval::getStatus, List.of("QUOTED", "ACCEPTED"))
+                                .eq(RightHandRuntimeApproval::getDelFlag, "0")
+                                .orderByDesc(RightHandRuntimeApproval::getId)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (approval != null) {
             RightHandRuntimeRunStep step = persistedSteps.stream()
                     .filter(value -> Objects.equals(value.getApprovalId(), approval.getId()))
                     .findFirst()
                     .orElse(null);
             if (step == null) {
-                step = runStepMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
-                        .eq(RightHandRuntimeRunStep::getRunId, run.getId())
-                        .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
-                        .eq(RightHandRuntimeRunStep::getDelFlag, "0")
-                        .orderByDesc(RightHandRuntimeRunStep::getId)
-                        .last("LIMIT 1"));
+                step = runStepMapper
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
+                                .eq(RightHandRuntimeRunStep::getRunId, run.getId())
+                                .eq(RightHandRuntimeRunStep::getApprovalId, approval.getId())
+                                .eq(RightHandRuntimeRunStep::getDelFlag, "0")
+                                .orderByDesc(RightHandRuntimeRunStep::getId)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
             }
             AssistantViews.Approval projected = toApproval(approval, step);
             if (pendingOperation != null) {
@@ -2125,11 +2144,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     runStateDetails(run, session));
         requireRevision(request.getExpectedRunRevision(), value(run.getStateRevision()));
         verifyRunContextScope(userId, run);
-        RightHandRuntimePlan plan = planMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimePlan>()
-                .eq(RightHandRuntimePlan::getRunId, run.getId())
-                .eq(RightHandRuntimePlan::getRevision, request.getPlanRevision())
-                .eq(RightHandRuntimePlan::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandRuntimePlan plan = planMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimePlan>()
+                        .eq(RightHandRuntimePlan::getRunId, run.getId())
+                        .eq(RightHandRuntimePlan::getRevision, request.getPlanRevision())
+                        .eq(RightHandRuntimePlan::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (plan == null
                 || !"PROPOSED".equals(plan.getStatus())
                 || !Objects.equals(plan.getDefinitionDigest(), request.getDefinitionDigest())
@@ -2189,11 +2212,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         SelectedSkillToolRoutePolicy.Requirement requirement =
                 SelectedSkillToolRoutePolicy.resolveRequest(run.getRequestJson());
         if (!requirement.active()) return;
-        RightHandRuntimeAgentToolRef published =
-                agentToolRefs.selectOne(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
+        RightHandRuntimeAgentToolRef published = agentToolRefs
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
                         .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, plan.getAgentVersionId())
                         .eq(RightHandRuntimeAgentToolRef::getToolCode, AssistantImageSkillInvocationResolver.TOOL_CODE)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RuntimeToolRegistry.Descriptor descriptor = null;
         RuntimeToolProvider.BillingMediaType mediaType = null;
         if (runtimeTools.supports(AssistantImageSkillInvocationResolver.TOOL_CODE)) {
@@ -2367,13 +2393,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         RightHandRuntimeCommand command = commandMapper.selectById(intent.getCommandId());
         Date now = new Date();
         if ("INTERJECTION".equals(intent.getIntentType())) {
-            RightHandAssistantMessage message =
-                    messageMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantMessage>()
+            RightHandAssistantMessage message = messageMapper
+                    .selectList(new LambdaQueryWrapper<RightHandAssistantMessage>()
                             .eq(RightHandAssistantMessage::getId, pending.getLong("messageId"))
                             .eq(RightHandAssistantMessage::getSessionId, session.getId())
                             .eq(RightHandAssistantMessage::getRuntimeRunId, runId)
                             .eq(RightHandAssistantMessage::getDelFlag, "0")
-                            .last("FOR UPDATE"));
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (message == null
                     || !"USER_INTERJECTION_PENDING".equals(message.getMessageKind())
                     || !Objects.equals(message.getClientMessageId(), intent.getClientRequestId())
@@ -2799,11 +2828,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         RightHandRuntimeRun run = requireRun(userId, request.getRunId(), true);
         verifyPersistedSessionScope(userId, session);
         verifyRunContextScope(userId, run);
-        RightHandRuntimeInputRequest existing =
-                inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+        RightHandRuntimeInputRequest existing = inputRequestMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                         .eq(RightHandRuntimeInputRequest::getRunId, run.getId())
                         .eq(RightHandRuntimeInputRequest::getRequestKey, request.getRequestKey())
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         String bundleJson = JSON.toJSONString(request.getQuestions());
         String schemaDigest = SecureUtil.sha256(bundleJson);
         if (existing != null) {
@@ -2821,12 +2853,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.23"),
                     run.getStatus());
         }
-        RightHandRuntimeInputRequest activeInput =
-                inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+        RightHandRuntimeInputRequest activeInput = inputRequestMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                         .eq(RightHandRuntimeInputRequest::getRunId, run.getId())
                         .in(RightHandRuntimeInputRequest::getStatus, Arrays.asList("OPEN", "DRAFTING", "SUSPENDED"))
                         .orderByDesc(RightHandRuntimeInputRequest::getRoundNo)
-                        .last("LIMIT 1 FOR UPDATE"));
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (activeInput != null) {
             throw failure(
                     HttpStatus.CONFLICT,
@@ -2908,10 +2943,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             throw validation(
                     "cursorQuestionId", Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"));
         }
-        RightHandRuntimeInputView view = inputViewMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputView>()
-                .eq(RightHandRuntimeInputView::getInputRequestId, lock.input.getId())
-                .eq(RightHandRuntimeInputView::getUserId, userId)
-                .last("FOR UPDATE"));
+        RightHandRuntimeInputView view = inputViewMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputView>()
+                        .eq(RightHandRuntimeInputView::getInputRequestId, lock.input.getId())
+                        .eq(RightHandRuntimeInputView::getUserId, userId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         Date now = DateUtils.getNowDate();
         if (view == null) {
             view = new RightHandRuntimeInputView();
@@ -3202,12 +3241,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         setUpdateAudit(run, userId, now);
         runMapper.updateById(run);
         if (inputDismissedResume) {
-            RightHandRuntimeInputRequest suspended =
-                    inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+            RightHandRuntimeInputRequest suspended = inputRequestMapper
+                    .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                             .eq(RightHandRuntimeInputRequest::getRunId, run.getId())
                             .eq(RightHandRuntimeInputRequest::getStatus, "SUSPENDED")
                             .orderByDesc(RightHandRuntimeInputRequest::getRoundNo)
-                            .last("LIMIT 1 FOR UPDATE"));
+                            .last("LIMIT 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (suspended == null) {
                 throw failure(
                         HttpStatus.CONFLICT,
@@ -3362,12 +3404,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         }
         validateAnswer(question, request.getSelectedOptionIds(), request.getFreeText(), false);
         String payloadDigest = digestDraft(request);
-        RightHandRuntimeInputDraft draft =
-                inputDraftMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputDraft>()
+        RightHandRuntimeInputDraft draft = inputDraftMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputDraft>()
                         .eq(RightHandRuntimeInputDraft::getInputRequestId, lock.input.getId())
                         .eq(RightHandRuntimeInputDraft::getUserId, userId)
                         .eq(RightHandRuntimeInputDraft::getQuestionId, request.getQuestionId())
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (draft != null && Objects.equals(request.getClientOperationId(), draft.getLastClientOperationId())) {
             if (!Objects.equals(payloadDigest, draft.getLastPayloadDigest())) {
                 throw idempotencyConflict(request.getClientOperationId());
@@ -3446,10 +3491,13 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         RightHandRuntimeRun discoveredRun = requireRun(userId, discovered.getRunId(), false);
         RightHandAssistantSession session = requireSession(userId, discoveredRun.getSessionId(), true);
         RightHandRuntimeRun run = requireRun(userId, discoveredRun.getId(), true);
-        RightHandRuntimeInputRequest input =
-                inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+        RightHandRuntimeInputRequest input = inputRequestMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                         .eq(RightHandRuntimeInputRequest::getId, requestId)
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (input == null || !Objects.equals(input.getRunId(), run.getId())) {
             throw failure(
                     HttpStatus.NOT_FOUND,
@@ -3465,13 +3513,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     }
 
     private void requireActiveInput(InputLock lock, List<String> allowedInputStates, String requiredRunState) {
-        RightHandRuntimeInputRequest current =
-                inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+        RightHandRuntimeInputRequest current = inputRequestMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                         .eq(RightHandRuntimeInputRequest::getRunId, lock.run.getId())
                         .in(RightHandRuntimeInputRequest::getStatus, Arrays.asList("OPEN", "DRAFTING", "SUSPENDED"))
                         .orderByDesc(RightHandRuntimeInputRequest::getRoundNo)
                         .orderByDesc(RightHandRuntimeInputRequest::getId)
-                        .last("LIMIT 1 FOR UPDATE"));
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (!Objects.equals(lock.session.getActiveRuntimeRunId(), lock.run.getId())
                 || !Objects.equals(requiredRunState, lock.run.getStatus())
                 || current == null
@@ -3583,11 +3634,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     "nodeObjectId",
                     Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.2"));
         if (request.getProjectId() != null) {
-            RightHandComicProject project = projectMapper.selectOne(new LambdaQueryWrapper<RightHandComicProject>()
-                    .eq(RightHandComicProject::getId, request.getProjectId())
-                    .eq(RightHandComicProject::getUserId, userId)
-                    .eq(RightHandComicProject::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicProject project = projectMapper
+                    .selectList(new LambdaQueryWrapper<RightHandComicProject>()
+                            .eq(RightHandComicProject::getId, request.getProjectId())
+                            .eq(RightHandComicProject::getUserId, userId)
+                            .eq(RightHandComicProject::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (project == null) {
                 throw failure(
                         HttpStatus.UNPROCESSABLE_ENTITY,
@@ -3602,12 +3657,19 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.35"));
         }
         if (request.getEpisodeId() != null && request.getEpisodeId() > 0L) {
-            RightHandComicEpisode episode = episodeMapper.selectOne(new LambdaQueryWrapper<RightHandComicEpisode>()
-                    .eq(RightHandComicEpisode::getId, request.getEpisodeId())
-                    .eq(RightHandComicEpisode::getUserId, userId)
-                    .eq(request.getProjectId() != null, RightHandComicEpisode::getProjectId, request.getProjectId())
-                    .eq(RightHandComicEpisode::getDelFlag, "0")
-                    .last("LIMIT 1"));
+            RightHandComicEpisode episode = episodeMapper
+                    .selectList(new LambdaQueryWrapper<RightHandComicEpisode>()
+                            .eq(RightHandComicEpisode::getId, request.getEpisodeId())
+                            .eq(RightHandComicEpisode::getUserId, userId)
+                            .eq(
+                                    request.getProjectId() != null,
+                                    RightHandComicEpisode::getProjectId,
+                                    request.getProjectId())
+                            .eq(RightHandComicEpisode::getDelFlag, "0")
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (episode == null) {
                 throw failure(
                         HttpStatus.UNPROCESSABLE_ENTITY,
@@ -4193,12 +4255,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     }
 
     private AssistantViews.InputRequest loadActiveInput(Long userId, RightHandRuntimeRun run) {
-        RightHandRuntimeInputRequest input =
-                inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
+        RightHandRuntimeInputRequest input = inputRequestMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
                         .eq(RightHandRuntimeInputRequest::getRunId, run.getId())
                         .in(RightHandRuntimeInputRequest::getStatus, Arrays.asList("OPEN", "DRAFTING", "SUSPENDED"))
                         .orderByDesc(RightHandRuntimeInputRequest::getRoundNo)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return input == null ? null : toInputRequest(userId, input);
     }
 
@@ -4221,10 +4286,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         result.setDrafts(loadDrafts(userId, input.getId()).stream()
                 .map(item -> toDraft(item, unanswered, run))
                 .collect(Collectors.toList()));
-        RightHandRuntimeInputView view = inputViewMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputView>()
-                .eq(RightHandRuntimeInputView::getInputRequestId, input.getId())
-                .eq(RightHandRuntimeInputView::getUserId, userId)
-                .last("LIMIT 1"));
+        RightHandRuntimeInputView view = inputViewMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeInputView>()
+                        .eq(RightHandRuntimeInputView::getInputRequestId, input.getId())
+                        .eq(RightHandRuntimeInputView::getUserId, userId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (view != null) {
             AssistantViews.InputView viewResult = new AssistantViews.InputView();
             viewResult.setRequestId(id(input.getId()));
@@ -4755,10 +4824,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private RightHandAssistantSession requireSession(Long userId, Long sessionId, boolean lock) {
         RightHandAssistantSession session = lock
-                ? sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
-                        .eq(RightHandAssistantSession::getId, sessionId)
-                        .eq(RightHandAssistantSession::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? sessionMapper
+                        .selectList(new LambdaQueryWrapper<RightHandAssistantSession>()
+                                .eq(RightHandAssistantSession::getId, sessionId)
+                                .eq(RightHandAssistantSession::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : sessionMapper.selectById(sessionId);
         if (session == null || !"0".equals(session.getDelFlag()) || !"ASSISTANT".equals(session.getSessionType())) {
             throw failure(
@@ -4779,10 +4852,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private RightHandRuntimeRun requireRun(Long userId, Long runId, boolean lock) {
         RightHandRuntimeRun run = lock
-                ? runMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
-                        .eq(RightHandRuntimeRun::getId, runId)
-                        .eq(RightHandRuntimeRun::getDelFlag, "0")
-                        .last("FOR UPDATE"))
+                ? runMapper
+                        .selectList(new LambdaQueryWrapper<RightHandRuntimeRun>()
+                                .eq(RightHandRuntimeRun::getId, runId)
+                                .eq(RightHandRuntimeRun::getDelFlag, "0")
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 : runMapper.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()) || !Objects.equals(userId, run.getUserId())) {
             throw failure(
@@ -4849,11 +4926,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private RightHandRuntimeCommand findCommand(Long actorId, Long sessionId, String key, String payloadDigest) {
         AssistantDecisionCorrectionCommandNamespace.requireExternalClientRequestId(key);
-        RightHandRuntimeCommand command = commandMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeCommand>()
-                .eq(RightHandRuntimeCommand::getActorId, actorId)
-                .eq(RightHandRuntimeCommand::getSessionId, sessionId)
-                .eq(RightHandRuntimeCommand::getClientRequestId, key)
-                .last("LIMIT 1"));
+        RightHandRuntimeCommand command = commandMapper
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeCommand>()
+                        .eq(RightHandRuntimeCommand::getActorId, actorId)
+                        .eq(RightHandRuntimeCommand::getSessionId, sessionId)
+                        .eq(RightHandRuntimeCommand::getClientRequestId, key)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (command == null) {
             return null;
         }

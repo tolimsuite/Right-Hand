@@ -141,11 +141,14 @@ public class AssistantSkillSelectionService {
         } catch (RuntimeException unavailable) {
             return false;
         }
-        RightHandRuntimeAgentToolRef ref =
-                toolReferences.selectOne(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
+        RightHandRuntimeAgentToolRef ref = toolReferences
+                .selectList(new LambdaQueryWrapper<RightHandRuntimeAgentToolRef>()
                         .eq(RightHandRuntimeAgentToolRef::getAgentVersionId, binding.getAgentVersionId())
                         .eq(RightHandRuntimeAgentToolRef::getToolCode, AssistantImageSkillInvocationResolver.TOOL_CODE)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return ref != null
                 && descriptor.contractVersion().equals(ref.getContractVersion())
                 && descriptor.schemaDigest().equals(ref.getSchemaDigest());

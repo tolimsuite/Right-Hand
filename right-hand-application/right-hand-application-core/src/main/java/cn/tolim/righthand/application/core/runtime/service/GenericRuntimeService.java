@@ -120,11 +120,15 @@ public class GenericRuntimeService {
 
     private JSONObject invokeDelegatedIfConfigured(GenericRuntimeRequests.Invoke request, Long userId, String actor) {
         if (!"AGENT".equals(request.getMemberType())) return null;
-        RightHandRuntimeAgent agent = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .eq(RightHandRuntimeAgent::getAgentCode, request.getMemberCode())
-                .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
-                .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandRuntimeAgent agent = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .eq(RightHandRuntimeAgent::getAgentCode, request.getMemberCode())
+                        .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
+                        .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (agent == null
                 || !NORMAL.equals(agent.getStatus())
                 || !("PUBLIC".equals(agent.getVisibility()) || Objects.equals(agent.getOwnerUserId(), userId)))
@@ -140,10 +144,14 @@ public class GenericRuntimeService {
         if (request.getProjectId() == null || request.getCanvasNode() != null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.generic_runtime_service.2"));
-        RightHandRuntimeAgentSkillRef pinned = skillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
-                .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, version.getId())
-                .eq(RightHandRuntimeAgentSkillRef::getSkillCode, definition.getDelegatedSkillCode())
-                .last("limit 1"));
+        RightHandRuntimeAgentSkillRef pinned = skillRefs
+                .selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
+                        .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, version.getId())
+                        .eq(RightHandRuntimeAgentSkillRef::getSkillCode, definition.getDelegatedSkillCode())
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (pinned == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.generic_runtime_service.3"), 409);
@@ -391,11 +399,15 @@ public class GenericRuntimeService {
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.generic_runtime_service.16"));
         canvasAccess.requireRole(input.getProjectId(), grant.getUserId(), "OWNER", "EDITOR");
-        RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                .eq(RightHandSkill::getSkillCode, body.getDelegatedSkillCode())
-                .eq(RightHandSkill::getStatus, NORMAL)
-                .eq(RightHandSkill::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandSkill skill = skills
+                .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                        .eq(RightHandSkill::getSkillCode, body.getDelegatedSkillCode())
+                        .eq(RightHandSkill::getStatus, NORMAL)
+                        .eq(RightHandSkill::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandSkillVersion selected = skill == null || skill.getCurrentVersionId() == null
                 ? null
                 : resourceLoader.loadVersion(skill.getCurrentVersionId());
@@ -515,12 +527,16 @@ public class GenericRuntimeService {
         String inputDigest = SecureUtil.sha256(inputJson + "|" + userId);
         Long stableId =
                 prepared == null ? stableMemberId(request.getMemberType(), request.getMemberCode()) : prepared.id();
-        RightHandRuntimeRun prior = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getUserId, userId)
-                .eq(RightHandRuntimeRun::getMemberType, request.getMemberType())
-                .eq(RightHandRuntimeRun::getMemberId, stableId)
-                .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
-                .last("limit 1"));
+        RightHandRuntimeRun prior = runs
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getUserId, userId)
+                        .eq(RightHandRuntimeRun::getMemberType, request.getMemberType())
+                        .eq(RightHandRuntimeRun::getMemberId, stableId)
+                        .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (prior != null) {
             if (!Objects.equals(prior.getTrialGrantId(), grantId))
                 throw new ServiceException(
@@ -582,12 +598,16 @@ public class GenericRuntimeService {
                             member.id(),
                             member.digest(),
                             request.getClientRequestId());
-            RightHandRuntimeRun existing = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                    .eq(RightHandRuntimeRun::getUserId, userId)
-                    .eq(RightHandRuntimeRun::getMemberType, member.type())
-                    .eq(RightHandRuntimeRun::getMemberId, member.id())
-                    .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
-                    .last("limit 1 FOR UPDATE"));
+            RightHandRuntimeRun existing = runs
+                    .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                            .eq(RightHandRuntimeRun::getUserId, userId)
+                            .eq(RightHandRuntimeRun::getMemberType, member.type())
+                            .eq(RightHandRuntimeRun::getMemberId, member.id())
+                            .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
+                            .last("limit 1 FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (existing != null) {
                 if (!Objects.equals(existing.getTrialGrantId(), grantId))
                     throw new ServiceException(
@@ -632,23 +652,31 @@ public class GenericRuntimeService {
             try {
                 runs.insert(created);
             } catch (DuplicateKeyException error) {
-                RightHandRuntimeRun winner = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                        .eq(RightHandRuntimeRun::getUserId, userId)
-                        .eq(RightHandRuntimeRun::getMemberType, member.type())
-                        .eq(RightHandRuntimeRun::getMemberId, member.id())
-                        .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
-                        .last("limit 1 LOCK IN SHARE MODE"));
+                RightHandRuntimeRun winner = runs
+                        .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                                .eq(RightHandRuntimeRun::getUserId, userId)
+                                .eq(RightHandRuntimeRun::getMemberType, member.type())
+                                .eq(RightHandRuntimeRun::getMemberId, member.id())
+                                .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
+                                .last("limit 1 FOR SHARE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (winner == null) {
                     if (request.getCanvasNode() != null) {
-                        RightHandRuntimeRun occupant = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                                .select(RightHandRuntimeRun::getId, RightHandRuntimeRun::getUserId)
-                                .eq(RightHandRuntimeRun::getWorkspaceId, request.getWorkspaceId())
-                                .eq(
-                                        RightHandRuntimeRun::getNodeObjectId,
-                                        request.getCanvasNode().getObjectId())
-                                .in(RightHandRuntimeRun::getStatus, "CREATED", "RUNNING", "WAITING_INPUT")
-                                .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
-                                .last("limit 1 LOCK IN SHARE MODE"));
+                        RightHandRuntimeRun occupant = runs
+                                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                                        .select(RightHandRuntimeRun::getId, RightHandRuntimeRun::getUserId)
+                                        .eq(RightHandRuntimeRun::getWorkspaceId, request.getWorkspaceId())
+                                        .eq(
+                                                RightHandRuntimeRun::getNodeObjectId,
+                                                request.getCanvasNode().getObjectId())
+                                        .in(RightHandRuntimeRun::getStatus, "CREATED", "RUNNING", "WAITING_INPUT")
+                                        .eq(RightHandRuntimeRun::getDelFlag, NORMAL)
+                                        .last("limit 1 FOR SHARE"))
+                                .stream()
+                                .findFirst()
+                                .orElse(null);
                         if (occupant != null) {
                             ApiErrorDetails detail = new ApiErrorDetails();
                             detail.setErrorCode("RUNTIME_NODE_OCCUPIED");
@@ -729,9 +757,13 @@ public class GenericRuntimeService {
         requireContentAccess(run, userId, true);
         String digest = SecureUtil.sha256(request.getAnswer());
         transactions.executeWithoutResult(status -> {
-            RightHandRuntimeRun locked = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                    .eq(RightHandRuntimeRun::getId, run.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRun locked = runs
+                    .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                            .eq(RightHandRuntimeRun::getId, run.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (locked.getClarificationKey() != null) {
                 if (!Objects.equals(locked.getClarificationKey(), request.getResponseKey())
                         || !Objects.equals(locked.getClarificationDigest(), digest))
@@ -1163,9 +1195,13 @@ public class GenericRuntimeService {
         step.setUpdateBy(run.getCreateBy());
         step.setUpdateTime(new Date());
         transactions.executeWithoutResult(status -> {
-            RightHandRuntimeRun latest = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                    .eq(RightHandRuntimeRun::getId, run.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRun latest = runs
+                    .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                            .eq(RightHandRuntimeRun::getId, run.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (latest == null || TERMINAL.contains(latest.getStatus()))
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.37"));
@@ -1374,12 +1410,20 @@ public class GenericRuntimeService {
                 && JSON.parseObject(run.getRequestJson()).containsKey("skillTextContract");
         String next = checkResult ? "RUNNING" : mediaStatus;
         transactions.executeWithoutResult(status -> {
-            RightHandRuntimeRun current = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                    .eq(RightHandRuntimeRun::getId, run.getId())
-                    .last("FOR UPDATE"));
-            RightHandRuntimeRunStep locked = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                    .eq(RightHandRuntimeRunStep::getId, step.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRun current = runs
+                    .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                            .eq(RightHandRuntimeRun::getId, run.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
+            RightHandRuntimeRunStep locked = steps
+                    .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                            .eq(RightHandRuntimeRunStep::getId, step.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (current == null
                     || TERMINAL.contains(current.getStatus())
                     || locked == null
@@ -1389,9 +1433,13 @@ public class GenericRuntimeService {
             if (locked.getMediaTaskId() != null && !Objects.equals(locked.getMediaTaskId(), taskId))
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.45"));
-            RightHandMediaTask durable = mediaTasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                    .eq(RightHandMediaTask::getId, taskId)
-                    .last("FOR UPDATE"));
+            RightHandMediaTask durable = mediaTasks
+                    .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                            .eq(RightHandMediaTask::getId, taskId)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             requireTaskIdentity(current, locked, durable);
             if (TERMINAL.contains(next) && !Objects.equals(next, taskStatus(durable.getStatus())))
                 throw new ServiceException(
@@ -1445,9 +1493,13 @@ public class GenericRuntimeService {
 
     private boolean markSubmissionStarted(RightHandRuntimeRunStep step) {
         Boolean first = transactions.execute(status -> {
-            RightHandRuntimeRunStep locked = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                    .eq(RightHandRuntimeRunStep::getId, step.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRunStep locked = steps
+                    .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                            .eq(RightHandRuntimeRunStep::getId, step.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (locked == null || TERMINAL.contains(locked.getStatus()))
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.47"));
@@ -1470,22 +1522,34 @@ public class GenericRuntimeService {
     }
 
     private SubmissionEvidence lockSubmissionEvidence(Long runId) {
-        RightHandRuntimeRun current = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                .eq(RightHandRuntimeRun::getId, runId)
-                .last("FOR UPDATE"));
+        RightHandRuntimeRun current = runs
+                .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                        .eq(RightHandRuntimeRun::getId, runId)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (current == null)
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.generic_runtime_service.32"));
-        RightHandRuntimeRunStep step = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
-                .eq(RightHandRuntimeRunStep::getRunId, runId)
-                .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
-                .orderByDesc(RightHandRuntimeRunStep::getStepIndex)
-                .last("LIMIT 1 FOR UPDATE"));
+        RightHandRuntimeRunStep step = steps
+                .selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
+                        .eq(RightHandRuntimeRunStep::getRunId, runId)
+                        .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
+                        .orderByDesc(RightHandRuntimeRunStep::getStepIndex)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         RightHandMediaTask task = null;
         if (step != null && step.getMediaTaskId() != null) {
-            task = mediaTasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                    .eq(RightHandMediaTask::getId, step.getMediaTaskId())
-                    .last("FOR UPDATE"));
+            task = mediaTasks
+                    .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                            .eq(RightHandMediaTask::getId, step.getMediaTaskId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (task == null)
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.49"), 409);
@@ -1912,9 +1976,13 @@ public class GenericRuntimeService {
 
     private void finish(RightHandRuntimeRun run, String output) {
         transactions.executeWithoutResult(status -> {
-            RightHandRuntimeRun locked = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
-                    .eq(RightHandRuntimeRun::getId, run.getId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeRun locked = runs
+                    .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
+                            .eq(RightHandRuntimeRun::getId, run.getId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (locked == null || TERMINAL.contains(locked.getStatus())) return;
             JSONObject result = JSON.parseObject(output);
             if ("TEXT".equals(locked.getOutputKind())) {
@@ -2174,12 +2242,16 @@ public class GenericRuntimeService {
                 RightHandRuntimeRunStep coordinate = new RightHandRuntimeRunStep();
                 coordinate.setStepIndex(item.getStepIndex());
                 coordinate.setAttemptNo(attempt);
-                RightHandMediaTask receipt = mediaTasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
-                        .eq(RightHandMediaTask::getUserId, run.getUserId())
-                        .eq(RightHandMediaTask::getBizTaskType, RUNTIME_BIZ_TASK_TYPE)
-                        .eq(RightHandMediaTask::getBizTaskId, runId)
-                        .eq(RightHandMediaTask::getIdempotencyKey, runtimeCallId(run, coordinate))
-                        .last("LIMIT 1"));
+                RightHandMediaTask receipt = mediaTasks
+                        .selectList(Wrappers.<RightHandMediaTask>lambdaQuery()
+                                .eq(RightHandMediaTask::getUserId, run.getUserId())
+                                .eq(RightHandMediaTask::getBizTaskType, RUNTIME_BIZ_TASK_TYPE)
+                                .eq(RightHandMediaTask::getBizTaskId, runId)
+                                .eq(RightHandMediaTask::getIdempotencyKey, runtimeCallId(run, coordinate))
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (receipt == null) continue;
                 attempts.add(JSONObject.of(
                         "attempt",
@@ -2298,21 +2370,29 @@ public class GenericRuntimeService {
             if (SkillRuntimeCapabilities.SCREENPLAY.equals(code))
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.60"));
-            RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                    .select(RightHandSkill::getId)
-                    .eq(RightHandSkill::getSkillCode, code)
-                    .last("limit 1"));
+            RightHandSkill skill = skills
+                    .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                            .select(RightHandSkill::getId)
+                            .eq(RightHandSkill::getSkillCode, code)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (skill == null)
                 throw new ServiceException(
                         Messages.get("error.application_core.runtime.service.generic_runtime_service.9"));
             return skill.getId();
         }
         if ("AGENT".equals(type)) {
-            RightHandRuntimeAgent agent = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                    .select(RightHandRuntimeAgent::getId)
-                    .eq(RightHandRuntimeAgent::getAgentCode, code)
-                    .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
-                    .last("limit 1"));
+            RightHandRuntimeAgent agent = agents
+                    .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                            .select(RightHandRuntimeAgent::getId)
+                            .eq(RightHandRuntimeAgent::getAgentCode, code)
+                            .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (agent == null)
                 throw new ServiceException(Messages.get(
                         "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
@@ -2323,10 +2403,14 @@ public class GenericRuntimeService {
 
     private Member resolve(String type, String code, Long userId) {
         if ("SKILL".equals(type)) {
-            RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                    .eq(RightHandSkill::getSkillCode, code)
-                    .eq(RightHandSkill::getDelFlag, NORMAL)
-                    .last("limit 1"));
+            RightHandSkill skill = skills
+                    .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                            .eq(RightHandSkill::getSkillCode, code)
+                            .eq(RightHandSkill::getDelFlag, NORMAL)
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (skill == null
                     || !NORMAL.equals(skill.getStatus())
                     || !"ENTRYPOINT".equals(skill.getInvocationScope())
@@ -2383,11 +2467,15 @@ public class GenericRuntimeService {
         if (!"AGENT".equals(type))
             throw new ServiceException(
                     Messages.get("error.application_core.runtime.service.generic_runtime_service.13"));
-        RightHandRuntimeAgent agent = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                .eq(RightHandRuntimeAgent::getAgentCode, code)
-                .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
-                .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandRuntimeAgent agent = agents
+                .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                        .eq(RightHandRuntimeAgent::getAgentCode, code)
+                        .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
+                        .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (agent == null
                 || !NORMAL.equals(agent.getStatus())
                 || !("PUBLIC".equals(agent.getVisibility()) || Objects.equals(agent.getOwnerUserId(), userId)))

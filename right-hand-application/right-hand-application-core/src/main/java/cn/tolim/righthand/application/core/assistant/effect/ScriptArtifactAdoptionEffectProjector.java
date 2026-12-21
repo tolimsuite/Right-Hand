@@ -54,11 +54,15 @@ public class ScriptArtifactAdoptionEffectProjector implements AssistantArtifactA
                 || !Objects.equals("script:" + scriptId + ":v" + comicVersion + ":" + contentHash, targetRevision))
             invalid();
 
-        RightHandComicScript persisted = scripts.selectOne(new LambdaQueryWrapper<RightHandComicScript>()
-                .eq(RightHandComicScript::getId, Long.valueOf(scriptId))
-                .eq(RightHandComicScript::getUserId, effect.userId())
-                .eq(RightHandComicScript::getDelFlag, "0")
-                .last("LIMIT 1"));
+        RightHandComicScript persisted = scripts
+                .selectList(new LambdaQueryWrapper<RightHandComicScript>()
+                        .eq(RightHandComicScript::getId, Long.valueOf(scriptId))
+                        .eq(RightHandComicScript::getUserId, effect.userId())
+                        .eq(RightHandComicScript::getDelFlag, "0")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (persisted == null
                 || !Objects.equals(String.valueOf(persisted.getProjectId()), projectId)
                 || !Objects.equals(String.valueOf(persisted.getEpisodeId()), episodeId)
