@@ -219,11 +219,15 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     }
 
     private RightHandComicProject selectUserProjectByIdForUpdate(Long id, Long userId) {
-        return rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                .eq(RightHandComicProject::getId, id)
-                .eq(RightHandComicProject::getUserId, userId)
-                .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                .last("FOR UPDATE"));
+        return rightHandComicProjectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                        .eq(RightHandComicProject::getId, id)
+                        .eq(RightHandComicProject::getUserId, userId)
+                        .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void validateEnumFields(
@@ -638,13 +642,15 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
     }
 
     private void assertStyleSwitchAllowed(Long projectId) {
-        boolean hasAsset = rolePropSceneService.getOne(
-                        Wrappers.<RightHandRolePropScene>lambdaQuery()
+        boolean hasAsset = rolePropSceneService
+                        .list(Wrappers.<RightHandRolePropScene>lambdaQuery()
                                 .select(RightHandRolePropScene::getId)
                                 .eq(RightHandRolePropScene::getProjectId, projectId)
                                 .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
-                                .last("LIMIT 1"),
-                        false)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 != null;
         if (hasAsset) {
             log.info(Messages.get(
@@ -652,15 +658,17 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
             throw new ServiceException(
                     Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.12"));
         }
-        boolean hasActiveTask = extractTaskService.getOne(
-                        Wrappers.<RightHandExtractTask>lambdaQuery()
+        boolean hasActiveTask = extractTaskService
+                        .list(Wrappers.<RightHandExtractTask>lambdaQuery()
                                 .select(RightHandExtractTask::getId)
                                 .eq(RightHandExtractTask::getProjectId, projectId)
                                 .eq(RightHandExtractTask::getTaskType, TASK_TYPE_ASSET_EXTRACT)
                                 .in(RightHandExtractTask::getStatus, ACTIVE_EXTRACT_STATUSES)
                                 .eq(RightHandExtractTask::getDelFlag, DEL_FLAG_NORMAL)
-                                .last("LIMIT 1"),
-                        false)
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null)
                 != null;
         if (hasActiveTask) {
             log.info(Messages.get(
@@ -925,8 +933,8 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
         if (!Objects.equals(ProjectTypeEnum.MOVIE.getValue(), project.getProjectType())) {
             return false;
         }
-        RightHandEpisodeEditor editor =
-                rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor editor = rightHandEpisodeEditorService
+                .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .select(
                                 RightHandEpisodeEditor::getId,
                                 RightHandEpisodeEditor::getPendingVideoUrl,
@@ -936,7 +944,10 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
                         .eq(RightHandEpisodeEditor::getEpisodeId, MOVIE_EPISODE_ID)
                         .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByDesc(RightHandEpisodeEditor::getId)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         return Objects.nonNull(editor)
                 && StringUtils.isNotEmpty(editor.getPendingVideoUrl())
                 && !(StrUtil.isNotBlank(editor.getFinalVideoFingerprint())
@@ -945,13 +956,16 @@ public class UserProjectBusinessServiceImpl implements IUserProjectBusinessServi
 
     private void checkProjectSubmitContent(RightHandComicProject project) {
         if (Objects.equals(ProjectTypeEnum.MOVIE.getValue(), project.getProjectType())) {
-            RightHandEpisodeEditor editor =
-                    rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+            RightHandEpisodeEditor editor = rightHandEpisodeEditorService
+                    .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                             .eq(RightHandEpisodeEditor::getProjectId, project.getId())
                             .eq(RightHandEpisodeEditor::getEpisodeId, MOVIE_EPISODE_ID)
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByDesc(RightHandEpisodeEditor::getId)
-                            .last("LIMIT 1"));
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(editor)
                     && Objects.equals(editor.getExportStatus(), ComposeConstants.EXPORT_STATUS_COMPOSING)) {
                 log.info(Messages.get(

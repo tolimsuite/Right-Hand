@@ -165,8 +165,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                 .eq(RightHandSeoSubmission::getProvider, PROVIDER_BAIDU)
                 .eq(RightHandSeoSubmission::getChannel, CHANNEL_API)
                 .eq(RightHandSeoSubmission::getDelFlag, NORMAL)
-                .orderByDesc(RightHandSeoSubmission::getLastAttemptTime)
-                .last("LIMIT 1"));
+                .orderByDesc(RightHandSeoSubmission::getLastAttemptTime));
         if (latest != null) {
             result.setLastSubmitTime(latest.getLastAttemptTime());
             result.setProviderRemain(latest.getProviderRemain());
@@ -247,14 +246,12 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                             RightHandSeoPage::getSourceType,
                             request.getSourceType().trim().toUpperCase(Locale.ROOT))
                     .eq(RightHandSeoPage::getSourceId, request.getSourceId().trim())
-                    .eq(RightHandSeoPage::getDelFlag, NORMAL)
-                    .last("LIMIT 1"));
+                    .eq(RightHandSeoPage::getDelFlag, NORMAL));
         }
         if (existing == null) {
             existing = pageMapper.selectOne(new LambdaQueryWrapper<RightHandSeoPage>()
                     .eq(RightHandSeoPage::getPagePath, pagePath)
-                    .eq(RightHandSeoPage::getDelFlag, NORMAL)
-                    .last("LIMIT 1"));
+                    .eq(RightHandSeoPage::getDelFlag, NORMAL));
         }
         Date now = new Date();
         RightHandSeoPage entity = existing == null ? new RightHandSeoPage() : existing;
@@ -459,8 +456,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
         RightHandSeoPage page = pageMapper.selectOne(new LambdaQueryWrapper<RightHandSeoPage>()
                 .eq(RightHandSeoPage::getPagePath, path)
                 .eq(RightHandSeoPage::getStatus, ENABLED)
-                .eq(RightHandSeoPage::getDelFlag, NORMAL)
-                .last("LIMIT 1"));
+                .eq(RightHandSeoPage::getDelFlag, NORMAL));
         if (page == null) {
             return null;
         }
@@ -995,8 +991,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                 .eq(RightHandSeoSubmission::getPageId, pageId)
                 .eq(RightHandSeoSubmission::getProvider, PROVIDER_BAIDU)
                 .eq(RightHandSeoSubmission::getChannel, channel)
-                .eq(RightHandSeoSubmission::getDelFlag, NORMAL)
-                .last("LIMIT 1"));
+                .eq(RightHandSeoSubmission::getDelFlag, NORMAL));
         if (existing != null) {
             return existing;
         }
@@ -1020,8 +1015,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                     .eq(RightHandSeoSubmission::getPageId, pageId)
                     .eq(RightHandSeoSubmission::getProvider, PROVIDER_BAIDU)
                     .eq(RightHandSeoSubmission::getChannel, channel)
-                    .eq(RightHandSeoSubmission::getDelFlag, NORMAL)
-                    .last("LIMIT 1"));
+                    .eq(RightHandSeoSubmission::getDelFlag, NORMAL));
         }
     }
 

@@ -40,11 +40,15 @@ public class DiagnosticSettings {
     }
 
     private void lockAdmission() {
-        RightHandConfig lock = mapper.selectOne(Wrappers.<RightHandConfig>query()
-                .select("id")
-                .eq("category", CATEGORY)
-                .eq("config_name", "queue_lock")
-                .last("FOR UPDATE"));
+        RightHandConfig lock = mapper
+                .selectList(Wrappers.<RightHandConfig>query()
+                        .select("id")
+                        .eq("category", CATEGORY)
+                        .eq("config_name", "queue_lock")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (lock == null)
             throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_repository.1"));
     }

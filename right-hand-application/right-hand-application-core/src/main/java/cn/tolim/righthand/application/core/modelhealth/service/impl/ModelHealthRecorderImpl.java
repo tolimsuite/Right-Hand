@@ -119,20 +119,24 @@ public class ModelHealthRecorderImpl implements ModelHealthRecorder {
         }
         String providerCode = "";
         try {
-            RightHandAiModel model = rightHandAiModelService.getOne(
-                    Wrappers.<RightHandAiModel>lambdaQuery()
+            RightHandAiModel model = rightHandAiModelService
+                    .list(Wrappers.<RightHandAiModel>lambdaQuery()
                             .select(RightHandAiModel::getId, RightHandAiModel::getProviderId)
                             .eq(RightHandAiModel::getModelCode, modelCode)
                             .eq(RightHandAiModel::getDelFlag, "0")
-                            .last("LIMIT 1"),
-                    false);
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(model) && Objects.nonNull(model.getProviderId())) {
-                RightHandAiProvider provider = rightHandAiProviderService.getOne(
-                        Wrappers.<RightHandAiProvider>lambdaQuery()
+                RightHandAiProvider provider = rightHandAiProviderService
+                        .list(Wrappers.<RightHandAiProvider>lambdaQuery()
                                 .select(RightHandAiProvider::getId, RightHandAiProvider::getProviderCode)
                                 .eq(RightHandAiProvider::getId, model.getProviderId())
-                                .last("LIMIT 1"),
-                        false);
+                                .last("LIMIT 1"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
                 if (Objects.nonNull(provider)) {
                     providerCode = StrUtil.nullToEmpty(provider.getProviderCode());
                 }

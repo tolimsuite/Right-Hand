@@ -263,24 +263,28 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                 .eq(RightHandComicScript::getDelFlag, "0"));
 
         if (script == null) {
-            script = rightHandComicScriptService.getOne(Wrappers.<RightHandComicScript>lambdaQuery()
-                    .select(
-                            RightHandComicScript::getId,
-                            RightHandComicScript::getProjectId,
-                            RightHandComicScript::getEpisodeId,
-                            RightHandComicScript::getOriginalText,
-                            RightHandComicScript::getIsExtracted,
-                            RightHandComicScript::getComicVersion,
-                            RightHandComicScript::getStatus,
-                            RightHandComicScript::getCreateTime,
-                            RightHandComicScript::getUpdateTime)
-                    .eq(RightHandComicScript::getProjectId, projectId)
-                    .eq(RightHandComicScript::getEpisodeId, episodeId)
-                    .eq(RightHandComicScript::getUserId, userId)
-                    .eq(RightHandComicScript::getStatus, ScriptStatusEnum.DRAFT.getValue())
-                    .eq(RightHandComicScript::getDelFlag, "0")
-                    .orderByDesc(RightHandComicScript::getComicVersion)
-                    .last("LIMIT 1"));
+            script = rightHandComicScriptService
+                    .list(Wrappers.<RightHandComicScript>lambdaQuery()
+                            .select(
+                                    RightHandComicScript::getId,
+                                    RightHandComicScript::getProjectId,
+                                    RightHandComicScript::getEpisodeId,
+                                    RightHandComicScript::getOriginalText,
+                                    RightHandComicScript::getIsExtracted,
+                                    RightHandComicScript::getComicVersion,
+                                    RightHandComicScript::getStatus,
+                                    RightHandComicScript::getCreateTime,
+                                    RightHandComicScript::getUpdateTime)
+                            .eq(RightHandComicScript::getProjectId, projectId)
+                            .eq(RightHandComicScript::getEpisodeId, episodeId)
+                            .eq(RightHandComicScript::getUserId, userId)
+                            .eq(RightHandComicScript::getStatus, ScriptStatusEnum.DRAFT.getValue())
+                            .eq(RightHandComicScript::getDelFlag, "0")
+                            .orderByDesc(RightHandComicScript::getComicVersion)
+                            .last("LIMIT 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
         }
 
         return script;
@@ -479,15 +483,19 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         RightHandComicScript snapshot = getAndCheckScript(id, userId);
         getAndCheckProject(snapshot.getProjectId(), userId, true);
 
-        RightHandComicScript script = rightHandComicScriptService.getOne(Wrappers.<RightHandComicScript>lambdaQuery()
-                .select(
-                        RightHandComicScript::getId,
-                        RightHandComicScript::getProjectId,
-                        RightHandComicScript::getStatus)
-                .eq(RightHandComicScript::getId, id)
-                .eq(RightHandComicScript::getUserId, userId)
-                .eq(RightHandComicScript::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        RightHandComicScript script = rightHandComicScriptService
+                .list(Wrappers.<RightHandComicScript>lambdaQuery()
+                        .select(
+                                RightHandComicScript::getId,
+                                RightHandComicScript::getProjectId,
+                                RightHandComicScript::getStatus)
+                        .eq(RightHandComicScript::getId, id)
+                        .eq(RightHandComicScript::getUserId, userId)
+                        .eq(RightHandComicScript::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(script)) {
             log.info(Messages.get(
                     "log.application_core.script.service.impl.user_script_business_service_impl.10", id, userId));

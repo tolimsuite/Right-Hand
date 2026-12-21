@@ -64,12 +64,16 @@ public class LocalStorageRootService {
     }
 
     private void put(String key, String value, String actor) {
-        RightHandConfig row = mapper.selectOne(new LambdaQueryWrapper<RightHandConfig>()
-                .eq(RightHandConfig::getCategory, "local_storage")
-                .eq(RightHandConfig::getConfigName, key)
-                .eq(RightHandConfig::getDelFlag, "0")
-                .orderByDesc(RightHandConfig::getId)
-                .last("LIMIT 1"));
+        RightHandConfig row = mapper
+                .selectList(new LambdaQueryWrapper<RightHandConfig>()
+                        .eq(RightHandConfig::getCategory, "local_storage")
+                        .eq(RightHandConfig::getConfigName, key)
+                        .eq(RightHandConfig::getDelFlag, "0")
+                        .orderByDesc(RightHandConfig::getId)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         boolean insert = row == null;
         if (insert) {
             row = new RightHandConfig();

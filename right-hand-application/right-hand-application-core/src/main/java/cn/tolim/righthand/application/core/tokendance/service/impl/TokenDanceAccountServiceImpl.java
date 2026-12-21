@@ -348,9 +348,13 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         if (StrUtil.isBlank(authorizationRef) || authorizationRef.length() > 64) {
             return null;
         }
-        return authorizationMapper.selectOne(Wrappers.<TokenDanceOAuthAuthorization>lambdaQuery()
-                .eq(TokenDanceOAuthAuthorization::getAuthorizationRef, authorizationRef.trim())
-                .last("limit 1"));
+        return authorizationMapper
+                .selectList(Wrappers.<TokenDanceOAuthAuthorization>lambdaQuery()
+                        .eq(TokenDanceOAuthAuthorization::getAuthorizationRef, authorizationRef.trim())
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private TokenDanceAccountModels.AuthorizationView authorizationView(TokenDanceOAuthAuthorization authorization) {

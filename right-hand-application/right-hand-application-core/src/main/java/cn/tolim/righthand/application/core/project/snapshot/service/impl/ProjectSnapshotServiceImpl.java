@@ -199,11 +199,14 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.3"));
         }
         String contentHash = sha256(snapshotJson);
-        RightHandProjectPublishSnapshot previous =
-                snapshotMapper.selectOne(Wrappers.<RightHandProjectPublishSnapshot>lambdaQuery()
+        RightHandProjectPublishSnapshot previous = snapshotMapper
+                .selectList(Wrappers.<RightHandProjectPublishSnapshot>lambdaQuery()
                         .eq(RightHandProjectPublishSnapshot::getProjectId, projectId)
                         .orderByDesc(RightHandProjectPublishSnapshot::getRevisionNo)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
 
         RightHandProjectPublishSnapshot snapshot = new RightHandProjectPublishSnapshot();
         snapshot.setProjectId(projectId);
@@ -250,7 +253,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
     @Override
     @Transactional(readOnly = true)
     public ProjectSnapshotPreviewVO preview(Long projectId) {
-        RightHandComicProject project = requirePublicProject(projectId, false, "LOCK IN SHARE MODE");
+        RightHandComicProject project = requirePublicProject(projectId, false, "FOR SHARE");
         RightHandProjectPublishSnapshot snapshot = requireCurrentSnapshot(project);
         ProjectSnapshotDocument document = parseDocument(snapshot);
         return buildPreview(project, snapshot, document);
@@ -386,10 +389,14 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 });
                 unlockAfterCompletion = true;
             }
-            RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                    .eq(RightHandComicProject::getId, request.getId())
-                    .eq(RightHandComicProject::getDelFlag, NORMAL)
-                    .last("FOR UPDATE"));
+            RightHandComicProject project = projectService
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                            .eq(RightHandComicProject::getId, request.getId())
+                            .eq(RightHandComicProject::getDelFlag, NORMAL)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (project == null) {
                 throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
             }
@@ -939,7 +946,9 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
         if (StrUtil.isNotBlank(lockClause)) {
             wrapper.last(lockClause);
         }
-        RightHandComicProject project = projectService.getOne(wrapper);
+        // list(wrapper) keeps the caller lock clause without getOne selecting via RowBounds and appending LIMIT.
+        RightHandComicProject project =
+                projectService.list(wrapper).stream().findFirst().orElse(null);
         if (project == null) {
             log.info(Messages.get(
                     "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.18", projectId));

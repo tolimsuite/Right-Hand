@@ -15,14 +15,18 @@ public class DirectorPermissionGuard {
 
     public void require(Long projectId, Long workspaceId, Long userId, boolean write) {
         if (write && TransactionSynchronizationManager.isActualTransactionActive()) {
-            RightHandComicProject project = projects.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
-                    .select(
-                            RightHandComicProject::getId,
-                            RightHandComicProject::getUserId,
-                            RightHandComicProject::getDelFlag,
-                            RightHandComicProject::getIsPublic)
-                    .eq(RightHandComicProject::getId, projectId)
-                    .last("FOR UPDATE"));
+            RightHandComicProject project = projects
+                    .list(Wrappers.<RightHandComicProject>lambdaQuery()
+                            .select(
+                                    RightHandComicProject::getId,
+                                    RightHandComicProject::getUserId,
+                                    RightHandComicProject::getDelFlag,
+                                    RightHandComicProject::getIsPublic)
+                            .eq(RightHandComicProject::getId, projectId)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (project == null || !"0".equals(project.getDelFlag())) throw DirectorException.denied();
         }
         scopes.require(projectId, workspaceId, userId, write);

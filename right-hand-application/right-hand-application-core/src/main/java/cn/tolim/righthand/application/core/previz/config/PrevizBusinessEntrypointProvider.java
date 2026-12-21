@@ -51,9 +51,13 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
 
     public void activate(String scene, List<Selection> selections, String actor) {
         String module = scene.toUpperCase(Locale.ROOT);
-        var current = modules.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
-                .eq(RightHandRuntimeModuleAgentBinding::getModuleCode, module)
-                .last("LIMIT 1 FOR UPDATE"));
+        var current = modules
+                .selectList(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
+                        .eq(RightHandRuntimeModuleAgentBinding::getModuleCode, module)
+                        .last("LIMIT 1 FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (selections.isEmpty()) {
             if (current != null && "ACTIVE".equals(current.getStatus())) {
                 current.setStatus("INACTIVE");

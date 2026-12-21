@@ -148,14 +148,18 @@ public class DiagnosticRepository {
     }
 
     public Map<String, Object> reservationInfo(String id) {
-        RightHandDiagnosticEvent row = events.selectOne(Wrappers.<RightHandDiagnosticEvent>lambdaQuery()
-                .select(
-                        RightHandDiagnosticEvent::getEventId,
-                        RightHandDiagnosticEvent::getRequestId,
-                        RightHandDiagnosticEvent::getReportId)
-                .eq(RightHandDiagnosticEvent::getEventId, id)
-                .gt(RightHandDiagnosticEvent::getCreateTime, cutoff())
-                .last("FOR UPDATE"));
+        RightHandDiagnosticEvent row = events
+                .selectList(Wrappers.<RightHandDiagnosticEvent>lambdaQuery()
+                        .select(
+                                RightHandDiagnosticEvent::getEventId,
+                                RightHandDiagnosticEvent::getRequestId,
+                                RightHandDiagnosticEvent::getReportId)
+                        .eq(RightHandDiagnosticEvent::getEventId, id)
+                        .gt(RightHandDiagnosticEvent::getCreateTime, cutoff())
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (row == null) return null;
         Map<String, Object> result = new HashMap<>();
         result.put("eventId", row.getEventId());
@@ -202,11 +206,15 @@ public class DiagnosticRepository {
     }
 
     public void lockAdmission() {
-        RightHandConfig lock = configs.selectOne(Wrappers.<RightHandConfig>lambdaQuery()
-                .select(RightHandConfig::getId)
-                .eq(RightHandConfig::getCategory, DiagnosticSettings.CATEGORY)
-                .eq(RightHandConfig::getConfigName, "queue_lock")
-                .last("FOR UPDATE"));
+        RightHandConfig lock = configs
+                .selectList(Wrappers.<RightHandConfig>lambdaQuery()
+                        .select(RightHandConfig::getId)
+                        .eq(RightHandConfig::getCategory, DiagnosticSettings.CATEGORY)
+                        .eq(RightHandConfig::getConfigName, "queue_lock")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (lock == null)
             throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_repository.1"));
     }
@@ -347,11 +355,15 @@ public class DiagnosticRepository {
 
     public void browser(String eventId, String requestId, String time, Object data) {
         Long user = SecurityUtils.getUserId();
-        RightHandDiagnosticEvent existing = events.selectOne(Wrappers.<RightHandDiagnosticEvent>lambdaQuery()
-                .eq(RightHandDiagnosticEvent::getRequestId, requestId)
-                .eq(RightHandDiagnosticEvent::getUserId, user)
-                .eq(RightHandDiagnosticEvent::getSource, "server")
-                .last("LIMIT 1"));
+        RightHandDiagnosticEvent existing = events
+                .selectList(Wrappers.<RightHandDiagnosticEvent>lambdaQuery()
+                        .eq(RightHandDiagnosticEvent::getRequestId, requestId)
+                        .eq(RightHandDiagnosticEvent::getUserId, user)
+                        .eq(RightHandDiagnosticEvent::getSource, "server")
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (existing == null) {
             insert(
                     eventId,

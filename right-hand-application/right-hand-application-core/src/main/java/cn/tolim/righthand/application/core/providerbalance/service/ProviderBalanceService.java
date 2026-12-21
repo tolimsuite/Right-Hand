@@ -730,9 +730,13 @@ public class ProviderBalanceService {
         if (!getSettings().isEnabled() || StrUtil.isBlank(providerCode)) {
             return;
         }
-        RightHandAiProvider provider = providerService.getOne(Wrappers.<RightHandAiProvider>lambdaQuery()
-                .eq(RightHandAiProvider::getProviderCode, providerCode)
-                .last("limit 1"));
+        RightHandAiProvider provider = providerService
+                .list(Wrappers.<RightHandAiProvider>lambdaQuery()
+                        .eq(RightHandAiProvider::getProviderCode, providerCode)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (provider == null) {
             return;
         }
@@ -1485,19 +1489,27 @@ public class ProviderBalanceService {
     }
 
     private ProviderBalanceIncident currentIncident(Long providerId) {
-        return incidentMapper.selectOne(Wrappers.<ProviderBalanceIncident>lambdaQuery()
-                .eq(ProviderBalanceIncident::getProviderId, providerId)
-                .in(ProviderBalanceIncident::getStatus, "OPEN", "ACKED")
-                .orderByDesc(ProviderBalanceIncident::getId)
-                .last("limit 1"));
+        return incidentMapper
+                .selectList(Wrappers.<ProviderBalanceIncident>lambdaQuery()
+                        .eq(ProviderBalanceIncident::getProviderId, providerId)
+                        .in(ProviderBalanceIncident::getStatus, "OPEN", "ACKED")
+                        .orderByDesc(ProviderBalanceIncident::getId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private ProviderBalanceIncident currentIncidentForUpdate(Long providerId) {
-        return incidentMapper.selectOne(Wrappers.<ProviderBalanceIncident>lambdaQuery()
-                .eq(ProviderBalanceIncident::getProviderId, providerId)
-                .in(ProviderBalanceIncident::getStatus, "OPEN", "ACKED")
-                .orderByDesc(ProviderBalanceIncident::getId)
-                .last("limit 1 for update"));
+        return incidentMapper
+                .selectList(Wrappers.<ProviderBalanceIncident>lambdaQuery()
+                        .eq(ProviderBalanceIncident::getProviderId, providerId)
+                        .in(ProviderBalanceIncident::getStatus, "OPEN", "ACKED")
+                        .orderByDesc(ProviderBalanceIncident::getId)
+                        .last("limit 1 for update"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void closeIncidentForDisabledProvider(Long providerId, String username) {
@@ -1525,15 +1537,23 @@ public class ProviderBalanceService {
     }
 
     private ProviderBalanceConfig findConfig(Long providerId) {
-        return configMapper.selectOne(Wrappers.<ProviderBalanceConfig>lambdaQuery()
-                .eq(ProviderBalanceConfig::getProviderId, providerId)
-                .last("limit 1"));
+        return configMapper
+                .selectList(Wrappers.<ProviderBalanceConfig>lambdaQuery()
+                        .eq(ProviderBalanceConfig::getProviderId, providerId)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private ProviderBalanceConfig findConfigForUpdate(Long providerId) {
-        return configMapper.selectOne(Wrappers.<ProviderBalanceConfig>lambdaQuery()
-                .eq(ProviderBalanceConfig::getProviderId, providerId)
-                .last("limit 1 for update"));
+        return configMapper
+                .selectList(Wrappers.<ProviderBalanceConfig>lambdaQuery()
+                        .eq(ProviderBalanceConfig::getProviderId, providerId)
+                        .last("limit 1 for update"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private void persistCheckState(ProviderBalanceConfig config) {

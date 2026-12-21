@@ -273,7 +273,6 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         funcWrapper.eq(RightHandAiModelFuncConfig::getFuncCode, funcCode);
         funcWrapper.eq(RightHandAiModelFuncConfig::getStatus, STATUS_NORMAL);
         funcWrapper.eq(RightHandAiModelFuncConfig::getDelFlag, DEL_FLAG_NORMAL);
-        funcWrapper.last("limit 1");
         return aiModelFuncConfigService.getOne(funcWrapper, false);
     }
 
@@ -799,27 +798,33 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
     }
 
     private String resolveProjectCreationMode(Long projectId, Long episodeId, Long userId) {
-        RightHandComicProject project =
-                rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+        RightHandComicProject project = rightHandComicProjectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
                         .select(
                                 RightHandComicProject::getId,
                                 RightHandComicProject::getProjectType,
                                 RightHandComicProject::getDefaultCreationMode)
                         .eq(RightHandComicProject::getId, projectId)
                         .eq(RightHandComicProject::getUserId, userId)
-                        .last("limit 1"));
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             return "";
         }
         if (!Objects.equals(ProjectTypeEnum.MOVIE.getValue(), project.getProjectType()) && Objects.nonNull(episodeId)) {
-            RightHandComicEpisode episode =
-                    rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .select(RightHandComicEpisode::getId, RightHandComicEpisode::getCreationMode)
                             .eq(RightHandComicEpisode::getId, episodeId)
                             .eq(RightHandComicEpisode::getProjectId, projectId)
                             .eq(RightHandComicEpisode::getUserId, userId)
                             .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }

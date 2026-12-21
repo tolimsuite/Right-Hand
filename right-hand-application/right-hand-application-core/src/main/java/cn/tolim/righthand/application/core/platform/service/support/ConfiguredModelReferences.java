@@ -157,6 +157,7 @@ public class ConfiguredModelReferences implements ModelReferenceContributor {
     }
 
     public static <T> LambdaQueryWrapper<T> current(LambdaQueryWrapper<T> query) {
-        return TransactionSynchronizationManager.isActualTransactionActive() ? query.last("LOCK IN SHARE MODE") : query;
+        // PostgreSQL uses FOR SHARE; callers must not combine this with COUNT(*) aggregates.
+        return TransactionSynchronizationManager.isActualTransactionActive() ? query.last("FOR SHARE") : query;
     }
 }

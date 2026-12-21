@@ -250,13 +250,16 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
 
     private String resolveCreationMode(RightHandComicProject project, Long episodeId, Long userId) {
         if (!Objects.equals(PROJECT_TYPE_MOVIE, project.getProjectType()) && Objects.nonNull(episodeId)) {
-            RightHandComicEpisode episode =
-                    rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .eq(RightHandComicEpisode::getId, episodeId)
                             .eq(RightHandComicEpisode::getProjectId, project.getId())
                             .eq(RightHandComicEpisode::getUserId, userId)
                             .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }

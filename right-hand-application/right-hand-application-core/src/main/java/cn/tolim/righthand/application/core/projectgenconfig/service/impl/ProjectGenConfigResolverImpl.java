@@ -423,13 +423,16 @@ public class ProjectGenConfigResolverImpl implements IProjectGenConfigResolver {
             return "";
         }
         if (!Objects.equals(PROJECT_TYPE_MOVIE, project.getProjectType()) && Objects.nonNull(episodeId)) {
-            RightHandComicEpisode episode =
-                    rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
+            RightHandComicEpisode episode = rightHandComicEpisodeService
+                    .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
                             .eq(RightHandComicEpisode::getId, episodeId)
                             .eq(RightHandComicEpisode::getProjectId, project.getId())
                             .eq(RightHandComicEpisode::getUserId, userId)
                             .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"));
+                            .last("limit 1"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
@@ -445,12 +448,16 @@ public class ProjectGenConfigResolverImpl implements IProjectGenConfigResolver {
         if (Objects.isNull(projectId) || Objects.isNull(userId) || StrUtil.isBlank(sceneCode)) {
             return null;
         }
-        return projectGenConfigMapper.selectOne(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
-                .eq(RightHandProjectGenConfig::getProjectId, projectId)
-                .eq(RightHandProjectGenConfig::getUserId, userId)
-                .eq(RightHandProjectGenConfig::getSceneCode, sceneCode)
-                .eq(RightHandProjectGenConfig::getDelFlag, DEL_FLAG_NORMAL)
-                .last("limit 1"));
+        return projectGenConfigMapper
+                .selectList(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
+                        .eq(RightHandProjectGenConfig::getProjectId, projectId)
+                        .eq(RightHandProjectGenConfig::getUserId, userId)
+                        .eq(RightHandProjectGenConfig::getSceneCode, sceneCode)
+                        .eq(RightHandProjectGenConfig::getDelFlag, DEL_FLAG_NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     private CapabilityVO parseCapability(String capabilityJson) {

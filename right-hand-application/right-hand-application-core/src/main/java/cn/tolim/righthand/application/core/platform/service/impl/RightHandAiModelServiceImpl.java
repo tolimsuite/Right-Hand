@@ -100,8 +100,7 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         RightHandAiModel model = this.getOne(
                 Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getId, id)
-                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (Objects.nonNull(model)) {
             modelCapabilities.hydrate(model);
@@ -210,8 +209,7 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                                 RightHandAiModel::getConfigVersion,
                                 RightHandAiModel::getDedicatedConnectionEnabled,
                                 RightHandAiModel::getDedicatedConnectionRevision)
-                        .eq(RightHandAiModel::getId, rightHandAiModel.getId())
-                        .last("limit 1"),
+                        .eq(RightHandAiModel::getId, rightHandAiModel.getId()),
                 false);
         if (Objects.isNull(before)) {
             log.error(Messages.get(
@@ -433,8 +431,7 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                 Wrappers.<RightHandAiModel>lambdaQuery()
                         .select(RightHandAiModel::getId, RightHandAiModel::getModelCode)
                         .eq(RightHandAiModel::getModelCode, modelCode)
-                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         if (Objects.nonNull(exist) && !Objects.equals(exist.getId(), selfId)) {
             log.error(Messages.get(

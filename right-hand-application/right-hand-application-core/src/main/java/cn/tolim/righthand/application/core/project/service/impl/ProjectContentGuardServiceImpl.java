@@ -26,12 +26,15 @@ public class ProjectContentGuardServiceImpl implements IProjectContentGuardServi
         if (Objects.isNull(projectId)) {
             return;
         }
-        RightHandComicProject project =
-                rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+        RightHandComicProject project = rightHandComicProjectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
                         .select(RightHandComicProject::getId, RightHandComicProject::getIsPublic)
                         .eq(RightHandComicProject::getId, projectId)
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project)) {
             return;
         }

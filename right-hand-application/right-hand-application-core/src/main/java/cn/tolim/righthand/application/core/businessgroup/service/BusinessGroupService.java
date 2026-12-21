@@ -75,10 +75,14 @@ public class BusinessGroupService {
     }
 
     public RightHandBusinessGroup requireGroupCode(String groupCode) {
-        RightHandBusinessGroup group = groupMapper.selectOne(Wrappers.<RightHandBusinessGroup>lambdaQuery()
-                .eq(RightHandBusinessGroup::getGroupCode, groupCode)
-                .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
-                .last("limit 1"));
+        RightHandBusinessGroup group = groupMapper
+                .selectList(Wrappers.<RightHandBusinessGroup>lambdaQuery()
+                        .eq(RightHandBusinessGroup::getGroupCode, groupCode)
+                        .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
+                        .last("limit 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (group == null)
             throw new ServiceException(
                     Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
@@ -97,10 +101,14 @@ public class BusinessGroupService {
     public RightHandBusinessGroup save(BusinessGroupRequests.Save request, Long operatorId, String operator) {
         RightHandBusinessGroup existing = request.getId() == null
                 ? null
-                : groupMapper.selectOne(Wrappers.<RightHandBusinessGroup>lambdaQuery()
-                        .eq(RightHandBusinessGroup::getId, request.getId())
-                        .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
-                        .last("FOR UPDATE"));
+                : groupMapper
+                        .selectList(Wrappers.<RightHandBusinessGroup>lambdaQuery()
+                                .eq(RightHandBusinessGroup::getId, request.getId())
+                                .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
+                                .last("FOR UPDATE"))
+                        .stream()
+                        .findFirst()
+                        .orElse(null);
         if (request.getId() != null && existing == null)
             throw new ServiceException(
                     Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
@@ -159,10 +167,14 @@ public class BusinessGroupService {
 
     @Transactional(rollbackFor = Exception.class)
     public void remove(Long id, String operator) {
-        RightHandBusinessGroup group = groupMapper.selectOne(Wrappers.<RightHandBusinessGroup>lambdaQuery()
-                .eq(RightHandBusinessGroup::getId, id)
-                .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandBusinessGroup group = groupMapper
+                .selectList(Wrappers.<RightHandBusinessGroup>lambdaQuery()
+                        .eq(RightHandBusinessGroup::getId, id)
+                        .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (group == null)
             throw new ServiceException(
                     Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
@@ -334,17 +346,25 @@ public class BusinessGroupService {
 
     @Transactional(rollbackFor = Exception.class)
     public RightHandBusinessGroupMember saveMember(BusinessGroupRequests.MemberSave request, String operator) {
-        RightHandBusinessGroup writableGroup = groupMapper.selectOne(Wrappers.<RightHandBusinessGroup>lambdaQuery()
-                .eq(RightHandBusinessGroup::getId, request.getGroupId())
-                .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
-                .last("FOR UPDATE"));
+        RightHandBusinessGroup writableGroup = groupMapper
+                .selectList(Wrappers.<RightHandBusinessGroup>lambdaQuery()
+                        .eq(RightHandBusinessGroup::getId, request.getGroupId())
+                        .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (writableGroup == null)
             throw new ServiceException(
                     Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         if ("SKILL".equals(request.getMemberType())) {
-            RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
-                    .eq(RightHandSkill::getId, request.getMemberId())
-                    .last("FOR UPDATE"));
+            RightHandSkill skill = skillMapper
+                    .selectList(Wrappers.<RightHandSkill>lambdaQuery()
+                            .eq(RightHandSkill::getId, request.getMemberId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (skill == null || !NORMAL.equals(skill.getDelFlag()))
                 throw new ServiceException(
                         Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
@@ -358,21 +378,28 @@ public class BusinessGroupService {
                             version.getOutputSchemaJson());
             }
         } else {
-            RightHandRuntimeAgent agent = agentMapper.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
-                    .eq(RightHandRuntimeAgent::getId, request.getMemberId())
-                    .last("FOR UPDATE"));
+            RightHandRuntimeAgent agent = agentMapper
+                    .selectList(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
+                            .eq(RightHandRuntimeAgent::getId, request.getMemberId())
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (agent == null || !NORMAL.equals(agent.getDelFlag()))
                 throw new ServiceException(
                         Messages.get("error.application_core.businessgroup.service.business_group_service.9"));
             if (!LegacyRuntimeAgentRequests.LEGACY_PLAN.equals(agent.getAgentFamily()))
                 throw new ServiceException("AGENT_FAMILY_MISMATCH", 409);
         }
-        RightHandBusinessGroupMember member =
-                memberMapper.selectOne(Wrappers.<RightHandBusinessGroupMember>lambdaQuery()
+        RightHandBusinessGroupMember member = memberMapper
+                .selectList(Wrappers.<RightHandBusinessGroupMember>lambdaQuery()
                         .eq(RightHandBusinessGroupMember::getGroupId, request.getGroupId())
                         .eq(RightHandBusinessGroupMember::getMemberType, request.getMemberType())
                         .eq(RightHandBusinessGroupMember::getMemberId, request.getMemberId())
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (member == null) {
             member = new RightHandBusinessGroupMember();
             member.setGroupId(request.getGroupId());
@@ -397,13 +424,16 @@ public class BusinessGroupService {
 
     @Transactional(rollbackFor = Exception.class)
     public void removeMember(BusinessGroupRequests.MemberRemove request, String operator) {
-        RightHandBusinessGroupMember member =
-                memberMapper.selectOne(Wrappers.<RightHandBusinessGroupMember>lambdaQuery()
+        RightHandBusinessGroupMember member = memberMapper
+                .selectList(Wrappers.<RightHandBusinessGroupMember>lambdaQuery()
                         .eq(RightHandBusinessGroupMember::getGroupId, request.getGroupId())
                         .eq(RightHandBusinessGroupMember::getMemberType, request.getMemberType())
                         .eq(RightHandBusinessGroupMember::getMemberId, request.getMemberId())
                         .eq(RightHandBusinessGroupMember::getDelFlag, NORMAL)
-                        .last("FOR UPDATE"));
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (member == null) return;
         member.setDelFlag("1");
         member.setUpdateBy(operator);

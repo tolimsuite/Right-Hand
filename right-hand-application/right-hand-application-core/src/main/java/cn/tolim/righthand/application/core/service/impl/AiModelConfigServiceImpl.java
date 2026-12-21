@@ -79,8 +79,7 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
                 Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getModelCode, modelCode)
                         .eq(RightHandAiModel::getStatus, STATUS_NORMAL)
-                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
-                        .last("limit 1"),
+                        .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL),
                 false);
         return buildForCapability(model, userId, capabilityCode, null);
     }
@@ -92,8 +91,7 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
                         .eq(RightHandAiModel::getModelType, category)
                         .eq(RightHandAiModel::getStatus, STATUS_NORMAL)
                         .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
-                        .orderByDesc(RightHandAiModel::getPriority)
-                        .last("limit 1"),
+                        .orderByDesc(RightHandAiModel::getPriority),
                 false);
         return buildConfigVo(model);
     }
@@ -106,8 +104,7 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
                         .eq(RightHandAiModel::getStatus, STATUS_NORMAL)
                         .eq(RightHandAiModel::getDelFlag, DEL_FLAG_NORMAL)
                         .lt(RightHandAiModel::getPriority, currentPriority)
-                        .orderByDesc(RightHandAiModel::getPriority)
-                        .last("limit 1"),
+                        .orderByDesc(RightHandAiModel::getPriority),
                 false);
         return buildConfigVo(model);
     }
@@ -387,8 +384,7 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
                     Wrappers.<RightHandUserAiConfig>lambdaQuery()
                             .eq(RightHandUserAiConfig::getUserId, userId)
                             .eq(RightHandUserAiConfig::getProviderId, provider.getId())
-                            .eq(RightHandUserAiConfig::getDelFlag, DEL_FLAG_NORMAL)
-                            .last("limit 1"),
+                            .eq(RightHandUserAiConfig::getDelFlag, DEL_FLAG_NORMAL),
                     false);
             if (userConfig != null && STATUS_NORMAL.equals(userConfig.getIsEnable())) {
                 if (StringUtils.isNotEmpty(userConfig.getCustomBaseUrl())) {

@@ -55,10 +55,14 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
                 throw new ServiceException(
                         Messages.get("error.application_core.previz.service.previz_project_service.3"));
         } catch (DuplicateKeyException conflict) {
-            PrevizProject winner = projects.selectOne(Wrappers.<PrevizProject>lambdaQuery()
-                    .eq(PrevizProject::getOwnerUserId, userId)
-                    .eq(PrevizProject::getCreateRequestId, clientRequestId)
-                    .last("FOR UPDATE"));
+            PrevizProject winner = projects
+                    .selectList(Wrappers.<PrevizProject>lambdaQuery()
+                            .eq(PrevizProject::getOwnerUserId, userId)
+                            .eq(PrevizProject::getCreateRequestId, clientRequestId)
+                            .last("FOR UPDATE"))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
             if (winner == null) throw conflict;
             return replayCreate(winner, digest);
         }
@@ -116,11 +120,15 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
             throw new IllegalStateException(
                     Messages.get("error.application_core.previz.service.previz_project_service.5"));
         if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) rejectAccess();
-        var row = projects.selectOne(Wrappers.<PrevizProject>lambdaQuery()
-                .select(PrevizProject::getId)
-                .eq(PrevizProject::getId, project)
-                .eq(PrevizProject::getDelFlag, "0")
-                .last("FOR UPDATE"));
+        var row = projects
+                .selectList(Wrappers.<PrevizProject>lambdaQuery()
+                        .select(PrevizProject::getId)
+                        .eq(PrevizProject::getId, project)
+                        .eq(PrevizProject::getDelFlag, "0")
+                        .last("FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (row == null) rejectAccess();
     }
 

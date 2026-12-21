@@ -468,13 +468,16 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
             throw new ServiceException(
                     Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
-        RightHandEpisodeEditor editor =
-                rightHandEpisodeEditorService.getOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
+        RightHandEpisodeEditor editor = rightHandEpisodeEditorService
+                .list(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
                         .eq(RightHandEpisodeEditor::getProjectId, episode.getProjectId())
                         .eq(RightHandEpisodeEditor::getEpisodeId, id)
                         .eq(RightHandEpisodeEditor::getDelFlag, "0")
                         .orderByDesc(RightHandEpisodeEditor::getId)
-                        .last("LIMIT 1"));
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.equals(beforeStatus, EpisodeStatusEnum.AUDIT_PASSED.getValue())
                 && !hasPendingExportVideo(editor)
                 && !hasPendingEpisodeMetadata(episode)) {

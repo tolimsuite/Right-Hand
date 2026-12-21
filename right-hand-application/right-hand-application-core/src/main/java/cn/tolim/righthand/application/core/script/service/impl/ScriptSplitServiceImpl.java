@@ -198,8 +198,8 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
     }
 
     private RightHandComicProject validateProject(Long projectId, Long userId, boolean lock) {
-        RightHandComicProject project =
-                rightHandComicProjectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
+        RightHandComicProject project = rightHandComicProjectService
+                .list(Wrappers.<RightHandComicProject>lambdaQuery()
                         .select(
                                 RightHandComicProject::getId,
                                 RightHandComicProject::getUserId,
@@ -208,7 +208,10 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
                                 RightHandComicProject::getDefaultCreationMode)
                         .eq(RightHandComicProject::getId, projectId)
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
-                        .last(lock, "FOR UPDATE"));
+                        .last(lock, "FOR UPDATE"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
             log.error(Messages.get(
                     "log.application_core.script.service.impl.script_split_service_impl.2", projectId, userId));
@@ -287,12 +290,16 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
     }
 
     private long resolveNextEpisodeNo(Long projectId) {
-        RightHandComicEpisode latest = rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
-                .select(RightHandComicEpisode::getId, RightHandComicEpisode::getEpisodeNo)
-                .eq(RightHandComicEpisode::getProjectId, projectId)
-                .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
-                .orderByDesc(RightHandComicEpisode::getEpisodeNo)
-                .last("LIMIT 1"));
+        RightHandComicEpisode latest = rightHandComicEpisodeService
+                .list(Wrappers.<RightHandComicEpisode>lambdaQuery()
+                        .select(RightHandComicEpisode::getId, RightHandComicEpisode::getEpisodeNo)
+                        .eq(RightHandComicEpisode::getProjectId, projectId)
+                        .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
+                        .orderByDesc(RightHandComicEpisode::getEpisodeNo)
+                        .last("LIMIT 1"))
+                .stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(latest) || Objects.isNull(latest.getEpisodeNo())) {
             return 1L;
         }
