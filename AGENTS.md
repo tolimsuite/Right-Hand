@@ -60,7 +60,7 @@ Do not put business logic in entry modules or api-docs. consumer and mgt handle 
 ### Accounts and Sign-in
 
 - RightHand is an internal enterprise system. Authentication is delegated to BrainID through OIDC: users are redirected to BrainID to sign in and returned to RightHand through the configured callback.
-- Do not implement local registration or password sign-in, WeChat QR sign-in, real-name verification, an account-security center, personal profiles, or department, post, or dictionary modules.
+- Do not implement local registration or password sign-in, third-party social sign-in, real-name verification, an account-security center, personal profiles, or department, post, or dictionary modules.
 - Use usertype to distinguish ordinary users from administrators.
 - Recharge and invitation/referral features are out of scope. Do not add or reintroduce them.
 
@@ -106,8 +106,11 @@ It compiles every module, runs tests, assembles artifacts, and validates the com
 
 ## Internationalization
 
-- Runtime message resources live in right-hand-apps/src/main/resources/i18n/: messages.properties (default Chinese) plus _en, _en_US, _ja, _ja_JP, and _zh_CN variants.
-- Existing code often returns Chinese business messages directly. Match the surrounding feature. Prefer existing message keys and resource files for new translatable text; do not introduce a new i18n framework.
+- Runtime message resources live in right-hand-support/src/main/resources/i18n/: messages.properties (default Chinese) and messages_en.properties (English). Both bundles must carry the same keys and placeholders; MessagesTest enforces parity.
+- Resolve backend exceptions, response messages, logs, and Bean Validation messages through cn.tolim.righthand.support.i18n.Messages. Use keys in the error.<module>.<condition>, log.<module>.<condition>, validation.<module>.<condition>, and message.<module>.<condition> namespaces with MessageFormat placeholders ({0}, {1}, ...). Do not pass hardcoded prose to throw or a logger.
+- Bean Validation annotations use message = "{validation.<module>.<condition>}".
+- Locale resolution is RightHandLocaleResolver in right-hand-communal: the RIGHT_HAND_LOCALE cookie, then the BRAINID-locale cookie, then Accept-Language (zh/en), defaulting to Simplified Chinese. RightHandLocaleContextFilter exposes the request locale through LocaleContextHolder.
+- Do not translate prompt, Skill, or model content, lookup tables, or external protocol values.
 - Use 右手 AI as the Chinese brand name in Chinese copy.
 
 ## Rule Loading

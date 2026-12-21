@@ -21,6 +21,7 @@ These rules define how failures are exposed to callers across controllers, servi
 - Do not log expected business rejections repeatedly in every catch block. Handle the error once at the layer that can act on it.
 - Follow .agents/rules/logging.md. Never log request bodies, tokens, passwords, keys, or full external responses.
 - Follow the Internationalization section in AGENTS.md for user-facing messages when adding translatable text.
+- Resolve exception and response text through cn.tolim.righthand.support.i18n.Messages.get with an error.<module>.<condition> key; do not hardcode prose in throw statements or message helper calls.
 
 ## Review
 

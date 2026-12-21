@@ -1,6 +1,7 @@
 package cn.tolim.righthand.support.result;
 
 import cn.tolim.righthand.support.constant.HttpStatus;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.Serializable;
 
 public class R<T> implements Serializable {
@@ -17,11 +18,11 @@ public class R<T> implements Serializable {
     private T data;
 
     public static <T> R<T> ok() {
-        return restResult(null, SUCCESS, "操作成功");
+        return restResult(null, SUCCESS, Messages.get("operation.success"));
     }
 
     public static <T> R<T> ok(T data) {
-        return restResult(data, SUCCESS, "操作成功");
+        return restResult(data, SUCCESS, Messages.get("operation.success"));
     }
 
     public static <T> R<T> ok(T data, String msg) {
@@ -29,7 +30,7 @@ public class R<T> implements Serializable {
     }
 
     public static <T> R<T> fail() {
-        return restResult(null, FAIL, "操作失败");
+        return restResult(null, FAIL, Messages.get("operation.failed"));
     }
 
     public static <T> R<T> fail(String msg) {
@@ -37,7 +38,7 @@ public class R<T> implements Serializable {
     }
 
     public static <T> R<T> fail(T data) {
-        return restResult(data, FAIL, "操作失败");
+        return restResult(data, FAIL, Messages.get("operation.failed"));
     }
 
     public static <T> R<T> fail(T data, String msg) {

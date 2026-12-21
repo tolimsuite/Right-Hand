@@ -7,7 +7,7 @@ These rules apply when adding, modifying, or reviewing log statements.
 - Use the existing SLF4J setup (commonly Lombok @Slf4j). Do not use System.out, System.err, or printStackTrace.
 - ERROR: a failure that prevented the requested outcome and needs operator attention. WARN: a recoverable anomaly or degraded path that still completes. INFO: lifecycle and notable state changes. DEBUG: troubleshooting detail.
 - Do not log normal control flow or expected business rejections at WARN or ERROR.
-- Existing logs use both Chinese and English. Match the module and file. New logs should identify the operation, target, and outcome without gratuitous concatenation.
+- Resolve log text through cn.tolim.righthand.support.i18n.Messages.get("log.<module>.<condition>", args) and keep the MessageFormat placeholders in the i18n bundles. Do not pass a hardcoded sentence to a logger. A log line should identify the operation, target, and outcome without gratuitous concatenation.
 - Do not add banners, separators, or multi-line log messages. Pass the throwable as the last argument rather than embedding a stack trace string.
 
 ## Sensitive Data
