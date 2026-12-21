@@ -144,7 +144,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="pwdUpdateDate != null">#{pwdUpdateDate},</if>
  			<if test="createBy != null and createBy != ''">#{createBy},</if>
  			<if test="remark != null and remark != ''">#{remark},</if>
- 			sysdate()
+			NOW()
  		)
 	</insert>
 
@@ -164,17 +164,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="loginDate != null">login_date = #{loginDate},</if>
  			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
  			<if test="remark != null">remark = #{remark},</if>
- 			update_time = sysdate()
+			update_time = NOW()
  		</set>
  		where user_id = #{userId}
  	</update>
 
 	<update id="updateUserStatus" parameterType="SysUser">
- 		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
+		update sys_user set status = #{status}, update_time = NOW() where user_id = #{userId}
  	</update>
 
 	<update id="updateUserAvatar" parameterType="SysUser">
- 		update sys_user set avatar = #{avatar}, update_time = sysdate() where user_id = #{userId}
+		update sys_user set avatar = #{avatar}, update_time = NOW() where user_id = #{userId}
  	</update>
 
   	<update id="updateLoginInfo" parameterType="SysUser">
@@ -183,13 +183,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<delete id="deleteUserById" parameterType="Long">
 		update sys_user set del_flag = '2', phonenumber = null, email = null,
-			update_by = 'system', update_time = sysdate()
+			update_by = 'system', update_time = NOW()
 		where user_id = #{userId} and del_flag = '0'
 	</delete>
 
  	<delete id="deleteUserByIds" parameterType="Long">
 		update sys_user set del_flag = '2', phonenumber = null, email = null,
-			update_by = 'system', update_time = sysdate()
+			update_by = 'system', update_time = NOW()
 		where del_flag = '0' and user_id in
  		<foreach collection="array" item="userId" open="(" separator="," close=")">
  			#{userId}

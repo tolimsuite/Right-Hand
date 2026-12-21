@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.tolim.righthand.application.core.platform.mapper.MediaExecutionPermitMapper">
     <select id="lockAdmission" resultType="java.lang.Integer">
-        SELECT id FROM right_hand_media_execution_admission_guard WHERE id=1 AND ready=1 FOR UPDATE
+        SELECT id FROM right_hand_media_execution_admission_guard WHERE id=1 AND ready=TRUE FOR UPDATE
     </select>
     <select id="lockMigration" resultType="java.lang.Integer">
         SELECT id FROM right_hand_media_execution_admission_guard WHERE id=1 FOR UPDATE
@@ -11,8 +11,8 @@
         INSERT INTO right_hand_media_execution_permit
           (token,task_id,user_id,user_bucket,model_code,provider_id,state,execution_mode,owner_id,
            lease_until,create_time,update_time)
-        SELECT SUBSTRING(SHA2(CONCAT('media-execution-legacy:',t.id),256),1,32),t.id,t.user_id,
-               CONCAT('media:concurrent:user:',COALESCE(CAST(t.user_id AS CHAR),'anonymous')),
+        SELECT LEFT(ENCODE(SHA256(CONVERT_TO(CONCAT('media-execution-legacy:',t.id),'UTF8')),'HEX'),32),t.id,t.user_id,
+               CONCAT('media:concurrent:user:',COALESCE(CAST(t.user_id AS TEXT),'anonymous')),
                COALESCE(NULLIF(t.model_name,''),'none'),m.provider_id,'ACTIVE','LEGACY','legacy',
                NULL,NOW(),NOW()
         FROM right_hand_media_task t LEFT JOIN right_hand_ai_model m ON m.model_code=t.model_name
@@ -21,20 +21,23 @@
           AND NOT EXISTS (SELECT 1 FROM right_hand_media_execution_permit p WHERE p.active_task_id=t.id)
     </insert>
     <update id="bindLegacyTaskTokens">
-        UPDATE right_hand_media_task t JOIN right_hand_media_execution_permit p ON p.active_task_id=t.id
-        SET t.execution_permit_token=p.token
-        WHERE t.execution_permit_token IS NULL AND p.execution_mode='LEGACY'
+        UPDATE right_hand_media_task t
+        SET execution_permit_token=p.token
+        FROM right_hand_media_execution_permit p
+        WHERE p.active_task_id=t.id
+          AND t.execution_permit_token IS NULL AND p.execution_mode='LEGACY'
           AND t.status IN ('PENDING','PROCESSING','WAIT_POLL','WAIT_CALLBACK')
     </update>
     <update id="markReady">
-        UPDATE right_hand_media_execution_admission_guard SET ready=1 WHERE id=1
+        UPDATE right_hand_media_execution_admission_guard SET ready=TRUE WHERE id=1
     </update>
     <sql id="promoteAcceptedBody">
         UPDATE right_hand_media_execution_permit p
-        JOIN right_hand_media_task t ON t.id=p.task_id AND t.execution_permit_token=p.token
-        SET p.state='ACTIVE',p.execution_mode='ASYNC',p.lease_until=NULL,
-            p.release_reason=NULL,p.released_at=NULL,p.update_time=NOW()
-        WHERE t.status IN ('PENDING','WAIT_POLL','WAIT_CALLBACK','PROCESSING')
+        SET state='ACTIVE',execution_mode='ASYNC',lease_until=NULL,
+            release_reason=NULL,released_at=NULL,update_time=NOW()
+        FROM right_hand_media_task t
+        WHERE t.id=p.task_id AND t.execution_permit_token=p.token
+          AND t.status IN ('PENDING','WAIT_POLL','WAIT_CALLBACK','PROCESSING')
           AND t.provider_task_id IS NOT NULL AND t.provider_task_id != ''
           AND p.execution_mode IN ('SYNC_TEXT','SYNC_IMAGE','SYNC_AUDIO','SUBMITTING')
           AND (p.state='ACTIVE' OR (p.state='RELEASED' AND p.release_reason IN
@@ -152,10 +155,11 @@
     </update>
     <update id="releaseReturnedSynchronous">
         UPDATE right_hand_media_execution_permit p
-        JOIN right_hand_media_task t ON t.id=p.task_id AND t.execution_permit_token=p.token
-        SET p.state='RELEASED',p.execution_mode=#{executionMode},
-            p.release_reason='LOCAL_SYNC_RESPONSE_COMPLETED',p.released_at=NOW(),p.update_time=NOW()
-        WHERE p.token=#{token} AND p.task_id=#{taskId} AND p.state='ACTIVE' AND p.execution_mode='ASYNC'
+        SET state='RELEASED',execution_mode=#{executionMode},
+            release_reason='LOCAL_SYNC_RESPONSE_COMPLETED',released_at=NOW(),update_time=NOW()
+        FROM right_hand_media_task t
+        WHERE t.id=p.task_id AND t.execution_permit_token=p.token
+          AND p.token=#{token} AND p.task_id=#{taskId} AND p.state='ACTIVE' AND p.execution_mode='ASYNC'
           AND t.status='PENDING' AND (t.provider_task_id IS NULL OR t.provider_task_id='')
           AND ((t.media_type='TEXT' AND #{executionMode}='SYNC_TEXT')
             OR (t.media_type='IMAGE' AND #{executionMode}='SYNC_IMAGE')

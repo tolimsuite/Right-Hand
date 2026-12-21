@@ -21,7 +21,7 @@ spring:
             timeBetweenEvictionRunsMillis: 30000
             minEvictableIdleTimeMillis: 300000
             maxEvictableIdleTimeMillis: 900000
-            validationQuery: SELECT 1 FROM DUAL
+            validationQuery: SELECT 1
             testWhileIdle: true
             testOnBorrow: true
             testOnReturn: false

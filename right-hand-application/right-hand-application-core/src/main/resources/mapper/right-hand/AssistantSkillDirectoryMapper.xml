@@ -76,6 +76,6 @@
             OR s.skill_code LIKE CONCAT('%', #{keyword}, '%') ESCAPE '=')
         </if>
         ORDER BY s.skill_code, s.id
-        LIMIT #{offset}, #{limit}
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 </mapper>
