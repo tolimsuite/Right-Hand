@@ -201,6 +201,8 @@
     "name" : "Provider upstream operations",
     "description" : "Queries balance and upstream tasks according to provider capabilities"
   }, {
+    "name" : "ProviderConnectivityTestController"
+  }, {
     "name" : "Public Discover content",
     "description" : "Discover masonry feed and detail endpoints that do not require login"
   }, {
@@ -33783,6 +33785,55 @@
         "operationId" : "rightHandAiProviderController_getInfo",
         "parameters" : [ {
           "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/provider/{providerId}/connectivity-test" : {
+      "post" : {
+        "tags" : [ "ProviderConnectivityTestController" ],
+        "summary" : "Test",
+        "operationId" : "providerConnectivityTestController_test",
+        "parameters" : [ {
+          "name" : "providerId",
           "in" : "path",
           "required" : true,
           "schema" : {
