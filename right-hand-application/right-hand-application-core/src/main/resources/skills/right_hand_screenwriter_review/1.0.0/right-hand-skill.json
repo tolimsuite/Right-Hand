@@ -11,13 +11,13 @@
     {
       "key": "review-method",
       "path": "references/review-method.md",
-      "digest": "5acee8e4c215d38d5878c1e85e2038b97d7f54ffb935f3ee622bb2d42f63c51d",
+      "digest": "6049582953559ca6934617314a5c83929be9999890afe94b41022466d0ca140e",
       "always": true
     },
     {
       "key": "review-contract",
       "path": "references/review-contract.json",
-      "digest": "4632c7585551888f48ff47f569fc4a0d0ee1648be11baba73f77aec8c9263839",
+      "digest": "e1db8df07f314bcdb009a20cc106da67d28230e1138677cb61bda31f255e70ed",
       "always": true
     }
   ]

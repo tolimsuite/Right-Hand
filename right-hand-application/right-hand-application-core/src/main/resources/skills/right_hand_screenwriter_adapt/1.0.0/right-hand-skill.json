@@ -10,25 +10,25 @@
     {
       "key": "source-governance",
       "path": "references/source-governance.md",
-      "digest": "6a39d6f0abd81abc7e521e723eabe70e5c74106db8a5672399ef28ba4f13c83a",
+      "digest": "a03c4c36d93908e50f834cb48ac426889119a2e129e74494038062e05889f96c",
       "always": true
     },
     {
       "key": "workflow-method",
       "path": "references/workflow-method.md",
-      "digest": "2c9210e789d106efb7a5eb9f0a55d1e9989c8be7a2e12231309ef8051867eacd",
+      "digest": "c2964e2bd9bb12568d6e31566e802880e75f8add6dfc8b3f78f289ab80ff1dce",
       "always": true
     },
     {
       "key": "planning-method",
       "path": "references/planning-method.md",
-      "digest": "acf238bd9a48bb897bdb25c1f05d09cc07f8fdb36bc8bcf644d85e8d7e415e11",
+      "digest": "d8b42e0acc7131184a3423bbc90459283c9722c5552c1b82bb56f1a28485d946",
       "always": true
     },
     {
       "key": "output-contract",
       "path": "references/output-contract.json",
-      "digest": "80b3ea369a7668fb0fd13e24bab4501d3293966c6b12522d745901d2856b3be2",
+      "digest": "47932c73cdfe02f4b600238004c5195db1b1129ea447541acf04f81c7f74110e",
       "always": true
     }
   ]

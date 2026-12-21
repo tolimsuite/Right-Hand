@@ -10,19 +10,19 @@
     {
       "key": "workflow-method",
       "path": "references/workflow-method.md",
-      "digest": "13eb340afbf88a539192bd7f76977f9ea540bf57a388312ae06a612f3c27ca73",
+      "digest": "3e70f18ff6ed6fba8042915c3567868497a6c9513f1ed502aa8161c5eeaed7b3",
       "always": true
     },
     {
       "key": "planning-method",
       "path": "references/planning-method.md",
-      "digest": "aabc2be089b8d60110f3769519be3d08b01abdae4b25d6727f8de9253461528f",
+      "digest": "36fabd381b826fb9d11f474d818e9ab3e816c1ec0edcfd0cc2a2542c63ef7b7d",
       "always": true
     },
     {
       "key": "output-contract",
       "path": "references/output-contract.json",
-      "digest": "b623ee57ec73e819e7099cba41a526cf2c02f50bce7b8bb5f4bc9edf77005ef9",
+      "digest": "a10615a8a193dcaa878d0c724c94c372c695a02a57a6305fed99b09af39d2ac1",
       "always": true
     }
   ]
