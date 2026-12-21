@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.auth;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.service.TokenService;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "BrainID sign-in", description = "Unified sign-in via BrainID OIDC")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(API_PATH + "/auth")
 public class BrainIdSsoController {
 
     private final BrainIdSsoService ssoService;

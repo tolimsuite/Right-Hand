@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.canvas.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.dto.CanvasRequests;
 import cn.tolim.righthand.application.core.canvas.service.CanvasAdminService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/canvas")
+@RequestMapping(API_PATH + "/canvas")
 public class CanvasAdminController extends BaseController {
     @Resource
     private CanvasAdminService canvasAdminService;

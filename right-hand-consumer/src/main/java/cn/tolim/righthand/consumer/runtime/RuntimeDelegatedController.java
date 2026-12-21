@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.runtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.skill.dto.SkillInvocationRequests;
 import cn.tolim.righthand.application.core.skill.service.ISkillInvocationService;
 import cn.tolim.righthand.application.core.skill.vo.SkillInvocationVO;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/runtime/delegated")
+@RequestMapping(API_PATH + "/user/runtime/delegated")
 public class RuntimeDelegatedController {
     private final ISkillInvocationService skillRuntime;
 

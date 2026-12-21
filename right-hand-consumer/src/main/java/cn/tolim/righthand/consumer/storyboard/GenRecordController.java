@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.storyboard;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.storyboard.dto.DeleteGenRecordRequest;
 import cn.tolim.righthand.application.core.storyboard.dto.GenRecordDetailRequest;
 import cn.tolim.righthand.application.core.storyboard.dto.GenRecordListRequest;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/storyboard/record")
+@RequestMapping(API_PATH + "/user/storyboard/record")
 public class GenRecordController extends BaseController {
 
     @Resource

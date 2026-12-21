@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.media.yyz;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.dto.KlingCallbackContext;
 import cn.tolim.righthand.application.core.media.service.KlingCallbackResult;
 import cn.tolim.righthand.application.core.media.service.KlingCallbackService;
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/media/callback")
+@RequestMapping(API_PATH + "/media/callback")
 @RequiredArgsConstructor
 @Tag(
         name = "Kling task callback",

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.rps;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.media.eta.MediaEtaService;
@@ -53,7 +55,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
-@RequestMapping("/api/user/task")
+@RequestMapping(API_PATH + "/user/task")
 public class UserTaskController extends BaseController {
     @Resource
     private IRightHandExtractTaskService extractTaskService;

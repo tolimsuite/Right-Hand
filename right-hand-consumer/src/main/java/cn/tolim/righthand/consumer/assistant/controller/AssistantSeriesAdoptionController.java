@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.assistant.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.assistant.creative.series.CreativeSeriesAdoptionService;
 import cn.tolim.righthand.application.core.assistant.creative.series.dto.SeriesAdoptionRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/assistant/artifact/adoption/series")
+@RequestMapping(API_PATH + "/user/assistant/artifact/adoption/series")
 public class AssistantSeriesAdoptionController {
     @Resource
     private CreativeSeriesAdoptionService seriesAdoption;

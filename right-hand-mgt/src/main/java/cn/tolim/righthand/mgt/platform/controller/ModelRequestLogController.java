@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.model.requestlog.ModelRequestLogStore;
 import cn.tolim.righthand.application.core.model.requestlog.ModelRequestLogStore.Settings;
 import cn.tolim.righthand.support.i18n.Messages;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/model-request-log")
+@RequestMapping(API_PATH + "/model-request-log")
 public class ModelRequestLogController {
     private final ModelRequestLogStore logs;
 

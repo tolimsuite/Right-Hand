@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.service.MediaProviderRouteHealth;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.mgt.platform.monitor.ModelQueueMonitorService;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/modelmonitor")
+@RequestMapping(API_PATH + "/modelmonitor")
 @RequiredArgsConstructor
 public class ModelQueueMonitorController extends BaseController {
     private final ModelQueueMonitorService modelQueueMonitorService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.notification.websocket;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +22,8 @@ public class NotificationWebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        var registration = registry.addHandler(handler, "/ws/notification").addInterceptors(handshakeInterceptor);
+        var registration =
+                registry.addHandler(handler, API_PATH + "/ws/notification").addInterceptors(handshakeInterceptor);
 
         registration
                 .setAllowedOrigins("*")

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.project.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.project.dto.PublicVideoQueryRequest;
 import cn.tolim.righthand.application.core.project.dto.UserProjectDetailRequest;
 import cn.tolim.righthand.application.core.project.service.IPublicProjectBusinessService;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/public/project")
+@RequestMapping(API_PATH + "/public/project")
 public class PublicProjectController extends BaseController {
     @Resource
     private IPublicProjectBusinessService publicProjectBusinessService;

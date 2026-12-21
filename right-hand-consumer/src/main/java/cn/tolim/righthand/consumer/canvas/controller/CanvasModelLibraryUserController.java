@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.model.*;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -8,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user/canvas/model")
+@RequestMapping(API_PATH + "/user/canvas/model")
 @RequiredArgsConstructor
 public class CanvasModelLibraryUserController {
     private final CanvasModelLibraryService models;

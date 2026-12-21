@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.diagnostics;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticCrypto;
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticRepository;
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticSanitizer;
@@ -18,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user/diagnostics")
+@RequestMapping(API_PATH + "/user/diagnostics")
 @RequiredArgsConstructor
 public class DiagnosticClientController {
     private final DiagnosticSettings settings;

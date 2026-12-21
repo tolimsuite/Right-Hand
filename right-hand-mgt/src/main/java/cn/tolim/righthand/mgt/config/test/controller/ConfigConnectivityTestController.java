@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.test.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.config.test.ConfigConnectivityTestRegistry;
 import cn.tolim.righthand.communal.config.test.ConfigTestRequest;
 import cn.tolim.righthand.communal.config.test.ConfigTestResult;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/system/config")
+@RequestMapping(API_PATH + "/system/config")
 @RequiredArgsConstructor
 public class ConfigConnectivityTestController extends BaseController {
 

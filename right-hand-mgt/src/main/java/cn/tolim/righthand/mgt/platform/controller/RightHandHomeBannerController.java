@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandHomeBanner;
 import cn.tolim.righthand.application.core.platform.service.IRightHandHomeBannerService;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/homebanner")
+@RequestMapping(API_PATH + "/homebanner")
 public class RightHandHomeBannerController extends BaseController {
     private static final String BANNER_TYPE_IMAGE = "image";
     private static final String BANNER_TYPE_VIDEO = "video";

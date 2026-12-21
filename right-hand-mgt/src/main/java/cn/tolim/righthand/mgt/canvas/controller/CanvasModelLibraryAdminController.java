@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.canvas.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.model.*;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/right-hand/canvas/model")
+@RequestMapping(API_PATH + "/canvas/model")
 @RequiredArgsConstructor
 public class CanvasModelLibraryAdminController {
     private final CanvasModelLibraryService models;

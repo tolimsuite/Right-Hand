@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.righthand;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.notification.dto.NotificationAdminRequests;
 import cn.tolim.righthand.application.core.notification.service.NotificationService;
 import cn.tolim.righthand.application.core.notification.vo.NotificationViews;
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/right-hand/notification")
+@RequestMapping(API_PATH + "/notification")
 public class NotificationAdminController {
     private final NotificationService notificationService;
 

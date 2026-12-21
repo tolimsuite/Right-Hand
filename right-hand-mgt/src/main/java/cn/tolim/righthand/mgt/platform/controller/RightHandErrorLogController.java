@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.common.error.rule.ErrorLogRuleConversionService;
 import cn.tolim.righthand.application.core.common.error.rule.RightHandErrorLogQueryService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandErrorLog;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/errorlog")
+@RequestMapping(API_PATH + "/errorlog")
 @RequiredArgsConstructor
 public class RightHandErrorLogController extends BaseController {
 

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.compose;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compose.dto.EpisodeExportRequest;
 import cn.tolim.righthand.application.core.compose.dto.EpisodeExportResult;
 import cn.tolim.righthand.application.core.compose.dto.EpisodeExportStatusRequest;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/episode/export")
+@RequestMapping(API_PATH + "/user/episode/export")
 public class EpisodeExportController extends BaseController {
 
     @Resource

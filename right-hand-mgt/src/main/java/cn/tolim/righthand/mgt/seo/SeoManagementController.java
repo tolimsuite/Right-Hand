@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.seo;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.seo.model.SeoModels;
 import cn.tolim.righthand.application.core.seo.service.SeoManagementService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/seo")
+@RequestMapping(API_PATH + "/seo")
 @RequiredArgsConstructor
 public class SeoManagementController extends BaseController {
     private final SeoManagementService seoService;

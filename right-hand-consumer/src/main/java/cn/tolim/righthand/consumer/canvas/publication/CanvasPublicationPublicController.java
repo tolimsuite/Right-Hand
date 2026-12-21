@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.publication;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.publication.dto.CanvasPublicationRequests.*;
 import cn.tolim.righthand.application.core.canvas.publication.service.CanvasPublicationService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
@@ -11,7 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/public/canvas")
+@RequestMapping(API_PATH + "/public/canvas")
 @RequiredArgsConstructor
 public class CanvasPublicationPublicController {
     private final CanvasPublicationService service;

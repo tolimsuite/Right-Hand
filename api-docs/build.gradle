@@ -5,6 +5,7 @@ plugins {
 description = 'OpenAPI documentation generation and validation. No business code.'
 
 def document = layout.projectDirectory.file("openapi/v3_0/apis_api_${project.version}.json")
+def apiPrefix = '/apis/right-hand.tolim.cn/v1'
 def consumerClasses = project(':right-hand-consumer').layout.buildDirectory.dir('classes/java/main')
 def mgtClasses = project(':right-hand-mgt').layout.buildDirectory.dir('classes/java/main')
 
@@ -46,7 +47,7 @@ tasks.register('validateOpenApiDocs', JavaExec) {
     description = 'Validate the committed Right-Hand OpenAPI contract.'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentValidator'
-    args document.asFile.absolutePath, project.version.toString()
+    args document.asFile.absolutePath, apiPrefix, project.version.toString()
     inputs.file(document)
     mustRunAfter tasks.named('generateOpenApiDocs')
 }

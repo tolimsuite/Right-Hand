@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.banner;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.banner.dto.HomeBannerListRequest;
 import cn.tolim.righthand.application.core.banner.service.IHomeBannerService;
 import cn.tolim.righthand.application.core.banner.vo.HomeBannerVO;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/home/banner")
+@RequestMapping(API_PATH + "/user/home/banner")
 public class HomeBannerController extends BaseController {
     @Resource
     private IHomeBannerService homeBannerService;

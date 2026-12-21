@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.asset.audio.dto.AudioAssetListRequest;
 import cn.tolim.righthand.application.core.asset.audio.service.IAudioAssetBusinessService;
 import cn.tolim.righthand.application.core.asset.audio.vo.AudioAssetVO;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/audio-asset")
+@RequestMapping(API_PATH + "/audio-asset")
 public class RightHandAudioAssetController extends BaseController {
 
     @Resource

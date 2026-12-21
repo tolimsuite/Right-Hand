@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.billing.service.IAccountUpdateService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandUserProfile;
@@ -41,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/extenduserprofile")
+@RequestMapping(API_PATH + "/extenduserprofile")
 public class RightHandUserProfileController extends BaseController {
     @Autowired
     private IRightHandUserProfileService rightHandUserProfileService;

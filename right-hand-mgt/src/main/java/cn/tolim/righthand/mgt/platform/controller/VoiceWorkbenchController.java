@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchPublishRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchRequest;
 import cn.tolim.righthand.application.core.voice.service.VoiceWorkbenchService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/right-hand/voice-workbench")
+@RequestMapping(API_PATH + "/voice-workbench")
 @RequiredArgsConstructor
 public class VoiceWorkbenchController {
     private final VoiceWorkbenchService workbench;

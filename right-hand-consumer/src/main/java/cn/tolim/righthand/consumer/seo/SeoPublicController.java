@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.seo;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.seo.model.SeoModels;
 import cn.tolim.righthand.application.core.seo.service.PublicPageService;
 import cn.tolim.righthand.application.core.seo.service.SeoManagementService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Anonymous
 @RestController
-@RequestMapping("/seo/public")
+@RequestMapping(API_PATH + "/seo/public")
 @RequiredArgsConstructor
 public class SeoPublicController {
     private final SeoManagementService seoService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.media.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.dto.OfficialAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.audio.OfficialAudioContractRegistry;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
@@ -11,7 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/officialAudio")
+@RequestMapping(API_PATH + "/officialAudio")
 @RequiredArgsConstructor
 public class OfficialAudioAdminController extends BaseController {
     private final OfficialAudioContractRegistry contracts;

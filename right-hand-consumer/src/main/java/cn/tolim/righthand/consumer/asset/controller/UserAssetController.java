@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.asset.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.asset.dto.OfficialAssetQueryRequest;
 import cn.tolim.righthand.application.core.asset.service.IUserAssetBusinessService;
 import cn.tolim.righthand.application.core.asset.vo.OfficialAssetVO;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/asset")
+@RequestMapping(API_PATH + "/user/asset")
 @Tag(name = "Consumer-facing official assets")
 public class UserAssetController extends BaseController {
     @Resource

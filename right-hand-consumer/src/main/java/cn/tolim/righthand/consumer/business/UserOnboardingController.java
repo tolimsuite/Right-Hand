@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.business;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.onboarding.dto.*;
 import cn.tolim.righthand.application.core.onboarding.service.IUserOnboardingService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
         name = "User onboarding progress",
         description = "Onboarding progress retrieval, reporting, synchronization, reset, and global switch")
 @RestController
-@RequestMapping("/api/user/onboarding")
+@RequestMapping(API_PATH + "/user/onboarding")
 public class UserOnboardingController extends BaseController {
 
     @Resource

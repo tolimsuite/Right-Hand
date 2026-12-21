@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.media.yyz;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.media.dto.CallbackRequest;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/callback/media")
+@RequestMapping(API_PATH + "/callback/media")
 @RequiredArgsConstructor
 public class CallbackController {
 

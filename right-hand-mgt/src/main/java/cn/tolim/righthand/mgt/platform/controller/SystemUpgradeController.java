@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.upgrade.dto.DeploymentConfigSaveDto;
 import cn.tolim.righthand.application.core.upgrade.dto.DeploymentConfigTestDto;
 import cn.tolim.righthand.application.core.upgrade.dto.HttpsCertificateUploadDto;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/right-hand-config/upgrade")
+@RequestMapping(API_PATH + "/config/upgrade")
 public class SystemUpgradeController extends BaseController {
 
     @Autowired

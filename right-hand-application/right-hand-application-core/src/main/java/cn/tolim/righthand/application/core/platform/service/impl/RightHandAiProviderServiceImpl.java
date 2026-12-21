@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.platform.service.impl;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
@@ -332,7 +334,7 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
         }
         URI uri = URI.create(value.trim());
         return "https".equalsIgnoreCase(uri.getScheme())
-                && StrUtil.removeSuffix(uri.getPath(), "/").endsWith("/api/media/callback/kling");
+                && StrUtil.removeSuffix(uri.getPath(), "/").endsWith(API_PATH + "/media/callback/kling");
     }
 
     private boolean isValidHttpUrl(String value) {

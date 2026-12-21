@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.episode;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.episode.dto.UserEpisodeCreateRequest;
 import cn.tolim.righthand.application.core.episode.dto.UserEpisodeDeleteRequest;
 import cn.tolim.righthand.application.core.episode.dto.UserEpisodeDetailRequest;
@@ -24,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/episode")
+@RequestMapping(API_PATH + "/user/episode")
 public class UserEpisodeController extends BaseController {
     @Resource
     private IUserEpisodeBusinessService userEpisodeBusinessService;

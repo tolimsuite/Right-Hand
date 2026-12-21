@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.rps;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.common.vo.BatchOperationResultVO;
 import cn.tolim.righthand.application.core.rps.dto.RpsCreateRequest;
 import cn.tolim.righthand.application.core.rps.dto.RpsDeleteRequest;
@@ -35,7 +37,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/asset/rps")
+@RequestMapping(API_PATH + "/user/asset/rps")
 public class RpsController extends BaseController {
     private static final int MAX_FORM_USE_BATCH = 50;
 

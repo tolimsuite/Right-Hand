@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandPromptLib;
 import cn.tolim.righthand.application.core.platform.domain.dto.SystemPromptUpdateRequest;
 import cn.tolim.righthand.application.core.platform.service.IRightHandPromptLibService;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/promptlib")
+@RequestMapping(API_PATH + "/promptlib")
 public class RightHandPromptLibController extends BaseController {
     @Autowired
     private IRightHandPromptLibService rightHandPromptLibService;

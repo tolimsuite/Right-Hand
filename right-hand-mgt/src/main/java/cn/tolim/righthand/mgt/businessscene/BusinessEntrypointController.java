@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.businessscene;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.businessscene.BusinessEntrypointService;
 import cn.tolim.righthand.application.core.businessscene.BusinessSceneComputePolicyService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -10,7 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/funcconfig/entrypoints")
+@RequestMapping(API_PATH + "/funcconfig/entrypoints")
 public class BusinessEntrypointController extends BaseController {
     private final BusinessEntrypointService service;
     private final BusinessSceneComputePolicyService compute;

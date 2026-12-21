@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModelFuncConfig;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
@@ -16,7 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/funcconfig")
+@RequestMapping(API_PATH + "/funcconfig")
 public class RightHandAiModelFuncConfigController extends BaseController {
     @Autowired
     private IRightHandAiModelFuncConfigService rightHandAiModelFuncConfigService;

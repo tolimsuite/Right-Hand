@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.model.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.model.dto.AiModelByFuncRequest;
 import cn.tolim.righthand.application.core.model.dto.AiModelListRequest;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/model")
+@RequestMapping(API_PATH + "/user/model")
 public class AiModelController extends BaseController {
     @Resource
     private IAiModelBusinessService aiModelBusinessService;

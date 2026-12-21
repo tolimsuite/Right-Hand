@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -63,7 +65,7 @@ public final class KlingCallbackSupport {
         }
         URI uri = URI.create(value.trim());
         return "https".equalsIgnoreCase(uri.getScheme())
-                && StrUtil.removeSuffix(uri.getPath(), "/").endsWith("/api/media/callback/kling");
+                && StrUtil.removeSuffix(uri.getPath(), "/").endsWith(API_PATH + "/media/callback/kling");
     }
 
     private static String readString(String json, String key) {

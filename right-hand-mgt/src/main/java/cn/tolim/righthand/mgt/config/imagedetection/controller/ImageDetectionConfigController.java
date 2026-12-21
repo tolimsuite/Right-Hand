@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.imagedetection.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -36,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/image-detection")
+@RequestMapping(API_PATH + "/config/image-detection")
 @RequiredArgsConstructor
 public class ImageDetectionConfigController extends BaseController {
     private static final String CATEGORY = ImageDetectionConfigManager.CATEGORY;

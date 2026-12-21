@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.script;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicScript;
 import cn.tolim.righthand.application.core.script.dto.ScriptSplitPreviewRequest;
 import cn.tolim.righthand.application.core.script.dto.UserScriptAutoSaveRequest;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/script")
+@RequestMapping(API_PATH + "/user/script")
 public class UserScriptController extends BaseController {
     @Resource
     private IUserScriptBusinessService userScriptBusinessService;

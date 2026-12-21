@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.service.impl;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasObject;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.TaskBinding;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.Workspace;
@@ -92,7 +94,7 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         result.put("sessionId", sessionId);
         result.put("ticket", ticket);
         result.put("expireAt", Date.from(Instant.now().plusSeconds(TICKET_TTL_SECONDS)));
-        result.put("websocketPath", "/ws/canvas?ticket=" + ticket);
+        result.put("websocketPath", API_PATH + "/ws/canvas?ticket=" + ticket);
         result.put("lockLeaseSeconds", asInt(config.get("lockLeaseSeconds"), 30));
         result.put("lockRenewSeconds", asInt(config.get("lockRenewSeconds"), 10));
         result.put("textMergeMillis", asInt(config.get("textMergeMillis"), 300));

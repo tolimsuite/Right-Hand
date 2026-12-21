@@ -69,16 +69,19 @@ right-hand:
   api-crypto:
     path:
       include-patterns:
-        - /api/**
-        - /auth/**
+        - /apis/right-hand.tolim.cn/v1/user/**
+        - /apis/right-hand.tolim.cn/v1/public/**
+        - /apis/right-hand.tolim.cn/v1/media/**
+        - /apis/right-hand.tolim.cn/v1/callback/**
+        - /apis/right-hand.tolim.cn/v1/auth/**
       exclude-patterns:
-        - /auth/brainid/**
-        - /auth/crypto/public-key
-        - /auth/logout
-        - /api/callback/**
-        - /api/media/callback/**
-        - /api/user/oss/**
-        - /api/user/task/stream/**
+        - /apis/right-hand.tolim.cn/v1/auth/brainid/**
+        - /apis/right-hand.tolim.cn/v1/auth/crypto/public-key
+        - /apis/right-hand.tolim.cn/v1/auth/logout
+        - /apis/right-hand.tolim.cn/v1/callback/**
+        - /apis/right-hand.tolim.cn/v1/media/callback/**
+        - /apis/right-hand.tolim.cn/v1/user/oss/**
+        - /apis/right-hand.tolim.cn/v1/user/task/stream/**
         - /v3/api-docs/**
         - /swagger-ui/**
         - /swagger-ui.html
@@ -197,5 +200,5 @@ rocketmq:
 
 xss:
   enabled: true
-  excludes: /system/notice
-  urlPatterns: /system/*,/monitor/*,/tool/*
+  excludes: /apis/right-hand.tolim.cn/v1/system/notice
+  urlPatterns: /apis/right-hand.tolim.cn/v1/system/*,/apis/right-hand.tolim.cn/v1/monitor/*,/tool/*

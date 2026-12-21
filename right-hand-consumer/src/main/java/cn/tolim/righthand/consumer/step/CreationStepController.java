@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.step;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.step.dto.StepAdvanceRequest;
 import cn.tolim.righthand.application.core.step.dto.StepStatusRequest;
 import cn.tolim.righthand.application.core.step.service.ICreationStepService;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/step")
+@RequestMapping(API_PATH + "/user/step")
 public class CreationStepController extends BaseController {
 
     @Resource

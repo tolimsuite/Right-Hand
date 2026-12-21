@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.project;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.project.snapshot.dto.AdminProjectCopyLabelRequest;
 import cn.tolim.righthand.application.core.project.snapshot.dto.AdminProjectSnapshotRebuildRequest;
 import cn.tolim.righthand.application.core.project.snapshot.service.IProjectSnapshotService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/project-copy")
+@RequestMapping(API_PATH + "/project-copy")
 @RequiredArgsConstructor
 @Tag(name = "Project copy management")
 public class AdminProjectSnapshotController {

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.core.config;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.core.config.properties.PermitAllUrlProperties;
@@ -71,15 +73,15 @@ public class SecurityConfig {
                     permitAllUrl
                             .getUrls()
                             .forEach(url -> requests.requestMatchers(url).permitAll());
-                    requests.requestMatchers("/auth/brainid/login", "/auth/brainid/callback")
+                    requests.requestMatchers(API_PATH + "/auth/brainid/login", API_PATH + "/auth/brainid/callback")
                             .permitAll()
-                            .requestMatchers("/auth/crypto/public-key")
+                            .requestMatchers(API_PATH + "/auth/crypto/public-key")
                             .permitAll()
-                            .requestMatchers("/ws/notification")
+                            .requestMatchers(API_PATH + "/ws/notification")
                             .permitAll()
-                            .requestMatchers(HttpMethod.GET, "/ws/canvas", "/ws/canvas/assistant")
+                            .requestMatchers(HttpMethod.GET, API_PATH + "/ws/canvas", API_PATH + "/ws/canvas/assistant")
                             .permitAll()
-                            .requestMatchers(HttpMethod.GET, "/api/user/studio/director/virtual-camera/ws")
+                            .requestMatchers(HttpMethod.GET, API_PATH + "/user/studio/director/virtual-camera/ws")
                             .permitAll()
                             .requestMatchers(
                                     HttpMethod.GET,
@@ -97,7 +99,7 @@ public class SecurityConfig {
                             .anyRequest()
                             .authenticated();
                 })
-                .logout(logout -> logout.logoutUrl("/logout").logoutSuccessHandler(logoutSuccessHandler))
+                .logout(logout -> logout.logoutUrl(API_PATH + "/logout").logoutSuccessHandler(logoutSuccessHandler))
                 .addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(corsFilter, JwtAuthenticationTokenFilter.class)
                 .addFilterBefore(corsFilter, LogoutFilter.class)

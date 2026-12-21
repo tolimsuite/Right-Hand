@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.assistant.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.assistant.dto.AssistantExecutionRequests;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRealtimeRequests;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/assistant")
+@RequestMapping(API_PATH + "/user/assistant")
 public class AssistantController {
     @Resource
     private AssistantCoreService assistantCoreService;

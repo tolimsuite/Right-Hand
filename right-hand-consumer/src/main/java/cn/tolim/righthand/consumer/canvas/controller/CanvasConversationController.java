@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
-@RequestMapping("/api/user/canvas/conversation")
+@RequestMapping(API_PATH + "/user/canvas/conversation")
 @RequiredArgsConstructor
 public class CanvasConversationController extends BaseController {
     private final CanvasConversationService service;

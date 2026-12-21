@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.test.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.moderation.ModerationResult;
@@ -21,7 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/imgmoderation")
+@RequestMapping(API_PATH + "/config/imgmoderation")
 @RequiredArgsConstructor
 public class ImageModerationTestController extends BaseController {
 

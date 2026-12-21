@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceTag;
 import cn.tolim.righthand.application.core.voice.dto.VoiceTagListRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceTagUpsertRequest;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/voice-tag")
+@RequestMapping(API_PATH + "/voice-tag")
 public class RightHandAiVoiceTagController extends BaseController {
     @Resource
     private IVoiceTagBusinessService voiceTagBusinessService;

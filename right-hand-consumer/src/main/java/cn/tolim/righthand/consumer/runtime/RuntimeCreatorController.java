@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.runtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeAgent;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeAgentDraft;
 import cn.tolim.righthand.application.core.runtime.legacy.dto.LegacyRuntimeAgentRequests;
@@ -32,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/runtime/creator")
+@RequestMapping(API_PATH + "/user/runtime/creator")
 public class RuntimeCreatorController {
     private final ISkillAdminService skillAdmin;
     private final ISkillPackageAdminService skillPackages;

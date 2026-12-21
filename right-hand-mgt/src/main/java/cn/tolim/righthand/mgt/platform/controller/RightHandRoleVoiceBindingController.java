@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandRoleVoiceBinding;
 import cn.tolim.righthand.application.core.platform.service.IRightHandRoleVoiceBindingService;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/role-voice-binding")
+@RequestMapping(API_PATH + "/role-voice-binding")
 public class RightHandRoleVoiceBindingController extends BaseController {
     private static final String DEL_FLAG_NORMAL = "0";
 

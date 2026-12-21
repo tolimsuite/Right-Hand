@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.compose;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compose.dto.ComposeAcceptResult;
 import cn.tolim.righthand.application.core.compose.dto.ComposeStatusRequest;
 import cn.tolim.righthand.application.core.compose.dto.ComposeStatusResult;
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/compose")
+@RequestMapping(API_PATH + "/user/compose")
 public class ComposeController extends BaseController {
 
     @Resource

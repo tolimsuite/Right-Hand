@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandUserAiConfig;
 import cn.tolim.righthand.application.core.platform.service.IRightHandUserAiConfigService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/diymodelconfig")
+@RequestMapping(API_PATH + "/diymodelconfig")
 public class RightHandUserAiConfigController extends BaseController {
     @Autowired
     private IRightHandUserAiConfigService rightHandUserAiConfigService;

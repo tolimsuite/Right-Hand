@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.newapi;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.newapi.NewApiService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -12,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/right-hand/newapi/{providerId}")
+@RequestMapping(API_PATH + "/newapi/{providerId}")
 public class NewApiController extends BaseController {
     private final NewApiService service;
 

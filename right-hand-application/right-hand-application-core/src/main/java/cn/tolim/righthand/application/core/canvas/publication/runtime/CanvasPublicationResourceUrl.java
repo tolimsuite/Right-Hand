@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.runtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.support.i18n.Messages;
 
 public final class CanvasPublicationResourceUrl {
@@ -10,7 +12,7 @@ public final class CanvasPublicationResourceUrl {
             if (resourceId == null)
                 throw new IllegalArgumentException(Messages.get(
                         "error.application_core.canvas.publication.runtime.canvas_publication_resource_url.1"));
-            return "/api/user/canvas/publication/resource/content?resourceId=" + resourceId;
+            return API_PATH + "/user/canvas/publication/resource/content?resourceId=" + resourceId;
         }
         return storageUrl;
     }

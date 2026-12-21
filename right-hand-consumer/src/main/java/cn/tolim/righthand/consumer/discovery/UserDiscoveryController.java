@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.discovery;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.discovery.dto.DiscoveryDetailRequest;
 import cn.tolim.righthand.application.core.discovery.dto.UserDiscoveryPageRequest;
 import cn.tolim.righthand.application.core.discovery.dto.UserDiscoveryResubmitRequest;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/discovery")
+@RequestMapping(API_PATH + "/user/discovery")
 @RequiredArgsConstructor
 @Tag(
         name = "End-user discovery submissions",

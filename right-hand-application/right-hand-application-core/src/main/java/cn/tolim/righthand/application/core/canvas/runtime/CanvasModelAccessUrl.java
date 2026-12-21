@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.runtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.publication.runtime.CanvasPublicationResourceUrl;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
@@ -12,7 +14,7 @@ public final class CanvasModelAccessUrl {
         String value = CanvasPublicationResourceUrl.resolve(id, storage);
         if (value == null
                 || mediaType == null
-                || value.startsWith("/api/user/canvas/publication/")
+                || value.startsWith(API_PATH + "/user/canvas/publication/")
                 || !Set.of("MODEL", "MODEL_DEP", "SCENE_PACKAGE").contains(mediaType)) return value;
         return SpringUtils.getBean(OssTemplate.class).getSignedUrl(value, 900);
     }

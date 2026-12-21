@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.faq;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.faq.dto.FaqDetailRequest;
 import cn.tolim.righthand.application.core.faq.dto.FaqListRequest;
 import cn.tolim.righthand.application.core.faq.service.IFaqService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/faq")
+@RequestMapping(API_PATH + "/user/faq")
 public class FaqController extends BaseController {
     @Resource
     private IFaqService faqService;

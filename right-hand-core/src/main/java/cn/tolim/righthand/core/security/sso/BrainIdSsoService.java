@@ -1,5 +1,7 @@
 package cn.tolim.righthand.core.security.sso;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
@@ -31,7 +33,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class BrainIdSsoService {
 
     private static final String STATE_KEY_PREFIX = "auth:brainid:state:";
-    private static final String CALLBACK_PATH = "/auth/brainid/callback";
+    private static final String CALLBACK_PATH = API_PATH + "/auth/brainid/callback";
     private static final String USER_TYPE_ADMIN = "admin";
     private static final String USER_TYPE_USER = "user";
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(10);

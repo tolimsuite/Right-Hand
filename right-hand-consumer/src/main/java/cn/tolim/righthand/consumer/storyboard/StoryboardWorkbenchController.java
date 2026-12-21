@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.storyboard;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardCreateRequest;
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardDeleteRequest;
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardDetailRequest;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/storyboard")
+@RequestMapping(API_PATH + "/user/storyboard")
 public class StoryboardWorkbenchController extends BaseController {
 
     @Resource

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.assistant.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.service.AssistantSessionDeletionService;
 import cn.tolim.righthand.application.core.assistant.vo.AssistantViews;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/assistant")
+@RequestMapping(API_PATH + "/user/assistant")
 public class AssistantSessionDeletionController {
     private final AssistantSessionDeletionService sessions;
 

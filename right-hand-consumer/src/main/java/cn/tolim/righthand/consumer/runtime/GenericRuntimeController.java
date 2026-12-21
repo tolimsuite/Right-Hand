@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.runtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.runtime.dto.GenericRuntimeRequests;
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeCatalogRequests;
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeTestGrantRequests;
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/runtime")
+@RequestMapping(API_PATH + "/user/runtime")
 public class GenericRuntimeController {
     private final GenericRuntimeService runtime;
     private final RuntimeCatalogService catalog;

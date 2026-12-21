@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.media.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.dto.MinimaxMusicGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.impl.MinimaxMusicGenerationService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -12,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/music")
+@RequestMapping(API_PATH + "/user/music")
 @RequiredArgsConstructor
 public class MinimaxMusicController extends BaseController {
 

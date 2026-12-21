@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,7 +92,9 @@ public final class AssistantModuleExtensionRegistry {
     public String realtimeWebSocketPath(String moduleCode, String transport) {
         if (!supportsStreaming(moduleCode, transport)) return null;
         String path = extensions.get(moduleCode).realtimeWebSocketPath(transport);
-        if (path != null && !path.matches("/ws/[a-zA-Z0-9/_-]{1,120}"))
+        if (path != null
+                && (!path.startsWith(API_PATH + "/ws/")
+                        || !path.matches(java.util.regex.Pattern.quote(API_PATH) + "/ws/[a-zA-Z0-9/_-]{1,120}")))
             throw new IllegalStateException(
                     Messages.get("error.application_core.runtime.assistant.assistant_module_extension_registry.2"));
         return path;

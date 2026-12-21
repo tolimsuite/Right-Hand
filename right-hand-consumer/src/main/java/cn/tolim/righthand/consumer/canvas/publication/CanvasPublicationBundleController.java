@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.publication;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.publication.service.CanvasPublicationBundleService;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/user/canvas/publication/model")
+@RequestMapping(API_PATH + "/user/canvas/publication/model")
 @RequiredArgsConstructor
 public class CanvasPublicationBundleController {
     private final CanvasPublicationBundleService service;

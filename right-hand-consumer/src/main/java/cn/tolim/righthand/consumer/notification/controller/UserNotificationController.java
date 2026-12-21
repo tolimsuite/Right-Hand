@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.notification.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.notification.dto.NotificationUserRequests;
 import cn.tolim.righthand.application.core.notification.service.NotificationRealtimeService;
 import cn.tolim.righthand.application.core.notification.service.NotificationService;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/notification")
+@RequestMapping(API_PATH + "/user/notification")
 public class UserNotificationController {
     private final NotificationService notificationService;
     private final NotificationRealtimeService realtimeService;

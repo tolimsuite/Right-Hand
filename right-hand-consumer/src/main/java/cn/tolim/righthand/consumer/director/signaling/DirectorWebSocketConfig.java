@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.director.signaling;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.director.DirectorProperties;
 import cn.tolim.righthand.application.core.director.DirectorRoomStore;
 import java.util.Arrays;
@@ -33,7 +35,7 @@ public class DirectorWebSocketConfig implements WebSocketConfigurer {
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .collect(Collectors.toSet());
-        registry.addHandler(handler, "/api/user/studio/director/virtual-camera/ws")
+        registry.addHandler(handler, API_PATH + "/user/studio/director/virtual-camera/ws")
                 .setAllowedOrigins(origins.toArray(String[]::new))
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override

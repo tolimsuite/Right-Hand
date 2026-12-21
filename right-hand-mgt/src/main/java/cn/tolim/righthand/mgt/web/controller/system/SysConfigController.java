@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.system;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
@@ -24,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/system/config")
+@RequestMapping(API_PATH + "/system/config")
 public class SysConfigController extends BaseController {
     @Autowired
     private ISysConfigService configService;

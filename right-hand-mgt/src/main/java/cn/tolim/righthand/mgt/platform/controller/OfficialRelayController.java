@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.relay.OfficialRelayService;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/official-relay/{id}")
+@RequestMapping(API_PATH + "/official-relay/{id}")
 @RequiredArgsConstructor
 public class OfficialRelayController extends BaseController {
     private final OfficialRelayService relay;

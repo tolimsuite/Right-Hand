@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.director.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.director.DirectorException;
 import cn.tolim.righthand.application.core.director.DirectorSessionService;
 import cn.tolim.righthand.application.core.director.dto.DirectorRequests;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Anonymous
 @RestController
-@RequestMapping("/api/user/studio/director/virtual-camera")
+@RequestMapping(API_PATH + "/user/studio/director/virtual-camera")
 @RequiredArgsConstructor
 public class DirectorGuestController {
     private final DirectorSessionService sessions;

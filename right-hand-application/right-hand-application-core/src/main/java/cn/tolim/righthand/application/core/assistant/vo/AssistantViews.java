@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.vo;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +29,7 @@ public final class AssistantViews {
         private String planningModelCode;
         private List<SkillOption> universalSkills = new ArrayList<>();
         private boolean skillDirectoryOnDemand = true;
-        private String skillDirectoryPath = "/api/user/assistant/skills/page";
+        private String skillDirectoryPath = API_PATH + "/user/assistant/skills/page";
     }
 
     @Data

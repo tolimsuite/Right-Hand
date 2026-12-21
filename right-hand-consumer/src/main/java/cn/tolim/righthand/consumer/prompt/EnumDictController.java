@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.prompt;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.prompt.dto.EnumDictListRequest;
 import cn.tolim.righthand.application.core.prompt.service.IEnumDictService;
 import cn.tolim.righthand.application.core.prompt.vo.EnumDictGroupVO;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/dict")
+@RequestMapping(API_PATH + "/user/dict")
 public class EnumDictController extends BaseController {
 
     @Resource

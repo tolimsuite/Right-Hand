@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.businessscene;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.businessscene.BusinessEntrypointService;
 import cn.tolim.righthand.application.core.businessscene.BusinessSceneQuoteService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
@@ -7,7 +9,7 @@ import cn.tolim.righthand.support.result.AjaxResult;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user/business-scene")
+@RequestMapping(API_PATH + "/user/business-scene")
 public class BusinessSceneController {
     private final BusinessEntrypointService scenes;
     private final BusinessSceneQuoteService quotes;

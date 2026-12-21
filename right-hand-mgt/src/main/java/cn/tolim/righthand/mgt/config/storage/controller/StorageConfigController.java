@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.storage.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.compose.ComposeConstants;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
@@ -33,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/storage")
+@RequestMapping(API_PATH + "/config/storage")
 @RequiredArgsConstructor
 public class StorageConfigController extends BaseController {
     private static final String CATEGORY = "oss";

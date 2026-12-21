@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.notification.service.impl;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.notification.domain.RightHandSystemNotification;
 import cn.tolim.righthand.application.core.notification.mapper.RightHandSystemNotificationMapper;
@@ -139,7 +141,7 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
 
         NotificationViews.Ticket result = new NotificationViews.Ticket();
         result.setTicket(ticket);
-        result.setWebsocketPath("/ws/notification");
+        result.setWebsocketPath(API_PATH + "/ws/notification");
         result.setProtocols(List.of(NEGOTIATED_PROTOCOL, TICKET_PROTOCOL_PREFIX + ticket));
         result.setExpireAt(Date.from(Instant.now().plusSeconds(TICKET_TTL_SECONDS)));
         result.setHeartbeatSeconds(HEARTBEAT_SECONDS);

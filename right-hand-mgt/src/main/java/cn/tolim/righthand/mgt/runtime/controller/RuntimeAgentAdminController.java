@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.runtime.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeAgentRequests;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeAgentAdminService;
 import cn.tolim.righthand.application.core.skill.service.BuiltinSkillDraftPreparationService;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/right-hand/runtime-agent")
+@RequestMapping(API_PATH + "/runtime-agent")
 public class RuntimeAgentAdminController {
     private final RuntimeAgentAdminService service;
     private final BuiltinSkillDraftPreparationService builtinSkills;

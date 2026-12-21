@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.system;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.core.domain.entity.SysRole;
@@ -31,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/system/role")
+@RequestMapping(API_PATH + "/system/role")
 public class SysRoleController extends BaseController {
     @Autowired
     private ISysRoleService roleService;

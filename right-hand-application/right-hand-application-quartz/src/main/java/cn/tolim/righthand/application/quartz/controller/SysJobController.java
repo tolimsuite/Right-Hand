@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.quartz.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.quartz.domain.SysJob;
 import cn.tolim.righthand.application.quartz.service.ISysJobService;
 import cn.tolim.righthand.application.quartz.util.CronUtils;
@@ -22,7 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/monitor/job")
+@RequestMapping(API_PATH + "/monitor/job")
 public class SysJobController extends BaseController {
     @Autowired
     private ISysJobService jobService;

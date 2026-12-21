@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandEpisodeEditor;
 import cn.tolim.righthand.application.core.platform.service.IRightHandEpisodeEditorService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -15,7 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/pisodeeditor")
+@RequestMapping(API_PATH + "/pisodeeditor")
 public class RightHandEpisodeEditorController extends BaseController {
     @Autowired
     private IRightHandEpisodeEditorService rightHandEpisodeEditorService;

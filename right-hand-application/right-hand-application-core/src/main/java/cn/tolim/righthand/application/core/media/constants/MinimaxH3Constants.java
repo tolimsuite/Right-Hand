@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.media.constants;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import java.util.Set;
 
 public final class MinimaxH3Constants {
@@ -40,7 +42,7 @@ public final class MinimaxH3Constants {
     public static final String STATUS_SUCCESS = "SUCCEEDED";
     public static final String STATUS_FAILURE = "FAILED";
 
-    public static final String CALLBACK_PATH = "/api/media/callback/minimax-h3";
+    public static final String CALLBACK_PATH = API_PATH + "/media/callback/minimax-h3";
     public static final String STRATEGY_CALLBACK_BASE_URL = "callbackBaseUrl";
 
     private MinimaxH3Constants() {}

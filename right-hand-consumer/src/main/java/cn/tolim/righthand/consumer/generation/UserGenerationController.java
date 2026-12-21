@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.generation;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.generation.dto.GenerationRequests;
 import cn.tolim.righthand.application.core.generation.service.GenerationInvocationContext;
 import cn.tolim.righthand.application.core.generation.service.GenerationStreamSink;
@@ -29,7 +31,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/generation")
+@RequestMapping(API_PATH + "/user/generation")
 @RequiredArgsConstructor
 @Tag(name = "General generation")
 public class UserGenerationController {

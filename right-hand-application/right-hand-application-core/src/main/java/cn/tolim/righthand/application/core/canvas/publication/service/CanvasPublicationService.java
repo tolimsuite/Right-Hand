@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.service;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.dto.CanvasRequests;
 import cn.tolim.righthand.application.core.canvas.publication.domain.*;
 import cn.tolim.righthand.application.core.canvas.publication.dto.CanvasPublicationRequests.*;
@@ -53,9 +55,9 @@ public class CanvasPublicationService {
                         "enabled",
                         ports.getIfAvailable() != null && media.ready(),
                         "listApi",
-                        "/api/public/canvas/list",
+                        API_PATH + "/public/canvas/list",
                         "detailApi",
-                        "/api/public/canvas/detail")));
+                        API_PATH + "/public/canvas/detail")));
     }
 
     public Map<String, Object> submit(Submit request, Long userId) {
@@ -388,7 +390,7 @@ public class CanvasPublicationService {
             result.computeIfPresent(
                     key,
                     (k, v) -> v.toString()
-                            .replace("/right-hand/audit/canvas/media", "/api/user/canvas/publication/media"));
+                            .replace(API_PATH + "/audit/canvas/media", API_PATH + "/user/canvas/publication/media"));
         JSONObject canvas = (JSONObject) result.get("canvas");
         if (canvas.getJSONArray("resources") != null)
             for (Object raw : canvas.getJSONArray("resources")) {
@@ -396,7 +398,8 @@ public class CanvasPublicationService {
                 row.computeIfPresent(
                         "resourceUrl",
                         (k, v) -> v.toString()
-                                .replace("/right-hand/audit/canvas/media", "/api/user/canvas/publication/media"));
+                                .replace(
+                                        API_PATH + "/audit/canvas/media", API_PATH + "/user/canvas/publication/media"));
             }
         if (canvas.getJSONArray("resources") != null)
             CanvasPublicationBundles.resolveUrls(canvas.getJSONArray("resources"));
@@ -411,11 +414,15 @@ public class CanvasPublicationService {
                     card.computeIfPresent(
                             "videoUrl",
                             (key, value) -> value.toString()
-                                    .replace("/right-hand/audit/canvas/media", "/api/user/canvas/publication/media"));
+                                    .replace(
+                                            API_PATH + "/audit/canvas/media",
+                                            API_PATH + "/user/canvas/publication/media"));
                     card.computeIfPresent(
                             "coverUrl",
                             (key, value) -> value.toString()
-                                    .replace("/right-hand/audit/canvas/media", "/api/user/canvas/publication/media"));
+                                    .replace(
+                                            API_PATH + "/audit/canvas/media",
+                                            API_PATH + "/user/canvas/publication/media"));
                     return card;
                 })
                 .toList();
@@ -477,11 +484,13 @@ public class CanvasPublicationService {
     }
 
     private static String mediaUrl(Long publicationId, String resourceId) {
-        return "/api/public/canvas/media?publicationId=" + publicationId + "&resourceId=" + resourceId;
+        return API_PATH + "/public/canvas/media?publicationId=" + publicationId + "&resourceId=" + resourceId;
     }
 
     private static String audienceUrl(String url, boolean admin) {
-        return admin && url != null ? url.replace("/api/public/canvas/media", "/right-hand/audit/canvas/media") : url;
+        return admin && url != null
+                ? url.replace(API_PATH + "/public/canvas/media", API_PATH + "/audit/canvas/media")
+                : url;
     }
 
     public Map<String, Object> copy(Copy request, Long userId) {

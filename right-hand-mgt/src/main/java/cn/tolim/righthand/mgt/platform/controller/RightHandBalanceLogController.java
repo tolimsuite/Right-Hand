@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandBalanceLog;
 import cn.tolim.righthand.application.core.platform.service.IRightHandBalanceLogService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/balancelog")
+@RequestMapping(API_PATH + "/balancelog")
 public class RightHandBalanceLogController extends BaseController {
     @Autowired
     private IRightHandBalanceLogService rightHandBalanceLogService;

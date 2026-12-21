@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.skill;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.skill.dto.SkillInvocationRequests;
 import cn.tolim.righthand.application.core.skill.service.ISkillCatalogService;
 import cn.tolim.righthand.application.core.skill.service.ISkillInvocationService;
@@ -36,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
-@RequestMapping("/api/user/skill/execution")
+@RequestMapping(API_PATH + "/user/skill/execution")
 @RequiredArgsConstructor
 @Tag(name = "Skill Runtime")
 public class SkillRuntimeController {

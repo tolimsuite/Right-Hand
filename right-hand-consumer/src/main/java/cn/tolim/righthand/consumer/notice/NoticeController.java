@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.notice;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.notice.dto.NoticeDetailRequest;
 import cn.tolim.righthand.application.core.notice.dto.NoticeListRequest;
 import cn.tolim.righthand.application.core.notice.service.INoticeService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/notice")
+@RequestMapping(API_PATH + "/user/notice")
 public class NoticeController extends BaseController {
     @Resource
     private INoticeService noticeService;

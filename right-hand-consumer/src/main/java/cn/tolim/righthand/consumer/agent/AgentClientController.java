@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.agent;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.agent.IRightHandAgentService;
 import cn.tolim.righthand.application.core.agent.dto.AgentInfoRequest;
 import cn.tolim.righthand.application.core.agent.dto.AgentListRequest;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/agent")
+@RequestMapping(API_PATH + "/agent")
 public class AgentClientController extends BaseController {
     @Resource
     private IRightHandAgentService rightHandAgentService;

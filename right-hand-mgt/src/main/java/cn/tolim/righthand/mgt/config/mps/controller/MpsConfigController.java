@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.mps.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.compose.config.FfmpegRuntimeValidator;
@@ -34,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/mps")
+@RequestMapping(API_PATH + "/config/mps")
 @RequiredArgsConstructor
 public class MpsConfigController extends BaseController {
 

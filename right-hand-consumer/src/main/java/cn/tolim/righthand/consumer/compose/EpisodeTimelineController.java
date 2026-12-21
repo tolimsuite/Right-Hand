@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.compose;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compose.dto.timeline.EpisodeTimelineGetRequest;
 import cn.tolim.righthand.application.core.compose.dto.timeline.EpisodeTimelineResult;
 import cn.tolim.righthand.application.core.compose.dto.timeline.EpisodeTimelineSaveRequest;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/episode/timeline")
+@RequestMapping(API_PATH + "/user/episode/timeline")
 public class EpisodeTimelineController extends BaseController {
 
     @Resource

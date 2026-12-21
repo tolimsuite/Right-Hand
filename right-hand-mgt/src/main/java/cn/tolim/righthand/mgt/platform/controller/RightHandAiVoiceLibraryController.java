@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryListRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryStatusRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryUpsertRequest;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/voice-library")
+@RequestMapping(API_PATH + "/voice-library")
 public class RightHandAiVoiceLibraryController extends BaseController {
     @Resource
     private IVoiceLibraryBusinessService voiceLibraryBusinessService;

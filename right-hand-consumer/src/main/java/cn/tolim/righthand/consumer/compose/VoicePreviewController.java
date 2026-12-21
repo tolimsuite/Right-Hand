@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.compose;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compose.dto.VoicePreviewRequest;
 import cn.tolim.righthand.application.core.compose.dto.VoicePreviewResult;
 import cn.tolim.righthand.application.core.compose.service.VoicePreviewService;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/voice/preview")
+@RequestMapping(API_PATH + "/user/voice/preview")
 public class VoicePreviewController extends BaseController {
 
     @Resource

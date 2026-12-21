@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.diagnostics;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticCapture;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
@@ -26,7 +28,7 @@ public class DiagnosticCaptureAspect {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes))
             return point.proceed();
         HttpServletRequest request = attributes.getRequest();
-        if (!request.getRequestURI().startsWith("/api/")
+        if (!request.getRequestURI().startsWith(API_PATH + "/")
                 || request.getRequestURI().contains("/diagnostics/")) return point.proceed();
         String id = requestId(request);
         if (attributes.getResponse() != null) attributes.getResponse().setHeader("X-RightHand-Request-ID", id);
@@ -67,7 +69,7 @@ public class DiagnosticCaptureAspect {
             return point.proceed();
         HttpServletRequest request = attributes.getRequest();
         String path = request.getRequestURI();
-        if (!path.startsWith("/api/") || path.contains("/diagnostics/")) return point.proceed();
+        if (!path.startsWith(API_PATH + "/") || path.contains("/diagnostics/")) return point.proceed();
         String requestId = requestId(request);
         HttpServletResponse response = attributes.getResponse();
         if (response != null) response.setHeader("X-RightHand-Request-ID", requestId);

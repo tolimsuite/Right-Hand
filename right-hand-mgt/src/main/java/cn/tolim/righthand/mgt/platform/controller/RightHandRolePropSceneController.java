@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandRolePropScene;
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/scenecp")
+@RequestMapping(API_PATH + "/scenecp")
 public class RightHandRolePropSceneController extends BaseController {
     @Autowired
     private IRightHandRolePropSceneService rightHandRolePropSceneService;

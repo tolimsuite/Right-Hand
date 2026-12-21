@@ -1,5 +1,7 @@
 package cn.tolim.righthand.communal.integration.oss.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.vo.OssUploadLimitsVO;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/oss/config")
+@RequestMapping(API_PATH + "/oss/config")
 public class OssConfigController {
     @Autowired
     private OssTemplate ossTemplate;

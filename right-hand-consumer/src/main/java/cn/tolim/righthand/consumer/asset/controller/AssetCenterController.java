@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.asset.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.asset.center.dto.AssetCenterCategoryTreeRequest;
 import cn.tolim.righthand.application.core.asset.center.dto.AssetCenterDetailRequest;
 import cn.tolim.righthand.application.core.asset.center.dto.AssetCenterListRequest;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/asset/center")
+@RequestMapping(API_PATH + "/user/asset/center")
 public class AssetCenterController extends BaseController {
 
     @Resource

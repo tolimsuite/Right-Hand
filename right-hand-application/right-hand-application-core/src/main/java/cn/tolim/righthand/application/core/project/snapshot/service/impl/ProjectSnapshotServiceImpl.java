@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.project.snapshot.service.impl;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAudioAsset;
@@ -1451,7 +1453,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 d.getProject().getProjectName(),
                 0,
                 "UserProjectVO(public-projection)",
-                "/api/user/project/detail",
+                API_PATH + "/user/project/detail",
                 contracts.project(),
                 null));
         edges.add(edge("stage:1", "project:" + project.getId(), "contains"));
@@ -1465,7 +1467,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     episode.getId(),
                     episode.getComicTitle(),
                     "UserEpisodeVO(public-projection)",
-                    "/api/user/episode/list",
+                    API_PATH + "/user/episode/list",
                     contracts.episodes().get(episode.getId()),
                     snapshotMeta("currentStep", episode.getCurrentStep()));
         }
@@ -1482,7 +1484,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     script.getId(),
                     "剧本 " + script.getId(),
                     "UserScriptVO(public-projection)",
-                    "/api/user/script/detailByProject",
+                    API_PATH + "/user/script/detailByProject",
                     contracts.scripts().get(script.getId()),
                     null);
         }
@@ -1495,7 +1497,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     asset.getId(),
                     asset.getName(),
                     "RpsAssetVO(public-projection)",
-                    "/api/user/asset/rps/list",
+                    API_PATH + "/user/asset/rps/list",
                     contracts.assets().get(asset.getId()),
                     snapshotMeta("episodeId", asset.getEpisodeId()));
         }
@@ -1521,7 +1523,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     storyboard.getId(),
                     storyboard.getTitle(),
                     "StoryboardVO(list,public-projection)",
-                    "/api/user/storyboard/list",
+                    API_PATH + "/user/storyboard/list",
                     contracts.storyboards().get(storyboard.getId()),
                     null);
         }
@@ -1534,7 +1536,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     config.getId(),
                     config.getSceneCode(),
                     "ProjectGenConfigVO(frozen-selection,public-projection)",
-                    "/api/user/project/gen-config/get",
+                    API_PATH + "/user/project/gen-config/get",
                     contracts.generationConfigs().get(config.getId()),
                     null);
         }
@@ -1547,7 +1549,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     record.getId(),
                     record.getGenType() + " " + record.getId(),
                     "GenRecordVO(public-projection)",
-                    "/api/user/storyboard/record/list-by-storyboard",
+                    API_PATH + "/user/storyboard/record/list-by-storyboard",
                     contracts.generationRecords().get(record.getId()),
                     null);
             if (record.getStoryboardId() != null) {
@@ -1563,7 +1565,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     record.getId(),
                     "配音 " + record.getId(),
                     "AudioTaskVO(public-projection)",
-                    "/api/user/storyboard/audio/detail",
+                    API_PATH + "/user/storyboard/audio/detail",
                     contracts.audioRecords().get(record.getId()),
                     contracts.audioMeta().get(record.getId()));
             if (record.getStoryboardId() != null) {
@@ -1582,7 +1584,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     binding.getId(),
                     binding.getVoiceName(),
                     "RoleVoiceBindingVO(public-projection)",
-                    "/api/user/asset/rps/voice/query",
+                    API_PATH + "/user/asset/rps/voice/query",
                     contracts.voiceBindings().get(binding.getId()),
                     snapshotMeta("episodeId", binding.getEpisodeId()));
             if (binding.getAssetId() != null) {
@@ -1598,7 +1600,7 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     editor.getId(),
                     "预览时间线",
                     "EpisodeTimelineResult(public-projection)",
-                    "/api/user/episode/timeline/get",
+                    API_PATH + "/user/episode/timeline/get",
                     contracts.timelines().get(editor.getId()),
                     null);
         });

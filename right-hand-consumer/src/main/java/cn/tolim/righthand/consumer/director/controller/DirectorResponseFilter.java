@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.director.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +24,7 @@ public class DirectorResponseFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         java.util.concurrent.Semaphore admission = null;
-        if (request.getRequestURI().startsWith("/api/user/studio/director/")) {
+        if (request.getRequestURI().startsWith(API_PATH + "/user/studio/director/")) {
             response.setHeader("Cache-Control", "no-store");
             response.setHeader("Referrer-Policy", "no-referrer");
             if ("POST".equals(request.getMethod())) {

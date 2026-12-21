@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.service.impl;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasObject;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.JoinApplication;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.NodeDraft;
@@ -1961,7 +1963,7 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                             selectedUrl);
             result.put(
                     "resultUrl",
-                    resourceUrl != null && resourceUrl.startsWith("/api/user/canvas/publication/")
+                    resourceUrl != null && resourceUrl.startsWith(API_PATH + "/user/canvas/publication/")
                             ? resourceUrl
                             : mediaUrlResolver.toFullUrl(resourceUrl));
             result.remove("originUrl");

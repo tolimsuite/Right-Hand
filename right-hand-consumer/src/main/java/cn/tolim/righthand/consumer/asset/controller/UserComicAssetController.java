@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.asset.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.asset.dto.MergedAssetPageRequest;
 import cn.tolim.righthand.application.core.asset.dto.UserComicAssetCreateRequest;
 import cn.tolim.righthand.application.core.asset.dto.UserComicAssetDeleteRequest;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/asset/custom")
+@RequestMapping(API_PATH + "/user/asset/custom")
 @Tag(name = "End-user personal reference assets")
 public class UserComicAssetController extends BaseController {
 

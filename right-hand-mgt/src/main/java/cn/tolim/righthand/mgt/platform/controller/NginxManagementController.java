@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.upgrade.dto.NginxConfigRequest;
 import cn.tolim.righthand.application.core.upgrade.service.NginxManagementService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand-config/upgrade/nginx")
+@RequestMapping(API_PATH + "/config/upgrade/nginx")
 @RequiredArgsConstructor
 public class NginxManagementController {
     private final NginxManagementService nginx;

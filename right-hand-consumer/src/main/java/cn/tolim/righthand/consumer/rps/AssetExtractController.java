@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.rps;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractRequest;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractTaskVO;
 import cn.tolim.righthand.application.core.rps.dto.ExtractCostEstimateRequest;
@@ -21,7 +23,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user/asset/extract")
+@RequestMapping(API_PATH + "/user/asset/extract")
 public class AssetExtractController extends BaseController {
     @Resource
     private IAssetExtractService assetExtractService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.previz.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.previz.workspace.PrevizProjectBlobStore;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/previz/asset")
+@RequestMapping(API_PATH + "/user/previz/asset")
 @ConditionalOnProperty(prefix = "right-hand.previz", name = "enabled", havingValue = "true")
 public class PrevizProjectAssetController {
     private final PrevizProjectBlobStore store;

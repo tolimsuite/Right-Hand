@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.skill;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.runtime.dto.GenericRuntimeRequests;
 import cn.tolim.righthand.application.core.runtime.service.GenericRuntimeService;
 import cn.tolim.righthand.application.core.skill.dto.SkillAdminRequests;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/right-hand/skill")
+@RequestMapping(API_PATH + "/skill")
 @RequiredArgsConstructor
 @Tag(name = "Skill management")
 public class RightHandSkillAdminController {

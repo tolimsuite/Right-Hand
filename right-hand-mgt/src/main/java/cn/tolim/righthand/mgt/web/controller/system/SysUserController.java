@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.system;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.auth.util.UserAccountUtils;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -32,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/system/user")
+@RequestMapping(API_PATH + "/system/user")
 public class SysUserController extends BaseController {
     @Autowired
     private ISysUserService userService;

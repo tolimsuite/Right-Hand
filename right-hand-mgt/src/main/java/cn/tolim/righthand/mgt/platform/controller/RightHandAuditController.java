@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.audit.dto.AdminAuditActionRequest;
 import cn.tolim.righthand.application.core.audit.dto.AdminAuditDetailRequest;
 import cn.tolim.righthand.application.core.audit.dto.AdminAuditRecordQueryRequest;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/audit")
+@RequestMapping(API_PATH + "/audit")
 public class RightHandAuditController extends BaseController {
     @Resource
     private IAdminAuditBusinessService adminAuditBusinessService;

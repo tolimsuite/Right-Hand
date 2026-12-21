@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.agent.IRightHandAgentService;
 import cn.tolim.righthand.application.core.agent.dto.AgentQueryRequest;
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/agent")
+@RequestMapping(API_PATH + "/agent")
 public class RightHandAgentController extends BaseController {
     @Autowired
     private IRightHandAgentService rightHandAgentService;

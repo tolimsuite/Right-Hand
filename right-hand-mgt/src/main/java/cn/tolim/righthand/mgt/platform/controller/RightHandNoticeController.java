@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandNotice;
 import cn.tolim.righthand.application.core.platform.service.IRightHandNoticeService;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/notice")
+@RequestMapping(API_PATH + "/notice")
 public class RightHandNoticeController extends BaseController {
     private static final String FLAG_NO = "0";
     private static final String FLAG_YES = "1";

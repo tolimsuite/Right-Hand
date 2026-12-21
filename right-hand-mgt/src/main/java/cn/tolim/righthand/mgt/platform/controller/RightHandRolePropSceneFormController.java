@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandRolePropSceneForm;
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneFormService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -15,7 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/rolepropsceneform")
+@RequestMapping(API_PATH + "/rolepropsceneform")
 public class RightHandRolePropSceneFormController extends BaseController {
     @Autowired
     private IRightHandRolePropSceneFormService rightHandRolePropSceneFormService;

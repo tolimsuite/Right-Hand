@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.project.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.application.core.project.dto.UserProjectCreateRequest;
 import cn.tolim.righthand.application.core.project.dto.UserProjectDeleteRequest;
@@ -26,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/project")
+@RequestMapping(API_PATH + "/user/project")
 public class UserProjectController extends BaseController {
     @Resource
     private IUserProjectBusinessService userProjectBusinessService;

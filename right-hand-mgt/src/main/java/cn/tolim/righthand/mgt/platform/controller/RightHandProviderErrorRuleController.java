@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.common.error.ErrorNormalizer;
 import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
@@ -31,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/errorrule")
+@RequestMapping(API_PATH + "/errorrule")
 @RequiredArgsConstructor
 public class RightHandProviderErrorRuleController extends BaseController {
 

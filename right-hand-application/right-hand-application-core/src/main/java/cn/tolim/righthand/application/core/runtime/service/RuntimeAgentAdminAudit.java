@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.service;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.core.domain.SysOperLog;
 import cn.tolim.righthand.core.service.ISysOperLogService;
 import cn.tolim.righthand.support.enums.BusinessType;
@@ -23,7 +25,7 @@ public class RuntimeAgentAdminAudit {
         log.setRequestMethod("POST");
         log.setOperatorType(OperatorType.MANAGE.ordinal());
         log.setOperName(actor);
-        log.setOperUrl("/right-hand/runtime-agent/" + action);
+        log.setOperUrl(API_PATH + "/runtime-agent/" + action);
         log.setOperParam("{\"action\":\"" + action + "\",\"agentId\":\"" + agentId
                 + "\",\"versionId\":" + (versionId == null ? "null" : "\"" + versionId + "\"")
                 + ",\"contentLogged\":false}");

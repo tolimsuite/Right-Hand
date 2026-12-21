@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.skill;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.skill.dto.SkillAdminRequests;
 import cn.tolim.righthand.application.core.skill.service.ISkillAdminService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
@@ -15,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/runtime/creator/skill")
+@RequestMapping(API_PATH + "/user/runtime/creator/skill")
 public class UserSkillPublicationController {
     private final ISkillAdminService skillAdminService;
 

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.admin;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.core.domain.SysOperLog;
 import cn.tolim.righthand.core.service.ISysOperLogService;
@@ -24,7 +26,7 @@ public class AssistantSensitiveReadAudit {
         log.setRequestMethod("POST");
         log.setOperatorType(OperatorType.MANAGE.ordinal());
         log.setOperName(SecurityUtils.getUsername());
-        log.setOperUrl("/right-hand/assistant/admin/" + targetType.toLowerCase() + "/detail");
+        log.setOperUrl(API_PATH + "/assistant/admin/" + targetType.toLowerCase() + "/detail");
         log.setOperParam("{\"targetType\":\"" + targetType + "\",\"targetId\":\"" + targetId + "\",\"redacted\":true}");
         log.setJsonResult("{\"detailReturned\":true,\"payloadLogged\":false}");
         log.setStatus(0);

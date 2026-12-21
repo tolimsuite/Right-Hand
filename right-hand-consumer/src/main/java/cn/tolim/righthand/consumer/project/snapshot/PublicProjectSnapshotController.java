@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.project.snapshot;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.project.snapshot.dto.ProjectSnapshotPreviewRequest;
 import cn.tolim.righthand.application.core.project.snapshot.service.IProjectSnapshotService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/public/project")
+@RequestMapping(API_PATH + "/public/project")
 @RequiredArgsConstructor
 @Tag(
         name = "Project publishing workflow",

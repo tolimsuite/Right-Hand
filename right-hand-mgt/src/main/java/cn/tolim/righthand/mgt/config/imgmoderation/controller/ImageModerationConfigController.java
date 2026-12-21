@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.imgmoderation.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/imgmoderation")
+@RequestMapping(API_PATH + "/config/imgmoderation")
 @RequiredArgsConstructor
 public class ImageModerationConfigController extends BaseController {
 

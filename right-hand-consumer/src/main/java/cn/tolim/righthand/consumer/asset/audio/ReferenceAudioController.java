@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.asset.audio;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.asset.audio.dto.ReferenceAudioDeleteRequest;
 import cn.tolim.righthand.application.core.asset.audio.dto.ReferenceAudioListRequest;
 import cn.tolim.righthand.application.core.asset.audio.dto.ReferenceAudioRenameRequest;
@@ -22,7 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/reference-audio")
+@RequestMapping(API_PATH + "/user/reference-audio")
 public class ReferenceAudioController extends BaseController {
 
     @Resource

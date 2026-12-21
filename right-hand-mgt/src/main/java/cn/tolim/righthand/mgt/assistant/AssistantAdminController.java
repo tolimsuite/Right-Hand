@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.assistant;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.assistant.admin.AssistantAdminQueryService;
 import cn.tolim.righthand.application.core.assistant.admin.AssistantAdminRequests.BudgetDetailRequest;
 import cn.tolim.righthand.application.core.assistant.admin.AssistantAdminRequests.BudgetQuery;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/assistant/admin")
+@RequestMapping(API_PATH + "/assistant/admin")
 public class AssistantAdminController {
     private final AssistantAdminQueryService queryService;
 

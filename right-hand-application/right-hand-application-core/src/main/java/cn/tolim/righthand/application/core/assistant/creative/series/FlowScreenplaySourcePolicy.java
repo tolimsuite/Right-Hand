@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.creative.series;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.assistant.artifact.mapper.RightHandRuntimeSourceChunkMapper;
 import cn.tolim.righthand.application.core.assistant.creative.source.ScriptCreativeSourceProvider;
@@ -25,7 +27,7 @@ import org.springframework.stereotype.Component;
 public class FlowScreenplaySourcePolicy {
     public static final String CONTRACT = "flow-screenplay/v1";
     public static final String PIN = "_flowScreenplay";
-    public static final String REALTIME_PATH = "/ws/canvas/assistant";
+    public static final String REALTIME_PATH = API_PATH + "/ws/canvas/assistant";
     private static final int MAX_IMPORTED_CODE_UNITS = 120_000;
     private final ScriptLimitsService limits;
     private final AssistantDocumentAccess documents;

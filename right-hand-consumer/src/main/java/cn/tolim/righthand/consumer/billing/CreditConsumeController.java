@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.billing;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.billing.dto.CreditConsumeQueryRequest;
 import cn.tolim.righthand.application.core.billing.service.ICreditConsumeQueryService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/credit")
+@RequestMapping(API_PATH + "/user/credit")
 public class CreditConsumeController extends BaseController {
     @Resource
     private ICreditConsumeQueryService creditConsumeQueryService;

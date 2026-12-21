@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.previz.service;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compute.SceneAssistantSettings;
 import cn.tolim.righthand.application.core.runtime.assistant.AssistantModuleExtension;
 import cn.tolim.righthand.support.i18n.Messages;
@@ -87,7 +89,7 @@ public final class PrevizAssistantModule implements AssistantModuleExtension {
 
     @Override
     public String realtimeWebSocketPath(String transport) {
-        return "MAIN".equals(transport) ? "/ws/previz/assistant" : null;
+        return "MAIN".equals(transport) ? API_PATH + "/ws/previz/assistant" : null;
     }
 
     @Override

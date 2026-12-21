@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.service.ConcurrencyConfigValidator;
 import cn.tolim.righthand.application.core.model.definition.ModelManagementQueryService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/right-hand-provider")
+@RequestMapping(API_PATH + "/provider")
 public class RightHandAiProviderController extends BaseController {
     @org.springframework.beans.factory.annotation.Autowired
     private cn.tolim.righthand.application.core.relay.OfficialRelayService officialRelay;

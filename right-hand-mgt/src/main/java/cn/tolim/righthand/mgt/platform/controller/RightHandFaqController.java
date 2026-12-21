@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandFaq;
 import cn.tolim.righthand.application.core.platform.service.IRightHandFaqService;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/faq")
+@RequestMapping(API_PATH + "/faq")
 public class RightHandFaqController extends BaseController {
     @Autowired
     private IRightHandFaqService rightHandFaqService;

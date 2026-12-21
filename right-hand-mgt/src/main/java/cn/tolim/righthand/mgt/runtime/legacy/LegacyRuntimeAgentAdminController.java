@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.runtime.legacy;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.runtime.dto.GenericRuntimeRequests;
 import cn.tolim.righthand.application.core.runtime.legacy.dto.LegacyRuntimeAgentRequests;
 import cn.tolim.righthand.application.core.runtime.legacy.service.LegacyRuntimeAgentAdminService;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/right-hand/runtime-plan-agent")
+@RequestMapping(API_PATH + "/runtime-plan-agent")
 public class LegacyRuntimeAgentAdminController {
     private final LegacyRuntimeAgentAdminService service;
     private final RuntimeToolRegistry tools;

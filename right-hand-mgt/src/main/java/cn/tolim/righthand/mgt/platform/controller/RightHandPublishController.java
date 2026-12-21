@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.vo.RightHandPublishItemVo;
 import cn.tolim.righthand.application.core.platform.domain.vo.RightHandPublishUserVo;
 import cn.tolim.righthand.application.core.platform.domain.vo.RightHandPublishWhitelistVo;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/publish")
+@RequestMapping(API_PATH + "/publish")
 public class RightHandPublishController extends BaseController {
     @Resource
     private IAdminPublishBusinessService adminPublishBusinessService;

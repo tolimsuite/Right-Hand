@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.auth;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.auth.service.ApiCryptoService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.integration.crypto.annotation.CryptoIgnore;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Tag(name = "API encryption", description = "RSA public key distribution")
 @RestController
-@RequestMapping("/auth/crypto")
+@RequestMapping(API_PATH + "/auth/crypto")
 public class ApiCryptoController {
 
     @Resource

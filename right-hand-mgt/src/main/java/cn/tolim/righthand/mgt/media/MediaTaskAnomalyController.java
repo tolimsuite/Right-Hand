@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.media;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.dto.MediaTaskAnomalyConfigRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaTaskAnomalyRequests;
 import cn.tolim.righthand.application.core.media.service.MediaTaskAnomalyAdminService;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/system/media/task/anomaly")
+@RequestMapping(API_PATH + "/system/media/task/anomaly")
 public class MediaTaskAnomalyController extends BaseController {
     private final MediaTaskAnomalyAdminService service;
 

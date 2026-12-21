@@ -4,9 +4,9 @@ These rules apply to HTTP paths, WebSocket/SSE addresses, permission codes, call
 
 ## Existing Contracts
 
-- This repository keeps the route conventions migrated from the original platform. Customer endpoints commonly use /api/...; management endpoints commonly use /right-hand/..., /right-hand-config/..., and /system/.... Authentication is delegated to BrainID; do not add standalone routes for local login, registration, recharge, or invitation flows.
-- Do not invent a common version prefix or global gateway rewrite. Do not add a prefix to a path that does not have one, and do not add unrequested aliases to existing paths.
-- Paths, permission codes, WebSocket/SSE addresses, and callback URLs are contracts. Before renaming or moving one, search controller annotations, URL-building strings, security configuration, callers, and permission data. Describe the migration impact in the change notes.
+- Every HTTP API route uses the fixed prefix /apis/right-hand.tolim.cn/v1 from RightHandConstants.API_PATH before its route segment. Prefix class-level controller mappings with API_PATH, and update security rules, callbacks, WebSocket registrations, and URL builders to the same prefix. Do not repeat /api/ or right-hand- path segments after it, or add unrequested aliases to existing paths.
+- Within the prefix, customer endpoints use /user/..., /public/..., /media/..., and /callback/...; management endpoints use their resource segment directly (for example /compute/node), along with /config/..., /system/..., and /monitor/.... Authentication is delegated to BrainID; do not add standalone routes for local login, registration, recharge, or invitation flows.
+- Paths, permission codes, WebSocket/SSE addresses, and callback URLs are contracts. Before renaming or moving one, search controller annotations, URL-building strings, security configuration, callers, and permission data. Describe the migration impact in the change notes. The OpenAPI validator rejects paths outside the fixed prefix or with repeated /api/ or right-hand- segments.
 - Where a brand appears in a URL, use the existing right-hand convention (for example /right-hand-config/...). Do not mix old brand forms or casing.
 
 ## Path Design

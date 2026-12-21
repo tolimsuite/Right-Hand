@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.dto.ProviderUpstreamTaskQuery;
 import cn.tolim.righthand.application.core.platform.service.IProviderUpstreamOperationsService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/right-hand-provider/{providerId}/operations")
+@RequestMapping(API_PATH + "/provider/{providerId}/operations")
 @RequiredArgsConstructor
 @Tag(
         name = "Provider upstream operations",

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.voice;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryListRequest;
 import cn.tolim.righthand.application.core.voice.service.IVoiceLibraryBusinessService;
 import cn.tolim.righthand.application.core.voice.vo.VoiceLibraryVO;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/voice-library")
+@RequestMapping(API_PATH + "/user/voice-library")
 public class VoiceLibraryController extends BaseController {
     @Resource
     private IVoiceLibraryBusinessService voiceLibraryBusinessService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.communal.integration.mail.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.integration.mail.core.MailTemplateFactory;
 import cn.tolim.righthand.support.result.AjaxResult;
 import java.util.Map;
@@ -8,7 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/mail/config")
+@RequestMapping(API_PATH + "/mail/config")
 public class MailConfigController {
 
     @Autowired

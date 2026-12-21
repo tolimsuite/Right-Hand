@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.storyboard;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.common.vo.BatchOperationResultVO;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractTaskVO;
 import cn.tolim.righthand.application.core.rps.dto.StoryboardImagePromptBatchRequest;
@@ -55,7 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/storyboard")
+@RequestMapping(API_PATH + "/user/storyboard")
 public class StoryboardGenerationController extends BaseController {
 
     private static final int MAX_FINAL_BATCH = 50;

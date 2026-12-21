@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.dto.CanvasRequests;
 import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasCollaborationService;
@@ -40,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/user/canvas")
+@RequestMapping(API_PATH + "/user/canvas")
 public class CanvasUserController extends BaseController {
     @Resource
     private CanvasProjectService projectService;

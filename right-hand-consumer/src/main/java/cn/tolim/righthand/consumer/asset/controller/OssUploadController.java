@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.asset.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.dto.OssUploadResponse;
 import cn.tolim.righthand.application.core.platform.service.IOssBusinessService;
 import cn.tolim.righthand.support.i18n.Messages;
@@ -15,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/oss")
+@RequestMapping(API_PATH + "/user/oss")
 public class OssUploadController {
     @Resource
     private IOssBusinessService ossBusinessService;

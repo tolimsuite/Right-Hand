@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.canvas.websocket;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.consumer.assistant.websocket.AssistantRealtimeWebSocketHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,13 +25,13 @@ public class CanvasWebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        var registration = registry.addHandler(handler, "/ws/canvas");
+        var registration = registry.addHandler(handler, API_PATH + "/ws/canvas");
 
         registration
                 .setAllowedOrigins("*")
                 .addInterceptors(new cn.tolim.righthand.communal.realtime.DynamicOriginHandshakeInterceptor(
                         realtimeOrigins, allowedOrigins));
-        var assistantRegistration = registry.addHandler(assistantRealtimeHandler, "/ws/canvas/assistant");
+        var assistantRegistration = registry.addHandler(assistantRealtimeHandler, API_PATH + "/ws/canvas/assistant");
         assistantRegistration
                 .setAllowedOrigins("*")
                 .addInterceptors(new cn.tolim.righthand.communal.realtime.DynamicOriginHandshakeInterceptor(

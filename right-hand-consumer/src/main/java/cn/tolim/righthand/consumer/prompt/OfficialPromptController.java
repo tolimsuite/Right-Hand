@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.prompt;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.prompt.dto.OfficialPromptItemDetailRequest;
 import cn.tolim.righthand.application.core.prompt.dto.OfficialPromptItemListRequest;
 import cn.tolim.righthand.application.core.prompt.service.IOfficialPromptService;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/prompt/official")
+@RequestMapping(API_PATH + "/user/prompt/official")
 public class OfficialPromptController extends BaseController {
 
     @Resource

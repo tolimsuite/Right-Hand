@@ -46,6 +46,7 @@ Do not put business logic in entry modules or api-docs. consumer and mgt handle 
 - Keep scanBasePackages = "cn.tolim.righthand" on the entry point and keep @MapperScan("cn.tolim.righthand.**.mapper") in ApplicationConfig. Do not narrow component scanning back to the apps package.
 - Default configuration comes from right-hand-apps/src/main/resources/application.yml (profile: druid, port 8080) and application-druid.yml.
 - The configuration namespace is right-hand.*, and the environment variable prefix is RIGHT_HAND_*. Do not restore an old brand prefix.
+- Every HTTP API route uses the fixed prefix `/apis/right-hand.tolim.cn/v1` from `RightHandConstants.API_PATH`; prefix class-level controller mappings and non-controller route strings (security, callbacks, WebSocket, filters) with the same prefix. Do not repeat `/api/` or `right-hand-` path segments after it; configuration endpoints use `/config/...`. The OpenAPI validator rejects paths outside the prefix or with those repeated segments.
 - PostgreSQL and Redis are startup dependencies. RocketMQ is disabled by default (rocketmq.enabled defaults to false); do not assume it is running.
 - Mapper scanning uses cn.tolim.righthand.**.mapper; mapper XML files are loaded from mapper/**/*Mapper.xml.
 

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand/adminEntry")
+@RequestMapping(API_PATH + "/adminEntry")
 public class AdminEntryController extends BaseController {
 
     private static final String CATEGORY = "admin_entry";

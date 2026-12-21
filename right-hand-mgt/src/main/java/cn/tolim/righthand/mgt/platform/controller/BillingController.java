@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.billing.dto.BillingCalcResult;
 import cn.tolim.righthand.application.core.billing.dto.BillingInput;
 import cn.tolim.righthand.application.core.billing.dto.BillingRulePreviewRequest;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/billing")
+@RequestMapping(API_PATH + "/billing")
 @RequiredArgsConstructor
 public class BillingController extends BaseController {
 

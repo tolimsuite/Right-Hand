@@ -1,5 +1,7 @@
 package cn.tolim.righthand.communal.integration.sms.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.sms.core.SmsTemplateFactory;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/sms/config")
+@RequestMapping(API_PATH + "/sms/config")
 @RequiredArgsConstructor
 public class SmsConfigController {
 

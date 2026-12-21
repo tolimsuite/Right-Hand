@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.system;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.core.domain.entity.SysMenu;
 import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
@@ -17,9 +19,11 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(API_PATH)
 public class SysLoginController {
     @Autowired
     private ISysMenuService menuService;

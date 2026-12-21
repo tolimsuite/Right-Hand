@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.asr;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compose.dto.TencentAsrConfigUpdateCommand;
 import cn.tolim.righthand.application.core.compose.dto.TencentAsrTestRequest;
 import cn.tolim.righthand.application.core.compose.service.TencentAsrAdminConfigService;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand-config/tencent-asr")
+@RequestMapping(API_PATH + "/config/tencent-asr")
 @RequiredArgsConstructor
 public class TencentAsrConfigController extends BaseController {
 

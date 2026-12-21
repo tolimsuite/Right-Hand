@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.businessgroup;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.businessgroup.dto.BusinessGroupRequests;
 import cn.tolim.righthand.application.core.businessgroup.service.BusinessGroupService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/right-hand/business-group")
+@RequestMapping(API_PATH + "/business-group")
 public class BusinessGroupAdminController {
     private final BusinessGroupService service;
 

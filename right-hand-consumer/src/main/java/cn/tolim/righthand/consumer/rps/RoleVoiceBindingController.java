@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.rps;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.rps.voice.dto.RoleVoiceBindRequest;
 import cn.tolim.righthand.application.core.rps.voice.dto.RoleVoiceQueryRequest;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/asset/rps/voice")
+@RequestMapping(API_PATH + "/user/asset/rps/voice")
 public class RoleVoiceBindingController extends BaseController {
     private static final Set<String> SAFE_SHORT_MESSAGES = buildSafeShortMessages();
 

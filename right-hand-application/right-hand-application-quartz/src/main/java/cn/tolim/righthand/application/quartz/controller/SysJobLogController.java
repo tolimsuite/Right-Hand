@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.quartz.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.quartz.domain.SysJobLog;
 import cn.tolim.righthand.application.quartz.service.ISysJobLogService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -15,7 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/monitor/jobLog")
+@RequestMapping(API_PATH + "/monitor/jobLog")
 public class SysJobLogController extends BaseController {
     @Autowired
     private ISysJobLogService jobLogService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicProjectService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/right-hand-project")
+@RequestMapping(API_PATH + "/project")
 public class RightHandComicProjectController extends BaseController {
     @Autowired
     private IRightHandComicProjectService rightHandComicProjectService;

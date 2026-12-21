@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.previz;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,7 +32,7 @@ public class PrevizRealtimeWebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        var registration = registry.addHandler(handler, "/ws/previz/assistant");
+        var registration = registry.addHandler(handler, API_PATH + "/ws/previz/assistant");
 
         registration
                 .setAllowedOrigins("*")
@@ -41,7 +43,7 @@ public class PrevizRealtimeWebSocketConfig implements WebSocketConfigurer {
     @Bean
     @Order(5)
     public SecurityFilterChain previzRealtimeSecurity(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/ws/previz/assistant")
+        return http.securityMatcher(API_PATH + "/ws/previz/assistant")
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())

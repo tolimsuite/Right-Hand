@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.tokendance;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.tokendance.model.TokenDanceAccountModels;
 import cn.tolim.righthand.application.core.tokendance.service.ITokenDanceAccountService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/tokendance")
+@RequestMapping(API_PATH + "/tokendance")
 @RequiredArgsConstructor
 @Tag(name = "TokenDance account", description = "TokenDance credential authorization and balance management")
 public class TokenDanceAccountController extends BaseController {

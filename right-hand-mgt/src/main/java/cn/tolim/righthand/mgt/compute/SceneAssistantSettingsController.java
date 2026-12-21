@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.compute;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compute.SceneAssistantSettings;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/compute/scene-assistant")
+@RequestMapping(API_PATH + "/compute/scene-assistant")
 public class SceneAssistantSettingsController extends BaseController {
     private final SceneAssistantSettings settings;
 

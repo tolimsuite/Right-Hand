@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.rule.ErrorRuleService;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceConfig;
@@ -36,7 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/provider-balance")
+@RequestMapping(API_PATH + "/provider-balance")
 @RequiredArgsConstructor
 @Tag(
         name = "Provider balance monitoring",

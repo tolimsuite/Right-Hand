@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.config.tencentmedia;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
@@ -34,7 +36,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/right-hand-config/tencent-media")
+@RequestMapping(API_PATH + "/config/tencent-media")
 @RequiredArgsConstructor
 public class TencentMediaConfigController extends BaseController {
     private static final String CATEGORY = TencentMediaCosConfigManager.CATEGORY;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.media.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.media.dto.OfficialAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -9,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user/audio")
+@RequestMapping(API_PATH + "/user/audio")
 @RequiredArgsConstructor
 public class OfficialAudioController extends BaseController {
     private final IMediaGenerationService generation;

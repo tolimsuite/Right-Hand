@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.canvas.publication;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.canvas.publication.dto.CanvasPublicationRequests.*;
 import cn.tolim.righthand.application.core.canvas.publication.service.CanvasPublicationService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -15,7 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/audit/canvas")
+@RequestMapping(API_PATH + "/audit/canvas")
 @RequiredArgsConstructor
 public class CanvasPublicationAdminController {
     private final CanvasPublicationService service;

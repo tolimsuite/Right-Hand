@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.discovery.dto.AdminDiscoveryPageRequest;
 import cn.tolim.righthand.application.core.discovery.dto.AdminDiscoveryReviewRequest;
 import cn.tolim.righthand.application.core.discovery.dto.AdminDiscoverySaveRequest;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/discovery")
+@RequestMapping(API_PATH + "/discovery")
 @RequiredArgsConstructor
 @Tag(
         name = "Discover content management",

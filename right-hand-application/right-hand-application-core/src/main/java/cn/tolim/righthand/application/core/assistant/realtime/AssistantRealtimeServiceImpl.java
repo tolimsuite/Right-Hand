@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.realtime;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.assistant.domain.RightHandAssistantSession;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRealtimeRequests;
@@ -162,7 +164,7 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
 
     @Override
     public ConnectionView consumeTicket(String ticket, String clientIp, Consumer<String> outbound) {
-        return consumeTicket(ticket, clientIp, outbound, "/ws/canvas/assistant");
+        return consumeTicket(ticket, clientIp, outbound, API_PATH + "/ws/canvas/assistant");
     }
 
     @Override
@@ -187,7 +189,8 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
         RightHandAssistantSession session =
                 assistantCoreService.authorizeSession(payload.getUserId(), payload.getSessionId(), false);
         String authorizedPath = requireEnabled(session);
-        String ticketPath = payload.getEndpointPath() == null ? "/ws/canvas/assistant" : payload.getEndpointPath();
+        String ticketPath =
+                payload.getEndpointPath() == null ? API_PATH + "/ws/canvas/assistant" : payload.getEndpointPath();
         if (!authorizedPath.equals(endpointPath) || !ticketPath.equals(endpointPath))
             throw failure(
                     HttpStatus.UNAUTHORIZED,
@@ -820,7 +823,7 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
                     "ASSISTANT_REALTIME_UNAVAILABLE",
                     Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.7"),
                     null);
-        if ("CANVAS".equals(transport)) return "/ws/canvas/assistant";
+        if ("CANVAS".equals(transport)) return API_PATH + "/ws/canvas/assistant";
         if (cn.tolim.righthand.application.core.assistant.service.AssistantAutomaticTextExecution.supportsFlow(session))
             return cn.tolim.righthand.application.core.assistant.creative.series.FlowScreenplaySourcePolicy
                     .REALTIME_PATH;

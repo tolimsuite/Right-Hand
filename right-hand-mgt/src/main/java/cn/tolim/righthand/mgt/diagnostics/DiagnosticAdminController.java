@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.diagnostics;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticService;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -12,7 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/diagnostics")
+@RequestMapping(API_PATH + "/diagnostics")
 @RequiredArgsConstructor
 public class DiagnosticAdminController {
     private final DiagnosticService service;

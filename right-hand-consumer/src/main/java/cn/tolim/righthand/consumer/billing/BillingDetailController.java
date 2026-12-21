@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.billing;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.billing.dto.BillingDetailRequest;
 import cn.tolim.righthand.application.core.billing.service.IBillingDetailQueryService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/public/billing")
+@RequestMapping(API_PATH + "/public/billing")
 public class BillingDetailController extends BaseController {
     @Resource
     private IBillingDetailQueryService billingDetailQueryService;

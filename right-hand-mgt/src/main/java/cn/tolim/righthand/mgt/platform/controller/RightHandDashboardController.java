@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.dashboard.service.IDashboardStatService;
 import cn.tolim.righthand.application.core.dashboard.vo.DashboardOverviewVO;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -11,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/dashboard")
+@RequestMapping(API_PATH + "/dashboard")
 public class RightHandDashboardController extends BaseController {
     @Resource
     private IDashboardStatService dashboardStatService;

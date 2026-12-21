@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.common;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.domain.dto.OssUploadResponse;
 import cn.tolim.righthand.application.core.platform.service.IAdminUploadService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
@@ -24,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/common")
+@RequestMapping(API_PATH + "/common")
 @RequiredArgsConstructor
 public class CommonController {
     private static final Logger log = LoggerFactory.getLogger(CommonController.class);

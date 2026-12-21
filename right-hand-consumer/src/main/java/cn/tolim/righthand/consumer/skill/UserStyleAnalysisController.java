@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.skill;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.skill.service.StyleAnalysisService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.result.AjaxResult;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/asset/style/analysis")
+@RequestMapping(API_PATH + "/user/asset/style/analysis")
 public class UserStyleAnalysisController {
     private final StyleAnalysisService service;
 

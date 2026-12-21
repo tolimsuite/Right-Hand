@@ -1,5 +1,7 @@
 package cn.tolim.righthand.communal.integration.rocketmq.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.communal.integration.rocketmq.config.RocketMqConfigManager;
 import cn.tolim.righthand.communal.integration.rocketmq.config.properties.RocketMqProperties;
 import cn.tolim.righthand.communal.integration.rocketmq.consumer.RocketMqTestConsumer;
@@ -17,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/mq/config")
+@RequestMapping(API_PATH + "/mq/config")
 public class RocketMqConfigController {
 
     @Autowired

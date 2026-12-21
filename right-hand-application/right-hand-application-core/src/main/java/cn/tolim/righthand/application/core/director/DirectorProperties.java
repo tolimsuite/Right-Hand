@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.director;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.support.i18n.Messages;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -12,7 +14,7 @@ public class DirectorProperties {
     private boolean enabled;
     private String allowedOrigins = "";
     private String mobileEntryUrl = "";
-    private String signalingPath = "/api/user/studio/director/virtual-camera/ws";
+    private String signalingPath = API_PATH + "/user/studio/director/virtual-camera/ws";
     private String storageRoot = System.getProperty("user.home") + "/.right-hand/director-objects";
     private int maxRoomsPerUser = 2;
     private int maxRooms = 200;
@@ -50,7 +52,7 @@ public class DirectorProperties {
                 || minFreeStorageMb > 1048576
                 || storageRoot == null
                 || storageRoot.isBlank()
-                || !"/api/user/studio/director/virtual-camera/ws".equals(signalingPath))
+                || !(API_PATH + "/user/studio/director/virtual-camera/ws").equals(signalingPath))
             throw new IllegalStateException("invalid director limits");
         if (allowedOrigins == null || allowedOrigins.isBlank())
             throw new IllegalStateException("director origins required");

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.previz.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.previz.service.PrevizArtifactService;
 import cn.tolim.righthand.application.core.previz.service.PrevizModelService;
 import cn.tolim.righthand.application.core.previz.service.PrevizProjectService;
@@ -30,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/user/previz")
+@RequestMapping(API_PATH + "/user/previz")
 @Tag(name = "Standalone 3D project")
 @ConditionalOnProperty(prefix = "right-hand.previz", name = "enabled", havingValue = "true")
 public class PrevizProjectController {

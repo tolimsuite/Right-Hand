@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.previz;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
@@ -19,15 +21,16 @@ public class PrevizAssetRequestLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getServletPath().startsWith("/api/user/previz/asset/")
-                && !request.getServletPath().startsWith("/api/user/previz/document/");
+        return !request.getServletPath().startsWith(API_PATH + "/user/previz/asset/")
+                && !request.getServletPath().startsWith(API_PATH + "/user/previz/document/");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        int maximum = request.getServletPath().equals("/api/user/previz/asset/upload/chunk") ? 384 * 1024 : 16 * 1024;
-        if (request.getServletPath().equals("/api/user/previz/document/save"))
+        int maximum =
+                request.getServletPath().equals(API_PATH + "/user/previz/asset/upload/chunk") ? 384 * 1024 : 16 * 1024;
+        if (request.getServletPath().equals(API_PATH + "/user/previz/document/save"))
             maximum = Math.min(64 * 1024 * 1024, Math.max(1024, documentMaximumBytes)) + 16384;
         final int byteLimit = maximum;
         if (request.getContentLengthLong() > maximum) {

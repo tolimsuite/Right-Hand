@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.assistant.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.source.dto.SourceImportRequests;
 import cn.tolim.righthand.application.core.assistant.source.service.AssistantSourceImportService;
@@ -20,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/user/assistant/source/import")
+@RequestMapping(API_PATH + "/user/assistant/source/import")
 public class AssistantSourceImportController {
     @Resource
     private AssistantSourceImportService imports;

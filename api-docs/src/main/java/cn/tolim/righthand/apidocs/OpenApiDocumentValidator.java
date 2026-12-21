@@ -30,14 +30,14 @@ public final class OpenApiDocumentValidator {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 2) {
-            throw new IllegalArgumentException("Expected arguments: <document> <version>");
+        if (args.length != 3) {
+            throw new IllegalArgumentException("Expected arguments: <document> <api-prefix> <version>");
         }
-        new OpenApiDocumentValidator(new ObjectMapper()).validate(Path.of(args[0]), args[1]);
+        new OpenApiDocumentValidator(new ObjectMapper()).validate(Path.of(args[0]), args[1], args[2]);
         LOGGER.log(System.Logger.Level.INFO, "Validated {0}", Path.of(args[0]).toAbsolutePath());
     }
 
-    void validate(Path file, String version) throws IOException {
+    void validate(Path file, String apiPrefix, String version) throws IOException {
         if (!Files.isRegularFile(file)) {
             throw new IllegalStateException("Missing OpenAPI document: " + file);
         }
@@ -69,6 +69,19 @@ public final class OpenApiDocumentValidator {
             String path = pathEntry.getKey();
             if (!path.startsWith("/") || path.startsWith("//")) {
                 throw new IllegalStateException("Invalid path: " + path);
+            }
+            if (path.startsWith(apiPrefix + apiPrefix)) {
+                throw new IllegalStateException("Path repeats " + apiPrefix + ": " + path);
+            }
+            if (!path.equals(apiPrefix) && !path.startsWith(apiPrefix + "/")) {
+                throw new IllegalStateException("Path outside " + apiPrefix + ": " + path);
+            }
+            String route = path.substring(apiPrefix.length());
+            if (route.equals("/api") || route.startsWith("/api/")) {
+                throw new IllegalStateException("Redundant api segment after " + apiPrefix + ": " + path);
+            }
+            if (route.contains("right-hand")) {
+                throw new IllegalStateException("Redundant right-hand segment after " + apiPrefix + ": " + path);
             }
             for (String segment : FORBIDDEN_PATH_SEGMENTS) {
                 if (path.equals(segment) || path.startsWith(segment + "/")) {

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.compute;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.compute.ComputeNodeActivationService;
 import cn.tolim.righthand.application.core.compute.ComputeNodeConfigurationService;
 import cn.tolim.righthand.application.core.compute.ComputeNodeHealthService;
@@ -13,7 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/right-hand/compute/node")
+@RequestMapping(API_PATH + "/compute/node")
 public class ComputeNodeController extends BaseController {
     private final ComputeNodeConfigurationService service;
     private final ComputeNodeProbeService probes;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.director.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.director.DirectorRecordingService;
 import cn.tolim.righthand.application.core.director.DirectorSceneService;
 import cn.tolim.righthand.application.core.director.DirectorSessionService;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/studio/director")
+@RequestMapping(API_PATH + "/user/studio/director")
 @RequiredArgsConstructor
 public class DirectorController {
     private final DirectorSceneService scenes;

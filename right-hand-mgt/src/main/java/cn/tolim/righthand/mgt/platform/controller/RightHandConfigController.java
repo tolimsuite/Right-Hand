@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandConfig;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand-config/right-hand-config")
+@RequestMapping(API_PATH + "/config/config")
 public class RightHandConfigController extends BaseController {
     @Autowired
     private IRightHandConfigService rightHandConfigService;

@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.projectgenconfig;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.projectgenconfig.dto.ProjectGenConfigQueryRequest;
 import cn.tolim.righthand.application.core.projectgenconfig.dto.SaveProjectGenConfigRequest;
 import cn.tolim.righthand.application.core.projectgenconfig.service.IProjectGenConfigService;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/project/gen-config")
+@RequestMapping(API_PATH + "/user/project/gen-config")
 public class ProjectGenConfigController extends BaseController {
     @Resource
     private IProjectGenConfigService projectGenConfigService;

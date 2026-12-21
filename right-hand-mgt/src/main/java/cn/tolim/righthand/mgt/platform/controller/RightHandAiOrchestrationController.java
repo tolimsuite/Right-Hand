@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
 import cn.tolim.righthand.application.core.orchestration.dto.RetireResourceRequest;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -19,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/orchestration")
+@RequestMapping(API_PATH + "/orchestration")
 public class RightHandAiOrchestrationController extends BaseController {
     @Autowired
     private IAiOrchestrationService orchestrationService;

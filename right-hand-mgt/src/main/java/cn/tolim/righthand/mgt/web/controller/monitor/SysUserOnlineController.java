@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.monitor;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.system.domain.SysOnlineUser;
 import cn.tolim.righthand.application.core.system.domain.SysUserOnline;
 import cn.tolim.righthand.application.core.system.service.ISysUserOnlineService;
@@ -26,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/monitor/online")
+@RequestMapping(API_PATH + "/monitor/online")
 public class SysUserOnlineController extends BaseController {
     @Autowired
     private ISysUserOnlineService userOnlineService;

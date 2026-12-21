@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.web.controller.system;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.system.domain.SysNotice;
 import cn.tolim.righthand.application.core.system.service.ISysNoticeService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/system/notice")
+@RequestMapping(API_PATH + "/system/notice")
 public class SysNoticeController extends BaseController {
     @Autowired
     private ISysNoticeService noticeService;

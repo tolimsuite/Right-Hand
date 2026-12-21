@@ -1,5 +1,7 @@
 package cn.tolim.righthand.mgt.platform.controller;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.platform.service.IAdminBrandConfigService;
 import cn.tolim.righthand.communal.annotation.Anonymous;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/right-hand/adminBrand")
+@RequestMapping(API_PATH + "/adminBrand")
 public class AdminBrandConfigController extends BaseController {
     @Autowired
     private IAdminBrandConfigService adminBrandConfigService;

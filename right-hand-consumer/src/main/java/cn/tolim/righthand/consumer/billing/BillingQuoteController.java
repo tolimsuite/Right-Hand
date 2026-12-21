@@ -1,5 +1,7 @@
 package cn.tolim.righthand.consumer.billing;
 
+import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
+
 import cn.tolim.righthand.application.core.billing.dto.BillingQuoteRequest;
 import cn.tolim.righthand.application.core.billing.service.BillingQuoteService;
 import cn.tolim.righthand.communal.core.controller.BaseController;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/user/billing")
+@RequestMapping(API_PATH + "/user/billing")
 @RequiredArgsConstructor
 public class BillingQuoteController extends BaseController {
     private final BillingQuoteService billingQuoteService;
