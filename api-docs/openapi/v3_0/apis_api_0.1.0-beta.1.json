@@ -3,7 +3,7 @@
   "info" : {
     "title" : "Right-Hand API",
     "description" : "Right-Hand backend API generated from Spring controller mappings.",
-    "version" : "0.1.0-SNAPSHOT"
+    "version" : "0.1.0-beta.1"
   },
   "servers" : [ {
     "url" : "/",

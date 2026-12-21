@@ -89,7 +89,7 @@ It compiles every module, runs tests, assembles artifacts, and validates the com
 
     ./gradlew :api-docs:validateOpenApiDocs
 
-- Contract file: api-docs/openapi/v3_0/apis_api_0.1.0-SNAPSHOT.json. The file name follows project.version.
+- Contract file: api-docs/openapi/v3_0/apis_api_0.1.0-beta.1.json. The file name follows project.version.
 - The generator scans the compiled Controller classes in right-hand-consumer and right-hand-mgt by reflection. It does not start a Spring application context or connect to PostgreSQL, Redis, or RocketMQ.
 - Do not hand-edit the generated JSON. After changing endpoint paths, parameters, DTOs, @Operation, or @Tag metadata, regenerate and commit the contract.
 - Generation and validation are separate: validate checks the contract's internal consistency and path/schema references; it does not detect whether the code has changed. Rerun generate after endpoint changes.
