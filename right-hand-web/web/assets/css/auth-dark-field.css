@@ -1,0 +1,82 @@
+/**
+ * 认证暗色输入（登录弹窗 / 找回密码共用）
+ * 仅覆盖 antd 深层；布局与间距写在组件 className 上。
+ * 必须排在 create-steps-ant-overrides 之后。
+ */
+
+.auth-dark-field-wrap {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  /* 水平内边距统一在 wrap：ghost/solid 一致，避免 antd padding 被高优先级清零后贴边 */
+  padding: 0 16px;
+  border-radius: 8px;
+  cursor: text;
+  overflow: hidden;
+  transition: background .2s, box-shadow .2s, border-color .2s;
+}
+
+.auth-dark-field-wrap--ghost {
+  border: 1px solid var(--ui-field-border, var(--ui-hair, #ffffff14));
+  background: var(--ui-field-surface, var(--ui-soft, rgba(18,18,18,.1)));
+}
+
+.auth-dark-field-wrap--ghost:hover,
+.auth-dark-field-wrap--ghost:focus-within {
+  border-color: var(--ui-field-focus-border, var(--ui-ring, #ffffff));
+  box-shadow:var(--ui-field-focus-shadow, none);
+}
+
+.auth-dark-field-wrap--solid {
+  border: 0;
+  background:var(--ui-field-surface, var(--ui-bg, #121212));
+}
+
+/**
+ * 认证主按钮（登录白底 / 找回密码渐变共用）
+ * 圆角必须用 !important，与登录弹窗一致，避免被全局 button / rem 覆盖。
+ */
+html body button.auth-dark-submit {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  width: 100%;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-size: 18px !important;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+html body button.auth-dark-submit--light {
+  background: var(--ui-raised, #fff) !important;
+  color: var(--ui-text, #121212) !important;
+}
+
+html body button.auth-dark-submit--grad {
+  background: var(--ui-surface, var(--home-grad-btn, linear-gradient(90deg, #0e59fa 0%, #00abd8 100%))) !important;
+  color: var(--ui-text, #fff) !important;
+}
+
+html body button.auth-dark-submit:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+html body button.auth-dark-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.auth-dark-field-input { flex:1; display:block; width:100%; min-width:0; height:100%; margin:0; padding:0; border:0; border-radius:0; outline:none; box-shadow:none; background:transparent; color:inherit; caret-color:currentColor; font:inherit; cursor:text; }
+.auth-dark-field-input:is(:hover,:focus,:focus-visible) { background:transparent; border:0; outline:none; box-shadow:none; }
+.auth-dark-field-input::placeholder { color:var(--home-muted, #8e97a5); }
+.auth-dark-field-suffix { display:inline-flex; flex:none; align-items:center; margin-left:8px; }
+.auth-dark-field-toggle { display:grid; place-items:center; width:28px; height:28px; padding:0; margin-left:8px; flex:none; border:0; background:transparent; color:var(--home-muted, #8e97a5); cursor:pointer; }
+.auth-dark-field-toggle:hover { color:var(--home-text, #fff); }
+.auth-dark-field-toggle:focus-visible { outline:2px solid var(--home-cyan, #4ae7fd); outline-offset:2px; border-radius:4px; }

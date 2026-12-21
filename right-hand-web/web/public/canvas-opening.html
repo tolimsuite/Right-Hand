@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>正在打开画布</title>
+  </head>
+  <body>
+    <main><p role="status">正在打开画布…</p></main>
+    <script>
+      (() => {
+        var KEY = 'right-hand:canvas-opening-target';
+        var statusText = document.querySelector('[role="status"]');
+        function leaveWhenReady() {
+          var raw;
+          try { raw = window.sessionStorage.getItem(KEY); } catch (ignore) { return; }
+          if (!raw) return;
+          try {
+            var target = new URL(raw, window.location.origin);
+            if (target.origin !== window.location.origin || !target.pathname.startsWith('/create/studio')) return;
+            window.sessionStorage.removeItem(KEY);
+            window.location.replace(target.pathname + target.search + target.hash);
+          } catch (ignore) {
+            try { window.sessionStorage.removeItem(KEY); } catch (_) {}
+          }
+        }
+        leaveWhenReady();
+        window.setInterval(leaveWhenReady, 100);
+        window.setTimeout(function () {
+          try { if (window.sessionStorage.getItem(KEY)) return; } catch (ignore) { return; }
+          if (statusText) statusText.textContent = '画布仍在打开中，请返回作品列表重试，或关闭此标签页。';
+        }, 20000);
+      })();
+    </script>
+  </body>
+</html>

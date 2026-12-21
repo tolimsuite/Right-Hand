@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+/* Utility text (including assistant document readers) shares the UI family. */
+@theme inline {
+  --font-sans: var(--aid-font-sans);
+}
