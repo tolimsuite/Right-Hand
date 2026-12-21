@@ -1,4 +1,3 @@
-cn.tolim.righthand.communal.integration.core.service.ConfigService
 cn.tolim.righthand.communal.integration.encrypt.config.EncryptorAutoConfiguration
 cn.tolim.righthand.communal.integration.json.config.JacksonConfig
 cn.tolim.righthand.communal.integration.mail.config.MailConfig
